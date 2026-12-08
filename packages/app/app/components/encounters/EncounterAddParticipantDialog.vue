@@ -39,6 +39,7 @@
         <!-- Monsters from the library: how many, average or rolled HP -->
         <template v-else-if="selectedType === 'Monster'">
           <v-switch v-model="rollHp" :label="$t('encounters.monsters.rollHp')" color="primary" density="compact" hide-details class="mb-1" />
+          <v-switch v-if="requireInitiative" v-model="toReserve" :label="$t('encounters.combat.addToReserve')" color="primary" density="compact" hide-details class="mb-1" />
           <v-list density="compact" style="max-height: 380px; overflow-y: auto;">
             <v-list-item v-for="m in monsterResults" :key="m.id">
               <template #prepend>
@@ -62,7 +63,8 @@
           <div v-if="!monsterResults.length" class="text-center py-6 text-medium-emphasis">{{ $t('common.noResults') }}</div>
         </template>
 
-        <v-list v-else-if="entities.length > 0" density="compact" style="max-height: 350px; overflow-y: auto;">
+        <v-switch v-if="requireInitiative && selectedType !== 'Monster' && entities.length > 0" v-model="toReserve" :label="$t('encounters.combat.addToReserve')" color="primary" density="compact" hide-details class="mb-1" />
+        <v-list v-if="selectedType !== 'Monster' && !loading && entities.length > 0" density="compact" style="max-height: 350px; overflow-y: auto;">
           <v-list-item
             v-for="entity in entities"
             :key="entity.id"
@@ -130,7 +132,6 @@
                   size="small"
                   color="primary"
                   variant="text"
-                  :disabled="requireInitiative && initiativeInputs[entity.id] == null"
                   @click="onAddClick(entity)"
                 />
               </div>
@@ -138,7 +139,7 @@
           </v-list-item>
         </v-list>
 
-        <div v-else class="text-center py-6 text-medium-emphasis">
+        <div v-else-if="selectedType !== 'Monster' && !loading" class="text-center py-6 text-medium-emphasis">
           <div>{{ $t('common.noResults') }}</div>
           <div class="text-body-medium mt-1">{{ $t('encounters.onlyWithStats') }}</div>
         </div>
@@ -201,6 +202,8 @@ const entityTypes = [
 const monsters = ref<MonsterSummary[]>([])
 const monsterCounts = ref<Record<number, number>>({})
 const rollHp = ref(false)
+/** Mid-fight: put them on the bench instead of straight into the turn order */
+const toReserve = ref(false)
 const monsterResults = computed(() => {
   const q = (searchQuery.value ?? '').toLowerCase().trim()
   return monsters.value.filter(m => !q || m.name.toLowerCase().includes(q) || (m.kind ?? '').toLowerCase().includes(q)).slice(0, 80)
@@ -213,7 +216,7 @@ async function loadMonsters() {
 }
 async function addMonster(m: MonsterSummary) {
   const count = monsterCounts.value[m.id] ?? 1
-  const ok = await encounterStore.addMonsters(props.encounterId, [{ monsterId: m.id, count, rollHp: rollHp.value }])
+  const ok = await encounterStore.addMonsters(props.encounterId, [{ monsterId: m.id, count, rollHp: rollHp.value, inReserve: props.requireInitiative && toReserve.value }])
   if (ok) {
     if (props.requireInitiative) await encounterStore.sortByInitiative()
     snackbarStore.success(t('encounters.monsters.added', { n: count, name: m.name }))
@@ -293,17 +296,10 @@ async function addWithResource(entity: EncounterEntity, hpFieldName: string | nu
 
   const initiative = props.requireInitiative ? initiativeInputs.value[entity.id] ?? null : null
 
-  const ok = await encounterStore.addParticipantsWithHp(props.encounterId, [{ entityId: entity.id, currentHp, maxHp }])
+  // Initiative is optional: without it they wait at the end of the order until you type it in
+  const ok = await encounterStore.addParticipantsWithHp(props.encounterId, [{ entityId: entity.id, currentHp, maxHp, initiative, inReserve: props.requireInitiative && toReserve.value }])
   if (!ok) return
-
-  // Set initiative and re-sort into correct position
-  if (initiative != null) {
-    const newParticipant = encounterStore.participants.findLast(p => p.entity_id === entity.id)
-    if (newParticipant) {
-      await encounterStore.updateParticipant(props.encounterId, newParticipant.id, { initiative })
-      await encounterStore.sortByInitiative()
-    }
-  }
+  if (props.requireInitiative) await encounterStore.sortByInitiative()
 
   initiativeInputs.value[entity.id] = undefined
   snackbarStore.success(t('encounters.participantAdded'))

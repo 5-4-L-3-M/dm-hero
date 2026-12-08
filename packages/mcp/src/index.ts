@@ -1280,7 +1280,7 @@ server.registerTool('get_encounter', {
 })
 
 server.registerTool('update_encounter', {
-  description: 'Change an encounter: rename it, attach it to a session, add participants, edit participants (HP, max HP, initiative, notes — notes are shown to the DM in combat), or remove participants. Participant ids come from get_encounter. Show the user what you will change and wait for OK.',
+  description: 'Change an encounter: rename it, attach it to a session, write its notepad, add participants, edit participants (HP, max HP, initiative, notes — notes are shown to the DM in combat — status such as downed or dead, reserve bench, concentration), or remove participants. Participant ids come from get_encounter. Show the user what you will change and wait for OK.',
   inputSchema: {
     encounterId: z.number().int().positive(),
     name: z.string().min(1).optional(),
@@ -1291,17 +1291,25 @@ server.registerTool('update_encounter', {
       currentHp: z.number().int().nonnegative().optional(),
       maxHp: z.number().int().positive().optional(),
       tempHp: z.number().int().nonnegative().optional(),
-      initiative: z.number().int().optional(),
+      initiative: z.number().int().nullable().optional(),
       notes: z.string().optional(),
+      combatStatus: z.enum(['active', 'downed', 'stable', 'dead', 'absent']).optional().describe('in the fight, at 0 HP rolling death saves, stable at 0, dead, or out of the fight'),
+      inReserve: z.boolean().optional().describe('true = on the reserve bench (not in the turn order yet)'),
+      concentration: z.string().nullable().optional().describe('spell they are concentrating on; null ends it'),
     })).optional(),
     remove: z.array(z.number().int().positive()).optional().describe('participant ids'),
+    notepad: z.string().optional().describe('the fight\'s sticky notepad (markdown); replaces it'),
   },
-}, async ({ encounterId, name, sessionId, add, edit, remove }) => {
+}, async ({ encounterId, name, sessionId, add, edit, remove, notepad }) => {
   const out: Record<string, unknown> = {}
   const edited: unknown[] = []
   const removed: unknown[] = []
-  if (name !== undefined || sessionId !== undefined) {
-    out.encounter = (await callApi(`/api/encounters/${encounterId}`, { method: 'PATCH', body: JSON.stringify({ name, session_id: sessionId }) })).body
+  if (name !== undefined || sessionId !== undefined || notepad !== undefined) {
+    const patch: Record<string, unknown> = {}
+    if (name !== undefined) patch.name = name
+    if (sessionId !== undefined) patch.session_id = sessionId
+    if (notepad !== undefined) patch.notepad = notepad
+    out.encounter = (await callApi(`/api/encounters/${encounterId}`, { method: 'PATCH', body: JSON.stringify(patch) })).body
   }
   if (add?.length) {
     out.added = (await callApi(`/api/encounters/${encounterId}/participants`, { method: 'POST', body: JSON.stringify({ participants: add.map(a => ({ entityId: a.entityId, maxHp: a.maxHp, currentHp: a.maxHp })) }) })).ok
@@ -1309,7 +1317,10 @@ server.registerTool('update_encounter', {
   for (const e of edit ?? []) {
     const r = await callApi(`/api/encounters/${encounterId}/participants/${e.participantId}`, {
       method: 'PATCH',
-      body: JSON.stringify({ current_hp: e.currentHp, max_hp: e.maxHp, temp_hp: e.tempHp, initiative: e.initiative, notes: e.notes }),
+      body: JSON.stringify(Object.fromEntries(Object.entries({
+        current_hp: e.currentHp, max_hp: e.maxHp, temp_hp: e.tempHp, initiative: e.initiative, notes: e.notes,
+        combat_status: e.combatStatus, in_reserve: e.inReserve, concentration: e.concentration,
+      }).filter(([, v]) => v !== undefined))),
     })
     edited.push({ participantId: e.participantId, ok: r.ok })
   }

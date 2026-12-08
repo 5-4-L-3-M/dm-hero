@@ -5,13 +5,14 @@
         <template #prepend>
           <v-avatar :color="p.entity_type === 'Player' ? 'cyan-lighten-4' : p.entity_type === 'Monster' ? 'red-lighten-4' : 'blue-lighten-4'" size="36" class="mr-3">
             <v-img v-if="p.entity_image" :src="`/uploads/${p.entity_image}`" />
-            <v-icon v-else size="20">{{ p.entity_type === 'Player' ? 'mdi-account-star' : p.entity_type === 'Monster' ? 'mdi-paw' : 'mdi-account' }}</v-icon>
+            <v-icon v-else size="20">{{ p.kind === 'world' ? 'mdi-earth' : p.kind === 'lair' ? 'mdi-castle' : p.entity_type === 'Player' ? 'mdi-account-star' : p.entity_type === 'Monster' ? 'mdi-paw' : 'mdi-account' }}</v-icon>
           </v-avatar>
         </template>
 
         <v-list-item-title>
           {{ p.display_name }}
-          <span v-if="p.duplicate_index > 0" class="text-medium-emphasis">({{ p.duplicate_index + 1 }})</span>
+          <span v-if="p.duplicate_index > 0" class="text-medium-emphasis">#{{ p.duplicate_index + 1 }}</span>
+          <v-chip v-if="p.in_reserve" size="x-small" variant="tonal" class="ml-2" prepend-icon="mdi-seat-outline">{{ $t('encounters.combat.reserve') }}</v-chip>
         </v-list-item-title>
 
         <template #append>
@@ -23,7 +24,7 @@
 
             <!-- Initiative input -->
             <v-text-field
-              v-if="showInitiative"
+              v-if="showInitiative && (!p.kind || p.kind === 'normal')"
               :model-value="p.initiative"
               type="number"
               density="compact"

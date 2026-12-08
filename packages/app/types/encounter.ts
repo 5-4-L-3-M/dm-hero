@@ -13,6 +13,8 @@ export interface Encounter {
   updated_at: string
   finished_at: string | null
   deleted_at: string | null
+  /** The combat sticky notepad (markdown) */
+  notepad?: string | null
   _participantCount?: number
 }
 
@@ -26,6 +28,36 @@ export interface EncounterEffect {
   duration_type: EffectDurationType
   duration_rounds: number | null
   remaining_rounds: number | null
+  /** Timer stopped: doesn't count down */
+  paused?: number | boolean
+  /** Whose concentration keeps this up: ends when they lose it */
+  source_participant_id?: number | null
+  note?: string | null
+}
+
+/** 'world' = the World Turn (always last), 'lair' = lair actions (initiative 20) */
+export type ParticipantKind = 'normal' | 'world' | 'lair'
+/** downed = at 0 HP rolling death saves, stable = at 0 HP not rolling, absent = not in the fight */
+export const COMBAT_STATUSES = ['active', 'downed', 'stable', 'dead', 'absent'] as const
+export type CombatStatus = (typeof COMBAT_STATUSES)[number]
+
+export interface DeathSaves {
+  successes: number
+  failures: number
+}
+
+/** Legendary / boss tools */
+export interface BossState {
+  /** Legendary actions per round, and how many are spent */
+  actions_max: number
+  actions_used: number
+  /** Legendary resistances per day, and how many are spent */
+  resist_max: number
+  resist_used: number
+  /** Adds a Lair turn on initiative 20 */
+  lair: boolean
+  phases: string[]
+  phase: number
 }
 
 export interface EncounterParticipant {
@@ -45,6 +77,13 @@ export interface EncounterParticipant {
   sort_order: number
   is_ko: boolean
   notes: string | null
+  kind?: ParticipantKind
+  combat_status?: CombatStatus
+  in_reserve?: number | boolean
+  death_saves?: DeathSaves | null
+  boss?: BossState | null
+  /** What they're concentrating on (null = not concentrating) */
+  concentration?: string | null
   entity_type?: string
   entity_image?: string | null
   effects?: EncounterEffect[]
