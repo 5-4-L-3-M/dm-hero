@@ -41,5 +41,5 @@ export default defineEventHandler((event) => {
   catch {
     combatLog = []
   }
-  return { ...e, combat_log: combatLog, participants }
+  return { ...e, combat_log: Array.isArray(combatLog) ? combatLog.filter(x => x && typeof x === 'object') : [], participants }
 })

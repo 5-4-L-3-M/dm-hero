@@ -48,7 +48,7 @@ export default defineEventHandler((event) => {
     return {
       active: true,
       round: enc.round,
-      entries: entries.slice(-60).reverse().map(e => ({
+      entries: (Array.isArray(entries) ? entries.filter(x => x && typeof x === 'object' && 'text' in x) : []).slice(-60).reverse().map(e => ({
         ...e,
         text: hide && (e.kind === 'damage' || e.kind === 'heal') ? e.text.replace(/:\s*\+?\d+(\s*HP)?/, ':') : e.text,
       })),

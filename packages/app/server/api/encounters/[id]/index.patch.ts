@@ -48,5 +48,14 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  return encounter
+  // Send the log back as a list, like the GET does (the store merges this reply)
+  const e = encounter as Record<string, unknown>
+  let combatLog: unknown[] = []
+  try {
+    combatLog = e.combat_log ? JSON.parse(String(e.combat_log)) : []
+  }
+  catch {
+    combatLog = []
+  }
+  return { ...e, combat_log: Array.isArray(combatLog) ? combatLog.filter(x => x && typeof x === 'object') : [] }
 })
