@@ -205,7 +205,7 @@ export const useEncounterStore = defineStore('encounter', {
     async updateParticipant(
       encounterId: number,
       participantId: number,
-      updates: Partial<Pick<EncounterParticipant, 'initiative' | 'current_hp' | 'max_hp' | 'temp_hp' | 'is_ko' | 'notes' | 'sort_order' | 'display_name' | 'in_reserve' | 'combat_status' | 'death_saves' | 'boss' | 'concentration'>>,
+      updates: Partial<Pick<EncounterParticipant, 'initiative' | 'current_hp' | 'max_hp' | 'temp_hp' | 'is_ko' | 'notes' | 'sort_order' | 'display_name' | 'in_reserve' | 'combat_status' | 'death_saves' | 'boss' | 'concentration' | 'turn_state' | 'resources'>>,
     ): Promise<boolean> {
       try {
         const updated = await $fetch<EncounterParticipant>(
@@ -321,11 +321,52 @@ export const useEncounterStore = defineStore('encounter', {
       return { ok, expiredEffects }
     },
 
-    /** Start of a creature's turn: its legendary actions come back */
+    /** Start of a creature's turn: its action, bonus action, reaction, movement and legendary actions come back */
     async startOfTurn() {
       const p = this.currentTurnParticipant
-      if (!this.activeEncounter || !p?.boss || !p.boss.actions_used) return
-      await this.updateParticipant(this.activeEncounter.id, p.id, { boss: { ...p.boss, actions_used: 0 } })
+      if (!this.activeEncounter || !p) return
+      const updates: Partial<EncounterParticipant> = {}
+      if (p.turn_state) updates.turn_state = null
+      if (p.boss?.actions_used) updates.boss = { ...p.boss, actions_used: 0 }
+      if (Object.keys(updates).length) await this.updateParticipant(this.activeEncounter.id, p.id, updates)
+    },
+
+    async setGuided(on: boolean): Promise<boolean> {
+      if (!this.activeEncounter) return false
+      try {
+        await $fetch(`/api/encounters/${this.activeEncounter.id}`, { method: 'PATCH', body: { guided: on } })
+        this.activeEncounter.guided = on ? 1 : 0
+        return true
+      }
+      catch (error) {
+        console.error('Failed to set guided mode:', error)
+        return false
+      }
+    },
+
+    /** Test run: a throwaway copy of this encounter, opened in its place */
+    async startDemo(): Promise<boolean> {
+      if (!this.activeEncounter) return false
+      try {
+        const { id } = await $fetch<{ id: number }>('/api/combat/demo', { method: 'POST', body: { encounterId: this.activeEncounter.id } })
+        const originalId = this.activeEncounter.id
+        await this.openEncounter(id)
+        if (this.activeEncounter) (this.activeEncounter as EncounterWithParticipants & { demoOf?: number }).demoOf = originalId
+        return true
+      }
+      catch (error) {
+        console.error('Failed to start test run:', error)
+        return false
+      }
+    },
+
+    /** Ends a test run: deletes the copy and goes back to the real encounter */
+    async endDemo(): Promise<void> {
+      const enc = this.activeEncounter as (EncounterWithParticipants & { demoOf?: number }) | null
+      if (!enc?.demoOf) return
+      const back = enc.demoOf
+      await $fetch(`/api/encounters/${enc.id}`, { method: 'DELETE' }).catch(() => null)
+      await this.openEncounter(back)
     },
 
     async prevTurn(): Promise<boolean> {

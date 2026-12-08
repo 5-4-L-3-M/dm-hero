@@ -3631,6 +3631,27 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 89: combat foundation')
     },
   },
+  {
+    version: 90,
+    name: 'guided_combat',
+    up: (db) => {
+      // turn_state: what's been used this turn (action, bonus, reaction, movement, attacks left)
+      // resources: spell slots and limited uses for this fight
+      // action_steps: actions/spells read into steps (by the parser or the AI), shared by name
+      db.exec(`
+        ALTER TABLE encounter_participants ADD COLUMN turn_state TEXT DEFAULT NULL;
+        ALTER TABLE encounter_participants ADD COLUMN resources TEXT DEFAULT NULL;
+        ALTER TABLE encounters ADD COLUMN guided INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE IF NOT EXISTS action_steps (
+          key TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          steps TEXT NOT NULL,
+          updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+      `)
+      console.log('✅ Migration 90: guided combat')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

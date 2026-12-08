@@ -105,6 +105,18 @@
       </div>
     </v-alert>
 
+    <!-- Guided combat: step-by-step for whoever's turn it is -->
+    <EncountersEncounterGuidedTurn
+      v-if="guided && interactive && activeTurn && viewIndex === currentTurnIndex && (!activeTurn.kind || activeTurn.kind === 'normal') && activeTurn.combat_status !== 'downed'"
+      :p="activeTurn"
+      :participants="participants"
+      :encounter-id="encounterId"
+      @update="u => emit('updateParticipant', activeTurn!.id, u)"
+      @damage="(id, n) => applyDamageTo(id, n)"
+      @heal="(id, n) => applyHealTo(id, n)"
+      @end-turn="emit('endTurn')"
+    />
+
     <!-- The World Turn / Lair turn: nothing to track, just a reminder -->
     <v-card v-if="viewed && viewed.kind && viewed.kind !== 'normal'" variant="outlined" class="mb-3">
       <v-card-text class="d-flex align-center ga-3">
@@ -539,12 +551,15 @@ const props = withDefaults(defineProps<{
   encounterId: number
   /** false for a finished fight */
   interactive?: boolean
-}>(), { interactive: true })
+  /** Guided combat: step-by-step turns */
+  guided?: boolean
+}>(), { interactive: true, guided: false })
 
 const emit = defineEmits<{
   selectParticipant: [index: number]
   updateParticipant: [participantId: number, updates: Partial<EncounterParticipant>]
   removeParticipant: [participantId: number]
+  endTurn: []
 }>()
 
 const STATUS_ICONS: Record<CombatStatus, string> = {
@@ -777,10 +792,21 @@ function saves(p: EncounterParticipant): DeathSaves {
 
 async function onDamage() {
   if (!hpAmount.value || !viewed.value) return
-  const p = viewed.value
   const dmg = hpAmount.value
   hpAmount.value = undefined
+  await applyDamage(viewed.value, dmg)
+}
 
+function applyDamageTo(id: number, dmg: number) {
+  const p = props.participants.find(x => x.id === id)
+  if (p) applyDamage(p, dmg)
+}
+function applyHealTo(id: number, n: number) {
+  const p = props.participants.find(x => x.id === id)
+  if (p) applyHeal(p, n)
+}
+
+async function applyDamage(p: EncounterParticipant, dmg: number) {
   // Hit while already down: failed death saves instead
   if (p.combat_status === 'downed' || p.combat_status === 'stable') {
     downedHit.p = p
@@ -803,7 +829,7 @@ async function onDamage() {
     updates.death_saves = { successes: 0, failures: 0 }
   }
   emit('updateParticipant', p.id, updates)
-  liveCurrentHp.value = newCurrentHp
+  if (p.id === viewed.value?.id) liveCurrentHp.value = newCurrentHp
 
   if (p.concentration) {
     if (newCurrentHp === 0) {
@@ -819,16 +845,19 @@ async function onDamage() {
 
 function onHeal() {
   if (!hpAmount.value || !viewed.value) return
-  const p = viewed.value
-  const newHp = Math.min(p.max_hp || Infinity, p.current_hp + hpAmount.value)
+  applyHeal(viewed.value, hpAmount.value)
+  hpAmount.value = undefined
+}
+
+function applyHeal(p: EncounterParticipant, n: number) {
+  const newHp = Math.min(p.max_hp || Infinity, p.current_hp + n)
   const updates: Partial<EncounterParticipant> = { current_hp: newHp }
   if (p.combat_status === 'downed' || p.combat_status === 'stable') {
     updates.combat_status = 'active'
     updates.death_saves = null
   }
   emit('updateParticipant', p.id, updates)
-  liveCurrentHp.value = newHp
-  hpAmount.value = undefined
+  if (p.id === viewed.value?.id) liveCurrentHp.value = newHp
 }
 
 function setStatus(p: EncounterParticipant, status: CombatStatus) {

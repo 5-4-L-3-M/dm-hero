@@ -15,6 +15,8 @@ export interface Encounter {
   deleted_at: string | null
   /** The combat sticky notepad (markdown) */
   notepad?: string | null
+  /** Guided combat: step-by-step turns */
+  guided?: number | boolean
   _participantCount?: number
 }
 
@@ -84,6 +86,8 @@ export interface EncounterParticipant {
   boss?: BossState | null
   /** What they're concentrating on (null = not concentrating) */
   concentration?: string | null
+  turn_state?: TurnState | null
+  resources?: CombatResources | null
   entity_type?: string
   entity_image?: string | null
   effects?: EncounterEffect[]
@@ -91,4 +95,21 @@ export interface EncounterParticipant {
 
 export interface EncounterWithParticipants extends Encounter {
   participants: EncounterParticipant[]
+}
+
+/** What a combatant has used this turn */
+export interface TurnState {
+  action: boolean
+  bonus: boolean
+  reaction: boolean
+  /** feet moved */
+  moved: number
+  /** extra attacks left from Multiattack / Extra Attack */
+  attacks_left: number
+}
+
+/** Spell slots by level and limited uses by feature name, for this fight */
+export interface CombatResources {
+  slots: Record<string, { max: number, used: number }>
+  uses: Record<string, { max: number, used: number }>
 }

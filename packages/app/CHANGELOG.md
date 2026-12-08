@@ -1,5 +1,16 @@
 # @dm-hero/app
 
+## 1.34.0
+
+### Minor Changes
+
+- Guided combat (Guided switch on an encounter): the current turn gets Action / Bonus action / Reaction pills, movement, attacks left from Multiattack, spell slots and limited uses. Everything greys out when used but stays clickable.
+- Click any action, bonus action, reaction, legendary action or spell on the stat block (players and NPCs). Pick targets and see attacker and targets side by side (AC, HP, the save that matters, conditions, resistances). Lock in, then: Hit / Miss / Crit, or the save with its DC and Pass / Fail. Damage rolls itself (crits double the dice, half on a save) and can be changed before Apply. Conditions apply in one click, and concentration spells start concentration and link their effects.
+- Spells and multi-part actions are read into steps by the AI (cheap model, Claude API key) once, then reused for everyone. Every step can be edited, and custom actions can be built by hand.
+- Creatures that can't act (banished, stunned …) get a "can't act, X more rounds" banner and End turn.
+- Turns reset action, bonus action, reaction and movement automatically.
+- Test run: try an encounter as a throwaway copy without touching the real one.
+
 ## 1.33.0
 
 ### Minor Changes

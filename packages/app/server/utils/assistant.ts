@@ -282,7 +282,7 @@ const TOOLS: ToolDef[] = [
 
 const TOOL_BY_NAME = new Map(TOOLS.map(t => [t.name, t]))
 
-function getClaudeConfig(): { apiKey: string, model: string } {
+export function getClaudeConfig(): { apiKey: string, model: string } {
   const db = getDb()
   const read = (key: string) => {
     const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined
