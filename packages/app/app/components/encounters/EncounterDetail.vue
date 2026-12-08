@@ -1,26 +1,40 @@
 <template>
   <div v-if="encounter">
-    <!-- Header -->
-    <div class="d-flex align-center ga-2 mb-4">
+    <!-- Header, row 1: name and state -->
+    <div class="d-flex align-center ga-2 mb-2 flex-wrap">
       <v-btn icon="mdi-arrow-left" variant="text" @click="isDemo ? encounterStore.endDemo() : encounterStore.closeEncounter()" />
-      <span class="text-headline-medium">{{ encounter.name }}</span>
+      <span class="text-headline-small enc-title">{{ encounter.name }}</span>
       <v-chip size="small" :color="statusColor(encounter.status)" variant="tonal">
         {{ $t(`encounters.statuses.${encounter.status}`) }}
       </v-chip>
-      <v-spacer />
-      <v-chip v-if="isDemo" color="warning" variant="flat" prepend-icon="mdi-flask-outline">{{ $t('encounters.guided.testRun') }}</v-chip>
+      <v-chip v-if="isDemo" size="small" color="warning" variant="flat" prepend-icon="mdi-flask-outline">{{ $t('encounters.guided.testRun') }}</v-chip>
       <v-btn v-if="isDemo" size="small" color="warning" variant="tonal" @click="encounterStore.endDemo()">{{ $t('encounters.guided.endTestRun') }}</v-btn>
       <v-btn v-else-if="encounter.status === 'setup' || encounter.status === 'initiative'" size="small" variant="tonal" prepend-icon="mdi-flask-outline" @click="encounterStore.startDemo()">{{ $t('encounters.guided.testRun') }}</v-btn>
-      <v-switch
+    </div>
+
+    <!-- Row 2: turn controls on the left, tools on the right -->
+    <div class="d-flex align-center ga-2 mb-4 flex-wrap">
+      <template v-if="isCombat">
+        <v-btn icon="mdi-chevron-left" size="small" variant="tonal" @click="encounterStore.prevTurn()" />
+        <v-chip color="primary" variant="flat" prepend-icon="mdi-refresh" class="font-weight-bold flex-shrink-0">
+          {{ $t('encounters.round') }} {{ encounter.round }}
+        </v-chip>
+        <v-chip v-if="encounterStore.currentTurnParticipant" variant="tonal" prepend-icon="mdi-account-arrow-right" class="flex-shrink-0">
+          {{ turnName }}
+        </v-chip>
+        <v-btn icon="mdi-chevron-right" size="small" variant="tonal" @click="onAdvanceTurn" />
+      </template>
+      <v-spacer />
+      <v-btn
         v-if="encounter.status !== 'finished'"
-        :model-value="!!encounter.guided"
-        :label="$t('encounters.guided.toggle')"
-        color="primary"
-        density="compact"
-        hide-details
-        class="flex-grow-0 mx-1"
-        @update:model-value="v => encounterStore.setGuided(!!v)"
-      />
+        size="small"
+        :variant="encounter.guided ? 'flat' : 'tonal'"
+        :color="encounter.guided ? 'primary' : undefined"
+        :prepend-icon="encounter.guided ? 'mdi-map-marker-path' : 'mdi-map-marker-off-outline'"
+        @click="encounterStore.setGuided(!encounter.guided)"
+      >
+        {{ encounter.guided ? $t('encounters.guided.toggleOn') : $t('encounters.guided.toggleOff') }}
+      </v-btn>
       <v-btn size="small" :variant="showNotepad ? 'flat' : 'tonal'" prepend-icon="mdi-note-edit-outline" @click="showNotepad = !showNotepad">
         {{ $t('encounters.combat.notepad') }}
       </v-btn>
@@ -36,17 +50,6 @@
       >
         {{ $t('naval.button') }}
       </v-btn>
-      <!-- Round + Turn navigation (combat only) -->
-      <template v-if="isCombat">
-        <v-chip color="primary" variant="flat" size="large" prepend-icon="mdi-refresh" class="font-weight-bold">
-          {{ $t('encounters.round') }} {{ encounter.round }}
-        </v-chip>
-        <v-chip v-if="encounterStore.currentTurnParticipant" variant="tonal" prepend-icon="mdi-account-arrow-right">
-          {{ turnName }}
-        </v-chip>
-        <v-btn icon="mdi-chevron-left" size="small" variant="tonal" @click="encounterStore.prevTurn()" />
-        <v-btn icon="mdi-chevron-right" size="small" variant="tonal" @click="onAdvanceTurn" />
-      </template>
     </div>
 
     <!-- Ships (naval combat): shown when the encounter has ships or the DM opens it -->
@@ -331,6 +334,10 @@ function statusColor(status: string) {
 </script>
 
 <style scoped>
+.enc-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .combat-notepad {
   position: fixed;
   right: 24px;

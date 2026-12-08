@@ -1659,7 +1659,9 @@
       "targets": "Targets",
       "testRun": "Test run",
       "toggle": "Guided",
-      "type": "type"
+      "type": "type",
+      "toggleOn": "Guided: on",
+      "toggleOff": "Guided: off"
     }
   },
   "documents": {

@@ -2,7 +2,7 @@
   <v-card variant="outlined" class="mb-3 guided" color="primary">
     <v-card-text class="text-high-emphasis">
       <!-- Can't act (banished, stunned …): just say so -->
-      <v-alert v-if="blocked" type="warning" variant="tonal" density="compact" class="mb-3">
+      <v-alert v-if="blocked && isTurn !== false" type="warning" variant="tonal" density="compact" class="mb-3">
         <div class="d-flex align-center ga-2 flex-wrap">
           <span>{{ $t('encounters.guided.blocked', { name: fullName(p), what: blocked }) }}</span>
           <v-spacer />
@@ -41,7 +41,7 @@
           />
         </div>
         <v-spacer />
-        <v-btn color="primary" variant="flat" prepend-icon="mdi-skip-next" @click="emit('endTurn')">{{ $t('encounters.guided.endTurn') }}</v-btn>
+        <v-btn v-if="isTurn !== false" color="primary" variant="flat" prepend-icon="mdi-skip-next" @click="emit('endTurn')">{{ $t('encounters.guided.endTurn') }}</v-btn>
       </div>
 
       <!-- Spell slots and limited uses -->
@@ -255,6 +255,8 @@ const props = defineProps<{
   p: EncounterParticipant
   participants: EncounterParticipant[]
   encounterId: number
+  /** false = looking at someone off their turn (reactions, a quick spell) */
+  isTurn?: boolean
 }>()
 
 const emit = defineEmits<{

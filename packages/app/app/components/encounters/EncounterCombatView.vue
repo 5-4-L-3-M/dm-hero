@@ -107,11 +107,12 @@
 
     <!-- Guided combat: step-by-step for whoever's turn it is -->
     <EncountersEncounterGuidedTurn
-      v-if="guided && interactive && activeTurn && viewIndex === currentTurnIndex && (!activeTurn.kind || activeTurn.kind === 'normal') && activeTurn.combat_status !== 'downed'"
-      :p="activeTurn"
+      v-if="guided && interactive && viewed && (!viewed.kind || viewed.kind === 'normal') && viewed.combat_status !== 'downed'"
+      :p="viewed"
+      :is-turn="viewIndex === currentTurnIndex"
       :participants="participants"
       :encounter-id="encounterId"
-      @update="u => emit('updateParticipant', activeTurn!.id, u)"
+      @update="u => emit('updateParticipant', viewed!.id, u)"
       @damage="(id, n) => applyDamageTo(id, n)"
       @heal="(id, n) => applyHealTo(id, n)"
       @end-turn="emit('endTurn')"
