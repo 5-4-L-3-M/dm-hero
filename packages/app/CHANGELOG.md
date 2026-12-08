@@ -1,5 +1,12 @@
 # @dm-hero/app
 
+## 1.34.2
+
+### Patch Changes
+
+- Guided combat finds spells in Spellcasting traits written as "At will: …", "3/day each: …", "1st level (4 slots): …", and tracks the per-day uses.
+- Spell and concentration colors are brighter and easier to read on dark themes.
+
 ## 1.34.1
 
 ### Patch Changes

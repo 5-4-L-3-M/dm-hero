@@ -11,8 +11,8 @@
         <v-chip v-if="p.statblock?.ac != null" size="x-small" prepend-icon="mdi-shield">AC {{ p.statblock.ac }}</v-chip>
         <v-chip v-if="p.max_hp" size="x-small" prepend-icon="mdi-heart">{{ p.current_hp }}/{{ p.max_hp }}</v-chip>
         <v-chip v-if="saveAbility" size="x-small" color="info" variant="tonal">{{ saveAbility }} save {{ save }}</v-chip>
-        <v-chip v-if="p.statblock?.spell_dc" size="x-small" color="deep-purple" variant="tonal">DC {{ p.statblock.spell_dc }}</v-chip>
-        <v-chip v-if="p.concentration" size="x-small" color="deep-purple" variant="flat">{{ p.concentration }}</v-chip>
+        <v-chip v-if="p.statblock?.spell_dc" size="x-small" color="purple-lighten-2" variant="tonal">DC {{ p.statblock.spell_dc }}</v-chip>
+        <v-chip v-if="p.concentration" size="x-small" color="purple-lighten-2" variant="flat">{{ p.concentration }}</v-chip>
         <v-chip v-for="e in p.effects ?? []" :key="e.id" size="x-small" :color="conditionFor(e.name)?.color" variant="flat">{{ e.name }}</v-chip>
         <v-chip v-if="p.statblock?.resistances" size="x-small" variant="outlined">Res: {{ p.statblock.resistances }}</v-chip>
         <v-chip v-if="p.statblock?.immunities" size="x-small" variant="outlined">Imm: {{ p.statblock.immunities }}</v-chip>

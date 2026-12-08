@@ -160,10 +160,10 @@
                     {{ viewed.initiative }}
                   </v-chip>
                   <v-chip v-if="viewed.statblock?.ac != null" size="x-small" variant="tonal" prepend-icon="mdi-shield">AC {{ viewed.statblock.ac }}</v-chip>
-                  <v-chip v-if="viewed.statblock?.spell_dc != null" size="x-small" variant="tonal" color="deep-purple" prepend-icon="mdi-auto-fix">
+                  <v-chip v-if="viewed.statblock?.spell_dc != null" size="x-small" variant="tonal" color="purple-lighten-2" prepend-icon="mdi-auto-fix">
                     {{ $t('encounters.combat.spellDc', { dc: viewed.statblock.spell_dc }) }}
                   </v-chip>
-                  <v-chip v-if="viewed.statblock?.spell_attack != null" size="x-small" variant="tonal" color="deep-purple" prepend-icon="mdi-target">
+                  <v-chip v-if="viewed.statblock?.spell_attack != null" size="x-small" variant="tonal" color="purple-lighten-2" prepend-icon="mdi-target">
                     {{ $t('encounters.combat.spellAttack', { bonus: fmtSigned(viewed.statblock.spell_attack) }) }}
                   </v-chip>
                 </div>
@@ -271,14 +271,14 @@
             <!-- Concentration -->
             <div class="mb-3">
               <div v-if="viewed.concentration" class="d-flex align-center ga-2">
-                <v-chip color="deep-purple" variant="flat" prepend-icon="mdi-head-flash" closable @click:close="endConcentration(viewed)">
+                <v-chip color="purple-lighten-2" variant="flat" prepend-icon="mdi-head-flash" closable @click:close="endConcentration(viewed)">
                   {{ $t('encounters.combat.concentratingOn', { spell: viewed.concentration }) }}
                 </v-chip>
                 <span v-if="keptUpBy(viewed).length" class="text-body-small text-medium-emphasis">
                   {{ $t('encounters.combat.keepingUp', { list: keptUpBy(viewed).join(', ') }) }}
                 </span>
               </div>
-              <v-btn v-else size="small" variant="tonal" color="deep-purple" prepend-icon="mdi-head-flash" @click="openConcentration(viewed)">
+              <v-btn v-else size="small" variant="tonal" color="purple-lighten-2" prepend-icon="mdi-head-flash" @click="openConcentration(viewed)">
                 {{ $t('encounters.combat.startConcentrating') }}
               </v-btn>
             </div>
@@ -377,7 +377,7 @@
                     <v-chip
                       v-bind="mp"
                       size="small"
-                      :color="effect.source_participant_id ? 'deep-purple' : 'teal'"
+                      :color="effect.source_participant_id ? 'purple-lighten-2' : 'teal'"
                       :prepend-icon="effect.icon || effectIcon(effect)"
                     >
                       {{ effect.name }}
@@ -460,7 +460,7 @@
     <v-dialog v-model="concCheck.open" max-width="420" persistent>
       <v-card v-if="concCheck.p">
         <v-card-title class="d-flex align-center">
-          <v-icon color="deep-purple" class="mr-2">mdi-head-flash</v-icon>
+          <v-icon color="purple-lighten-2" class="mr-2">mdi-head-flash</v-icon>
           {{ $t('encounters.combat.concCheckTitle') }}
         </v-card-title>
         <v-card-text>
@@ -487,7 +487,7 @@
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="concStart.open = false">{{ $t('common.cancel') }}</v-btn>
-          <v-btn color="deep-purple" variant="flat" :disabled="!concStart.spell.trim()" @click="confirmConcentration">{{ $t('common.ok') }}</v-btn>
+          <v-btn color="purple-lighten-2" variant="flat" :disabled="!concStart.spell.trim()" @click="confirmConcentration">{{ $t('common.ok') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -531,7 +531,7 @@
     </v-dialog>
 
     <!-- What ended when concentration broke -->
-    <v-snackbar v-model="endedSnack.show" color="deep-purple" timeout="5000" location="top">
+    <v-snackbar v-model="endedSnack.show" color="purple-lighten-2" timeout="5000" location="top">
       {{ endedSnack.text }}
     </v-snackbar>
   </div>
@@ -1130,7 +1130,7 @@ function getAvatarColor(p: EncounterParticipant): string {
   border-radius: 10px;
 }
 .combat-tile__frame--conc {
-  outline: 2px dashed #7E57C2;
+  outline: 2px dashed #B39DDB;
   outline-offset: 2px;
 }
 
