@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.36.3
+
+### Patch Changes
+
+- Fix: the fight log inside DM Hero showed hundreds of empty "Round" dots after the turn changed. It now shows the real lines, same as the OBS log. Nothing was lost.
+
 ## 1.36.2
 
 ### Patch Changes

@@ -4,12 +4,12 @@
     <div class="d-flex align-center px-3 py-2 cursor-pointer" @click="open = !open">
       <v-icon size="18" class="mr-2">mdi-script-text-outline</v-icon>
       <span class="text-body-large font-weight-medium">{{ $t('encounters.log.title') }}</span>
-      <span class="text-body-small text-medium-emphasis ml-2">{{ entries.length }}</span>
+      <span class="text-body-small text-medium-emphasis ml-2">{{ clean.length }}</span>
       <v-spacer />
       <v-icon>{{ open ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
     </div>
     <div v-if="open" class="log-body px-3 pb-3">
-      <div v-if="!entries.length" class="text-body-medium text-medium-emphasis">{{ $t('encounters.log.empty') }}</div>
+      <div v-if="!clean.length" class="text-body-medium text-medium-emphasis">{{ $t('encounters.log.empty') }}</div>
       <template v-for="(e, i) in newestFirst" :key="e.id">
         <div v-if="i === 0 || newestFirst[i - 1]!.round !== e.round" class="log-round">{{ $t('encounters.round') }} {{ e.round }}</div>
         <div class="log-line">
@@ -27,7 +27,8 @@ import type { CombatLogEntry } from '~~/types/encounter'
 
 const props = defineProps<{ entries: CombatLogEntry[] }>()
 const open = ref(true)
-const newestFirst = computed(() => [...props.entries].reverse())
+const clean = computed(() => (Array.isArray(props.entries) ? props.entries.filter(e => e && typeof e === 'object' && 'text' in e) : []))
+const newestFirst = computed(() => [...clean.value].reverse())
 const COLORS: Record<string, string> = {
   action: '#E57373', spell: '#B39DDB', hit: '#66BB6A', miss: '#9E9E9E', damage: '#EF5350', heal: '#26A69A', condition: '#FF8A65', note: '#90A4AE',
 }
