@@ -4015,7 +4015,10 @@
         "runSheet": "Run sheet",
         "sessions": "Sessions",
         "upNext": "Up next",
-        "empty": "Nothing lined up for next session yet."
+        "empty": "Nothing lined up for next session yet.",
+        "markPlayed": "Mark played",
+        "markedPlayed": "“{title}” played",
+        "undo": "Undo"
       },
       "reputation": {
         "title": "Reputation",

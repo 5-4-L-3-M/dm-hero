@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.36.1
+
+### Patch Changes
+
+- Dashboard: mark a beat played straight from the Next session card (check button on each row), with Undo.
+
 ## 1.36.0
 
 ### Minor Changes

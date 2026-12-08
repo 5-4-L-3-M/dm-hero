@@ -4015,7 +4015,10 @@
         "runSheet": "Ablaufplan",
         "sessions": "Sitzungen",
         "upNext": "Nächstes",
-        "empty": "Noch nichts für die nächste Sitzung geplant."
+        "empty": "Noch nichts für die nächste Sitzung geplant.",
+        "markPlayed": "Gespielt",
+        "markedPlayed": "„{title}“ gespielt",
+        "undo": "Rückgängig"
       },
       "reputation": {
         "title": "Ruf",
