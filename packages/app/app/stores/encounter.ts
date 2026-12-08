@@ -331,6 +331,23 @@ export const useEncounterStore = defineStore('encounter', {
       if (Object.keys(updates).length) await this.updateParticipant(this.activeEncounter.id, p.id, updates)
     },
 
+    /** Adds a line to the running log (saved in the background). Returns its id for undo. */
+    addLog(entry: { actor: string, text: string, kind: string }): string | null {
+      if (!this.activeEncounter) return null
+      const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      const log = [...(this.activeEncounter.combat_log ?? []), { id, round: this.activeEncounter.round, ...entry }]
+      this.activeEncounter.combat_log = log
+      $fetch(`/api/encounters/${this.activeEncounter.id}`, { method: 'PATCH', body: { combat_log: log } }).catch(e => console.error('Failed to save log:', e))
+      return id
+    },
+
+    removeLog(id: string) {
+      if (!this.activeEncounter) return
+      const log = (this.activeEncounter.combat_log ?? []).filter(e => e.id !== id)
+      this.activeEncounter.combat_log = log
+      $fetch(`/api/encounters/${this.activeEncounter.id}`, { method: 'PATCH', body: { combat_log: log } }).catch(e => console.error('Failed to save log:', e))
+    },
+
     async setGuided(on: boolean): Promise<boolean> {
       if (!this.activeEncounter) return false
       try {

@@ -17,7 +17,7 @@ export default defineEventHandler((event) => {
       `
     SELECT
       id, campaign_id, session_id, name, status, round, current_turn_index,
-      created_at, updated_at, finished_at, notepad, guided
+      created_at, updated_at, finished_at, notepad, guided, combat_log
     FROM encounters
     WHERE id = ? AND deleted_at IS NULL
   `,
@@ -33,5 +33,13 @@ export default defineEventHandler((event) => {
 
   const participants = loadParticipants(db, id)
 
-  return { ...encounter, participants }
+  const e = encounter as Record<string, unknown>
+  let combatLog: unknown[] = []
+  try {
+    combatLog = e.combat_log ? JSON.parse(String(e.combat_log)) : []
+  }
+  catch {
+    combatLog = []
+  }
+  return { ...e, combat_log: combatLog, participants }
 })
