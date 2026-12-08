@@ -4067,7 +4067,10 @@
         "pick": "Beliebige Tabelle würfeln…",
         "hint": "Tabellen, die der nächsten Sitzung zugeordnet sind, erscheinen hier."
       }
-    }
+    },
+    "freePlace": "Frei platzieren",
+    "snapUp": "Nach oben rücken",
+    "freePlaceHint": "Frei: Karten bleiben genau da, wo du sie ablegst, auch mit Lücken. Nach oben rücken: Karten rutschen nach oben in freie Plätze."
   },
   "spotify": {
     "nothing": "Es läuft nichts",

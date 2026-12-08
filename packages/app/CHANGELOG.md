@@ -5,6 +5,7 @@
 ### Patch Changes
 
 - Dashboard: mark a beat played straight from the Next session card (check button on each row), with Undo.
+- Dashboard: Free placement while arranging. Cards stay exactly where you drop them, gaps allowed, instead of sliding up. Switch back to Snap up any time.
 
 ## 1.36.0
 

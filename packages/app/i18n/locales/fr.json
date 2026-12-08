@@ -4067,7 +4067,10 @@
         "pick": "Roll any table…",
         "hint": "Tables tagged to the next session show up here."
       }
-    }
+    },
+    "freePlace": "Free placement",
+    "snapUp": "Snap up",
+    "freePlaceHint": "Free placement: cards stay exactly where you drop them, gaps and all. Snap up: cards slide up to fill empty space."
   },
   "spotify": {
     "nothing": "Nothing playing",
