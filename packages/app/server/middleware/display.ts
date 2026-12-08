@@ -13,12 +13,12 @@ import { SIDE_COLORS, sideOf, type CombatSide } from '../../types/encounter'
  */
 export default defineEventHandler((event) => {
   const path = event.path.split('?')[0]
-  if (path !== '/display/initiative' && path !== '/display/initiative.json') return
+  if (!['/display/initiative', '/display/initiative.json', '/display/log', '/display/log.json'].includes(path!)) return
 
   const q = getQuery(event)
-  if (path === '/display/initiative') {
+  if (path === '/display/initiative' || path === '/display/log') {
     setResponseHeader(event, 'Content-Type', 'text/html; charset=utf-8')
-    return PAGE
+    return path === '/display/log' ? LOG_PAGE : PAGE
   }
 
   const db = getDb()
@@ -33,6 +33,27 @@ export default defineEventHandler((event) => {
 
   setResponseHeader(event, 'Cache-Control', 'no-store')
   if (!enc || enc.status !== 'active') return { active: false }
+
+  if (path === '/display/log.json') {
+    // The fight log, newest first. ?numbers=0 hides damage and healing amounts.
+    const row = db.prepare('SELECT combat_log FROM encounters WHERE id = ?').get(enc.id) as { combat_log: string | null } | undefined
+    let entries: Array<{ id: string, round: number, actor: string, text: string, kind: string }> = []
+    try {
+      entries = row?.combat_log ? JSON.parse(row.combat_log) : []
+    }
+    catch {
+      entries = []
+    }
+    const hide = q.numbers === '0'
+    return {
+      active: true,
+      round: enc.round,
+      entries: entries.slice(-60).reverse().map(e => ({
+        ...e,
+        text: hide && (e.kind === 'damage' || e.kind === 'heal') ? e.text.replace(/\+?\d+(\s*HP)?/g, '').replace(/\s{2,}/g, ' ') : e.text,
+      })),
+    }
+  }
 
   const all = loadParticipants(db, enc.id) as unknown as DisplayRow[]
   const current = all[enc.current_turn_index]?.id
@@ -168,6 +189,63 @@ const PAGE = /* html */ `<!DOCTYPE html>
           + (MARK[p.status] ? '<div class="mark">' + MARK[p.status] + '</div>' : '')
           + '</div>' + (p.side ? '<div class="side" style="background:' + p.side + '"></div>' : '<div class="side none"></div>') + '<div class="name">' + esc(p.name) + '</div>' + hp + health + '</div>'
       }).join('')
+    } catch (e) { /* app closed or restarting: keep the last view */ }
+  }
+  tick()
+  setInterval(tick, 1000)
+</script>
+</body>
+</html>`
+
+const LOG_PAGE = /* html */ `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fight log</title>
+<style>
+  :root { --accent: #FFC107; --bg: 0.6; }
+  html, body { margin: 0; height: 100%; background: transparent; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; overflow: hidden; }
+  /* Fills the OBS source (made for about 563 × 422) */
+  #wrap { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; padding: 14px 16px; background: rgba(12, 12, 20, var(--bg)); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  #head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  #head .title { font-weight: 800; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; opacity: .85; }
+  #head .round { font-weight: 800; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #111; background: var(--accent); padding: 2px 12px; border-radius: 999px; }
+  #list { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 6px; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+  .r { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; opacity: .55; margin-top: 4px; }
+  .l { display: flex; align-items: baseline; gap: 8px; font-size: 17px; line-height: 1.35; text-shadow: 0 1px 3px #000; animation: in .35s ease-out; }
+  .l:first-of-type { font-size: 18px; }
+  .d { flex-shrink: 0; width: 9px; height: 9px; border-radius: 5px; transform: translateY(-1px); }
+  .a { font-weight: 800; }
+  #idle { font-size: 15px; opacity: .65; }
+  @keyframes in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="head"><span class="title">Fight log</span><span class="round" id="round"></span></div><div id="list"></div></div>
+<script>
+  const params = new URLSearchParams(location.search)
+  const q = new URLSearchParams()
+  for (const k of ['campaign', 'encounter', 'numbers']) if (params.get(k)) q.set(k, params.get(k))
+  if (params.get('bg')) document.documentElement.style.setProperty('--bg', params.get('bg'))
+  const COLORS = { action: '#E57373', spell: '#B39DDB', hit: '#66BB6A', miss: '#9E9E9E', damage: '#EF5350', heal: '#26A69A', condition: '#FF8A65', note: '#90A4AE' }
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  let last = ''
+  async function tick() {
+    try {
+      const d = await (await fetch('/display/log.json?' + q.toString(), { cache: 'no-store' })).json()
+      const key = JSON.stringify(d)
+      if (key === last) return
+      last = key
+      const list = document.getElementById('list'), round = document.getElementById('round')
+      if (!d.active) { round.textContent = ''; list.innerHTML = '<div id="idle">No fight running</div>'; return }
+      round.textContent = 'Round ' + d.round
+      if (!d.entries.length) { list.innerHTML = '<div id="idle">Waiting for the first move…</div>'; return }
+      let html = '', r = null
+      for (const e of d.entries) {
+        if (e.round !== r) { r = e.round; html += '<div class="r">Round ' + r + '</div>' }
+        html += '<div class="l"><span class="d" style="background:' + (COLORS[e.kind] || '#9E9E9E') + '"></span><span><span class="a">' + esc(e.actor) + '</span> ' + esc(e.text) + '</span></div>'
+      }
+      list.innerHTML = html
     } catch (e) { /* app closed or restarting: keep the last view */ }
   }
   tick()
