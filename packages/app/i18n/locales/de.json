@@ -1595,7 +1595,9 @@
         "enemy": "Feind",
         "neutral": "Neutral",
         "unset": "Seite?"
-      }
+      },
+      "sideLabel": "Seite",
+      "statusLabel": "Status"
     },
     "boss": {
       "actions": "Legendary actions",

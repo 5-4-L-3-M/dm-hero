@@ -5,6 +5,8 @@
 ### Patch Changes
 
 - Dashboard: mark a beat played straight from the Next session card (check button on each row), with Undo.
+- Combat: pictures line up along the top, names are bold, and the Side and Status buttons are tidier labeled rows.
+- OBS display: no health bars or health words at all.
 - Dashboard: Free placement while arranging. Cards stay exactly where you drop them, gaps allowed, instead of sliding up. Switch back to Snap up any time.
 
 ## 1.36.0
