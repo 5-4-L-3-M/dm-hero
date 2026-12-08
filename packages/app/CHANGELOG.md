@@ -1,5 +1,12 @@
 # @dm-hero/app
 
+## 1.34.1
+
+### Patch Changes
+
+- Dashboard: the Next session card is now a mini run sheet: the session in order, numbered, the next beat highlighted, with place and people on each row. Click a row for its full text, triggers and links.
+- Run sheet: move beats up and down to put them in the order they'll happen.
+
 ## 1.34.0
 
 ### Minor Changes
