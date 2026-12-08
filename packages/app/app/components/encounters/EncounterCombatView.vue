@@ -1,95 +1,207 @@
 <template>
   <div>
-    <!-- Participant tiles row -->
-    <div ref="tilesContainer" class="combat-tiles d-flex align-end ga-3 overflow-x-auto pb-2 mb-4 px-2">
-      <div
-        v-for="(participant, index) in participants"
-        :key="participant.id"
-        :ref="el => setTileRef(index, el)"
-        class="combat-tile"
-        :class="{
-          'combat-tile--active': index === currentTurnIndex,
-          'combat-tile--ko': participant.is_ko,
-        }"
-        @click="$emit('selectParticipant', index)"
-      >
-        <div class="combat-tile__image">
-          <v-img
-            v-if="participant.entity_image"
-            :src="`/uploads/${participant.entity_image}`"
-            cover
-            class="rounded"
-          />
-          <v-avatar v-else :color="getAvatarColor(participant.entity_type)" class="w-100 h-100 rounded">
-            <v-icon :size="index === currentTurnIndex ? 40 : 28">{{ getEntityIcon(participant.entity_type) }}</v-icon>
-          </v-avatar>
-          <div v-if="participant.is_ko" class="combat-tile__ko-overlay rounded d-flex align-center justify-center">
-            <v-icon color="error" size="32">mdi-skull</v-icon>
+    <!-- Participant tiles row (the bench is shown separately below) -->
+    <div ref="tilesContainer" class="combat-tiles d-flex align-end ga-3 overflow-x-auto pb-2 mb-2 px-2">
+      <template v-for="(participant, index) in participants" :key="participant.id">
+        <div
+          v-if="!participant.in_reserve"
+          :ref="el => setTileRef(index, el)"
+          class="combat-tile"
+          :class="{
+            'combat-tile--active': index === currentTurnIndex,
+            'combat-tile--out': isOut(participant),
+            'combat-tile--viewed': index === viewIndex && index !== currentTurnIndex,
+          }"
+          @click="onTileClick(index)"
+        >
+          <!-- Condition tags above the picture -->
+          <div class="tile-tags">
+            <span
+              v-for="tag in tileTags(participant).slice(0, 3)"
+              :key="tag.label"
+              class="tile-tag"
+              :style="{ background: tag.color }"
+              :title="tag.title"
+            >{{ tag.label }}</span>
+            <span v-if="tileTags(participant).length > 3" class="tile-tag tile-tag--more" :title="tileTags(participant).slice(3).map(t => t.label).join(', ')">
+              +{{ tileTags(participant).length - 3 }}
+            </span>
           </div>
-          <div v-if="participant.initiative != null" class="combat-tile__initiative">
-            {{ participant.initiative }}
+
+          <!-- Frame: one color segment per condition; dashed ring while concentrating -->
+          <div class="combat-tile__frame" :class="{ 'combat-tile__frame--conc': !!participant.concentration }" :style="frameStyle(participant)">
+            <div class="combat-tile__image">
+              <v-img
+                v-if="participant.entity_image"
+                :src="`/uploads/${participant.entity_image}`"
+                cover
+                class="rounded"
+              />
+              <v-avatar v-else :color="getAvatarColor(participant)" class="w-100 h-100 rounded">
+                <v-icon :size="index === currentTurnIndex ? 40 : 28">{{ getEntityIcon(participant) }}</v-icon>
+              </v-avatar>
+              <div v-if="isOut(participant)" class="combat-tile__ko-overlay rounded d-flex align-center justify-center">
+                <v-icon :color="statusColor(participant)" size="30">{{ statusIcon(participant) }}</v-icon>
+              </div>
+              <div v-if="participant.initiative != null" class="combat-tile__initiative">
+                {{ participant.initiative }}
+              </div>
+              <div v-else-if="!participant.kind || participant.kind === 'normal'" class="combat-tile__initiative combat-tile__initiative--missing" :title="$t('encounters.combat.needsInitiative')">?</div>
+              <v-btn
+                v-if="participant.entity_id"
+                icon="mdi-eye"
+                variant="flat"
+                class="combat-tile__view combat-tile__btn"
+                @click.stop="openPreview(participant)"
+              />
+              <v-btn
+                icon="mdi-close"
+                variant="flat"
+                color="error"
+                class="combat-tile__remove combat-tile__btn"
+                @click.stop="confirmRemove(participant)"
+              />
+            </div>
           </div>
-          <v-btn
-            v-if="participant.entity_id"
-            icon="mdi-eye"
-            variant="flat"
-            class="combat-tile__view combat-tile__btn"
-            @click.stop="openPreview(participant)"
-          />
-          <v-btn
-            icon="mdi-close"
-            variant="flat"
-            color="error"
-            class="combat-tile__remove combat-tile__btn"
-            @click.stop="confirmRemove(participant)"
-          />
+          <div class="combat-tile__name text-body-small text-center mt-1">
+            {{ fullName(participant) }}
+          </div>
+          <div v-if="participant.max_hp > 0" class="combat-tile__hp mt-1">
+            <v-progress-linear
+              :model-value="(participant.current_hp / participant.max_hp) * 100"
+              :color="hpColor(participant)"
+              height="6"
+              rounded
+            />
+            <div class="text-center" style="font-size: 10px;">
+              {{ participant.current_hp }}/{{ participant.max_hp }}
+              <span v-if="participant.temp_hp > 0" class="text-info">(+{{ participant.temp_hp }})</span>
+            </div>
+          </div>
         </div>
-        <div class="combat-tile__name text-body-small text-center text-truncate mt-1">
-          {{ participant.display_name }}
-          <span v-if="participant.duplicate_index > 0">({{ participant.duplicate_index + 1 }})</span>
-        </div>
-        <div class="combat-tile__hp mt-1">
-          <v-progress-linear
-            :model-value="participant.max_hp > 0 ? (participant.current_hp / participant.max_hp) * 100 : 0"
-            :color="hpColor(participant)"
-            height="6"
-            rounded
-          />
-          <div class="text-center" style="font-size: 10px;">
-            {{ participant.current_hp }}/{{ participant.max_hp }}
-            <span v-if="participant.temp_hp > 0" class="text-info">(+{{ participant.temp_hp }})</span>
-          </div>
-          <div v-if="participant.effects?.length" class="d-flex justify-center flex-wrap tile-effects">
-            <v-icon v-for="e in participant.effects.slice(0, 5)" :key="e.id" size="14" :title="e.name">{{ e.icon || effectIcon(e) }}</v-icon>
-          </div>
-        </div>
-      </div>
+      </template>
     </div>
 
-    <!-- Active participant detail panel -->
-    <v-card v-if="activeParticipant" variant="outlined" class="mb-3">
+    <!-- Reserve bench: people who can join mid-fight -->
+    <div v-if="reserve.length" class="d-flex align-center flex-wrap ga-2 mb-3 px-2">
+      <span class="text-body-medium font-weight-medium mr-1"><v-icon size="18" class="mr-1">mdi-seat-outline</v-icon>{{ $t('encounters.combat.reserve') }}</span>
+      <v-chip v-for="r in reserve" :key="r.id" size="small" variant="outlined" @click="openBringIn(r)">
+        <v-avatar start>
+          <v-img v-if="r.entity_image" :src="`/uploads/${r.entity_image}`" />
+          <v-icon v-else size="16">{{ getEntityIcon(r) }}</v-icon>
+        </v-avatar>
+        {{ fullName(r) }}
+        <v-icon end size="16">mdi-login</v-icon>
+      </v-chip>
+    </div>
+
+    <!-- Checking someone else without moving the turn -->
+    <v-alert v-if="viewIndex !== currentTurnIndex && viewed" density="compact" variant="tonal" color="info" class="mb-2">
+      <div class="d-flex align-center ga-2 flex-wrap">
+        <span>{{ $t('encounters.combat.viewing', { name: fullName(viewed), turn: activeTurn ? fullName(activeTurn) : '—' }) }}</span>
+        <v-spacer />
+        <v-btn size="small" variant="text" @click="viewIndex = currentTurnIndex">{{ $t('encounters.combat.backToTurn') }}</v-btn>
+        <v-btn v-if="interactive" size="small" variant="tonal" prepend-icon="mdi-swap-horizontal" @click="$emit('selectParticipant', viewIndex)">{{ $t('encounters.combat.makeTheirTurn') }}</v-btn>
+      </div>
+    </v-alert>
+
+    <!-- The World Turn / Lair turn: nothing to track, just a reminder -->
+    <v-card v-if="viewed && viewed.kind && viewed.kind !== 'normal'" variant="outlined" class="mb-3">
+      <v-card-text class="d-flex align-center ga-3">
+        <v-icon size="40">{{ getEntityIcon(viewed) }}</v-icon>
+        <div class="flex-grow-1">
+          <div class="text-headline-small">{{ viewed.display_name }}</div>
+          <div class="text-body-medium text-medium-emphasis">
+            {{ viewed.kind === 'world' ? $t('encounters.combat.worldTurnHint') : $t('encounters.combat.lairHint') }}
+          </div>
+        </div>
+      </v-card-text>
+      <v-card-text class="pt-0">
+        <v-textarea
+          :model-value="viewed.notes || ''"
+          :label="$t('encounters.notes')"
+          density="compact"
+          variant="outlined"
+          hide-details
+          rows="2"
+          auto-grow
+          @blur="onNotesBlur"
+        />
+      </v-card-text>
+    </v-card>
+
+    <!-- Participant detail panel (whose turn it is, or whoever you clicked) -->
+    <v-card v-else-if="viewed" variant="outlined" class="mb-3">
       <v-card-text>
         <div class="turn-layout">
           <div class="turn-left">
             <div class="d-flex align-center ga-3 mb-3">
-              <v-avatar :color="getAvatarColor(activeParticipant.entity_type)" size="48">
-                <v-img v-if="activeParticipant.entity_image" :src="`/uploads/${activeParticipant.entity_image}`" />
-                <v-icon v-else>{{ getEntityIcon(activeParticipant.entity_type) }}</v-icon>
+              <v-avatar :color="getAvatarColor(viewed)" size="48">
+                <v-img v-if="viewed.entity_image" :src="`/uploads/${viewed.entity_image}`" />
+                <v-icon v-else>{{ getEntityIcon(viewed) }}</v-icon>
               </v-avatar>
-              <div>
-                <div class="text-headline-small">
-                  {{ activeParticipant.display_name }}
-                  <span v-if="activeParticipant.duplicate_index > 0" class="text-medium-emphasis">({{ activeParticipant.duplicate_index + 1 }})</span>
-                </div>
-                <div class="d-flex ga-2">
-                  <v-chip size="x-small" variant="tonal">{{ activeParticipant.entity_type }}</v-chip>
-                  <v-chip v-if="activeParticipant.initiative != null" size="x-small" variant="tonal" color="info" prepend-icon="mdi-lightning-bolt">
-                    {{ activeParticipant.initiative }}
+              <div class="flex-grow-1">
+                <div class="text-headline-small">{{ fullName(viewed) }}</div>
+                <div class="d-flex ga-1 flex-wrap">
+                  <v-chip size="x-small" variant="tonal">{{ viewed.entity_type }}</v-chip>
+                  <v-chip v-if="viewed.initiative != null" size="x-small" variant="tonal" color="info" prepend-icon="mdi-lightning-bolt">
+                    {{ viewed.initiative }}
                   </v-chip>
-                  <v-chip v-if="activeParticipant.is_ko" size="x-small" color="error" prepend-icon="mdi-skull">{{ $t('encounters.ko') }}</v-chip>
+                  <v-chip v-if="viewed.statblock?.ac != null" size="x-small" variant="tonal" prepend-icon="mdi-shield">AC {{ viewed.statblock.ac }}</v-chip>
+                  <v-chip v-if="viewed.statblock?.spell_dc != null" size="x-small" variant="tonal" color="deep-purple" prepend-icon="mdi-auto-fix">
+                    {{ $t('encounters.combat.spellDc', { dc: viewed.statblock.spell_dc }) }}
+                  </v-chip>
+                  <v-chip v-if="viewed.statblock?.spell_attack != null" size="x-small" variant="tonal" color="deep-purple" prepend-icon="mdi-target">
+                    {{ $t('encounters.combat.spellAttack', { bonus: fmtSigned(viewed.statblock.spell_attack) }) }}
+                  </v-chip>
                 </div>
               </div>
             </div>
+
+            <!-- Status: in the fight, downed, stable, dead, out -->
+            <div class="mb-3">
+              <v-btn-toggle
+                :model-value="viewed.combat_status || 'active'"
+                density="compact"
+                variant="outlined"
+                divided
+                mandatory
+                class="status-toggle"
+                @update:model-value="(v: CombatStatus) => setStatus(viewed!, v)"
+              >
+                <v-btn v-for="s in COMBAT_STATUSES" :key="s" :value="s" size="small" :prepend-icon="STATUS_ICONS[s]">
+                  {{ $t(`encounters.combat.status.${s}`) }}
+                </v-btn>
+              </v-btn-toggle>
+            </div>
+
+            <!-- Death saves while downed -->
+            <v-sheet v-if="viewed.combat_status === 'downed'" rounded border class="pa-3 mb-3 death-saves">
+              <div class="d-flex align-center mb-2">
+                <v-icon color="error" class="mr-2">mdi-heart-broken</v-icon>
+                <span class="text-body-large font-weight-medium">{{ $t('encounters.combat.deathSaves') }}</span>
+              </div>
+              <div class="d-flex align-center ga-4 mb-2 flex-wrap">
+                <div class="d-flex align-center ga-1">
+                  <span class="text-body-medium mr-1">{{ $t('encounters.combat.successes') }}</span>
+                  <v-icon v-for="n in 3" :key="`s${n}`" :color="(saves(viewed).successes >= n) ? 'success' : 'grey'">
+                    {{ saves(viewed).successes >= n ? 'mdi-checkbox-marked-circle' : 'mdi-checkbox-blank-circle-outline' }}
+                  </v-icon>
+                </div>
+                <div class="d-flex align-center ga-1">
+                  <span class="text-body-medium mr-1">{{ $t('encounters.combat.failures') }}</span>
+                  <v-icon v-for="n in 3" :key="`f${n}`" :color="(saves(viewed).failures >= n) ? 'error' : 'grey'">
+                    {{ saves(viewed).failures >= n ? 'mdi-close-circle' : 'mdi-checkbox-blank-circle-outline' }}
+                  </v-icon>
+                </div>
+              </div>
+              <div class="d-flex ga-2 flex-wrap">
+                <v-btn size="small" color="success" variant="tonal" @click="deathSave(viewed, 1, 0)">{{ $t('encounters.combat.saveSuccess') }}</v-btn>
+                <v-btn size="small" color="error" variant="tonal" @click="deathSave(viewed, 0, 1)">{{ $t('encounters.combat.saveFail') }}</v-btn>
+                <v-btn size="small" color="success" variant="text" @click="nat20(viewed)">{{ $t('encounters.combat.nat20') }}</v-btn>
+                <v-btn size="small" color="error" variant="text" @click="deathSave(viewed, 0, 2)">{{ $t('encounters.combat.nat1') }}</v-btn>
+              </div>
+            </v-sheet>
 
             <!-- HP Section -->
             <div class="mb-3">
@@ -113,7 +225,7 @@
                   label="Max"
                   style="max-width: 90px;"
                 />
-                <span v-if="activeParticipant.temp_hp > 0" class="text-info text-body-medium">(+{{ activeParticipant.temp_hp }} {{ $t('encounters.tempHp') }})</span>
+                <span v-if="viewed.temp_hp > 0" class="text-info text-body-medium">(+{{ viewed.temp_hp }} {{ $t('encounters.tempHp') }})</span>
               </div>
               <v-progress-linear
                 :model-value="liveHpPct"
@@ -141,33 +253,54 @@
                 <v-btn color="success" variant="tonal" prepend-icon="mdi-heart" :disabled="!hpAmount" @click="onHeal">
                   {{ $t('encounters.heal') }}
                 </v-btn>
-                <v-spacer />
-                <v-btn
-                  :prepend-icon="activeParticipant.is_ko ? 'mdi-skull' : 'mdi-skull-outline'"
-                  :color="activeParticipant.is_ko ? 'error' : 'default'"
-                  variant="tonal"
-                  @click="onToggleKo"
-                >
-                  {{ $t('encounters.ko') }}
-                </v-btn>
               </div>
             </div>
 
-            <!-- Conditions: one click on, one click off -->
+            <!-- Concentration -->
+            <div class="mb-3">
+              <div v-if="viewed.concentration" class="d-flex align-center ga-2">
+                <v-chip color="deep-purple" variant="flat" prepend-icon="mdi-head-flash" closable @click:close="endConcentration(viewed)">
+                  {{ $t('encounters.combat.concentratingOn', { spell: viewed.concentration }) }}
+                </v-chip>
+                <span v-if="keptUpBy(viewed).length" class="text-body-small text-medium-emphasis">
+                  {{ $t('encounters.combat.keepingUp', { list: keptUpBy(viewed).join(', ') }) }}
+                </span>
+              </div>
+              <v-btn v-else size="small" variant="tonal" color="deep-purple" prepend-icon="mdi-head-flash" @click="openConcentration(viewed)">
+                {{ $t('encounters.combat.startConcentrating') }}
+              </v-btn>
+            </div>
+
+            <!-- Conditions: click to add, click a lit one for its timer -->
             <div class="mb-3">
               <div class="text-body-medium font-weight-medium mb-1">{{ $t('encounters.conditions.title') }}</div>
               <div class="d-flex flex-wrap ga-1">
-                <v-chip
-                  v-for="c in CONDITIONS"
-                  :key="c.key"
-                  size="small"
-                  :variant="hasCondition(c.key) ? 'flat' : 'outlined'"
-                  :color="hasCondition(c.key) ? c.color : undefined"
-                  :prepend-icon="c.icon"
-                  @click="toggleCondition(c)"
-                >
-                  {{ $t(`encounters.conditions.${c.key}`) }}
-                </v-chip>
+                <template v-for="c in CONDITIONS" :key="c.key">
+                  <v-menu v-if="conditionEffect(viewed, c.key)" :close-on-content-click="false">
+                    <template #activator="{ props: mp }">
+                      <v-chip
+                        v-bind="mp"
+                        size="small"
+                        variant="flat"
+                        :color="c.color"
+                        :prepend-icon="c.icon"
+                        :title="c.rule"
+                      >
+                        {{ c.name }}
+                        <span v-if="timerText(conditionEffect(viewed, c.key)!)" class="ml-1">({{ timerText(conditionEffect(viewed, c.key)!) }})</span>
+                      </v-chip>
+                    </template>
+                    <EncountersEncounterEffectMenu
+                      :effect="conditionEffect(viewed, c.key)!"
+                      :rule="c.rule"
+                      @update="u => updateEffect(viewed!, conditionEffect(viewed!, c.key)!.id, u)"
+                      @remove="removeEffect(viewed!, conditionEffect(viewed!, c.key)!.id)"
+                    />
+                  </v-menu>
+                  <v-chip v-else size="small" variant="outlined" :prepend-icon="c.icon" :title="c.rule" @click="addCondition(viewed, c)">
+                    {{ c.name }}
+                  </v-chip>
+                </template>
               </div>
             </div>
 
@@ -211,30 +344,61 @@
                   min="1"
                   style="max-width: 80px;"
                 />
+                <v-select
+                  v-if="concentrators.length"
+                  v-model="newEffectSource"
+                  :items="concentrators"
+                  :label="$t('encounters.combat.keptUpBy')"
+                  clearable
+                  density="compact"
+                  variant="outlined"
+                  hide-details
+                  style="max-width: 190px;"
+                />
                 <v-btn icon="mdi-check" size="small" color="primary" variant="tonal" :disabled="!newEffectName.trim()" @click="onAddEffect" />
               </div>
 
               <!-- Active effects list -->
               <div v-if="otherEffects.length" class="d-flex flex-wrap ga-1">
-                <v-chip
-                  v-for="effect in otherEffects"
-                  :key="effect.id"
-                  size="small"
-                  closable
-                  :color="effectColor(effect)"
-                  :prepend-icon="effect.icon || effectIcon(effect)"
-                  @click:close="onRemoveEffect(effect.id)"
-                >
-                  {{ effect.name }}
-                  <span v-if="effect.duration_type === 'rounds'" class="ml-1">({{ effect.remaining_rounds }})</span>
-                </v-chip>
+                <v-menu v-for="effect in otherEffects" :key="effect.id" :close-on-content-click="false">
+                  <template #activator="{ props: mp }">
+                    <v-chip
+                      v-bind="mp"
+                      size="small"
+                      :color="effect.source_participant_id ? 'deep-purple' : 'teal'"
+                      :prepend-icon="effect.icon || effectIcon(effect)"
+                    >
+                      {{ effect.name }}
+                      <span v-if="timerText(effect)" class="ml-1">({{ timerText(effect) }})</span>
+                    </v-chip>
+                  </template>
+                  <EncountersEncounterEffectMenu
+                    :effect="effect"
+                    :source-name="sourceName(effect)"
+                    @update="u => updateEffect(viewed!, effect.id, u)"
+                    @remove="removeEffect(viewed!, effect.id)"
+                  />
+                </v-menu>
               </div>
               <div v-else class="text-body-small text-medium-emphasis">{{ $t('encounters.noEffects') }}</div>
             </div>
 
+            <!-- Boss tools -->
+            <EncountersEncounterBossPanel
+              v-if="viewed.boss || viewed.statblock?.legendary?.length"
+              class="mb-3"
+              :participant="viewed"
+              :has-lair="hasLair"
+              @update="b => emit('updateParticipant', viewed!.id, { boss: b })"
+              @toggle-lair="onToggleLair"
+            />
+            <v-btn v-else size="x-small" variant="text" prepend-icon="mdi-crown" class="mb-2" @click="makeBoss(viewed)">
+              {{ $t('encounters.boss.makeBoss') }}
+            </v-btn>
+
             <!-- Notes -->
             <v-textarea
-              :model-value="activeParticipant.notes || ''"
+              :model-value="viewed.notes || ''"
               :label="$t('encounters.notes')"
               density="compact"
               variant="outlined"
@@ -247,11 +411,11 @@
 
           <!-- Their stat block: attacks and checks roll on click -->
           <div class="turn-right">
-            <StatblockView v-if="activeParticipant.statblock" :key="activeParticipant.id" :block="activeParticipant.statblock" />
+            <StatblockView v-if="viewed.statblock" :key="viewed.id" :block="viewed.statblock" />
             <div v-else class="text-center text-medium-emphasis py-8">
               <v-icon size="36">mdi-clipboard-text-outline</v-icon>
               <div class="text-body-medium mt-2">{{ $t('encounters.noStatblock') }}</div>
-              <v-btn v-if="activeParticipant.entity_id" size="small" variant="tonal" class="mt-2" prepend-icon="mdi-eye" @click="openPreview(activeParticipant)">{{ $t('encounters.openToAdd') }}</v-btn>
+              <v-btn v-if="viewed.entity_id" size="small" variant="tonal" class="mt-2" prepend-icon="mdi-eye" @click="openPreview(viewed)">{{ $t('encounters.openToAdd') }}</v-btn>
             </div>
           </div>
         </div>
@@ -272,32 +436,124 @@
           {{ $t('encounters.removeParticipantConfirm', { name: removeTarget?.display_name }) }}
         </v-card-text>
         <v-card-actions>
+          <v-btn v-if="removeTarget && (!removeTarget.kind || removeTarget.kind === 'normal')" variant="text" prepend-icon="mdi-seat-outline" @click="benchTarget">{{ $t('encounters.combat.toReserve') }}</v-btn>
           <v-spacer />
           <v-btn variant="text" @click="showRemoveDialog = false">{{ $t('common.cancel') }}</v-btn>
           <v-btn color="error" variant="flat" @click="doRemove">{{ $t('encounters.removeParticipant') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- Concentration check after damage -->
+    <v-dialog v-model="concCheck.open" max-width="420" persistent>
+      <v-card v-if="concCheck.p">
+        <v-card-title class="d-flex align-center">
+          <v-icon color="deep-purple" class="mr-2">mdi-head-flash</v-icon>
+          {{ $t('encounters.combat.concCheckTitle') }}
+        </v-card-title>
+        <v-card-text>
+          <div class="text-body-large mb-2">
+            {{ $t('encounters.combat.concCheckText', { name: fullName(concCheck.p), spell: concCheck.p.concentration, dc: concCheck.dc }) }}
+          </div>
+          <div v-if="conSave(concCheck.p)" class="text-body-medium text-medium-emphasis">{{ $t('encounters.combat.conSave', { bonus: conSave(concCheck.p) }) }}</div>
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn color="error" variant="tonal" @click="concResult(false)">{{ $t('encounters.combat.failed') }}</v-btn>
+          <v-btn color="success" variant="flat" @click="concResult(true)">{{ $t('encounters.combat.passed') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Start concentrating (warns that it ends the old one) -->
+    <v-dialog v-model="concStart.open" max-width="420">
+      <v-card v-if="concStart.p">
+        <v-card-title>{{ $t('encounters.combat.startConcentrating') }}</v-card-title>
+        <v-card-text>
+          <v-text-field v-model="concStart.spell" :label="$t('encounters.combat.spellName')" variant="outlined" density="compact" autofocus hide-details @keydown.enter="confirmConcentration" />
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" @click="concStart.open = false">{{ $t('common.cancel') }}</v-btn>
+          <v-btn color="deep-purple" variant="flat" :disabled="!concStart.spell.trim()" @click="confirmConcentration">{{ $t('common.ok') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Damage while downed: failed death saves -->
+    <v-dialog v-model="downedHit.open" max-width="400">
+      <v-card v-if="downedHit.p">
+        <v-card-title>{{ $t('encounters.combat.downedHitTitle') }}</v-card-title>
+        <v-card-text>{{ $t('encounters.combat.downedHitText', { name: fullName(downedHit.p) }) }}</v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn color="error" variant="tonal" @click="downedHitResult(1)">{{ $t('encounters.combat.oneFailure') }}</v-btn>
+          <v-btn color="error" variant="flat" @click="downedHitResult(2)">{{ $t('encounters.combat.twoFailures') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Bring someone in from the bench -->
+    <v-dialog v-model="bringIn.open" max-width="380">
+      <v-card v-if="bringIn.p">
+        <v-card-title>{{ $t('encounters.combat.bringIn', { name: fullName(bringIn.p) }) }}</v-card-title>
+        <v-card-text>
+          <v-text-field
+            v-model.number="bringIn.initiative"
+            type="number"
+            :label="$t('encounters.initiative')"
+            :hint="$t('encounters.combat.initiativeLater')"
+            persistent-hint
+            variant="outlined"
+            density="compact"
+            autofocus
+            @keydown.enter="confirmBringIn"
+          />
+        </v-card-text>
+        <v-card-actions>
+          <v-btn variant="text" color="error" @click="removeFromBench">{{ $t('encounters.removeParticipant') }}</v-btn>
+          <v-spacer />
+          <v-btn color="primary" variant="flat" @click="confirmBringIn">{{ $t('encounters.combat.join') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- What ended when concentration broke -->
+    <v-snackbar v-model="endedSnack.show" color="deep-purple" timeout="5000" location="top">
+      {{ endedSnack.text }}
+    </v-snackbar>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { EncounterEffect, EncounterParticipant } from '~~/types/encounter'
+import type { BossState, CombatStatus, DeathSaves, EncounterEffect, EncounterParticipant } from '~~/types/encounter'
+import { COMBAT_STATUSES } from '~~/types/encounter'
+import { CONDITIONS, CONCENTRATION_COLOR, EFFECT_COLOR, conditionFor, isConcentrationEffect, type ConditionDef } from '~~/types/combat-conditions'
 
 const { t } = useI18n()
 const encounterStore = useEncounterStore()
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   participants: EncounterParticipant[]
   currentTurnIndex: number
   encounterId: number
-}>()
+  /** false for a finished fight */
+  interactive?: boolean
+}>(), { interactive: true })
 
 const emit = defineEmits<{
   selectParticipant: [index: number]
   updateParticipant: [participantId: number, updates: Partial<EncounterParticipant>]
   removeParticipant: [participantId: number]
 }>()
+
+const STATUS_ICONS: Record<CombatStatus, string> = {
+  active: 'mdi-sword',
+  downed: 'mdi-heart-broken',
+  stable: 'mdi-bed',
+  dead: 'mdi-skull',
+  absent: 'mdi-account-off',
+}
 
 const hpAmount = ref<number | undefined>()
 const showEffectInput = ref(false)
@@ -307,6 +563,7 @@ const previewEntityId = ref<number | null>(null)
 const newEffectName = ref('')
 const newEffectDuration = ref('infinite')
 const newEffectRounds = ref(1)
+const newEffectSource = ref<number | null>(null)
 const showRemoveDialog = ref(false)
 const removeTarget = ref<EncounterParticipant | null>(null)
 
@@ -317,15 +574,34 @@ const durationTypes = computed(() => [
 ])
 const tileRefs = new Map<number, HTMLElement>()
 
-const activeParticipant = computed(() => props.participants[props.currentTurnIndex] ?? null)
+// Whose turn it is vs. who you're looking at: clicking a tile only looks
+const viewIndex = ref(props.currentTurnIndex)
+watch(() => props.currentTurnIndex, (i) => {
+  viewIndex.value = i
+})
+const activeTurn = computed(() => props.participants[props.currentTurnIndex] ?? null)
+const viewed = computed(() => props.participants[viewIndex.value] ?? activeTurn.value ?? null)
+const reserve = computed(() => props.participants.filter(p => p.in_reserve))
+const hasLair = computed(() => props.participants.some(p => p.kind === 'lair'))
+const concentrators = computed(() => props.participants
+  .filter(p => p.concentration)
+  .map(p => ({ title: `${fullName(p)}: ${p.concentration}`, value: p.id })))
+
+function onTileClick(index: number) {
+  viewIndex.value = index
+}
 
 // Live HP tracking for progress bar
 const liveCurrentHp = ref(0)
 const liveMaxHp = ref(0)
 
-watch(activeParticipant, (p) => {
+watch(viewed, (p, old) => {
   liveCurrentHp.value = p?.current_hp ?? 0
   liveMaxHp.value = p?.max_hp ?? 0
+  if (p?.id !== old?.id) {
+    // Effects added on someone's turn are usually from their concentration
+    newEffectSource.value = activeTurn.value?.concentration ? activeTurn.value.id : null
+  }
 }, { immediate: true })
 
 const liveHpPct = computed(() => liveMaxHp.value > 0 ? (liveCurrentHp.value / liveMaxHp.value) * 100 : 0)
@@ -355,6 +631,21 @@ function scrollActiveTile() {
   })
 }
 
+function fullName(p: EncounterParticipant): string {
+  return p.duplicate_index > 0 ? `${p.display_name} #${p.duplicate_index + 1}` : p.display_name
+}
+const fmtSigned = (n: number) => (n >= 0 ? `+${n}` : String(n))
+
+function isOut(p: EncounterParticipant) {
+  return (p.combat_status ?? 'active') !== 'active'
+}
+function statusIcon(p: EncounterParticipant) {
+  return STATUS_ICONS[p.combat_status ?? 'active']
+}
+function statusColor(p: EncounterParticipant) {
+  return p.combat_status === 'downed' ? 'error' : p.combat_status === 'stable' ? 'warning' : p.combat_status === 'dead' ? 'grey-lighten-1' : 'white'
+}
+
 function hpColor(p: EncounterParticipant): string {
   if (p.max_hp === 0) return 'grey'
   const pct = p.current_hp / p.max_hp
@@ -363,86 +654,255 @@ function hpColor(p: EncounterParticipant): string {
   return 'error'
 }
 
-function onDamage() {
-  if (!hpAmount.value || !activeParticipant.value) return
-  const p = activeParticipant.value
-  let remaining = hpAmount.value
-  let newTempHp = p.temp_hp
-  let newCurrentHp = p.current_hp
+// ---- Conditions, frames, tags ----
 
+interface Tag { label: string, color: string, title: string }
+
+function participantConditions(p: EncounterParticipant): Array<{ def: ConditionDef, effect: EncounterEffect }> {
+  return (p.effects ?? []).flatMap((e) => {
+    const def = conditionFor(e.name)
+    return def ? [{ def, effect: e }] : []
+  })
+}
+
+function tileTags(p: EncounterParticipant): Tag[] {
+  const tags: Tag[] = []
+  if (p.concentration) tags.push({ label: t('encounters.combat.concShort'), color: CONCENTRATION_COLOR, title: t('encounters.combat.concentratingOn', { spell: p.concentration }) })
+  for (const { def, effect } of participantConditions(p)) {
+    const timer = timerText(effect)
+    tags.push({ label: timer ? `${def.name} ${timer}` : def.name, color: def.color, title: `${def.name}${timer ? ` (${timer})` : ''}: ${def.rule}` })
+  }
+  for (const e of (p.effects ?? []).filter(e => !conditionFor(e.name) && !isConcentrationEffect(e.name))) {
+    const timer = timerText(e)
+    tags.push({ label: timer ? `${e.name} ${timer}` : e.name, color: e.source_participant_id ? CONCENTRATION_COLOR : EFFECT_COLOR, title: e.note || e.name })
+  }
+  return tags
+}
+
+function frameStyle(p: EncounterParticipant): Record<string, string> {
+  if (p.combat_status === 'downed') return { background: '#E53935' }
+  const colors = participantConditions(p).map(c => c.def.color)
+  if (!colors.length) return {}
+  if (colors.length === 1) return { background: colors[0]! }
+  const step = 360 / colors.length
+  const stops = colors.map((c, i) => `${c} ${i * step}deg ${(i + 1) * step}deg`).join(', ')
+  return { background: `conic-gradient(${stops})` }
+}
+
+function timerText(e: EncounterEffect): string {
+  if (e.duration_type !== 'rounds' || e.remaining_rounds == null) return ''
+  return e.paused ? `${e.remaining_rounds}⏸` : `${e.remaining_rounds}`
+}
+
+function conditionEffect(p: EncounterParticipant, key: string): EncounterEffect | undefined {
+  return participantConditions(p).find(c => c.def.key === key)?.effect
+}
+
+const otherEffects = computed(() => (viewed.value?.effects ?? []).filter(e => !conditionFor(e.name) && !isConcentrationEffect(e.name)))
+
+async function addCondition(p: EncounterParticipant, c: ConditionDef) {
+  await encounterStore.addEffect(props.encounterId, p.id, {
+    name: c.name,
+    icon: c.icon,
+    duration_type: 'infinite',
+    duration_rounds: null,
+    source_participant_id: activeTurn.value?.concentration && activeTurn.value.id !== p.id ? activeTurn.value.id : null,
+  })
+}
+
+async function updateEffect(p: EncounterParticipant, effectId: number, updates: Partial<EncounterEffect>) {
+  await encounterStore.updateEffect(props.encounterId, p.id, effectId, updates)
+}
+async function removeEffect(p: EncounterParticipant, effectId: number) {
+  await encounterStore.removeEffect(props.encounterId, p.id, effectId)
+}
+
+function sourceName(e: EncounterEffect): string | null {
+  if (!e.source_participant_id) return null
+  const s = props.participants.find(p => p.id === e.source_participant_id)
+  return s ? fullName(s) : null
+}
+
+function keptUpBy(p: EncounterParticipant): string[] {
+  return props.participants.flatMap(o => (o.effects ?? []).filter(e => e.source_participant_id === p.id).map(e => `${e.name} (${fullName(o)})`))
+}
+
+// ---- Concentration ----
+
+const concStart = reactive({ open: false, p: null as EncounterParticipant | null, spell: '' })
+const concCheck = reactive({ open: false, p: null as EncounterParticipant | null, dc: 10 })
+const endedSnack = reactive({ show: false, text: '' })
+
+function openConcentration(p: EncounterParticipant) {
+  concStart.p = p
+  concStart.spell = ''
+  concStart.open = true
+}
+async function confirmConcentration() {
+  const p = concStart.p
+  if (!p || !concStart.spell.trim()) return
+  // A new concentration spell ends the old one (and everything it kept up)
+  const ended = await encounterStore.setConcentration(p.id, concStart.spell.trim())
+  concStart.open = false
+  showEnded(ended)
+}
+async function endConcentration(p: EncounterParticipant) {
+  showEnded(await encounterStore.setConcentration(p.id, null))
+}
+function showEnded(ended: string[]) {
+  if (!ended.length) return
+  endedSnack.text = t('encounters.combat.effectsEnded', { list: ended.join(', ') })
+  endedSnack.show = true
+}
+async function concResult(passed: boolean) {
+  const p = concCheck.p
+  concCheck.open = false
+  if (!p || passed) return
+  showEnded(await encounterStore.setConcentration(p.id, null))
+}
+function conSave(p: EncounterParticipant): string | null {
+  const m = p.statblock?.saves?.match(/Con\s*([+-]\d+)/i)
+  if (m) return m[1]!
+  const con = p.statblock?.con
+  return con != null ? fmtSigned(Math.floor((con - 10) / 2)) : null
+}
+
+// ---- Damage, healing, downed ----
+
+const downedHit = reactive({ open: false, p: null as EncounterParticipant | null })
+
+function saves(p: EncounterParticipant): DeathSaves {
+  return p.death_saves ?? { successes: 0, failures: 0 }
+}
+
+async function onDamage() {
+  if (!hpAmount.value || !viewed.value) return
+  const p = viewed.value
+  const dmg = hpAmount.value
+  hpAmount.value = undefined
+
+  // Hit while already down: failed death saves instead
+  if (p.combat_status === 'downed' || p.combat_status === 'stable') {
+    downedHit.p = p
+    downedHit.open = true
+    return
+  }
+
+  let remaining = dmg
+  let newTempHp = p.temp_hp
   if (newTempHp > 0) {
-    if (remaining <= newTempHp) {
-      newTempHp -= remaining
-      remaining = 0
+    const absorbed = Math.min(newTempHp, remaining)
+    newTempHp -= absorbed
+    remaining -= absorbed
+  }
+  const newCurrentHp = Math.max(0, p.current_hp - remaining)
+  const updates: Partial<EncounterParticipant> = { current_hp: newCurrentHp, temp_hp: newTempHp }
+  if (newCurrentHp === 0 && p.max_hp > 0) {
+    // Library monsters just die; players and NPCs go down and roll death saves
+    updates.combat_status = p.entity_type === 'Monster' ? 'dead' : 'downed'
+    updates.death_saves = { successes: 0, failures: 0 }
+  }
+  emit('updateParticipant', p.id, updates)
+  liveCurrentHp.value = newCurrentHp
+
+  if (p.concentration) {
+    if (newCurrentHp === 0) {
+      showEnded(await encounterStore.setConcentration(p.id, null))
     }
     else {
-      remaining -= newTempHp
-      newTempHp = 0
+      concCheck.p = p
+      concCheck.dc = Math.max(10, Math.floor(dmg / 2))
+      concCheck.open = true
     }
   }
-  newCurrentHp = Math.max(0, newCurrentHp - remaining)
-
-  emit('updateParticipant', p.id, {
-    current_hp: newCurrentHp,
-    temp_hp: newTempHp,
-    is_ko: newCurrentHp === 0 || p.is_ko,
-  })
-  hpAmount.value = undefined
 }
 
 function onHeal() {
-  if (!hpAmount.value || !activeParticipant.value) return
-  const p = activeParticipant.value
-  const newHp = Math.min(p.max_hp, p.current_hp + hpAmount.value)
-  emit('updateParticipant', p.id, { current_hp: newHp, is_ko: false })
+  if (!hpAmount.value || !viewed.value) return
+  const p = viewed.value
+  const newHp = Math.min(p.max_hp || Infinity, p.current_hp + hpAmount.value)
+  const updates: Partial<EncounterParticipant> = { current_hp: newHp }
+  if (p.combat_status === 'downed' || p.combat_status === 'stable') {
+    updates.combat_status = 'active'
+    updates.death_saves = null
+  }
+  emit('updateParticipant', p.id, updates)
+  liveCurrentHp.value = newHp
   hpAmount.value = undefined
 }
 
-function onToggleKo() {
-  if (!activeParticipant.value) return
-  emit('updateParticipant', activeParticipant.value.id, { is_ko: !activeParticipant.value.is_ko })
+function setStatus(p: EncounterParticipant, status: CombatStatus) {
+  const updates: Partial<EncounterParticipant> = { combat_status: status }
+  if (status === 'downed') updates.death_saves = { successes: 0, failures: 0 }
+  if (status === 'active') updates.death_saves = null
+  emit('updateParticipant', p.id, updates)
+}
+
+function deathSave(p: EncounterParticipant, successes: number, failures: number) {
+  const s = saves(p)
+  const next = { successes: Math.min(3, s.successes + successes), failures: Math.min(3, s.failures + failures) }
+  const updates: Partial<EncounterParticipant> = { death_saves: next }
+  if (next.failures >= 3) updates.combat_status = 'dead'
+  else if (next.successes >= 3) updates.combat_status = 'stable'
+  emit('updateParticipant', p.id, updates)
+}
+function nat20(p: EncounterParticipant) {
+  emit('updateParticipant', p.id, { combat_status: 'active', death_saves: null, current_hp: Math.max(1, p.current_hp) })
+}
+function downedHitResult(n: number) {
+  const p = downedHit.p
+  downedHit.open = false
+  if (!p) return
+  if (p.combat_status === 'stable') {
+    // Stable creatures that get hit start rolling again
+    const next = { successes: 0, failures: Math.min(3, n) }
+    emit('updateParticipant', p.id, { combat_status: next.failures >= 3 ? 'dead' : 'downed', death_saves: next })
+    return
+  }
+  deathSave(p, 0, n)
 }
 
 // Debounced save for HP fields — saves on every change, not just blur
 let hpSaveTimer: ReturnType<typeof setTimeout> | null = null
 
 watch(liveCurrentHp, (val) => {
-  if (!activeParticipant.value || val === activeParticipant.value.current_hp) return
+  if (!viewed.value || val === viewed.value.current_hp) return
   if (hpSaveTimer) clearTimeout(hpSaveTimer)
   hpSaveTimer = setTimeout(() => {
-    if (!activeParticipant.value) return
-    emit('updateParticipant', activeParticipant.value.id, { current_hp: val || 0 })
+    if (!viewed.value) return
+    emit('updateParticipant', viewed.value.id, { current_hp: val || 0 })
   }, 300)
 })
 
 watch(liveMaxHp, (val) => {
-  if (!activeParticipant.value || val === activeParticipant.value.max_hp) return
+  if (!viewed.value || val === viewed.value.max_hp) return
   if (hpSaveTimer) clearTimeout(hpSaveTimer)
   hpSaveTimer = setTimeout(() => {
-    if (!activeParticipant.value) return
+    if (!viewed.value) return
     const updates: Partial<EncounterParticipant> = { max_hp: val || 0 }
-    if (activeParticipant.value.current_hp > (val || 0)) {
+    if (viewed.value.current_hp > (val || 0)) {
       updates.current_hp = val || 0
       liveCurrentHp.value = val || 0
     }
-    emit('updateParticipant', activeParticipant.value.id, updates)
+    emit('updateParticipant', viewed.value.id, updates)
   }, 300)
 })
 
 function onNotesBlur(event: FocusEvent) {
-  if (!activeParticipant.value) return
+  if (!viewed.value) return
   const val = (event.target as HTMLTextAreaElement)?.value || ''
-  if (val !== (activeParticipant.value.notes || '')) {
-    emit('updateParticipant', activeParticipant.value.id, { notes: val || null })
+  if (val !== (viewed.value.notes || '')) {
+    emit('updateParticipant', viewed.value.id, { notes: val || null })
   }
 }
 
 async function onAddEffect() {
-  if (!newEffectName.value.trim() || !activeParticipant.value) return
-  await encounterStore.addEffect(props.encounterId, activeParticipant.value.id, {
+  if (!newEffectName.value.trim() || !viewed.value) return
+  await encounterStore.addEffect(props.encounterId, viewed.value.id, {
     name: newEffectName.value.trim(),
     duration_type: newEffectDuration.value,
     duration_rounds: newEffectDuration.value === 'rounds' ? newEffectRounds.value : null,
+    source_participant_id: newEffectSource.value,
   })
   newEffectName.value = ''
   newEffectDuration.value = 'infinite'
@@ -450,57 +910,62 @@ async function onAddEffect() {
   showEffectInput.value = false
 }
 
-async function onRemoveEffect(effectId: number) {
-  if (!activeParticipant.value) return
-  await encounterStore.removeEffect(props.encounterId, activeParticipant.value.id, effectId)
-}
-
-// 5e conditions as quick toggles (stored as effects, so they show on the tile and tick like any effect)
-const CONDITIONS = [
-  { key: 'prone', icon: 'mdi-human-handsdown', color: 'brown' },
-  { key: 'grappled', icon: 'mdi-hand-back-left', color: 'orange' },
-  { key: 'restrained', icon: 'mdi-link-variant', color: 'deep-orange' },
-  { key: 'poisoned', icon: 'mdi-bottle-tonic-skull', color: 'green' },
-  { key: 'frightened', icon: 'mdi-emoticon-cry-outline', color: 'purple' },
-  { key: 'charmed', icon: 'mdi-heart-outline', color: 'pink' },
-  { key: 'blinded', icon: 'mdi-eye-off', color: 'grey' },
-  { key: 'deafened', icon: 'mdi-ear-hearing-off', color: 'grey' },
-  { key: 'invisible', icon: 'mdi-ghost-outline', color: 'blue-grey' },
-  { key: 'incapacitated', icon: 'mdi-sleep', color: 'indigo' },
-  { key: 'stunned', icon: 'mdi-star-four-points', color: 'amber' },
-  { key: 'paralyzed', icon: 'mdi-lightning-bolt', color: 'yellow-darken-2' },
-  { key: 'unconscious', icon: 'mdi-bed', color: 'red' },
-  { key: 'concentrating', icon: 'mdi-head-flash', color: 'deep-purple' },
-] as const
-const conditionName = (key: string) => t(`encounters.conditions.${key}`)
-// Effects that aren't one of the condition toggles (those show lit up above)
-const otherEffects = computed(() => (activeParticipant.value?.effects ?? []).filter(e => !CONDITIONS.some(c => conditionName(c.key) === e.name)))
-function hasCondition(key: string) {
-  return !!activeParticipant.value?.effects?.some(e => e.name === conditionName(key))
-}
-async function toggleCondition(c: typeof CONDITIONS[number]) {
-  const p = activeParticipant.value
-  if (!p) return
-  const existing = p.effects?.find(e => e.name === conditionName(c.key))
-  if (existing) await encounterStore.removeEffect(props.encounterId, p.id, existing.id)
-  else await encounterStore.addEffect(props.encounterId, p.id, { name: conditionName(c.key), icon: c.icon, duration_type: c.key === 'concentrating' ? 'concentration' : 'infinite', duration_rounds: null })
-}
-
-function effectColor(e: EncounterEffect): string {
-  if (e.duration_type === 'concentration') return 'purple'
-  if (e.duration_type === 'rounds') return 'orange'
-  return 'default'
-}
-
 function effectIcon(e: EncounterEffect): string {
-  if (e.duration_type === 'concentration') return 'mdi-head-flash'
+  if (e.source_participant_id || e.duration_type === 'concentration') return 'mdi-head-flash'
   if (e.duration_type === 'rounds') return 'mdi-timer-sand'
   return 'mdi-star-four-points'
+}
+
+// ---- Boss ----
+
+function makeBoss(p: EncounterParticipant) {
+  const legendaryText = (p.statblock?.legendary ?? []).map(f => `${f.name} ${f.text}`).join(' ')
+  const traitText = (p.statblock?.traits ?? []).map(f => `${f.name} ${f.text}`).join(' ')
+  const actions = Number(legendaryText.match(/(\d+)\s+legendary actions/i)?.[1] ?? (p.statblock?.legendary?.length ? 3 : 0))
+  const resist = Number(traitText.match(/Legendary Resistance\s*\((\d+)\s*\/\s*Day\)/i)?.[1] ?? 0)
+  const boss: BossState = { actions_max: actions, actions_used: 0, resist_max: resist, resist_used: 0, lair: false, phases: [], phase: 0 }
+  emit('updateParticipant', p.id, { boss })
+}
+
+async function onToggleLair(on: boolean) {
+  if (on && !hasLair.value) {
+    await encounterStore.addSpecialTurn(props.encounterId, 'lair')
+    await encounterStore.sortByInitiative()
+  }
+  else if (!on) {
+    const lair = props.participants.find(p => p.kind === 'lair')
+    if (lair) emit('removeParticipant', lair.id)
+  }
+}
+
+// ---- Bench ----
+
+const bringIn = reactive({ open: false, p: null as EncounterParticipant | null, initiative: undefined as number | undefined })
+function openBringIn(p: EncounterParticipant) {
+  bringIn.p = p
+  bringIn.initiative = p.initiative ?? undefined
+  bringIn.open = true
+}
+async function confirmBringIn() {
+  if (!bringIn.p) return
+  const ini = typeof bringIn.initiative === 'number' && !Number.isNaN(bringIn.initiative) ? bringIn.initiative : null
+  await encounterStore.setReserve(bringIn.p.id, false, ini)
+  bringIn.open = false
+}
+function removeFromBench() {
+  if (bringIn.p) emit('removeParticipant', bringIn.p.id)
+  bringIn.open = false
 }
 
 function confirmRemove(participant: EncounterParticipant) {
   removeTarget.value = participant
   showRemoveDialog.value = true
+}
+
+async function benchTarget() {
+  if (removeTarget.value) await encounterStore.setReserve(removeTarget.value.id, true)
+  showRemoveDialog.value = false
+  removeTarget.value = null
 }
 
 function doRemove() {
@@ -518,22 +983,26 @@ function openPreview(participant: EncounterParticipant) {
   showPreviewDialog.value = true
 }
 
-function getEntityIcon(type?: string): string {
+function getEntityIcon(p: EncounterParticipant): string {
+  if (p.kind === 'world') return 'mdi-earth'
+  if (p.kind === 'lair') return 'mdi-castle'
   const icons: Record<string, string> = {
     NPC: 'mdi-account',
     Player: 'mdi-account-star',
     Monster: 'mdi-paw',
   }
-  return icons[type || ''] || 'mdi-help'
+  return icons[p.entity_type || ''] || 'mdi-help'
 }
 
-function getAvatarColor(type?: string): string {
+function getAvatarColor(p: EncounterParticipant): string {
+  if (p.kind === 'world') return 'teal-lighten-4'
+  if (p.kind === 'lair') return 'brown-lighten-4'
   const colors: Record<string, string> = {
     NPC: 'blue-lighten-4',
     Player: 'cyan-lighten-4',
     Monster: 'red-lighten-4',
   }
-  return colors[type || ''] || 'grey-lighten-3'
+  return colors[p.entity_type || ''] || 'grey-lighten-3'
 }
 </script>
 
@@ -560,9 +1029,12 @@ function getAvatarColor(type?: string): string {
     max-height: none;
   }
 }
-.tile-effects {
-  gap: 1px;
-  opacity: 0.85;
+.status-toggle {
+  flex-wrap: wrap;
+  height: auto !important;
+}
+.death-saves {
+  border-color: rgba(var(--v-theme-error), 0.5) !important;
 }
 .combat-tiles {
   padding: 12px 4px;
@@ -570,25 +1042,67 @@ function getAvatarColor(type?: string): string {
 
 .combat-tile {
   flex-shrink: 0;
-  width: 80px;
+  width: 92px;
   cursor: pointer;
   transition: all 0.3s ease;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
 .combat-tile--active {
-  width: 120px;
+  width: 128px;
   opacity: 1;
   margin: 0 4px;
   z-index: 1;
 }
 
-.combat-tile--ko {
-  opacity: 0.4;
+.combat-tile--viewed {
+  opacity: 1;
 }
 
-.combat-tile--active.combat-tile--ko {
-  opacity: 0.6;
+.combat-tile--out {
+  opacity: 0.4;
+  filter: grayscale(0.85);
+}
+
+.combat-tile--active.combat-tile--out {
+  opacity: 0.65;
+}
+
+/* Condition tags above the picture */
+.tile-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  min-height: 16px;
+  margin-bottom: 3px;
+}
+.tile-tag {
+  font-size: 9px;
+  line-height: 14px;
+  padding: 0 4px;
+  border-radius: 7px;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile-tag--more {
+  background: rgba(var(--v-theme-on-surface), 0.5);
+}
+
+/* Frame: colored ring behind the picture */
+.combat-tile__frame {
+  position: relative;
+  padding: 3px;
+  border-radius: 10px;
+}
+.combat-tile__frame--conc {
+  outline: 2px dashed #7E57C2;
+  outline-offset: 2px;
 }
 
 .combat-tile__image {
@@ -597,6 +1111,7 @@ function getAvatarColor(type?: string): string {
   overflow: visible;
   border-radius: 8px;
   border: 2px solid transparent;
+  background: rgb(var(--v-theme-surface));
 }
 
 .combat-tile__image > .v-img,
@@ -608,6 +1123,10 @@ function getAvatarColor(type?: string): string {
 .combat-tile--active .combat-tile__image {
   border-color: rgb(var(--v-theme-primary));
   box-shadow: 0 0 12px rgba(var(--v-theme-primary), 0.4);
+}
+
+.combat-tile--viewed .combat-tile__image {
+  border-color: rgb(var(--v-theme-info));
 }
 
 .combat-tile__ko-overlay {
@@ -634,6 +1153,9 @@ function getAvatarColor(type?: string): string {
   line-height: 1;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
   z-index: 2;
+}
+.combat-tile__initiative--missing {
+  background: rgb(var(--v-theme-warning));
 }
 
 .combat-tile__btn {
@@ -663,9 +1185,12 @@ function getAvatarColor(type?: string): string {
   opacity: 0.8;
 }
 
+/* Full names: wrap instead of cutting off */
 .combat-tile__name {
   max-width: 100%;
   font-weight: 500;
+  line-height: 1.2;
+  word-break: break-word;
 }
 
 .combat-tile--active .combat-tile__name {

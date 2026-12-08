@@ -18,6 +18,12 @@ interface ParticipantInput {
   rollHp?: boolean
   currentHp?: number
   maxHp?: number
+  /** Start on the reserve bench (not in the turn order yet) */
+  inReserve?: boolean
+  initiative?: number | null
+  /** A special turn with no creature: the World Turn or Lair actions */
+  special?: 'world' | 'lair'
+  name?: string
 }
 
 export default defineEventHandler(async (event) => {
@@ -40,8 +46,8 @@ export default defineEventHandler(async (event) => {
   }
   else if (body.monsters && Array.isArray(body.monsters)) {
     // [{ monsterId, count, rollHp }]
-    inputs = (body.monsters as Array<{ monsterId: number, count?: number, rollHp?: boolean }>).flatMap(m =>
-      Array.from({ length: Math.min(30, Math.max(1, Number(m.count) || 1)) }, () => ({ monsterId: Number(m.monsterId), rollHp: !!m.rollHp })))
+    inputs = (body.monsters as Array<{ monsterId: number, count?: number, rollHp?: boolean, inReserve?: boolean }>).flatMap(m =>
+      Array.from({ length: Math.min(30, Math.max(1, Number(m.count) || 1)) }, () => ({ monsterId: Number(m.monsterId), rollHp: !!m.rollHp, inReserve: !!m.inReserve })))
   }
   else {
     throw createError({ statusCode: 400, message: 'participants or entityIds array is required' })
@@ -63,13 +69,17 @@ export default defineEventHandler(async (event) => {
   let sortOrder = maxOrder.max_order + 1
 
   const insertStmt = db.prepare(`
-    INSERT INTO encounter_participants (encounter_id, entity_id, display_name, duplicate_index, current_hp, max_hp, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO encounter_participants (encounter_id, entity_id, display_name, duplicate_index, current_hp, max_hp, sort_order, in_reserve, initiative)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+  const insertSpecial = db.prepare(`
+    INSERT INTO encounter_participants (encounter_id, kind, display_name, duplicate_index, current_hp, max_hp, sort_order, initiative)
+    VALUES (?, ?, ?, 0, 0, 0, ?, ?)
   `)
 
   const insertMonster = db.prepare(`
-    INSERT INTO encounter_participants (encounter_id, monster_id, display_name, duplicate_index, current_hp, max_hp, sort_order, initiative)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO encounter_participants (encounter_id, monster_id, display_name, duplicate_index, current_hp, max_hp, sort_order, initiative, in_reserve)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const d = (sides: number) => 1 + Math.floor(Math.random() * sides)
   const rollFormula = (f: string): number | null => {
@@ -82,6 +92,13 @@ export default defineEventHandler(async (event) => {
 
   const insertMany = db.transaction(() => {
     for (const input of inputs) {
+      if (input.special === 'world' || input.special === 'lair') {
+        const exists = db.prepare('SELECT id FROM encounter_participants WHERE encounter_id = ? AND kind = ?').get(encounterId, input.special)
+        if (exists) continue
+        const name = input.name?.trim() || (input.special === 'world' ? 'World Turn' : 'Lair Actions')
+        insertSpecial.run(encounterId, input.special, name, input.special === 'world' ? 100000 : sortOrder++, input.special === 'lair' ? 20 : null)
+        continue
+      }
       if (input.monsterId) {
         const monster = getMonster(db, input.monsterId)
         if (!monster) continue
@@ -89,7 +106,7 @@ export default defineEventHandler(async (event) => {
         const hp = (input.rollHp && b.hp_formula ? rollFormula(b.hp_formula) : null) ?? b.hp ?? 0
         const dup = db.prepare('SELECT COUNT(*) as cnt FROM encounter_participants WHERE encounter_id = ? AND monster_id = ?').get(encounterId, monster.id) as { cnt: number }
         // Monsters roll their own initiative (d20 + Dex)
-        insertMonster.run(encounterId, monster.id, monster.name, dup.cnt, hp, hp, sortOrder++, d(20) + abilityMod(b.dex))
+        insertMonster.run(encounterId, monster.id, monster.name, dup.cnt, hp, hp, sortOrder++, d(20) + abilityMod(b.dex), input.inReserve ? 1 : 0)
         continue
       }
       if (!input.entityId) continue
@@ -114,6 +131,8 @@ export default defineEventHandler(async (event) => {
         input.currentHp ?? 0,
         input.maxHp ?? 0,
         sortOrder++,
+        input.inReserve ? 1 : 0,
+        input.initiative ?? null,
       )
     }
   })
@@ -123,7 +142,7 @@ export default defineEventHandler(async (event) => {
   // Return updated encounter with participants
   const updatedEncounter = db.prepare(`
     SELECT id, campaign_id, session_id, name, status, round, current_turn_index,
-      created_at, updated_at, finished_at
+      created_at, updated_at, finished_at, notepad
     FROM encounters
     WHERE id = ? AND deleted_at IS NULL
   `).get(encounterId) as Record<string, unknown>

@@ -1,6 +1,26 @@
 import { defineStore } from 'pinia'
 import type { Encounter, EncounterEffect, EncounterParticipant, EncounterStatus, EncounterWithParticipants } from '~~/types/encounter'
 
+/** Takes a turn: not on the bench, not dead, not out of the fight, not stable at 0 */
+export function takesTurn(p: EncounterParticipant): boolean {
+  if (p.in_reserve) return false
+  return !['dead', 'absent', 'stable'].includes(p.combat_status ?? 'active')
+}
+
+/** Initiative order: highest first, no initiative yet after that, World Turn always last, bench at the very end */
+export function initiativeSort(a: EncounterParticipant, b: EncounterParticipant): number {
+  const rank = (p: EncounterParticipant) => (p.in_reserve ? 3 : p.kind === 'world' ? 2 : p.initiative == null ? 1 : 0)
+  const r = rank(a) - rank(b)
+  if (r !== 0) return r
+  const ia = a.initiative ?? -Infinity
+  const ib = b.initiative ?? -Infinity
+  if (ib !== ia) return ib - ia
+  // Lair actions lose initiative ties
+  if (a.kind === 'lair' && b.kind !== 'lair') return 1
+  if (b.kind === 'lair' && a.kind !== 'lair') return -1
+  return a.sort_order - b.sort_order
+}
+
 export const useEncounterStore = defineStore('encounter', {
   state: () => ({
     encounters: [] as Encounter[],
@@ -114,7 +134,7 @@ export const useEncounterStore = defineStore('encounter', {
 
     async addParticipantsWithHp(
       encounterId: number,
-      participants: { entityId: number, currentHp: number, maxHp: number }[],
+      participants: { entityId: number, currentHp: number, maxHp: number, initiative?: number | null, inReserve?: boolean }[],
     ): Promise<boolean> {
       try {
         const data = await $fetch<EncounterWithParticipants>(`/api/encounters/${encounterId}/participants`, {
@@ -131,7 +151,7 @@ export const useEncounterStore = defineStore('encounter', {
     },
 
     /** Library monsters: [{ monsterId, count, rollHp }] — each gets its own HP and rolled initiative */
-    async addMonsters(encounterId: number, monsters: Array<{ monsterId: number, count: number, rollHp: boolean }>): Promise<boolean> {
+    async addMonsters(encounterId: number, monsters: Array<{ monsterId: number, count: number, rollHp: boolean, inReserve?: boolean }>): Promise<boolean> {
       try {
         this.activeEncounter = await $fetch<EncounterWithParticipants>(`/api/encounters/${encounterId}/participants`, { method: 'POST', body: { monsters } })
         return true
@@ -185,7 +205,7 @@ export const useEncounterStore = defineStore('encounter', {
     async updateParticipant(
       encounterId: number,
       participantId: number,
-      updates: Partial<Pick<EncounterParticipant, 'initiative' | 'current_hp' | 'max_hp' | 'temp_hp' | 'is_ko' | 'notes' | 'sort_order'>>,
+      updates: Partial<Pick<EncounterParticipant, 'initiative' | 'current_hp' | 'max_hp' | 'temp_hp' | 'is_ko' | 'notes' | 'sort_order' | 'display_name' | 'in_reserve' | 'combat_status' | 'death_saves' | 'boss' | 'concentration'>>,
     ): Promise<boolean> {
       try {
         const updated = await $fetch<EncounterParticipant>(
@@ -236,16 +256,13 @@ export const useEncounterStore = defineStore('encounter', {
       // Remember who currently has the turn
       const currentParticipantId = this.activeEncounter.participants[this.activeEncounter.current_turn_index]?.id
       // Sort descending by initiative (highest first)
-      const sorted = [...this.activeEncounter.participants].sort((a, b) => {
-        const initA = a.initiative ?? -Infinity
-        const initB = b.initiative ?? -Infinity
-        return initB - initA
-      })
+      const sorted = [...this.activeEncounter.participants].sort(initiativeSort)
       // Persist sort_order
       const encId = this.activeEncounter.id
       try {
         for (let i = 0; i < sorted.length; i++) {
           const p = sorted[i]!
+          if (p.sort_order === i) continue
           p.sort_order = i
           await $fetch(
             `/api/encounters/${encId}/participants/${p.id}`,
@@ -275,50 +292,146 @@ export const useEncounterStore = defineStore('encounter', {
 
     async advanceTurn(): Promise<{ ok: boolean, expiredEffects: string[] }> {
       if (!this.activeEncounter) return { ok: false, expiredEffects: [] }
-      const count = this.activeEncounter.participants.length
-      if (count === 0) return { ok: false, expiredEffects: [] }
+      const list = this.activeEncounter.participants
+      if (!list.some(takesTurn)) return { ok: false, expiredEffects: [] }
 
-      let nextIndex = this.activeEncounter.current_turn_index + 1
-      let nextRound = this.activeEncounter.round
-
-      if (nextIndex >= count) {
-        await this.sortByInitiative()
-        nextIndex = 0
-        nextRound++
+      let round = this.activeEncounter.round
+      let i = this.activeEncounter.current_turn_index
+      // Next one who takes a turn; past the end = new round (re-sorted first)
+      for (let step = 0; step < list.length * 2; step++) {
+        i++
+        if (i >= this.activeEncounter.participants.length) {
+          await this.sortByInitiative()
+          i = 0
+          round++
+        }
+        const p = this.activeEncounter.participants[i]
+        if (p && takesTurn(p)) break
       }
 
       const ok = await this.updateEncounterStatus(this.activeEncounter.status as EncounterStatus, {
-        current_turn_index: nextIndex,
-        round: nextRound,
+        current_turn_index: i,
+        round,
       })
       let expiredEffects: string[] = []
-      if (ok) expiredEffects = await this.tickEffects()
+      if (ok) {
+        expiredEffects = await this.tickEffects()
+        await this.startOfTurn()
+      }
       return { ok, expiredEffects }
+    },
+
+    /** Start of a creature's turn: its legendary actions come back */
+    async startOfTurn() {
+      const p = this.currentTurnParticipant
+      if (!this.activeEncounter || !p?.boss || !p.boss.actions_used) return
+      await this.updateParticipant(this.activeEncounter.id, p.id, { boss: { ...p.boss, actions_used: 0 } })
     },
 
     async prevTurn(): Promise<boolean> {
       if (!this.activeEncounter) return false
-      const count = this.activeEncounter.participants.length
-      if (count === 0) return false
+      const list = this.activeEncounter.participants
+      if (!list.some(takesTurn)) return false
 
-      let prevIndex = this.activeEncounter.current_turn_index - 1
-      let prevRound = this.activeEncounter.round
-
-      if (prevIndex < 0) {
-        prevIndex = count - 1
-        prevRound = Math.max(1, prevRound - 1)
+      let round = this.activeEncounter.round
+      let i = this.activeEncounter.current_turn_index
+      for (let step = 0; step < list.length * 2; step++) {
+        i--
+        if (i < 0) {
+          i = list.length - 1
+          round = Math.max(1, round - 1)
+        }
+        const p = list[i]
+        if (p && takesTurn(p)) break
       }
 
       return this.updateEncounterStatus(this.activeEncounter.status as EncounterStatus, {
-        current_turn_index: prevIndex,
-        round: prevRound,
+        current_turn_index: i,
+        round,
       })
+    },
+
+    /** Adds the World Turn (and Lair Actions) if they aren't there yet */
+    async addSpecialTurn(encounterId: number, special: 'world' | 'lair', name?: string): Promise<boolean> {
+      try {
+        this.activeEncounter = await $fetch<EncounterWithParticipants>(`/api/encounters/${encounterId}/participants`, {
+          method: 'POST',
+          body: { participants: [{ special, name }] },
+        })
+        return true
+      }
+      catch (error) {
+        console.error('Failed to add special turn:', error)
+        return false
+      }
+    },
+
+    async saveNotepad(text: string): Promise<boolean> {
+      if (!this.activeEncounter) return false
+      try {
+        await $fetch(`/api/encounters/${this.activeEncounter.id}`, { method: 'PATCH', body: { notepad: text } })
+        this.activeEncounter.notepad = text
+        return true
+      }
+      catch (error) {
+        console.error('Failed to save notepad:', error)
+        return false
+      }
+    },
+
+    /** Bench → fight (with initiative if known), or back to the bench */
+    async setReserve(participantId: number, inReserve: boolean, initiative?: number | null): Promise<boolean> {
+      if (!this.activeEncounter) return false
+      const encId = this.activeEncounter.id
+      const updates: Partial<EncounterParticipant> = { in_reserve: inReserve }
+      if (initiative !== undefined) updates.initiative = initiative
+      const ok = await this.updateParticipant(encId, participantId, updates)
+      if (ok) await this.sortByInitiative()
+      return ok
+    },
+
+    async updateEffect(encounterId: number, participantId: number, effectId: number, updates: Partial<EncounterEffect>): Promise<boolean> {
+      try {
+        const updated = await $fetch<EncounterEffect>(`/api/encounters/${encounterId}/participants/${participantId}/effects/${effectId}`, { method: 'PATCH', body: updates })
+        const p = this.activeEncounter?.participants.find(x => x.id === participantId)
+        if (p?.effects) {
+          const i = p.effects.findIndex(e => e.id === effectId)
+          if (i !== -1) p.effects[i] = updated
+        }
+        return true
+      }
+      catch (error) {
+        console.error('Failed to update effect:', error)
+        return false
+      }
+    },
+
+    /**
+     * Start or stop concentrating. Stopping ends every effect it was keeping up
+     * (on anyone). Returns the names of the effects that ended.
+     */
+    async setConcentration(participantId: number, spell: string | null): Promise<string[]> {
+      if (!this.activeEncounter) return []
+      const encId = this.activeEncounter.id
+      const ended: string[] = []
+      const p = this.activeEncounter.participants.find(x => x.id === participantId)
+      if (p?.concentration) {
+        for (const other of this.activeEncounter.participants) {
+          for (const e of [...(other.effects ?? [])]) {
+            if (e.source_participant_id !== participantId) continue
+            await this.removeEffect(encId, other.id, e.id)
+            ended.push(`${e.name} (${other.display_name})`)
+          }
+        }
+      }
+      await this.updateParticipant(encId, participantId, { concentration: spell })
+      return ended
     },
 
     async addEffect(
       encounterId: number,
       participantId: number,
-      effect: { name: string, icon?: string | null, duration_type: string, duration_rounds?: number | null },
+      effect: { name: string, icon?: string | null, duration_type: string, duration_rounds?: number | null, source_participant_id?: number | null, note?: string | null },
     ): Promise<EncounterEffect | null> {
       try {
         const created = await $fetch<EncounterEffect>(
@@ -368,7 +481,7 @@ export const useEncounterStore = defineStore('encounter', {
       const expired: string[] = []
 
       for (const e of [...p.effects]) {
-        if (e.duration_type !== 'rounds' || e.remaining_rounds == null) continue
+        if (e.duration_type !== 'rounds' || e.remaining_rounds == null || e.paused) continue
         e.remaining_rounds--
         if (e.remaining_rounds <= 0) {
           // Remove expired effect

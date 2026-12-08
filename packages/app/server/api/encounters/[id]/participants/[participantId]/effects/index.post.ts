@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, message: 'Participant ID is required' })
   }
 
-  const { name, icon, duration_type, duration_rounds } = body
+  const { name, icon, duration_type, duration_rounds, source_participant_id, note } = body
 
   if (!name?.trim()) {
     throw createError({ statusCode: 400, message: 'Effect name is required' })
@@ -19,9 +19,9 @@ export default defineEventHandler(async (event) => {
   const rounds = durationType === 'rounds' ? (duration_rounds ?? 1) : null
 
   const result = db.prepare(`
-    INSERT INTO encounter_effects (participant_id, name, icon, duration_type, duration_rounds, remaining_rounds)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(participantId, name.trim(), icon || null, durationType, rounds, rounds)
+    INSERT INTO encounter_effects (participant_id, name, icon, duration_type, duration_rounds, remaining_rounds, source_participant_id, note)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(participantId, name.trim(), icon || null, durationType, rounds, rounds, source_participant_id ?? null, note || null)
 
   return db.prepare('SELECT * FROM encounter_effects WHERE id = ?').get(result.lastInsertRowid)
 })

@@ -3606,6 +3606,31 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 88: naval combat')
     },
   },
+  {
+    version: 89,
+    name: 'combat_foundation',
+    up: (db) => {
+      // kind: 'normal' | 'world' (World Turn, always last) | 'lair' (lair actions, initiative 20)
+      // combat_status: 'active' | 'downed' | 'stable' | 'dead' | 'absent'
+      // in_reserve: on the bench, not in the turn order yet
+      // death_saves / boss: JSON
+      // concentration: what they're concentrating on (null = not concentrating)
+      db.exec(`
+        ALTER TABLE encounter_participants ADD COLUMN kind TEXT NOT NULL DEFAULT 'normal';
+        ALTER TABLE encounter_participants ADD COLUMN combat_status TEXT NOT NULL DEFAULT 'active';
+        ALTER TABLE encounter_participants ADD COLUMN in_reserve INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE encounter_participants ADD COLUMN death_saves TEXT DEFAULT NULL;
+        ALTER TABLE encounter_participants ADD COLUMN boss TEXT DEFAULT NULL;
+        ALTER TABLE encounter_participants ADD COLUMN concentration TEXT DEFAULT NULL;
+        ALTER TABLE encounter_effects ADD COLUMN paused INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE encounter_effects ADD COLUMN source_participant_id INTEGER DEFAULT NULL;
+        ALTER TABLE encounter_effects ADD COLUMN note TEXT DEFAULT NULL;
+        ALTER TABLE encounters ADD COLUMN notepad TEXT DEFAULT NULL;
+        UPDATE encounter_participants SET combat_status = 'downed' WHERE is_ko = 1;
+      `)
+      console.log('✅ Migration 89: combat foundation')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

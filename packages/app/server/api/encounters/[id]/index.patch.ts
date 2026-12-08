@@ -3,7 +3,7 @@ import { getDb } from '../../../utils/db'
 export default defineEventHandler(async (event) => {
   const db = getDb()
   const id = getRouterParam(event, 'id')
-  const body = await readBody(event)
+  const body = (await readBody(event)) ?? {}
 
   if (!id) {
     throw createError({
@@ -12,30 +12,24 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const { name, status, session_id, round, current_turn_index, finished_at } = body
+  // Only the fields sent are changed (sending just a status no longer clears the session link)
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(body, k)
+  const sets: string[] = []
+  const params: unknown[] = []
+  const set = (col: string, val: unknown) => {
+    sets.push(`${col} = ?`)
+    params.push(val)
+  }
+  if (has('name') && body.name) set('name', body.name)
+  if (has('status') && body.status) set('status', body.status)
+  if (has('session_id')) set('session_id', body.session_id ?? null)
+  if (has('round') && body.round != null) set('round', body.round)
+  if (has('current_turn_index') && body.current_turn_index != null) set('current_turn_index', body.current_turn_index)
+  if (has('finished_at')) set('finished_at', body.finished_at ?? null)
+  if (has('notepad')) set('notepad', body.notepad || null)
+  sets.push('updated_at = CURRENT_TIMESTAMP')
 
-  db.prepare(
-    `
-    UPDATE encounters
-    SET
-      name = COALESCE(?, name),
-      status = COALESCE(?, status),
-      session_id = ?,
-      round = COALESCE(?, round),
-      current_turn_index = COALESCE(?, current_turn_index),
-      finished_at = ?,
-      updated_at = CURRENT_TIMESTAMP
-    WHERE id = ? AND deleted_at IS NULL
-  `,
-  ).run(
-    name,
-    status,
-    session_id,
-    round,
-    current_turn_index,
-    finished_at,
-    id,
-  )
+  db.prepare(`UPDATE encounters SET ${sets.join(', ')} WHERE id = ? AND deleted_at IS NULL`).run(...params, id)
 
   const encounter = db
     .prepare(

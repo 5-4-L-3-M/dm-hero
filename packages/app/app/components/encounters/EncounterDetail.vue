@@ -8,6 +8,12 @@
         {{ $t(`encounters.statuses.${encounter.status}`) }}
       </v-chip>
       <v-spacer />
+      <v-btn size="small" :variant="showNotepad ? 'flat' : 'tonal'" prepend-icon="mdi-note-edit-outline" @click="showNotepad = !showNotepad">
+        {{ $t('encounters.combat.notepad') }}
+      </v-btn>
+      <v-btn size="small" variant="tonal" prepend-icon="mdi-monitor-share" :title="$t('encounters.combat.displayHint')" @click="copyDisplayLink">
+        {{ $t('encounters.combat.display') }}
+      </v-btn>
       <v-btn
         v-if="encounter.status !== 'finished'"
         size="small"
@@ -19,8 +25,11 @@
       </v-btn>
       <!-- Round + Turn navigation (combat only) -->
       <template v-if="isCombat">
-        <v-chip color="primary" variant="tonal" prepend-icon="mdi-refresh">
+        <v-chip color="primary" variant="flat" size="large" prepend-icon="mdi-refresh" class="font-weight-bold">
           {{ $t('encounters.round') }} {{ encounter.round }}
+        </v-chip>
+        <v-chip v-if="encounterStore.currentTurnParticipant" variant="tonal" prepend-icon="mdi-account-arrow-right">
+          {{ turnName }}
         </v-chip>
         <v-btn icon="mdi-chevron-left" size="small" variant="tonal" @click="encounterStore.prevTurn()" />
         <v-btn icon="mdi-chevron-right" size="small" variant="tonal" @click="onAdvanceTurn" />
@@ -71,10 +80,11 @@
           {{ $t('encounters.addParticipants') }}
         </v-btn>
         <v-spacer />
+        <span v-if="!allIniSet" class="text-body-small text-medium-emphasis align-self-center mr-2">{{ $t('encounters.combat.missingInitiative') }}</span>
         <v-btn
           color="success"
           prepend-icon="mdi-sword-cross"
-          :disabled="!allIniSet"
+          :disabled="encounterStore.participants.length === 0"
           @click="startCombat"
         >
           {{ $t('encounters.startCombat') }}
@@ -110,6 +120,7 @@
         :participants="encounterStore.participants"
         :current-turn-index="-1"
         :encounter-id="encounter.id"
+        :interactive="false"
         @update-participant="onUpdate"
       />
       <div class="d-flex justify-end mt-4">
@@ -126,6 +137,20 @@
         :existing-participants="encounterStore.participants"
         :require-initiative="isCombat || encounter.status === 'initiative'"
       />
+    </ClientOnly>
+
+    <!-- Sticky notepad for the fight -->
+    <ClientOnly>
+      <v-card v-if="showNotepad" class="combat-notepad" elevation="12">
+        <div class="d-flex align-center px-3 py-1">
+          <v-icon size="18" class="mr-2">mdi-note-edit-outline</v-icon>
+          <span class="text-body-medium font-weight-medium">{{ $t('encounters.combat.notepad') }}</span>
+          <v-spacer />
+          <span v-if="notepadSaving" class="text-body-small text-medium-emphasis mr-2">{{ $t('encounters.combat.saving') }}</span>
+          <v-btn icon="mdi-close" size="x-small" variant="text" @click="showNotepad = false" />
+        </div>
+        <SharedEntityMarkdownEditor v-model="notepadText" height="300px" />
+      </v-card>
     </ClientOnly>
 
     <!-- Expired effects dialog -->
@@ -174,6 +199,7 @@
 
 <script setup lang="ts">
 import type { EncounterParticipant } from '~~/types/encounter'
+import { takesTurn } from '~/stores/encounter'
 
 const { t } = useI18n()
 const encounterStore = useEncounterStore()
@@ -181,6 +207,10 @@ const snackbarStore = useSnackbarStore()
 
 const showAdd = ref(false)
 const showNaval = ref(false)
+const showNotepad = ref(false)
+const notepadText = ref('')
+const notepadSaving = ref(false)
+let notepadTimer: ReturnType<typeof setTimeout> | null = null
 const showEndDialog = ref(false)
 const showExpiredDialog = ref(false)
 const expiredEffectNames = ref<string[]>([])
@@ -188,8 +218,39 @@ const encounter = computed(() => encounterStore.activeEncounter)
 const isCombat = computed(() => encounter.value?.status === 'active')
 const allIniSet = computed(() =>
   encounterStore.participants.length > 0
-  && encounterStore.participants.every(p => p.initiative != null),
+  && encounterStore.participants.every(p => p.initiative != null || p.in_reserve || (p.kind && p.kind !== 'normal')),
 )
+const turnName = computed(() => {
+  const p = encounterStore.currentTurnParticipant
+  if (!p) return ''
+  return p.duplicate_index > 0 ? `${p.display_name} #${p.duplicate_index + 1}` : p.display_name
+})
+
+// Notepad: load with the encounter, save a moment after typing stops
+watch(() => encounter.value?.id, () => {
+  notepadText.value = encounter.value?.notepad ?? ''
+}, { immediate: true })
+watch(notepadText, (v) => {
+  if (v === (encounter.value?.notepad ?? '')) return
+  if (notepadTimer) clearTimeout(notepadTimer)
+  notepadSaving.value = true
+  notepadTimer = setTimeout(async () => {
+    await encounterStore.saveNotepad(v)
+    notepadSaving.value = false
+  }, 600)
+})
+
+// The OBS display page: same server, read-only, no DM info
+async function copyDisplayLink() {
+  const url = `${window.location.origin}/display/initiative?campaign=${encounter.value?.campaign_id ?? ''}`
+  try {
+    await navigator.clipboard.writeText(url)
+    snackbarStore.success(t('encounters.combat.displayCopied', { url }))
+  }
+  catch {
+    snackbarStore.info(url, { timeout: 15000 })
+  }
+}
 
 async function onRemove(id: number) {
   if (!encounter.value) return
@@ -207,8 +268,14 @@ async function toInitiative() {
 }
 
 async function startCombat() {
+  if (!encounter.value) return
+  // The World Turn goes in automatically and stays at the bottom
+  if (!encounterStore.participants.some(p => p.kind === 'world')) {
+    await encounterStore.addSpecialTurn(encounter.value.id, 'world')
+  }
   await encounterStore.sortByInitiative()
-  const ok = await encounterStore.updateEncounterStatus('active', { round: 1, current_turn_index: 0 })
+  const first = Math.max(0, encounterStore.participants.findIndex(takesTurn))
+  const ok = await encounterStore.updateEncounterStatus('active', { round: 1, current_turn_index: first })
   if (ok) snackbarStore.success(t('encounters.combatStarted'))
 }
 
@@ -246,3 +313,13 @@ function statusColor(status: string) {
   }
 }
 </script>
+
+<style scoped>
+.combat-notepad {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: min(520px, calc(100vw - 48px));
+  z-index: 1500;
+}
+</style>

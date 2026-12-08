@@ -1,5 +1,25 @@
 # @dm-hero/app
 
+## 1.33.0
+
+### Minor Changes
+
+- Combat: clicking a combatant now just opens them next to the fight, without moving the turn. "Make it their turn" is there if you do want to jump.
+- Combat: full names on the initiative row (no more cut-off numbers on duplicates, which now show as "#2", "#3").
+- Combat: a World Turn is added automatically when combat starts and always stays at the bottom of the order.
+- Combat: people can join without an initiative yet (they wait at the end of the order with a "?" until you type it in), and there's a reserve bench for adding people mid-fight. Bring them in with or without initiative, or move someone back to the bench.
+- Combat: In the fight / Downed / Stable / Dead / Out for everyone. Greyed out on the row and skipped in the turn order (Downed still gets a turn for death saves). Dropping to 0 HP sets Downed (library monsters: Dead).
+- Combat: death saves tracker with Success, Fail, Nat 20 and Nat 1 buttons. 3 successes = Stable, 3 failures = Dead. Hits while down ask for 1 failure or 2 (crit).
+- Combat: conditions each have their own color. The portrait gets a colored frame (split into segments for several), with name tags above it and a rules reminder on hover.
+- Combat: condition and effect timers count down on their own, and can be set, +1/−1, doubled, halved, paused or given a note.
+- Combat: concentration tracking. Dashed ring on the portrait, a concentration check (with the DC) whenever they take damage, and a warning when a new concentration spell replaces the old one. Effects can be linked to someone's concentration and end automatically when it breaks.
+- Combat: boss tools: legendary actions (they come back on its turn), legendary resistances, lair actions on initiative 20, and phases.
+- Combat: spell save DC and spell attack shown for casters (read from the stat block). Players without a stat block get one built from their profile stats.
+- Combat: a sticky notepad with formatting for each fight, and a bigger round tracker with whose turn it is.
+- OBS display: a player-safe initiative display at /display/initiative (button "OBS display" copies the link). Transparent background, updates live, shows order, turn, round, conditions and downed/dead, never HP numbers for enemies or any DM notes. Options: ?vertical=1, ?size=100, ?bg=0, ?health=0.
+- Fix: changing an encounter's status no longer unlinks it from its session.
+- AI connector: can set combat status, reserve bench and concentration, and write the fight's notepad.
+
 ## 1.32.0
 
 ### Minor Changes

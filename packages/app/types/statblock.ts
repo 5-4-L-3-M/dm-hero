@@ -38,6 +38,9 @@ export interface StatBlock {
   bonus_actions?: StatFeature[]
   reactions?: StatFeature[]
   legendary?: StatFeature[]
+  /** Spell save DC and spell attack bonus (for casters) */
+  spell_dc?: number | null
+  spell_attack?: number | null
   /** How it fights, tactics, rules for this fight */
   notes?: string | null
 }
