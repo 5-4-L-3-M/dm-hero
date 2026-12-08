@@ -121,6 +121,7 @@
         @remove-participant="onRemove"
         @end-turn="onAdvanceTurn"
       />
+      <EncountersEncounterLog :entries="encounter.combat_log ?? []" class="mt-3" />
       <div class="d-flex ga-2 mt-4">
         <v-btn color="primary" prepend-icon="mdi-plus" variant="tonal" @click="showAdd = true">
           {{ $t('encounters.addParticipants') }}

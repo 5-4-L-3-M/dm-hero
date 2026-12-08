@@ -27,6 +27,7 @@ export default defineEventHandler(async (event) => {
   if (has('current_turn_index') && body.current_turn_index != null) set('current_turn_index', body.current_turn_index)
   if (has('finished_at')) set('finished_at', body.finished_at ?? null)
   if (has('notepad')) set('notepad', body.notepad || null)
+  if (has('combat_log')) set('combat_log', Array.isArray(body.combat_log) && body.combat_log.length ? JSON.stringify(body.combat_log.slice(-500)) : null)
   if (has('guided')) set('guided', body.guided ? 1 : 0)
   sets.push('updated_at = CURRENT_TIMESTAMP')
 

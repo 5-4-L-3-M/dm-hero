@@ -15,6 +15,8 @@ export interface Encounter {
   deleted_at: string | null
   /** The combat sticky notepad (markdown) */
   notepad?: string | null
+  /** The running log of the fight, newest last */
+  combat_log?: CombatLogEntry[]
   /** Guided combat: step-by-step turns */
   guided?: number | boolean
   _participantCount?: number
@@ -42,6 +44,15 @@ export type ParticipantKind = 'normal' | 'world' | 'lair'
 /** downed = at 0 HP rolling death saves, stable = at 0 HP not rolling, absent = not in the fight */
 export const COMBAT_STATUSES = ['active', 'downed', 'stable', 'dead', 'absent'] as const
 export type CombatStatus = (typeof COMBAT_STATUSES)[number]
+
+export interface CombatLogEntry {
+  id: string
+  round: number
+  actor: string
+  text: string
+  /** action | spell | hit | miss | damage | heal | condition | note */
+  kind: string
+}
 
 export type CombatSide = 'ally' | 'enemy' | 'neutral'
 export const SIDE_COLORS: Record<CombatSide, string> = { ally: '#43A047', enemy: '#E53935', neutral: '#9E9E9E' }

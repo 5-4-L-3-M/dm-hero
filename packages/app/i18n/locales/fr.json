@@ -1667,7 +1667,69 @@
       "toggle": "Guided",
       "type": "type",
       "toggleOn": "Guided: on",
-      "toggleOff": "Guided: off"
+      "toggleOff": "Guided: off",
+      "back": "Back",
+      "edit": "Edit",
+      "doneEditing": "Done",
+      "noSteps": "No steps yet — click Edit to add them.",
+      "noActions": "No actions on their stat block yet. Use Custom action, or add a stat block to their entry.",
+      "pickAttack": "{n} attacks ready. Pick which attack to make.",
+      "reroll": "Reroll",
+      "theyPassed": "They passed",
+      "theyFailed": "They failed",
+      "steps": {
+        "choose": "Choose",
+        "targets": "Targets",
+        "roll": "Roll"
+      },
+      "targetGroup": {
+        "enemies": "Enemies",
+        "allies": "Allies",
+        "others": "Others",
+        "self": "Themselves"
+      },
+      "sum": {
+        "attack": "{bonus} to hit",
+        "save": "{ability} save DC {dc}{half}",
+        "half": ", half on a save",
+        "heal": "heals {dice}"
+      },
+      "hints": {
+        "choose": "What does {name} do? Click an action or spell. Hover any button to read it first.",
+        "targets": "Who is it aimed at? Click one or more targets, check the summary, then Next.",
+        "noTarget": "This one doesn't need a target. Press Next to use it.",
+        "attack": "Roll a d20 and add {bonus}. Meet or beat AC {ac} = Hit. A natural 20 = Crit.",
+        "save": "Ask {name} to roll a {ability} save ({bonus}). Meet or beat DC {dc} = they pass.",
+        "damage": "Roll {dice} for damage, or keep this roll. {extra} Change it if your table rolled real dice, then Apply.",
+        "heal": "Roll {dice} for healing, or keep this roll. Change it if needed, then Apply.",
+        "crit": "Crit: dice doubled.",
+        "half": "They saved: half damage.",
+        "conditions": "Does it stick on {name}? Click a condition to add it, then Next."
+      },
+      "tip": {
+        "action": "Their main thing this turn: attack, cast a spell, Dash, Dodge… Click to mark it used or unused.",
+        "bonus": "A quick extra, only if a feature or spell says 'bonus action'. Click to mark used or unused.",
+        "reaction": "One per round, even on someone else's turn (opportunity attack, Shield, Counterspell). Comes back at the start of their turn.",
+        "attacksLeft": "From Multiattack or Extra Attack. Each attack uses one.",
+        "movement": "How far they've moved this turn, in feet. Up to their speed.",
+        "endTurn": "Ends this turn and moves to the next one in initiative. Timers count down by themselves.",
+        "slots": "Spell slots by level. Click a dot to spend one or get it back.",
+        "spellButton": "A spell. Click to set it up: it's read once and then remembered for everyone.",
+        "spent": "Already used this turn. You can still click it: you're the DM.",
+        "custom": "Something not on the stat block? Build it from steps: attack roll, save, damage, healing, condition.",
+        "edit": "Change the to-hit, the save, the dice or add a condition.",
+        "ai": "Have the AI read the text again and rebuild the steps (costs a little).",
+        "castAt": "Higher level uses a higher slot. Upcast effects are in the spell's note.",
+        "next": "Uses the action (and slot or use), then walks you through the rolls.",
+        "crit": "Natural 20: damage dice are rolled twice.",
+        "reroll": "Rolls the dice again.",
+        "back": "Undo the last step: HP, conditions, slots and the log go back too.",
+        "opportunity": "A creature leaves their reach: one melee attack as their reaction."
+      }
+    },
+    "log": {
+      "title": "Fight log",
+      "empty": "Nothing yet. Every guided step is written here."
     }
   },
   "documents": {

@@ -3661,6 +3661,15 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 91: combat sides')
     },
   },
+  {
+    version: 92,
+    name: 'combat_log',
+    up: (db) => {
+      // The running log of a fight: JSON list, newest last
+      db.exec('ALTER TABLE encounters ADD COLUMN combat_log TEXT DEFAULT NULL;')
+      console.log('✅ Migration 92: combat log')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

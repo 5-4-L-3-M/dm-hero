@@ -1,5 +1,15 @@
 # @dm-hero/app
 
+## 1.36.0
+
+### Minor Changes
+
+- Guided combat, one step at a time: Choose → Targets → Roll, with a short instruction for each step ("Roll a d20 and add +6. Meet or beat AC 13 = Hit") and tooltips on every button. Next and Back instead of Lock in. Back undoes the last step: HP, conditions, the spent action, slot or use, and the log line all go back.
+- Attack rolls come from their stats: the "+6 to hit" in the text, their spell attack for spells, or Str/Dex + proficiency. Save DCs use their spell DC.
+- Multiattack hands out its attacks and opens the attack it names (no AI).
+- Cleaner target step: a one-line summary with Edit for the details, and targets grouped as Enemies / Allies / Others.
+- Fight log: every guided step is written to a running log under the fight, by round, color-coded, and kept with the encounter.
+
 ## 1.35.0
 
 ### Minor Changes

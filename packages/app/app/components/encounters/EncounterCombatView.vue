@@ -115,6 +115,7 @@
       :participants="participants"
       :encounter-id="encounterId"
       @update="u => emit('updateParticipant', viewed!.id, u)"
+      @patch="(id, u) => emit('updateParticipant', id, u)"
       @damage="(id, n) => applyDamageTo(id, n)"
       @heal="(id, n) => applyHealTo(id, n)"
       @end-turn="emit('endTurn')"
