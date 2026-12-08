@@ -5,7 +5,7 @@
     <v-card-text class="pt-0">
       <div v-if="rule" class="text-body-small text-medium-emphasis mb-2">{{ rule }}</div>
       <div v-if="sourceName" class="text-body-small mb-2">
-        <v-icon size="14" color="deep-purple">mdi-head-flash</v-icon>
+        <v-icon size="14" color="purple-lighten-2">mdi-head-flash</v-icon>
         {{ $t('encounters.combat.keptUpByName', { name: sourceName }) }}
       </div>
 

@@ -30,7 +30,7 @@ export const CONDITIONS: ConditionDef[] = [
 ]
 
 /** Concentration has its own look (a dashed ring), not a condition color */
-export const CONCENTRATION_COLOR = '#7E57C2'
+export const CONCENTRATION_COLOR = '#B39DDB'
 /** Effects that aren't a condition */
 export const EFFECT_COLOR = '#26A69A'
 

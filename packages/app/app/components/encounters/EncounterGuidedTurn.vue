@@ -53,7 +53,7 @@
             :key="n"
             size="18"
             class="pip"
-            :color="n <= res.slots[lvl]!.max - res.slots[lvl]!.used ? 'deep-purple' : 'grey'"
+            :color="n <= res.slots[lvl]!.max - res.slots[lvl]!.used ? 'purple-lighten-2' : 'grey'"
             @click="spendSlot(lvl, n <= res.slots[lvl]!.max - res.slots[lvl]!.used ? 1 : -1)"
           >
             {{ n <= res.slots[lvl]!.max - res.slots[lvl]!.used ? 'mdi-circle' : 'mdi-circle-outline' }}
@@ -102,7 +102,7 @@
         <div class="d-flex align-center ga-2 mb-2">
           <span class="text-headline-small">{{ plan.name }}</span>
           <v-chip size="x-small" variant="tonal">{{ $t(`encounters.guided.${plan.cost === 'legendary' ? 'legendary' : plan.cost}`) }}</v-chip>
-          <v-chip v-if="plan.concentration" size="x-small" color="deep-purple" variant="tonal" prepend-icon="mdi-head-flash">{{ $t('encounters.guided.conc') }}</v-chip>
+          <v-chip v-if="plan.concentration" size="x-small" color="purple-lighten-2" variant="tonal" prepend-icon="mdi-head-flash">{{ $t('encounters.guided.conc') }}</v-chip>
           <v-chip v-if="plan.source === 'ai'" size="x-small" variant="tonal" prepend-icon="mdi-robot-outline">{{ $t('encounters.guided.readByAi') }}</v-chip>
           <v-spacer />
           <v-btn size="small" variant="text" prepend-icon="mdi-robot-outline" :loading="loadingName === plan.name" @click="readWithAi(true)">{{ $t('encounters.guided.aiRead') }}</v-btn>
@@ -311,6 +311,8 @@ const res = computed<CombatResources>(() => {
     const m = `${f.name} ${f.text}`.match(/\((\d+)\s*\/\s*(?:day|short rest|long rest)\)|(\d+)\s*uses?\s*per/i)
     if (m) uses[f.name.replace(/\s*\(.*\)/, '')] = { max: Number(m[1] ?? m[2]), used: 0 }
   }
+  // "3/day each: hold person, spiritual weapon" → 3 uses of each
+  for (const g of groups.value) for (const a of g.items) if (a.perDay && !uses[a.name]) uses[a.name] = { max: a.perDay, used: 0 }
   return { slots: slotsFromText(text), uses }
 })
 const slotLevels = computed(() => Object.keys(res.value.slots).sort())
@@ -333,25 +335,42 @@ function addSlotLevel() {
 }
 
 // ---- What they can do ----
-interface Choice { name: string, text: string, cost: ActionCost, spell?: boolean }
+interface Choice { name: string, text: string, cost: ActionCost, spell?: boolean, perDay?: number }
 const groups = computed(() => {
   const b = props.p.statblock
   const isSpellList = (n: string) => /^(spells?|cantrips?)\b/i.test(n) || /^spells?\s*\(/i.test(n)
   const feats = (list: Array<{ name: string, text: string }> | undefined, cost: ActionCost): Choice[] =>
     (list ?? []).filter(f => !isSpellList(f.name)).map(f => ({ name: f.name, text: f.text, cost }))
   const spellTexts = [...(b?.actions ?? []), ...(b?.traits ?? [])].filter(f => isSpellList(f.name) || /spellcasting/i.test(f.name))
-  const spells = [...new Set(spellTexts.flatMap((f) => {
-    const txt = /spellcasting/i.test(f.name) ? (f.text.split(/cantrips?[^:]*:|level[^:]*:/i).slice(1).join(',')) : f.text
-    return spellNames(txt)
-  }))].map(n => ({ name: n, text: '', cost: 'action' as ActionCost, spell: true }))
+  const spells = [...new Map(spellTexts.flatMap(f => spellsIn(f.text, isSpellList(f.name))).map(x => [x.name.toLowerCase(), x])).values()]
   return [
     { key: 'actions', color: 'red-darken-1', items: feats(b?.actions, 'action') },
     { key: 'bonus', color: 'orange-darken-2', items: feats(b?.bonus_actions, 'bonus') },
     { key: 'reactions', color: 'blue', items: [...feats(b?.reactions, 'reaction'), { name: t('encounters.guided.opportunity'), text: 'Melee attack', cost: 'reaction' as ActionCost }] },
     { key: 'legendary', color: 'amber-darken-2', items: feats(b?.legendary, 'legendary') },
-    { key: 'spells', color: 'deep-purple', items: spells },
+    { key: 'spells', color: 'purple-lighten-2', items: spells },
   ].filter(g => g.items.length)
 })
+
+/**
+ * Spells out of a Spellcasting trait or a Spells line:
+ * "Wisdom (spell save DC 15). At will: sacred flame (2d8), command. 3/day each: hold person, spiritual weapon."
+ * Sections like "At will:", "3/day each:", "Cantrips:", "1st level (4 slots):" start the lists;
+ * a sentence after the list ("Only one of … at a time.") is left out.
+ */
+function spellsIn(text: string, plainList: boolean): Choice[] {
+  const label = /(at will|\d+\s*\/\s*day(?:\s*each)?|cantrips?(?:\s*\([^)]*\))?|\d+(?:st|nd|rd|th)[- ]level(?:\s*\([^)]*\))?|\d+(?:st|nd|rd|th)(?:\s*\([^)]*\))?)\s*:/gi
+  const marks = [...text.matchAll(label)]
+  const sections: Array<{ label: string, body: string }> = marks.length
+    ? marks.map((m, i) => ({ label: m[1]!, body: text.slice(m.index! + m[0].length, marks[i + 1]?.index ?? text.length) }))
+    : (plainList ? [{ label: '', body: text }] : [])
+  return sections.flatMap(({ label: l, body }) => {
+    // Stop at the end of the list: ". Capital" starts a new sentence
+    const list = body.split(/\.\s+(?=[A-Z])/)[0]!
+    const perDay = l.match(/(\d+)\s*\/\s*day/i)?.[1]
+    return spellNames(list).map(n => ({ name: n.charAt(0).toUpperCase() + n.slice(1), text: '', cost: 'action' as ActionCost, spell: true, perDay: perDay ? Number(perDay) : undefined }))
+  })
+}
 
 // ---- Picking and checking ----
 const plan = ref<ActionPlan | null>(null)
