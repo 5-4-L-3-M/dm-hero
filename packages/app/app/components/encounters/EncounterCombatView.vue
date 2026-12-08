@@ -63,6 +63,8 @@
               />
             </div>
           </div>
+          <!-- Ally / enemy stripe -->
+          <div class="side-bar" :style="{ background: sideColor(participant) }" />
           <div class="combat-tile__name text-body-small text-center mt-1">
             {{ fullName(participant) }}
           </div>
@@ -169,6 +171,20 @@
                   </v-chip>
                 </div>
               </div>
+            </div>
+
+            <!-- Side: ally / enemy / neutral -->
+            <div class="d-flex align-center ga-1 mb-2">
+              <v-chip
+                v-for="s in SIDES"
+                :key="s"
+                size="small"
+                :variant="sideOf(viewed) === s ? 'flat' : 'outlined'"
+                :color="sideOf(viewed) === s ? SIDE_COLORS[s] : undefined"
+                @click="setSide(viewed, s)"
+              >
+                {{ $t(`encounters.combat.side.${s}`) }}
+              </v-chip>
             </div>
 
             <!-- Status: in the fight, downed, stable, dead, out -->
@@ -540,7 +556,7 @@
 
 <script setup lang="ts">
 import type { BossState, CombatStatus, DeathSaves, EncounterEffect, EncounterParticipant } from '~~/types/encounter'
-import { COMBAT_STATUSES } from '~~/types/encounter'
+import { COMBAT_STATUSES, SIDE_COLORS, sideOf, type CombatSide } from '~~/types/encounter'
 import { CONDITIONS, CONCENTRATION_COLOR, EFFECT_COLOR, conditionFor, isConcentrationEffect, type ConditionDef } from '~~/types/combat-conditions'
 
 const { t } = useI18n()
@@ -562,6 +578,16 @@ const emit = defineEmits<{
   removeParticipant: [participantId: number]
   endTurn: []
 }>()
+
+const SIDES: CombatSide[] = ['ally', 'enemy', 'neutral']
+function sideColor(p: EncounterParticipant) {
+  const s = sideOf(p)
+  return s ? SIDE_COLORS[s] : 'transparent'
+}
+function setSide(p: EncounterParticipant, s: CombatSide) {
+  // Clicking the lit one again clears it back to the default
+  emit('updateParticipant', p.id, { side: p.side === s ? null : s })
+}
 
 const STATUS_ICONS: Record<CombatStatus, string> = {
   active: 'mdi-sword',
@@ -1213,6 +1239,12 @@ function getAvatarColor(p: EncounterParticipant): string {
 .combat-tile:hover .combat-tile__view,
 .combat-tile:hover .combat-tile__remove {
   opacity: 0.8;
+}
+
+.side-bar {
+  height: 4px;
+  border-radius: 2px;
+  margin: 4px 6px 0;
 }
 
 /* Full names: wrap instead of cutting off */

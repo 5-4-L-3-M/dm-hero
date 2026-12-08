@@ -1,6 +1,7 @@
 import { getDb } from '../utils/db'
 import { loadParticipants } from '../utils/encounterParticipants'
 import { CONDITIONS, CONCENTRATION_COLOR, conditionFor } from '../../types/combat-conditions'
+import { SIDE_COLORS, sideOf, type CombatSide } from '../../types/encounter'
 
 /**
  * Player-safe initiative display for OBS (a browser source on this computer):
@@ -60,6 +61,7 @@ export default defineEventHandler((event) => {
         hp: isPlayer && p.max_hp > 0 ? { current: p.current_hp, max: p.max_hp } : null,
         health,
         tags,
+        side: (() => { const s = sideOf(p as { side?: CombatSide | null, entity_type: string, kind: string }); return s ? SIDE_COLORS[s] : null })(),
         current: p.id === current,
       }
     })
@@ -77,6 +79,7 @@ interface DisplayRow {
   entity_type: string
   entity_image: string | null
   concentration: string | null
+  side: CombatSide | null
   current_hp: number
   max_hp: number
   effects: Array<{ name: string, duration_type: string, remaining_rounds: number | null }>
@@ -107,6 +110,7 @@ const PAGE = /* html */ `<!DOCTYPE html>
   .c.cur .pic { border-color: var(--accent); }
   .ini { position: absolute; top: -7px; right: -7px; min-width: 24px; height: 24px; border-radius: 12px; background: var(--accent); color: #111; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box; }
   .mark { position: absolute; inset: 3px; border-radius: 9px; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; font-size: 30px; }
+  .side { height: 4px; border-radius: 2px; margin: 4px 6px 0; align-self: stretch; }
   .name { margin-top: 4px; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.15; text-shadow: 0 1px 3px #000; word-break: break-word; }
   .c.cur .name { color: var(--accent); font-size: 13px; }
   .hp { width: 100%; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin-top: 3px; overflow: hidden; }
@@ -161,7 +165,7 @@ const PAGE = /* html */ `<!DOCTYPE html>
           + '<div class="frame' + (conc ? ' conc' : '') + '" style="' + frameBg + '"><div class="pic" ' + pic + '>' + inner + '</div>'
           + (p.initiative != null && p.kind === 'normal' ? '<div class="ini">' + p.initiative + '</div>' : '')
           + (MARK[p.status] ? '<div class="mark">' + MARK[p.status] + '</div>' : '')
-          + '</div><div class="name">' + esc(p.name) + '</div>' + hp + health + '</div>'
+          + '</div>' + (p.side ? '<div class="side" style="background:' + p.side + '"></div>' : '') + '<div class="name">' + esc(p.name) + '</div>' + hp + health + '</div>'
       }).join('')
     } catch (e) { /* app closed or restarting: keep the last view */ }
   }

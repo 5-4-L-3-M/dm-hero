@@ -31,6 +31,7 @@ export default defineEventHandler(async (event) => {
   if (has('concentration')) set('concentration', body.concentration || null)
   if (has('death_saves')) set('death_saves', body.death_saves ? JSON.stringify(body.death_saves) : null)
   if (has('boss')) set('boss', body.boss ? JSON.stringify(body.boss) : null)
+  if (has('side')) set('side', ['ally', 'enemy', 'neutral'].includes(body.side) ? body.side : null)
   if (has('turn_state')) set('turn_state', body.turn_state ? JSON.stringify(body.turn_state) : null)
   if (has('resources')) set('resources', body.resources ? JSON.stringify(body.resources) : null)
   if (has('combat_status') && (COMBAT_STATUSES as readonly string[]).includes(body.combat_status)) {

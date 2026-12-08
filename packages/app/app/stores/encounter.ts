@@ -205,7 +205,7 @@ export const useEncounterStore = defineStore('encounter', {
     async updateParticipant(
       encounterId: number,
       participantId: number,
-      updates: Partial<Pick<EncounterParticipant, 'initiative' | 'current_hp' | 'max_hp' | 'temp_hp' | 'is_ko' | 'notes' | 'sort_order' | 'display_name' | 'in_reserve' | 'combat_status' | 'death_saves' | 'boss' | 'concentration' | 'turn_state' | 'resources'>>,
+      updates: Partial<Pick<EncounterParticipant, 'initiative' | 'current_hp' | 'max_hp' | 'temp_hp' | 'is_ko' | 'notes' | 'sort_order' | 'display_name' | 'in_reserve' | 'combat_status' | 'death_saves' | 'boss' | 'concentration' | 'turn_state' | 'resources' | 'side'>>,
     ): Promise<boolean> {
       try {
         const updated = await $fetch<EncounterParticipant>(

@@ -80,7 +80,7 @@ export function loadParticipants(db: Database.Database, encounterId: number | st
     SELECT
       ep.id, ep.encounter_id, ep.entity_id, ep.monster_id, ep.display_name, ep.duplicate_index,
       ep.initiative, ep.current_hp, ep.max_hp, ep.temp_hp, ep.sort_order, ep.is_ko, ep.notes,
-      ep.kind, ep.combat_status, ep.in_reserve, ep.death_saves, ep.boss, ep.concentration, ep.turn_state, ep.resources,
+      ep.kind, ep.combat_status, ep.in_reserve, ep.death_saves, ep.boss, ep.concentration, ep.turn_state, ep.resources, ep.side,
       CASE WHEN ep.monster_id IS NOT NULL THEN 'Monster' WHEN ep.kind != 'normal' THEN 'World' ELSE et.name END AS entity_type,
       COALESCE(e.image_url, m.image_url) AS entity_image,
       m.block AS monster_block,

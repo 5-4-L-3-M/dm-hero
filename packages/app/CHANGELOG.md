@@ -1,5 +1,12 @@
 # @dm-hero/app
 
+## 1.35.0
+
+### Minor Changes
+
+- Combat: mark anyone Ally, Enemy or Neutral. A colored stripe under each picture on the initiative row (green ally, red enemy, grey neutral), also on the OBS display. Players count as allies and library monsters as enemies until you mark them. Set it on their combat card, or click the chip in the setup list to cycle it.
+- AI connector: can set a combatant's side.
+
 ## 1.34.3
 
 ### Patch Changes
