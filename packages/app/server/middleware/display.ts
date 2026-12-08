@@ -50,7 +50,7 @@ export default defineEventHandler((event) => {
       round: enc.round,
       entries: entries.slice(-60).reverse().map(e => ({
         ...e,
-        text: hide && (e.kind === 'damage' || e.kind === 'heal') ? e.text.replace(/\+?\d+(\s*HP)?/g, '').replace(/\s{2,}/g, ' ') : e.text,
+        text: hide && (e.kind === 'damage' || e.kind === 'heal') ? e.text.replace(/:\s*\+?\d+(\s*HP)?/, ':') : e.text,
       })),
     }
   }
