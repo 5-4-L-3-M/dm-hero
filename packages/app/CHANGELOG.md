@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.36.2
+
+### Patch Changes
+
+- Combat: the initiative row is an even grid. Every picture is the same size and evenly spaced, names always take two lines, and every HP bar sits at the same height. Whose turn it is shows with a glowing border instead of a bigger picture.
+
 ## 1.36.1
 
 ### Patch Changes
