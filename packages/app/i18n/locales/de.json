@@ -1589,7 +1589,13 @@
       "toReserve": "Move to reserve",
       "twoFailures": "2 failures (crit)",
       "viewing": "Looking at {name}. It's still {turn}'s turn.",
-      "worldTurnHint": "The world moves: weather, the ship, reinforcements, timers, things happening off-screen."
+      "worldTurnHint": "The world moves: weather, the ship, reinforcements, timers, things happening off-screen.",
+      "side": {
+        "ally": "Verbündet",
+        "enemy": "Feind",
+        "neutral": "Neutral",
+        "unset": "Seite?"
+      }
     },
     "boss": {
       "actions": "Legendary actions",

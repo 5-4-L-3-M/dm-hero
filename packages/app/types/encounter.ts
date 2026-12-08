@@ -43,6 +43,17 @@ export type ParticipantKind = 'normal' | 'world' | 'lair'
 export const COMBAT_STATUSES = ['active', 'downed', 'stable', 'dead', 'absent'] as const
 export type CombatStatus = (typeof COMBAT_STATUSES)[number]
 
+export type CombatSide = 'ally' | 'enemy' | 'neutral'
+export const SIDE_COLORS: Record<CombatSide, string> = { ally: '#43A047', enemy: '#E53935', neutral: '#9E9E9E' }
+/** The side to show: what you marked, or players = ally, library monsters = enemy */
+export function sideOf(p: { side?: CombatSide | null, entity_type?: string, kind?: string }): CombatSide | null {
+  if (p.side) return p.side
+  if (p.kind && p.kind !== 'normal') return null
+  if (p.entity_type === 'Player') return 'ally'
+  if (p.entity_type === 'Monster') return 'enemy'
+  return null
+}
+
 export interface DeathSaves {
   successes: number
   failures: number
@@ -86,6 +97,8 @@ export interface EncounterParticipant {
   boss?: BossState | null
   /** What they're concentrating on (null = not concentrating) */
   concentration?: string | null
+  /** Marked side; null = default (players ally, library monsters enemy) */
+  side?: CombatSide | null
   turn_state?: TurnState | null
   resources?: CombatResources | null
   entity_type?: string

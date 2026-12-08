@@ -1296,6 +1296,7 @@ server.registerTool('update_encounter', {
       combatStatus: z.enum(['active', 'downed', 'stable', 'dead', 'absent']).optional().describe('in the fight, at 0 HP rolling death saves, stable at 0, dead, or out of the fight'),
       inReserve: z.boolean().optional().describe('true = on the reserve bench (not in the turn order yet)'),
       concentration: z.string().nullable().optional().describe('spell they are concentrating on; null ends it'),
+      side: z.enum(['ally', 'enemy', 'neutral']).nullable().optional().describe('which side they fight on; null = default (players ally, library monsters enemy)'),
     })).optional(),
     remove: z.array(z.number().int().positive()).optional().describe('participant ids'),
     notepad: z.string().optional().describe('the fight\'s sticky notepad (markdown); replaces it'),
@@ -1319,7 +1320,7 @@ server.registerTool('update_encounter', {
       method: 'PATCH',
       body: JSON.stringify(Object.fromEntries(Object.entries({
         current_hp: e.currentHp, max_hp: e.maxHp, temp_hp: e.tempHp, initiative: e.initiative, notes: e.notes,
-        combat_status: e.combatStatus, in_reserve: e.inReserve, concentration: e.concentration,
+        combat_status: e.combatStatus, in_reserve: e.inReserve, concentration: e.concentration, side: e.side,
       }).filter(([, v]) => v !== undefined))),
     })
     edited.push({ participantId: e.participantId, ok: r.ok })

@@ -12,6 +12,16 @@
         <v-list-item-title>
           {{ p.display_name }}
           <span v-if="p.duplicate_index > 0" class="text-medium-emphasis">#{{ p.duplicate_index + 1 }}</span>
+          <v-chip
+            v-if="!p.kind || p.kind === 'normal'"
+            size="x-small"
+            class="ml-2"
+            :variant="sideOf(p) ? 'flat' : 'outlined'"
+            :color="sideOf(p) ? SIDE_COLORS[sideOf(p)!] : undefined"
+            @click="cycleSide(p)"
+          >
+            {{ sideOf(p) ? $t(`encounters.combat.side.${sideOf(p)}`) : $t('encounters.combat.side.unset') }}
+          </v-chip>
           <v-chip v-if="p.in_reserve" size="x-small" variant="tonal" class="ml-2" prepend-icon="mdi-seat-outline">{{ $t('encounters.combat.reserve') }}</v-chip>
         </v-list-item-title>
 
@@ -51,7 +61,8 @@
 </template>
 
 <script setup lang="ts">
-import type { EncounterParticipant } from '~~/types/encounter'
+import type { CombatSide, EncounterParticipant } from '~~/types/encounter'
+import { SIDE_COLORS, sideOf } from '~~/types/encounter'
 
 defineProps<{
   participants: EncounterParticipant[]
@@ -62,6 +73,12 @@ const emit = defineEmits<{
   remove: [id: number]
   updateParticipant: [id: number, updates: Partial<EncounterParticipant>]
 }>()
+
+function cycleSide(p: EncounterParticipant) {
+  const order: Array<CombatSide | null> = ['ally', 'enemy', 'neutral', null]
+  const next = order[(order.indexOf(p.side ?? null) + 1) % order.length]!
+  emit('updateParticipant', p.id, { side: next })
+}
 
 function onIniBlur(p: EncounterParticipant, event: FocusEvent) {
   const val = (event.target as HTMLInputElement)?.value

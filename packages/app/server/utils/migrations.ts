@@ -3652,6 +3652,15 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 90: guided combat')
     },
   },
+  {
+    version: 91,
+    name: 'combat_sides',
+    up: (db) => {
+      // 'ally' | 'enemy' | 'neutral' (null = not marked: players count as allies, library monsters as enemies)
+      db.exec('ALTER TABLE encounter_participants ADD COLUMN side TEXT DEFAULT NULL;')
+      console.log('✅ Migration 91: combat sides')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {
