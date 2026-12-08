@@ -61,12 +61,17 @@ export default defineEventHandler((event) => {
         hp: isPlayer && p.max_hp > 0 ? { current: p.current_hp, max: p.max_hp } : null,
         health,
         tags,
-        side: (() => { const s = sideOf(p as { side?: CombatSide | null, entity_type: string, kind: string }); return s ? SIDE_COLORS[s] : null })(),
+        side: sideColor(p),
         current: p.id === current,
       }
     })
   return { active: true, name: enc.name, round: enc.round, order, colors: Object.fromEntries(CONDITIONS.map(c => [c.key, c.color])) }
 })
+
+function sideColor(p: DisplayRow): string | null {
+  const s = sideOf(p)
+  return s ? SIDE_COLORS[s] : null
+}
 
 interface DisplayRow {
   id: number

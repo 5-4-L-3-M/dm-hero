@@ -556,8 +556,7 @@
 </template>
 
 <script setup lang="ts">
-import type { BossState, CombatStatus, DeathSaves, EncounterEffect, EncounterParticipant } from '~~/types/encounter'
-import { COMBAT_STATUSES, SIDE_COLORS, sideOf, type CombatSide } from '~~/types/encounter'
+import { COMBAT_STATUSES, SIDE_COLORS, sideOf, type CombatSide, type BossState, type CombatStatus, type DeathSaves, type EncounterEffect, type EncounterParticipant } from '~~/types/encounter'
 import { CONDITIONS, CONCENTRATION_COLOR, EFFECT_COLOR, conditionFor, isConcentrationEffect, type ConditionDef } from '~~/types/combat-conditions'
 
 const { t } = useI18n()
