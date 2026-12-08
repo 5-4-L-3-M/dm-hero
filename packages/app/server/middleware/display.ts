@@ -94,32 +94,30 @@ const PAGE = /* html */ `<!DOCTYPE html>
 <meta charset="utf-8">
 <title>Initiative</title>
 <style>
-  :root { --size: 84px; --gap: 10px; --accent: #FFC107; }
+  :root { --size: 84px; --gap: 12px; --accent: #FFC107; --bg: 0.6; }
   html, body { margin: 0; background: transparent; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; overflow: hidden; }
-  body.vertical #order { flex-direction: column; align-items: flex-start; }
-  #wrap { padding: 10px; display: inline-flex; flex-direction: column; gap: 8px; background: rgba(10, 10, 16, var(--bg, 0.55)); border-radius: 14px; }
-  #head { font-weight: 800; font-size: 18px; letter-spacing: .5px; text-shadow: 0 2px 3px #000; display: flex; gap: 12px; align-items: baseline; }
-  #head .round { color: var(--accent); }
-  #order { display: flex; gap: var(--gap); align-items: flex-end; }
-  .c { width: var(--size); display: flex; flex-direction: column; align-items: center; transition: all .3s; opacity: .85; }
-  .c.cur { width: calc(var(--size) * 1.3); opacity: 1; }
-  .c.out { opacity: .45; filter: grayscale(1); }
-  .tags { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; min-height: 15px; margin-bottom: 3px; }
+  #wrap { display: inline-flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; background: rgba(12, 12, 20, var(--bg)); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  #head { display: flex; justify-content: center; }
+  #head .round { font-weight: 800; font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase; color: #111; background: var(--accent); padding: 2px 12px; border-radius: 999px; }
+  #order { display: flex; gap: var(--gap); align-items: flex-start; }
+  body.vertical #order { flex-direction: column; }
+  /* Every card the same size; whose turn it is glows instead of growing */
+  .c { width: var(--size); flex-shrink: 0; display: flex; flex-direction: column; align-items: center; opacity: .8; transition: opacity .3s; }
+  .c.cur { opacity: 1; }
+  .c.out { opacity: .4; filter: grayscale(1); }
+  .tags { display: flex; flex-wrap: nowrap; gap: 2px; justify-content: center; height: 15px; overflow: hidden; margin-bottom: 4px; width: 100%; }
   .tag { font-size: 10px; font-weight: 800; padding: 0 5px; line-height: 15px; border-radius: 8px; text-shadow: 0 1px 1px rgba(0,0,0,.5); white-space: nowrap; }
-  .frame { position: relative; width: 100%; aspect-ratio: 1; padding: 3px; box-sizing: border-box; border-radius: 12px; background: rgba(255,255,255,.15); }
+  .frame { position: relative; width: 100%; aspect-ratio: 1; padding: 3px; box-sizing: border-box; border-radius: 14px; background: rgba(255,255,255,.12); }
   .frame.conc { outline: 2px dashed ${CONCENTRATION_COLOR}; outline-offset: 2px; }
-  .c.cur .frame { box-shadow: 0 0 16px var(--accent); }
-  .pic { width: 100%; height: 100%; border-radius: 9px; background: #333 center/cover no-repeat; border: 2px solid transparent; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; }
-  .c.cur .pic { border-color: var(--accent); }
-  .ini { position: absolute; top: -7px; right: -7px; min-width: 24px; height: 24px; border-radius: 12px; background: var(--accent); color: #111; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box; }
-  .mark { position: absolute; inset: 3px; border-radius: 9px; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; font-size: 30px; }
-  .side { height: 4px; border-radius: 2px; margin: 4px 6px 0; align-self: stretch; }
-  .name { margin-top: 4px; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.15; text-shadow: 0 1px 3px #000; word-break: break-word; }
-  .c.cur .name { color: var(--accent); font-size: 13px; }
-  .hp { width: 100%; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin-top: 3px; overflow: hidden; }
-  .hp > i { display: block; height: 100%; }
-  .health { font-size: 10px; opacity: .8; margin-top: 2px; text-shadow: 0 1px 2px #000; }
-  #idle { font-size: 14px; opacity: .6; text-shadow: 0 1px 2px #000; }
+  .c.cur .frame { box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent); }
+  .pic { width: 100%; height: 100%; border-radius: 11px; background: #2a2a36 center/cover no-repeat; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; }
+  .ini { position: absolute; top: -7px; right: -7px; min-width: 24px; height: 24px; border-radius: 12px; background: var(--accent); color: #111; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box; box-shadow: 0 2px 4px rgba(0,0,0,.4); }
+  .mark { position: absolute; inset: 3px; border-radius: 11px; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; font-size: 30px; }
+  .side { height: 4px; border-radius: 2px; margin: 5px 8px 0; align-self: stretch; }
+  .side.none { background: transparent; }
+  .name { margin-top: 4px; width: 100%; height: 2.3em; font-size: 12px; font-weight: 700; text-align: center; line-height: 1.15; text-shadow: 0 1px 3px #000; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .c.cur .name { color: var(--accent); }
+  #idle { font-size: 14px; opacity: .7; text-shadow: 0 1px 2px #000; padding: 4px 8px; }
 </style>
 </head>
 <body>
@@ -168,7 +166,7 @@ const PAGE = /* html */ `<!DOCTYPE html>
           + '<div class="frame' + (conc ? ' conc' : '') + '" style="' + frameBg + '"><div class="pic" ' + pic + '>' + inner + '</div>'
           + (p.initiative != null && p.kind === 'normal' ? '<div class="ini">' + p.initiative + '</div>' : '')
           + (MARK[p.status] ? '<div class="mark">' + MARK[p.status] + '</div>' : '')
-          + '</div>' + (p.side ? '<div class="side" style="background:' + p.side + '"></div>' : '') + '<div class="name">' + esc(p.name) + '</div>' + hp + health + '</div>'
+          + '</div>' + (p.side ? '<div class="side" style="background:' + p.side + '"></div>' : '<div class="side none"></div>') + '<div class="name">' + esc(p.name) + '</div>' + hp + health + '</div>'
       }).join('')
     } catch (e) { /* app closed or restarting: keep the last view */ }
   }
