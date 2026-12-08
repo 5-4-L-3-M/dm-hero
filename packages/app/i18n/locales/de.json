@@ -3440,7 +3440,9 @@
       "markedPlayed": "„{title}“ als gespielt markiert",
       "skipped": "„{title}“ aus der nächsten Sitzung genommen",
       "progress": "{left} offen · {played} gespielt",
-      "listHint": "Wählt aus, wohin sie gehen. Klick öffnet die Karte."
+      "listHint": "Wählt aus, wohin sie gehen. Klick öffnet die Karte.",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten"
     },
     "world": {
       "today": "Heute in der Welt",
@@ -3941,7 +3943,9 @@
         "planned": "Nichts geplant | 1 Sache geplant | {count} Sachen geplant",
         "played": "{count} gespielt",
         "runSheet": "Ablaufplan",
-        "sessions": "Sitzungen"
+        "sessions": "Sitzungen",
+        "upNext": "Nächstes",
+        "empty": "Noch nichts für die nächste Sitzung geplant."
       },
       "reputation": {
         "title": "Ruf",

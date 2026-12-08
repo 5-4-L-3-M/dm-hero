@@ -3440,7 +3440,9 @@
       "markedPlayed": "\"{title}\" marked played",
       "skipped": "\"{title}\" taken off next session",
       "progress": "{left} to go · {played} played",
-      "listHint": "Pick what they visit. Click one to open it."
+      "listHint": "Pick what they visit. Click one to open it.",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
     },
     "world": {
       "today": "Today in the world",
@@ -3941,7 +3943,9 @@
         "planned": "Nothing planned | 1 thing planned | {count} things planned",
         "played": "{count} played",
         "runSheet": "Run sheet",
-        "sessions": "Sessions"
+        "sessions": "Sessions",
+        "upNext": "Up next",
+        "empty": "Nothing lined up for next session yet."
       },
       "reputation": {
         "title": "Reputation",

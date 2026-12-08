@@ -55,6 +55,15 @@
         <v-icon size="small" class="run-row__icon">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
         <span class="run-row__title">{{ beat.title }}</span>
         <span class="run-row__who">{{ [clusterName(beat), whoOf(beat)].filter(Boolean).join(' · ') }}</span>
+        <!-- Put it where it happens in the session -->
+        <v-btn icon variant="text" size="x-small" :disabled="num.get(beat.id) === 1" @click.stop="move(beat, -1)">
+          <v-icon>mdi-arrow-up</v-icon>
+          <v-tooltip activator="parent" location="top">{{ $t('story.run.moveUp') }}</v-tooltip>
+        </v-btn>
+        <v-btn icon variant="text" size="x-small" :disabled="num.get(beat.id) === store.tray.length" @click.stop="move(beat, 1)">
+          <v-icon>mdi-arrow-down</v-icon>
+          <v-tooltip activator="parent" location="top">{{ $t('story.run.moveDown') }}</v-tooltip>
+        </v-btn>
         <v-btn icon variant="text" size="small" color="success" @click.stop="markPlayed(beat)">
           <v-icon>mdi-check</v-icon>
           <v-tooltip activator="parent" location="top">{{ $t('story.run.played') }}</v-tooltip>
@@ -214,6 +223,16 @@ async function markPlayed(beat: StoryBeat) {
   remember(beat, t('story.run.markedPlayed', { title: beat.title }))
   // Without a session to log to it still counts as played
   await store.updateBeat(beat.id, sessionId.value ? { played_session_id: sessionId.value } : { status: 'played', in_tray: false })
+}
+
+/** Move a beat one place up or down in the session order */
+async function move(beat: StoryBeat, dir: -1 | 1) {
+  const ids = store.tray.map(b => b.id)
+  const i = ids.indexOf(beat.id)
+  const j = i + dir
+  if (i < 0 || j < 0 || j >= ids.length) return
+  ;[ids[i], ids[j]] = [ids[j]!, ids[i]!]
+  await store.saveOrder({ tray: ids })
 }
 
 async function skip(beat: StoryBeat) {
