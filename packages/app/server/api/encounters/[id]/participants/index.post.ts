@@ -142,7 +142,7 @@ export default defineEventHandler(async (event) => {
   // Return updated encounter with participants
   const updatedEncounter = db.prepare(`
     SELECT id, campaign_id, session_id, name, status, round, current_turn_index,
-      created_at, updated_at, finished_at, notepad
+      created_at, updated_at, finished_at, notepad, guided
     FROM encounters
     WHERE id = ? AND deleted_at IS NULL
   `).get(encounterId) as Record<string, unknown>

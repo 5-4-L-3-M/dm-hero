@@ -2,12 +2,25 @@
   <div v-if="encounter">
     <!-- Header -->
     <div class="d-flex align-center ga-2 mb-4">
-      <v-btn icon="mdi-arrow-left" variant="text" @click="encounterStore.closeEncounter()" />
+      <v-btn icon="mdi-arrow-left" variant="text" @click="isDemo ? encounterStore.endDemo() : encounterStore.closeEncounter()" />
       <span class="text-headline-medium">{{ encounter.name }}</span>
       <v-chip size="small" :color="statusColor(encounter.status)" variant="tonal">
         {{ $t(`encounters.statuses.${encounter.status}`) }}
       </v-chip>
       <v-spacer />
+      <v-chip v-if="isDemo" color="warning" variant="flat" prepend-icon="mdi-flask-outline">{{ $t('encounters.guided.testRun') }}</v-chip>
+      <v-btn v-if="isDemo" size="small" color="warning" variant="tonal" @click="encounterStore.endDemo()">{{ $t('encounters.guided.endTestRun') }}</v-btn>
+      <v-btn v-else-if="encounter.status === 'setup' || encounter.status === 'initiative'" size="small" variant="tonal" prepend-icon="mdi-flask-outline" @click="encounterStore.startDemo()">{{ $t('encounters.guided.testRun') }}</v-btn>
+      <v-switch
+        v-if="encounter.status !== 'finished'"
+        :model-value="!!encounter.guided"
+        :label="$t('encounters.guided.toggle')"
+        color="primary"
+        density="compact"
+        hide-details
+        class="flex-grow-0 mx-1"
+        @update:model-value="v => encounterStore.setGuided(!!v)"
+      />
       <v-btn size="small" :variant="showNotepad ? 'flat' : 'tonal'" prepend-icon="mdi-note-edit-outline" @click="showNotepad = !showNotepad">
         {{ $t('encounters.combat.notepad') }}
       </v-btn>
@@ -99,9 +112,11 @@
         :participants="encounterStore.participants"
         :current-turn-index="encounter.current_turn_index"
         :encounter-id="encounter.id"
+        :guided="!!encounter.guided"
         @update-participant="onUpdate"
         @select-participant="onSelectTile"
         @remove-participant="onRemove"
+        @end-turn="onAdvanceTurn"
       />
       <div class="d-flex ga-2 mt-4">
         <v-btn color="primary" prepend-icon="mdi-plus" variant="tonal" @click="showAdd = true">
@@ -220,6 +235,7 @@ const allIniSet = computed(() =>
   encounterStore.participants.length > 0
   && encounterStore.participants.every(p => p.initiative != null || p.in_reserve || (p.kind && p.kind !== 'normal')),
 )
+const isDemo = computed(() => !!(encounter.value as { demoOf?: number } | null)?.demoOf)
 const turnName = computed(() => {
   const p = encounterStore.currentTurnParticipant
   if (!p) return ''

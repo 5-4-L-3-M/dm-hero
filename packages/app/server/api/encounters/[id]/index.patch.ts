@@ -27,6 +27,7 @@ export default defineEventHandler(async (event) => {
   if (has('current_turn_index') && body.current_turn_index != null) set('current_turn_index', body.current_turn_index)
   if (has('finished_at')) set('finished_at', body.finished_at ?? null)
   if (has('notepad')) set('notepad', body.notepad || null)
+  if (has('guided')) set('guided', body.guided ? 1 : 0)
   sets.push('updated_at = CURRENT_TIMESTAMP')
 
   db.prepare(`UPDATE encounters SET ${sets.join(', ')} WHERE id = ? AND deleted_at IS NULL`).run(...params, id)
