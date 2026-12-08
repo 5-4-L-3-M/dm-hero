@@ -38,9 +38,17 @@
       <v-btn size="small" :variant="showNotepad ? 'flat' : 'tonal'" prepend-icon="mdi-note-edit-outline" @click="showNotepad = !showNotepad">
         {{ $t('encounters.combat.notepad') }}
       </v-btn>
-      <v-btn size="small" variant="tonal" prepend-icon="mdi-monitor-share" :title="$t('encounters.combat.displayHint')" @click="copyDisplayLink">
-        {{ $t('encounters.combat.display') }}
-      </v-btn>
+      <v-menu>
+        <template #activator="{ props: mp }">
+          <v-btn v-bind="mp" size="small" variant="tonal" prepend-icon="mdi-monitor-share" append-icon="mdi-menu-down">
+            {{ $t('encounters.combat.display') }}
+          </v-btn>
+        </template>
+        <v-list density="compact">
+          <v-list-item prepend-icon="mdi-account-group" :title="$t('encounters.combat.displayInitiative')" :subtitle="$t('encounters.combat.displayHint')" @click="copyDisplayLink('initiative')" />
+          <v-list-item prepend-icon="mdi-script-text-outline" :title="$t('encounters.combat.displayLog')" :subtitle="$t('encounters.combat.displayLogHint')" @click="copyDisplayLink('log')" />
+        </v-list>
+      </v-menu>
       <v-btn
         v-if="encounter.status !== 'finished'"
         size="small"
@@ -261,8 +269,8 @@ watch(notepadText, (v) => {
 })
 
 // The OBS display page: same server, read-only, no DM info
-async function copyDisplayLink() {
-  const url = `${window.location.origin}/display/initiative?campaign=${encounter.value?.campaign_id ?? ''}`
+async function copyDisplayLink(which: 'initiative' | 'log' = 'initiative') {
+  const url = `${window.location.origin}/display/${which}?campaign=${encounter.value?.campaign_id ?? ''}`
   try {
     await navigator.clipboard.writeText(url)
     snackbarStore.success(t('encounters.combat.displayCopied', { url }))

@@ -1,5 +1,13 @@
 # @dm-hero/app
 
+## 1.36.2
+
+### Patch Changes
+
+- Combat: the initiative row is an even grid. Every picture is the same size and evenly spaced, names always take two lines, and every HP bar sits at the same height. Whose turn it is shows with a glowing border instead of a bigger picture.
+- OBS fight log: a second display at /display/log, sized for about 563 × 422. Newest move on top, grouped by round, color-coded, fades out at the bottom. The OBS display button now has both links. Add ?numbers=0 to hide damage and healing amounts.
+- OBS display: same even layout (equal cards, two-line names, aligned stripes), a rounded panel with a soft shadow, and the round as a gold pill on top.
+
 ## 1.36.1
 
 ### Patch Changes

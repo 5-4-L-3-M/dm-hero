@@ -1597,7 +1597,10 @@
         "unset": "Seite?"
       },
       "sideLabel": "Seite",
-      "statusLabel": "Status"
+      "statusLabel": "Status",
+      "displayInitiative": "Initiative",
+      "displayLog": "Fight log",
+      "displayLogHint": "Copy the link for the fight log (OBS browser source, about 563 × 422)"
     },
     "boss": {
       "actions": "Legendary actions",

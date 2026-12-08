@@ -38,7 +38,7 @@
                 class="rounded"
               />
               <v-avatar v-else :color="getAvatarColor(participant)" class="w-100 h-100 rounded">
-                <v-icon :size="index === currentTurnIndex ? 40 : 28">{{ getEntityIcon(participant) }}</v-icon>
+                <v-icon size="32">{{ getEntityIcon(participant) }}</v-icon>
               </v-avatar>
               <div v-if="isOut(participant)" class="combat-tile__ko-overlay rounded d-flex align-center justify-center">
                 <v-icon :color="statusColor(participant)" size="30">{{ statusIcon(participant) }}</v-icon>
@@ -65,12 +65,12 @@
           </div>
           <!-- Ally / enemy stripe -->
           <div class="side-bar" :style="{ background: sideColor(participant) }" />
-          <div class="combat-tile__name text-body-small text-center mt-1">
+          <div class="combat-tile__name text-body-small text-center mt-1" :title="fullName(participant)">
             {{ fullName(participant) }}
           </div>
-          <div v-if="participant.max_hp > 0" class="combat-tile__hp mt-1">
+          <div class="combat-tile__hp mt-1" :style="{ visibility: participant.max_hp > 0 ? 'visible' : 'hidden' }">
             <v-progress-linear
-              :model-value="(participant.current_hp / participant.max_hp) * 100"
+              :model-value="participant.max_hp > 0 ? (participant.current_hp / participant.max_hp) * 100 : 0"
               :color="hpColor(participant)"
               height="6"
               rounded
@@ -1113,16 +1113,14 @@ function getAvatarColor(p: EncounterParticipant): string {
 
 .combat-tile {
   flex-shrink: 0;
-  width: 92px;
+  width: 104px;
   cursor: pointer;
   transition: all 0.3s ease;
   opacity: 0.75;
 }
 
 .combat-tile--active {
-  width: 128px;
   opacity: 1;
-  margin: 0 4px;
   z-index: 1;
 }
 
@@ -1142,10 +1140,11 @@ function getAvatarColor(p: EncounterParticipant): string {
 /* Condition tags above the picture */
 .tile-tags {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
   gap: 2px;
-  min-height: 16px;
+  height: 16px;
+  overflow: hidden;
   margin-bottom: 3px;
 }
 .tile-tag {
@@ -1268,6 +1267,12 @@ function getAvatarColor(p: EncounterParticipant): string {
   font-weight: 700;
   line-height: 1.2;
   word-break: break-word;
+  /* Always two lines tall so every HP bar sits at the same height */
+  height: 2.4em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .combat-tile--active .combat-tile__name {
