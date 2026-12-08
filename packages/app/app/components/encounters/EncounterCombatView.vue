@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- Participant tiles row (the bench is shown separately below) -->
-    <div ref="tilesContainer" class="combat-tiles d-flex align-end ga-3 overflow-x-auto pb-2 mb-2 px-2">
+    <div ref="tilesContainer" class="combat-tiles d-flex align-start ga-3 overflow-x-auto pb-2 mb-2 px-2">
       <template v-for="(participant, index) in participants" :key="participant.id">
         <div
           v-if="!participant.in_reserve"
@@ -174,35 +174,35 @@
               </div>
             </div>
 
-            <!-- Side: ally / enemy / neutral -->
-            <div class="d-flex align-center ga-1 mb-2">
-              <v-chip
-                v-for="s in SIDES"
-                :key="s"
-                size="small"
-                :variant="sideOf(viewed) === s ? 'flat' : 'outlined'"
-                :color="sideOf(viewed) === s ? SIDE_COLORS[s] : undefined"
-                @click="setSide(viewed, s)"
-              >
-                {{ $t(`encounters.combat.side.${s}`) }}
-              </v-chip>
-            </div>
-
-            <!-- Status: in the fight, downed, stable, dead, out -->
-            <div class="mb-3">
-              <v-btn-toggle
-                :model-value="viewed.combat_status || 'active'"
-                density="compact"
-                variant="outlined"
-                divided
-                mandatory
-                class="status-toggle"
-                @update:model-value="(v: CombatStatus) => setStatus(viewed!, v)"
-              >
-                <v-btn v-for="s in COMBAT_STATUSES" :key="s" :value="s" size="small" :prepend-icon="STATUS_ICONS[s]">
+            <!-- Side and status -->
+            <div class="state-block mb-3">
+              <div class="state-row">
+                <span class="state-label">{{ $t('encounters.combat.sideLabel') }}</span>
+                <v-chip
+                  v-for="s in SIDES"
+                  :key="s"
+                  size="small"
+                  :variant="sideOf(viewed) === s ? 'flat' : 'outlined'"
+                  :color="sideOf(viewed) === s ? SIDE_COLORS[s] : undefined"
+                  @click="setSide(viewed, s)"
+                >
+                  {{ $t(`encounters.combat.side.${s}`) }}
+                </v-chip>
+              </div>
+              <div class="state-row">
+                <span class="state-label">{{ $t('encounters.combat.statusLabel') }}</span>
+                <v-chip
+                  v-for="s in COMBAT_STATUSES"
+                  :key="s"
+                  size="small"
+                  :prepend-icon="STATUS_ICONS[s]"
+                  :variant="(viewed.combat_status || 'active') === s ? 'flat' : 'outlined'"
+                  :color="(viewed.combat_status || 'active') === s ? STATUS_COLORS[s] : undefined"
+                  @click="setStatus(viewed, s)"
+                >
                   {{ $t(`encounters.combat.status.${s}`) }}
-                </v-btn>
-              </v-btn-toggle>
+                </v-chip>
+              </div>
             </div>
 
             <!-- Death saves while downed -->
@@ -589,6 +589,7 @@ function setSide(p: EncounterParticipant, s: CombatSide) {
   emit('updateParticipant', p.id, { side: p.side === s ? null : s })
 }
 
+const STATUS_COLORS: Record<CombatStatus, string> = { active: 'success', downed: 'error', stable: 'warning', dead: 'grey', absent: 'blue-grey' }
 const STATUS_ICONS: Record<CombatStatus, string> = {
   active: 'mdi-sword',
   downed: 'mdi-heart-broken',
@@ -1085,9 +1086,23 @@ function getAvatarColor(p: EncounterParticipant): string {
     max-height: none;
   }
 }
-.status-toggle {
+.state-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.state-row {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  height: auto !important;
+  gap: 6px;
+}
+.state-label {
+  min-width: 56px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.6;
 }
 .death-saves {
   border-color: rgba(var(--v-theme-error), 0.5) !important;
@@ -1250,7 +1265,7 @@ function getAvatarColor(p: EncounterParticipant): string {
 /* Full names: wrap instead of cutting off */
 .combat-tile__name {
   max-width: 100%;
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.2;
   word-break: break-word;
 }

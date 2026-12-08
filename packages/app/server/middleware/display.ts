@@ -47,9 +47,6 @@ export default defineEventHandler((event) => {
         tags.push({ label: e.duration_type === 'rounds' && e.remaining_rounds != null ? `${c.name} ${e.remaining_rounds}` : c.name, color: c.color })
       }
       const isPlayer = p.entity_type === 'Player'
-      // Rough health for everyone except the party: no numbers
-      const pct = p.max_hp > 0 ? p.current_hp / p.max_hp : null
-      const health = isPlayer || pct == null ? null : pct >= 1 ? 'unhurt' : pct > 0.5 ? 'hurt' : pct > 0 ? 'bloodied' : null
       return {
         id: p.id,
         name: p.duplicate_index > 0 ? `${p.display_name} #${p.duplicate_index + 1}` : p.display_name,
@@ -58,8 +55,9 @@ export default defineEventHandler((event) => {
         player: isPlayer,
         image: p.entity_image ? `/uploads/${p.entity_image}` : null,
         status: p.combat_status,
-        hp: isPlayer && p.max_hp > 0 ? { current: p.current_hp, max: p.max_hp } : null,
-        health,
+        // No health of any kind on stream: players shouldn't read the fight off a bar
+        hp: null,
+        health: null,
         tags,
         side: sideColor(p),
         current: p.id === current,

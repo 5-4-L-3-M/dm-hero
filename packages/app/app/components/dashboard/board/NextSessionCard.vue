@@ -8,6 +8,14 @@
       <div v-if="next.date" class="text-body-small text-medium-emphasis">{{ formatDate(next.date) }}</div>
     </div>
 
+    <v-alert v-if="lastPlayed" density="compact" variant="tonal" color="success" class="py-1">
+      <div class="d-flex align-center ga-2">
+        <span class="text-body-small">{{ t('dashboardBoards.cards.nextSession.markedPlayed', { title: lastPlayed.title }) }}</span>
+        <v-spacer />
+        <v-btn size="x-small" variant="text" @click="undoPlayed">{{ t('dashboardBoards.cards.nextSession.undo') }}</v-btn>
+      </div>
+    </v-alert>
+
     <!-- The session in order: numbered, next one up highlighted, open any for the details -->
     <div v-if="tray.length" class="flow">
       <div v-for="(b, i) in tray" :key="b.id" class="flow-item" :class="{ 'flow-item--next': i === 0 }">
@@ -19,6 +27,10 @@
             </div>
             <div v-if="subline(b)" class="flow-sub">{{ subline(b) }}</div>
           </div>
+          <v-btn icon variant="text" size="small" color="success" @click.stop="markPlayed(b)">
+            <v-icon>mdi-check</v-icon>
+            <v-tooltip activator="parent" location="top">{{ $t('dashboardBoards.cards.nextSession.markPlayed') }}</v-tooltip>
+          </v-btn>
           <v-icon size="small" class="flow-chevron">{{ open.includes(b.id) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
         </div>
         <div v-if="open.includes(b.id)" class="flow-detail">
@@ -50,6 +62,22 @@ import type { StoryBeat } from '~~/types/story'
 /** The newest session and what's lined up for it, in the order it'll happen. */
 const props = defineProps<{ sessions: SessionRow[] }>()
 const plan = useSessionPlan()
+const story = useStoryBoardStore()
+const { t } = useI18n()
+
+/** Played: logged to the newest session and out of the tray. Undo puts it back where it was. */
+const lastPlayed = ref<{ id: number, title: string, status: StoryBeat['status'], played_session_id: number | null, trayIds: number[] } | null>(null)
+async function markPlayed(b: StoryBeat) {
+  lastPlayed.value = { id: b.id, title: b.title, status: b.status, played_session_id: b.played_session_id, trayIds: plan.tray.value.map(x => x.id) }
+  await story.updateBeat(b.id, next.value ? { played_session_id: next.value.id } : { status: 'played', in_tray: false })
+}
+async function undoPlayed() {
+  const l = lastPlayed.value
+  if (!l) return
+  lastPlayed.value = null
+  await story.updateBeat(l.id, { status: l.status, played_session_id: l.played_session_id, in_tray: true })
+  await story.saveOrder({ tray: l.trayIds })
+}
 const { locale } = useI18n()
 
 const tray = computed(() => plan.tray.value.filter(b => b.status !== 'played'))

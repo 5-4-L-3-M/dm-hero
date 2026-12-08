@@ -1595,7 +1595,9 @@
         "enemy": "Enemy",
         "neutral": "Neutral",
         "unset": "Side?"
-      }
+      },
+      "sideLabel": "Side",
+      "statusLabel": "Status"
     },
     "boss": {
       "actions": "Legendary actions",
@@ -4013,7 +4015,10 @@
         "runSheet": "Run sheet",
         "sessions": "Sessions",
         "upNext": "Up next",
-        "empty": "Nothing lined up for next session yet."
+        "empty": "Nothing lined up for next session yet.",
+        "markPlayed": "Mark played",
+        "markedPlayed": "“{title}” played",
+        "undo": "Undo"
       },
       "reputation": {
         "title": "Reputation",
@@ -4062,7 +4067,10 @@
         "pick": "Roll any table…",
         "hint": "Tables tagged to the next session show up here."
       }
-    }
+    },
+    "freePlace": "Free placement",
+    "snapUp": "Snap up",
+    "freePlaceHint": "Free placement: cards stay exactly where you drop them, gaps and all. Snap up: cards slide up to fill empty space."
   },
   "spotify": {
     "nothing": "Nothing playing",

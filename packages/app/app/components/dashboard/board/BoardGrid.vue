@@ -18,6 +18,10 @@
           </v-list>
         </v-menu>
         <v-btn size="small" variant="text" prepend-icon="mdi-restore" @click="resetBoard">{{ $t('dashboardBoards.reset') }}</v-btn>
+        <v-btn size="small" :variant="freePlace ? 'flat' : 'text'" :color="freePlace ? 'primary' : undefined" :prepend-icon="freePlace ? 'mdi-cursor-move' : 'mdi-arrow-collapse-up'" @click="freePlace = !freePlace">
+          {{ freePlace ? $t('dashboardBoards.freePlace') : $t('dashboardBoards.snapUp') }}
+          <v-tooltip activator="parent" location="top" max-width="280">{{ $t('dashboardBoards.freePlaceHint') }}</v-tooltip>
+        </v-btn>
       </template>
       <v-btn size="small" :variant="arranging ? 'flat' : 'tonal'" :color="arranging ? 'primary' : undefined" :prepend-icon="arranging ? 'mdi-check' : 'mdi-view-grid-plus-outline'" @click="arranging = !arranging">
         {{ arranging ? $t('dashboardBoards.done') : $t('dashboardBoards.arrange') }}
@@ -32,7 +36,7 @@
         :margin="[12, 12]"
         :is-draggable="arranging"
         :is-resizable="arranging"
-        vertical-compact
+        :vertical-compact="!freePlace"
         use-css-transforms
         @layout-updated="onLayoutUpdated"
       >
@@ -122,6 +126,24 @@ const pinboard = usePinboardStore()
 const tabs = useEntityTabsStore()
 
 const arranging = ref(false)
+// Free placement: cards stay exactly where you drop them (gaps allowed) instead of sliding up
+const freePlace = ref(false)
+onMounted(() => {
+  try {
+    freePlace.value = localStorage.getItem(`dmhero-dash-free-${props.board}`) === '1'
+  }
+  catch {
+    // storage not available: just use the default
+  }
+})
+watch(freePlace, (v) => {
+  try {
+    localStorage.setItem(`dmhero-dash-free-${props.board}`, v ? '1' : '0')
+  }
+  catch {
+    // storage not available: just use the default
+  }
+})
 const layout = ref<DashboardCard[]>([])
 
 watch(() => [props.campaignId, props.board] as const, async ([id, board]) => {

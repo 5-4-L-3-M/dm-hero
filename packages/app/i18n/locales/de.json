@@ -1595,7 +1595,9 @@
         "enemy": "Feind",
         "neutral": "Neutral",
         "unset": "Seite?"
-      }
+      },
+      "sideLabel": "Seite",
+      "statusLabel": "Status"
     },
     "boss": {
       "actions": "Legendary actions",
@@ -4015,7 +4017,10 @@
         "runSheet": "Ablaufplan",
         "sessions": "Sitzungen",
         "upNext": "Nächstes",
-        "empty": "Noch nichts für die nächste Sitzung geplant."
+        "empty": "Noch nichts für die nächste Sitzung geplant.",
+        "markPlayed": "Gespielt",
+        "markedPlayed": "„{title}“ gespielt",
+        "undo": "Rückgängig"
       },
       "reputation": {
         "title": "Ruf",
@@ -4064,7 +4069,10 @@
         "pick": "Beliebige Tabelle würfeln…",
         "hint": "Tabellen, die der nächsten Sitzung zugeordnet sind, erscheinen hier."
       }
-    }
+    },
+    "freePlace": "Frei platzieren",
+    "snapUp": "Nach oben rücken",
+    "freePlaceHint": "Frei: Karten bleiben genau da, wo du sie ablegst, auch mit Lücken. Nach oben rücken: Karten rutschen nach oben in freie Plätze."
   },
   "spotify": {
     "nothing": "Es läuft nichts",
