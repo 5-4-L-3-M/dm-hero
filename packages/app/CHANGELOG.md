@@ -1,5 +1,12 @@
 # @dm-hero/app
 
+## 1.34.3
+
+### Patch Changes
+
+- Encounter header split into two tidy rows (name on top; round, turn and tools below) so nothing squashes or wraps letter by letter. Guided is now an on/off button.
+- Guided panel shows for whoever you're looking at, so reactions and off-turn spells work too (End turn only shows on their own turn).
+
 ## 1.34.2
 
 ### Patch Changes
