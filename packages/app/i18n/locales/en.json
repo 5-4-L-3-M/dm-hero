@@ -3997,7 +3997,14 @@
       },
       "party": {
         "title": "The party",
-        "empty": "No players yet."
+        "empty": "No players yet.",
+        "amount": "HP",
+        "damage": "Damage",
+        "heal": "Heal",
+        "full": "Full HP",
+        "setTemp": "Set temp HP",
+        "conditions": "Conditions",
+        "noMaxHp": "Add max HP on the player sheet to track HP here."
       },
       "sessionNpcs": {
         "title": "NPCs this session",
