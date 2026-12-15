@@ -28,6 +28,11 @@
       </div>
     </v-card>
 
+    <!-- Scene / session timers: no faction needed -->
+    <v-card variant="outlined" class="pa-3 mb-4">
+      <StoryClocks ref="clocksRef" />
+    </v-card>
+
     <div v-if="!store.tray.length" class="text-center py-12 text-medium-emphasis">
       <v-icon size="56" class="mb-2">mdi-calendar-blank</v-icon>
       <div class="text-title-medium mb-1">{{ $t('story.run.emptyTitle') }}</div>
@@ -55,6 +60,10 @@
         <v-icon size="small" class="run-row__icon">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
         <span class="run-row__title">{{ beat.title }}</span>
         <span class="run-row__who">{{ [clusterName(beat), whoOf(beat)].filter(Boolean).join(' · ') }}</span>
+        <span v-for="c in store.clocksOfBeat(beat.id)" :key="c.id" class="run-row__clock">
+          <ClockDial :size="c.clock_size" :filled="c.clock_filled" :color="c.clock_filled >= c.clock_size ? 'error' : 'warning'" :diameter="20" readonly />
+          <v-tooltip activator="parent" location="top">{{ c.label }} · {{ c.clock_filled }} / {{ c.clock_size }}</v-tooltip>
+        </span>
         <!-- Put it where it happens in the session -->
         <v-btn icon variant="text" size="x-small" :disabled="num.get(beat.id) === 1" @click.stop="move(beat, -1)">
           <v-icon>mdi-arrow-up</v-icon>
@@ -85,6 +94,10 @@
                 <v-icon>mdi-arrow-u-left-top</v-icon>
                 <v-tooltip activator="parent" location="top">{{ $t('story.run.skip') }}</v-tooltip>
               </v-btn>
+              <v-btn icon variant="text" size="small" @click="clocksRef?.openAdd(beat.id)">
+                <v-icon>mdi-timer-plus-outline</v-icon>
+                <v-tooltip activator="parent" location="top">{{ $t('story.clocks.addForBeat') }}</v-tooltip>
+              </v-btn>
               <v-btn v-if="repSubjects(beat).length" icon variant="text" size="small" @click="openRep(beat)">
                 <v-icon>mdi-scale-balance</v-icon>
                 <v-tooltip activator="parent" location="top">{{ $t('reputation.short') }}</v-tooltip>
@@ -95,6 +108,9 @@
             </div>
           </div>
           <div v-if="clusterName(beat)" class="text-body-small text-medium-emphasis mb-1 run-cluster">{{ clusterName(beat) }}</div>
+          <div v-if="store.clocksOfBeat(beat.id).length" class="run-clocks mb-2">
+            <StoryClockTile v-for="c in store.clocksOfBeat(beat.id)" :key="c.id" :clock="c" dense :show-beat="false" @edit="clocksRef?.openEdit($event)" />
+          </div>
           <SharedFormattedText v-if="beat.body" :text="beat.body" class="text-body-medium run-body mb-2" />
           <div v-if="beat.location_name || beat.entities.length" class="d-flex flex-wrap ga-1">
             <v-chip v-if="beat.location_name" size="small" variant="tonal" color="green">
@@ -139,6 +155,9 @@
 
 <script setup lang="ts">
 import RepLogDialog from '~/components/reputation/RepLogDialog.vue'
+import ClockDial from './ClockDial.vue'
+import StoryClocks from './StoryClocks.vue'
+import StoryClockTile from './StoryClockTile.vue'
 import type { RepSubjectType } from '~~/types/reputation'
 import { BEAT_KIND_ICONS, clusterColor, colorCss, NO_COLOR, type StoryBeat } from '~~/types/story'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
@@ -148,6 +167,7 @@ import { trayNumbers } from '~/utils/storyTray'
 /** The next-session tray as a clean run sheet: read it at the table, tick beats off as they happen. */
 const { t } = useI18n()
 const store = useStoryBoardStore()
+const clocksRef = ref<InstanceType<typeof StoryClocks> | null>(null)
 
 const sessions = ref<{ id: number, session_number: number | null, title: string }[]>([])
 const sessionId = ref<number | null>(null)
@@ -304,6 +324,16 @@ async function restore(beat: StoryBeat) {
   white-space: nowrap;
   font-size: 0.85rem;
   opacity: 0.6;
+}
+.run-row__clock {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.run-clocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 6px;
+  margin-left: calc(1.8em + 30px);
 }
 .run-beat {
   border-left: 5px solid var(--beat-color) !important;

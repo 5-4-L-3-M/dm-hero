@@ -208,6 +208,23 @@ export interface FactionAgenda {
   sort_order: number
 }
 
+/**
+ * A standalone clock: a scene or session timer that needs no faction.
+ * Optionally tied to a beat (shows next to it in the run sheet).
+ * Cleared = put away after play; it can be brought back or deleted.
+ */
+export interface StoryClock {
+  id: number
+  label: string
+  note: string | null
+  clock_size: number
+  clock_filled: number
+  beat_id: number | null
+  beat_title: string | null
+  cleared: boolean
+  sort_order: number
+}
+
 // ---------------------------------------------------------------------------
 // Pure helpers
 // ---------------------------------------------------------------------------

@@ -183,6 +183,7 @@ server.registerTool('what_can_i_do', {
     { area: 'Encounters', canDo: 'prepare combat encounters with participants (NPCs as monsters) and HP, optionally attached to a session', askLike: '"Prepare the ambush encounter with 4 goblins and the boss"' },
     { area: 'Story Board', canDo: 'read the board, add beats to a cluster or loose ideas to the sparks shelf, move beats, plan them for the next session, log them as played, create clusters/storylines', askLike: '"Add these three rumors as sparks" / "Mark the ambush as played in session 5" / "What is planned for next session?"' },
     { area: 'Quests', canDo: 'list, create and update quests (status, giver, place, reward, objectives)', askLike: '"Add the missing-ship quest, given by the harbormaster" / "Tick off the first objective"' },
+    { area: 'Clocks', canDo: 'standalone scene / session clocks with no faction: create, tick, tie to a beat, clear after play', askLike: '"Start a 6-segment air clock on the hull beat" / "Tick the air clock" / "Clear tonight\'s clocks"' },
     { area: 'World', canDo: 'faction agendas with progress clocks, dated world events on the in-game calendar', askLike: '"Advance the Tide Court\'s clock by 2" / "On the 3rd of Frostmoon the bridge collapses"' },
     { area: 'Naval', canDo: 'put ships (from the ship table or custom) into an encounter for ship-to-ship combat; set a character\'s ship role and rank (Captain, First Mate, Master Bosun, …) via update_entities', askLike: '"Add the Whritekeel ship and a pirate Prowler to tonight\'s encounter" / "Make Cassian the Captain"' },
     { area: 'Reference data', canDo: 'list and add custom classes and races', askLike: '"Add Gunslinger as a class"' },
@@ -1081,6 +1082,37 @@ server.registerTool('save_faction_agenda', {
   const r = agendaId
     ? await callApi(`/api/story/agendas/${agendaId}`, { method: 'PATCH', body: JSON.stringify(body) })
     : await callApi('/api/story/agendas', { method: 'POST', body: JSON.stringify({ campaignId, faction_id: factionId, ...body }) })
+  return asText(r.body)
+})
+
+server.registerTool('list_clocks', {
+  description: 'List standalone clocks: scene or session timers that belong to no faction (e.g. "Air runs out", 6 segments). Each has label, clock_filled / clock_size, the beat it is tied to (beat_id, beat_title) and cleared (put away after play). Faction clocks are agendas: see list_faction_agendas.',
+  inputSchema: { campaignId: z.number().int().positive() },
+}, async ({ campaignId }) => {
+  const r = await callApi(`/api/story/clocks?campaignId=${campaignId}`)
+  return asText(r.body)
+})
+
+server.registerTool('save_clock', {
+  description: 'Create a standalone clock with no faction (pass label; clockSize 4, 6, 8, 10 or 12; optional beatId to show it beside that beat in the run sheet) or change one (pass clockId): tick it (+/- segments), set clockFilled, rename, relink (beatId, 0 = unlink), clear it after play (cleared: true; false brings it back). deleteClock: true removes it for good.',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    clockId: z.number().int().positive().optional(),
+    label: z.string().optional(),
+    note: z.string().optional(),
+    clockSize: z.number().int().optional(),
+    clockFilled: z.number().int().nonnegative().optional(),
+    tick: z.number().int().optional(),
+    beatId: z.number().int().nonnegative().optional(),
+    cleared: z.boolean().optional(),
+    deleteClock: z.boolean().optional(),
+  },
+}, async ({ campaignId, clockId, label, note, clockSize, clockFilled, tick, beatId, cleared, deleteClock }) => {
+  if (deleteClock && clockId) return asText((await callApi(`/api/story/clocks/${clockId}`, { method: 'DELETE' })).body)
+  const body = Object.fromEntries(Object.entries({ label, note, clock_size: clockSize, clock_filled: clockFilled, tick, beat_id: beatId === 0 ? null : beatId, cleared }).filter(([, v]) => v !== undefined))
+  const r = clockId
+    ? await callApi(`/api/story/clocks/${clockId}`, { method: 'PATCH', body: JSON.stringify(body) })
+    : await callApi('/api/story/clocks', { method: 'POST', body: JSON.stringify({ campaignId, ...body }) })
   return asText(r.body)
 })
 

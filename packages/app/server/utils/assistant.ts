@@ -145,6 +145,12 @@ const TOOLS: ToolDef[] = [
     run: async (_i, { campaignId }) => api(`/api/story/agendas?campaignId=${campaignId}`),
   },
   {
+    name: 'list_scene_clocks',
+    description: 'Standalone clocks (scene / session timers with no faction): label, filled / size, linked beat, cleared or running, with clock ids.',
+    input_schema: { type: 'object', properties: {} },
+    run: async (_i, { campaignId }) => api(`/api/story/clocks?campaignId=${campaignId}`),
+  },
+  {
     name: 'list_encounters',
     description: 'The campaign\'s encounters (combats) with ids and status.',
     input_schema: { type: 'object', properties: {} },
@@ -192,6 +198,18 @@ const TOOLS: ToolDef[] = [
     run: async ({ agendaId, clockFilled, nextStep, status }) => {
       const body = Object.fromEntries(Object.entries({ clock_filled: clockFilled, next_step: nextStep, status }).filter(([, v]) => v !== undefined))
       return api(`/api/story/agendas/${num(agendaId)}`, { method: 'PATCH', body })
+    },
+  },
+  {
+    name: 'set_scene_clock',
+    write: true,
+    description: 'Create a standalone scene/session clock (no clockId: pass label, clockSize 4/6/8/10/12, optional beatId) or change one (clockId): tick it by +/- segments, set filled, link a beat, or clear it when done (cleared true; false brings it back).',
+    input_schema: { type: 'object', properties: { clockId: { type: 'integer' }, label: { type: 'string' }, clockSize: { type: 'integer' }, clockFilled: { type: 'integer' }, tick: { type: 'integer' }, beatId: { type: 'integer' }, cleared: { type: 'boolean' }, ...summaryProp }, required: ['summary'] },
+    run: async ({ clockId, label, clockSize, clockFilled, tick, beatId, cleared }, { campaignId }) => {
+      const body = Object.fromEntries(Object.entries({ label, clock_size: clockSize, clock_filled: clockFilled, tick, beat_id: beatId, cleared }).filter(([, v]) => v !== undefined))
+      return clockId
+        ? api(`/api/story/clocks/${num(clockId)}`, { method: 'PATCH', body })
+        : api('/api/story/clocks', { method: 'POST', body: { campaignId, ...body } })
     },
   },
   {

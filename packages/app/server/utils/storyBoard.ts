@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3'
 import {
   BEAT_KINDS, BEAT_STATUSES, COLOR_BY, GROUP_BY, QUEST_IMPORTANCE, QUEST_INVOLVED_RELATION, oneOf, readQuestMetadata,
   MAP_NODE_KINDS, STORY_COLOR_COUNT, cleanHex,
-  type FactionAgenda, type LinkedEntity, type MapNodeKind, type StoryMap, type StoryMapEdge, type StoryMapNode, type Quest, type Questline, type StoryBeat, type StoryBoard, type StoryCluster, type StoryLine,
+  type FactionAgenda, type StoryClock, type LinkedEntity, type MapNodeKind, type StoryMap, type StoryMapEdge, type StoryMapNode, type Quest, type Questline, type StoryBeat, type StoryBoard, type StoryCluster, type StoryLine,
 } from '../../types/story'
 
 /** 400 unless the campaign exists. */
@@ -15,7 +15,7 @@ export function requireCampaign(db: Database.Database, campaignId: unknown): num
 }
 
 /** 404 unless the row exists; returns its campaign id. */
-export function requireRow(db: Database.Database, table: 'story_lines' | 'story_clusters' | 'story_beats' | 'faction_agendas' | 'story_questlines' | 'story_map_nodes' | 'story_map_edges', id: unknown): { id: number, campaign_id: number } {
+export function requireRow(db: Database.Database, table: 'story_lines' | 'story_clusters' | 'story_beats' | 'faction_agendas' | 'story_clocks' | 'story_questlines' | 'story_map_nodes' | 'story_map_edges', id: unknown): { id: number, campaign_id: number } {
   const n = Number(id)
   const row = Number.isInteger(n) ? db.prepare(`SELECT id, campaign_id FROM ${table} WHERE id = ?`).get(n) as { id: number, campaign_id: number } | undefined : undefined
   if (!row) throw createError({ statusCode: 404, message: 'Not found' })
@@ -237,6 +237,29 @@ export function loadAgendas(db: Database.Database, campaignId: number, factionId
     WHERE a.campaign_id = ? ${factionId ? 'AND a.faction_id = ?' : ''}
     ORDER BY CASE a.status WHEN 'active' THEN 0 ELSE 1 END, f.name COLLATE NOCASE, a.sort_order, a.id
   `).all(...(factionId ? [campaignId, factionId] : [campaignId])) as FactionAgenda[]
+}
+
+// ---------------------------------------------------------------------------
+// Standalone clocks (scene / session timers, no faction)
+// ---------------------------------------------------------------------------
+
+/** Live clocks first (in their order), then cleared ones, newest cleared first. */
+export function loadClocks(db: Database.Database, campaignId: number, id?: number): StoryClock[] {
+  return (db.prepare(`
+    SELECT c.id, c.label, c.note, c.clock_size, c.clock_filled, b.id AS beat_id, b.title AS beat_title, c.cleared_at, c.sort_order
+    FROM story_clocks c
+    LEFT JOIN story_beats b ON b.id = c.beat_id
+    WHERE c.campaign_id = ? ${id ? 'AND c.id = ?' : ''}
+    ORDER BY CASE WHEN c.cleared_at IS NULL THEN 0 ELSE 1 END, c.cleared_at DESC, c.sort_order, c.id
+  `).all(...(id ? [campaignId, id] : [campaignId])) as Array<Omit<StoryClock, 'cleared'> & { cleared_at: string | null }>)
+    .map(({ cleared_at, ...c }) => ({ ...c, cleared: !!cleared_at }))
+}
+
+/** A beat id of this campaign, or null. */
+export function beatInCampaign(db: Database.Database, campaignId: number, id: unknown): number | null {
+  const n = Number(id)
+  if (!id || !Number.isInteger(n)) return null
+  return db.prepare('SELECT 1 FROM story_beats WHERE id = ? AND campaign_id = ?').get(n, campaignId) ? n : null
 }
 
 export function nextSortOrder(db: Database.Database, sql: string, ...params: unknown[]): number {

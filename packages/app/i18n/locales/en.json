@@ -3553,6 +3553,29 @@
         "foiled": "Foiled"
       }
     },
+    "clocks": {
+      "title": "Clocks",
+      "add": "Clock",
+      "addForBeat": "Add a clock for this beat",
+      "edit": "Edit clock",
+      "label": "What's counting down",
+      "labelPlaceholder": "e.g. Air runs out",
+      "beat": "Beat (optional)",
+      "beatHint": "Shows the clock next to that beat in the run sheet",
+      "inTray": "Next session",
+      "note": "Note",
+      "notePlaceholder": "e.g. Tick on every failed check",
+      "full": "Full!",
+      "back": "Step back",
+      "tick": "Tick",
+      "reset": "Reset to empty",
+      "clear": "Clear (done)",
+      "clearAll": "Clear all",
+      "clearedAll": "Clocks cleared",
+      "cleared": "Cleared ({n})",
+      "empty": "No clocks running. Add a scene or session timer, no faction needed.",
+      "wrapClear": "Clear the {n} running clock(s) too"
+    },
     "groupBy": {
       "label": "Lanes",
       "storyline": "Storyline",

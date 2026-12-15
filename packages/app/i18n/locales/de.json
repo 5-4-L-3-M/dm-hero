@@ -3553,6 +3553,29 @@
         "foiled": "Vereitelt"
       }
     },
+    "clocks": {
+      "title": "Uhren",
+      "add": "Uhr",
+      "addForBeat": "Uhr für diesen Beat hinzufügen",
+      "edit": "Uhr bearbeiten",
+      "label": "Was läuft ab",
+      "labelPlaceholder": "z. B. Die Luft wird knapp",
+      "beat": "Beat (optional)",
+      "beatHint": "Zeigt die Uhr neben diesem Beat im Ablaufplan",
+      "inTray": "Nächste Sitzung",
+      "note": "Notiz",
+      "notePlaceholder": "z. B. Bei jedem misslungenen Wurf weiterdrehen",
+      "full": "Voll!",
+      "back": "Zurück",
+      "tick": "Weiter",
+      "reset": "Auf leer zurücksetzen",
+      "clear": "Abräumen (erledigt)",
+      "clearAll": "Alle abräumen",
+      "clearedAll": "Uhren abgeräumt",
+      "cleared": "Abgeräumt ({n})",
+      "empty": "Keine Uhr läuft. Füge einen Szenen- oder Sitzungstimer hinzu, ganz ohne Fraktion.",
+      "wrapClear": "Die {n} laufenden Uhr(en) auch abräumen"
+    },
     "groupBy": {
       "label": "Bahnen",
       "storyline": "Handlungsstrang",

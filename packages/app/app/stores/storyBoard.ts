@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import type {
-  LinkedEntity, MapNodeKind, Quest, Questline, StoryBeat, StoryMap, StoryMapEdge, StoryMapNode, StoryBoard, StoryBoardSettings, StoryCluster, StoryLine,
+  LinkedEntity, MapNodeKind, Quest, Questline, StoryBeat, StoryMap, StoryMapEdge, StoryMapNode, StoryBoard, StoryBoardSettings, StoryClock, StoryCluster, StoryLine,
 } from '~~/types/story'
 import { nearbyLocationIds } from '~~/types/story'
 
@@ -20,6 +20,8 @@ export const useStoryBoardStore = defineStore('storyBoard', {
     quests: [] as Quest[],
     /** Story map: cards and arrows */
     map: { nodes: [], edges: [] } as StoryMap,
+    /** Standalone clocks (scene / session timers, no faction) */
+    clocks: [] as StoryClock[],
     /** Bumped whenever a quest is saved, so open side-panel tabs reload */
     questVersion: 0,
   }),
@@ -44,6 +46,10 @@ export const useStoryBoardStore = defineStore('storyBoard', {
     tray(): StoryBeat[] {
       return this.beats.filter(b => b.tray_order !== null).sort((a, b) => a.tray_order! - b.tray_order!)
     },
+    /** Clocks running now, in their order */
+    liveClocks: (s): StoryClock[] => s.clocks.filter(c => !c.cleared),
+    /** Clocks put away after play (bring back or delete) */
+    clearedClocks: (s): StoryClock[] => s.clocks.filter(c => c.cleared),
     players: (s): LinkedEntity[] => s.entities.filter(e => e.type === 'Player'),
     nearby(): Set<number> {
       return nearbyLocationIds(this.settings.party_location_id, this.locations)
@@ -61,11 +67,12 @@ export const useStoryBoardStore = defineStore('storyBoard', {
       this.campaignId = campaignId
       this.loading = true
       try {
-        const [board, linkable, quests, map] = await Promise.all([
+        const [board, linkable, quests, map, clocks] = await Promise.all([
           $fetch<StoryBoard>('/api/story/board', { query: { campaignId } }),
           $fetch<{ entities: LinkedEntity[], locations: { id: number, name: string, parent_id: number | null }[] }>('/api/story/entities', { query: { campaignId } }),
           $fetch<Quest[]>('/api/quests', { query: { campaignId } }),
           $fetch<StoryMap>('/api/story/map', { query: { campaignId } }).catch(() => ({ nodes: [], edges: [] })),
+          $fetch<StoryClock[]>('/api/story/clocks', { query: { campaignId } }).catch(() => [] as StoryClock[]),
         ])
         if (this.campaignId !== campaignId) return
         this.board = board
@@ -73,6 +80,7 @@ export const useStoryBoardStore = defineStore('storyBoard', {
         this.locations = linkable.locations
         this.quests = quests
         this.map = map
+        this.clocks = clocks
       }
       finally {
         this.loading = false
@@ -115,6 +123,43 @@ export const useStoryBoardStore = defineStore('storyBoard', {
     async deleteStoryline(id: number) {
       await $fetch(`/api/story/storylines/${id}`, { method: 'DELETE' })
       await this.reload()
+    },
+
+    // --- standalone clocks ---------------------------------------------
+    clocksOfBeat(beatId: number): StoryClock[] {
+      return this.liveClocks.filter(c => c.beat_id === beatId)
+    },
+    async addClock(data: { label: string, clock_size?: number, beat_id?: number | null, note?: string | null }) {
+      const clock = await $fetch<StoryClock>('/api/story/clocks', { method: 'POST', body: { campaignId: this.campaignId, ...data } })
+      this.clocks.push(clock)
+      this.sortClocks()
+      return clock
+    },
+    async updateClock(id: number, changes: Partial<Pick<StoryClock, 'label' | 'note' | 'clock_size' | 'clock_filled' | 'beat_id' | 'cleared' | 'sort_order'>>) {
+      const local = this.clocks.find(c => c.id === id)
+      if (local) Object.assign(local, changes)
+      const clock = await $fetch<StoryClock>(`/api/story/clocks/${id}`, { method: 'PATCH', body: changes })
+      const i = this.clocks.findIndex(c => c.id === id)
+      if (i >= 0) this.clocks[i] = clock
+      this.sortClocks()
+    },
+    /** One segment forward (+1) or back (-1) */
+    async tickClock(id: number, by: number) {
+      const c = this.clocks.find(x => x.id === id)
+      if (!c) return
+      await this.updateClock(id, { clock_filled: Math.max(0, Math.min(c.clock_size, c.clock_filled + by)) })
+    },
+    async deleteClock(id: number) {
+      this.clocks = this.clocks.filter(c => c.id !== id)
+      await $fetch(`/api/story/clocks/${id}`, { method: 'DELETE' })
+    },
+    /** Put every running clock away (after a session) */
+    async clearAllClocks() {
+      if (!this.campaignId) return
+      this.clocks = await $fetch<StoryClock[]>('/api/story/clocks/clear', { method: 'POST', body: { campaignId: this.campaignId } })
+    },
+    sortClocks() {
+      this.clocks.sort((a, b) => Number(a.cleared) - Number(b.cleared) || a.sort_order - b.sort_order || a.id - b.id)
     },
 
     // --- story map -------------------------------------------------------
@@ -206,6 +251,8 @@ export const useStoryBoardStore = defineStore('storyBoard', {
     async deleteBeat(id: number) {
       await $fetch(`/api/story/beats/${id}`, { method: 'DELETE' })
       if (this.board) this.board.beats = this.board.beats.filter(b => b.id !== id)
+      // Its clocks stay, unlinked
+      for (const c of this.clocks) if (c.beat_id === id) Object.assign(c, { beat_id: null, beat_title: null })
     },
 
     /** Save drag & drop: new beat order per list (null = sparks), cluster order, tray order. */
