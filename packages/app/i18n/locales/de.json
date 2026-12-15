@@ -4020,7 +4020,14 @@
       },
       "party": {
         "title": "Die Gruppe",
-        "empty": "Noch keine Spieler."
+        "empty": "Noch keine Spieler.",
+        "amount": "TP",
+        "damage": "Schaden",
+        "heal": "Heilen",
+        "full": "Volle TP",
+        "setTemp": "Temp. TP setzen",
+        "conditions": "Zustände",
+        "noMaxHp": "Trage die max. TP im Spielerbogen ein, um TP hier zu verfolgen."
       },
       "sessionNpcs": {
         "title": "NSCs dieser Sitzung",

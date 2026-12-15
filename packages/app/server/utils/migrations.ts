@@ -3671,6 +3671,25 @@ export const migrations: Migration[] = [
     },
   },
   {
+    version: 93,
+    name: 'party_status',
+    up: (db) => {
+      // A PC's HP and conditions between fights (the party strip and the Party card).
+      // conditions: JSON list of condition keys from types/combat-conditions.ts
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS party_status (
+          entity_id INTEGER PRIMARY KEY,
+          current_hp INTEGER,
+          temp_hp INTEGER NOT NULL DEFAULT 0,
+          conditions TEXT,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (entity_id) REFERENCES entities(id) ON DELETE CASCADE
+        );
+      `)
+      console.log('✅ Migration 93: party status')
+    },
+  },
+  {
     version: 94,
     name: 'story_clocks',
     up: (db) => {
