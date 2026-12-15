@@ -3553,6 +3553,29 @@
         "foiled": "Foiled"
       }
     },
+    "clocks": {
+      "title": "时钟",
+      "add": "时钟",
+      "addForBeat": "为此节拍添加时钟",
+      "edit": "编辑时钟",
+      "label": "倒计时内容",
+      "labelPlaceholder": "例如：空气耗尽",
+      "beat": "节拍（可选）",
+      "beatHint": "在流程单中显示在该节拍旁",
+      "inTray": "下次会话",
+      "note": "备注",
+      "notePlaceholder": "例如：每次检定失败推进一格",
+      "full": "已满！",
+      "back": "退一格",
+      "tick": "推进",
+      "reset": "清空",
+      "clear": "收起（已完成）",
+      "clearAll": "全部收起",
+      "clearedAll": "时钟已收起",
+      "cleared": "已收起（{n}）",
+      "empty": "没有运行中的时钟。添加场景或会话计时器，无需阵营。",
+      "wrapClear": "同时收起 {n} 个运行中的时钟"
+    },
     "groupBy": {
       "label": "Lanes",
       "storyline": "Storyline",

@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import {
   clampClock, clusterColor, isArmed, nearbyLocationIds, nextStoryColor, readQuestMetadata,
-  type FactionAgenda, type Quest, type Questline, type StoryBeat, type PlaceKit, type StoryBoard, type StoryCluster, type StoryLine, type StoryMap, type StoryMapEdge, type StoryMapNode,
+  type FactionAgenda, type StoryClock, type Quest, type Questline, type StoryBeat, type PlaceKit, type StoryBoard, type StoryCluster, type StoryLine, type StoryMap, type StoryMapEdge, type StoryMapNode,
 } from '../../types/story'
 import { matchSubRoute } from '../../server/utils/subRouter'
 
@@ -183,6 +183,33 @@ describe('story board API', () => {
     expect(filled.clock_filled).toBe(4)
     expect(await story<FactionAgenda[]>('GET', 'agendas', undefined, { campaignId, factionId: faction })).toHaveLength(1)
     await expect(story('POST', 'agendas', { campaignId, faction_id: entity('NPC', 'Not a faction'), goal: 'x' })).rejects.toMatchObject({ statusCode: 400 })
+  })
+
+  it('standalone clocks need no faction: tick, link a beat, clear and restore', async () => {
+    const beat = await story<StoryBeat>('POST', 'beats', { campaignId, title: 'Sinking hull', in_tray: true })
+    const air = await story<StoryClock>('POST', 'clocks', { campaignId, label: 'Air', clock_size: 6, beat_id: beat.id })
+    expect(air).toMatchObject({ label: 'Air', clock_size: 6, clock_filled: 0, beat_id: beat.id, beat_title: 'Sinking hull', cleared: false })
+    expect((await story<StoryClock>('PATCH', `clocks/${air.id}`, { tick: 2 })).clock_filled).toBe(2)
+    expect((await story<StoryClock>('PATCH', `clocks/${air.id}`, { tick: 9 })).clock_filled).toBe(6)
+    expect((await story<StoryClock>('PATCH', `clocks/${air.id}`, { tick: -1 })).clock_filled).toBe(5)
+    const watch = await story<StoryClock>('POST', 'clocks', { campaignId, label: 'Guards notice', clock_size: 4 })
+    expect(watch.beat_id).toBeNull()
+    // A beat from another campaign is not linked
+    const other = Number(db.prepare('INSERT INTO campaigns (name) VALUES (?)').run('Other').lastInsertRowid)
+    const foreign = await story<StoryBeat>('POST', 'beats', { campaignId: other, title: 'Elsewhere' })
+    expect((await story<StoryClock>('PATCH', `clocks/${watch.id}`, { beat_id: foreign.id })).beat_id).toBeNull()
+    // Clear one: live ones first; clear all; restore
+    expect((await story<StoryClock>('PATCH', `clocks/${air.id}`, { cleared: true })).cleared).toBe(true)
+    expect((await story<StoryClock[]>('GET', 'clocks', undefined, { campaignId })).map(c => c.label)).toEqual(['Guards notice', 'Air'])
+    const all = await story<StoryClock[]>('POST', 'clocks/clear', { campaignId })
+    expect(all.every(c => c.cleared)).toBe(true)
+    expect((await story<StoryClock>('PATCH', `clocks/${air.id}`, { cleared: false })).cleared).toBe(false)
+    // Deleting the beat keeps the clock, unlinked
+    await story('DELETE', `beats/${beat.id}`)
+    expect((await story<StoryClock[]>('GET', 'clocks', undefined, { campaignId })).find(c => c.id === air.id)).toMatchObject({ beat_id: null, beat_title: null })
+    await story('DELETE', `clocks/${watch.id}`)
+    expect(await story<StoryClock[]>('GET', 'clocks', undefined, { campaignId })).toHaveLength(1)
+    await expect(story('POST', 'clocks', { campaignId, label: ' ' })).rejects.toMatchObject({ statusCode: 400 })
   })
 })
 

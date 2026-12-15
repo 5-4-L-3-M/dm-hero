@@ -3689,6 +3689,33 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 93: party status')
     },
   },
+  {
+    version: 94,
+    name: 'story_clocks',
+    up: (db) => {
+      // Standalone clocks: scene / session timers that don't belong to a faction.
+      // Optionally tied to a beat; cleared_at set = put away after play (restorable).
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS story_clocks (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL,
+          label TEXT NOT NULL,
+          note TEXT,
+          clock_size INTEGER NOT NULL DEFAULT 6,
+          clock_filled INTEGER NOT NULL DEFAULT 0,
+          beat_id INTEGER,
+          cleared_at TEXT,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE,
+          FOREIGN KEY (beat_id) REFERENCES story_beats(id) ON DELETE SET NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_story_clocks_campaign ON story_clocks(campaign_id, sort_order);
+      `)
+      console.log('✅ Migration 94: standalone clocks')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

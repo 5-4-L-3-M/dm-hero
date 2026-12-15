@@ -3553,6 +3553,29 @@
         "foiled": "Foiled"
       }
     },
+    "clocks": {
+      "title": "Orologi",
+      "add": "Orologio",
+      "addForBeat": "Aggiungi un orologio a questo momento",
+      "edit": "Modifica orologio",
+      "label": "Cosa sta per scadere",
+      "labelPlaceholder": "es. L'aria finisce",
+      "beat": "Momento (facoltativo)",
+      "beatHint": "Mostra l'orologio accanto a quel momento nella scaletta",
+      "inTray": "Prossima sessione",
+      "note": "Nota",
+      "notePlaceholder": "es. Avanza a ogni prova fallita",
+      "full": "Pieno!",
+      "back": "Indietro",
+      "tick": "Avanza",
+      "reset": "Svuota",
+      "clear": "Togli (fatto)",
+      "clearAll": "Togli tutti",
+      "clearedAll": "Orologi tolti",
+      "cleared": "Tolti ({n})",
+      "empty": "Nessun orologio attivo. Aggiungi un timer di scena o di sessione, senza fazione.",
+      "wrapClear": "Togli anche i {n} orologi attivi"
+    },
     "groupBy": {
       "label": "Lanes",
       "storyline": "Storyline",

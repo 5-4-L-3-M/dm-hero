@@ -3551,6 +3551,29 @@
         "foiled": "Foiled"
       }
     },
+    "clocks": {
+      "title": "Relojes",
+      "add": "Reloj",
+      "addForBeat": "Añadir un reloj a este momento",
+      "edit": "Editar reloj",
+      "label": "Qué se agota",
+      "labelPlaceholder": "p. ej. Se acaba el aire",
+      "beat": "Momento (opcional)",
+      "beatHint": "Muestra el reloj junto a ese momento en la hoja de partida",
+      "inTray": "Próxima sesión",
+      "note": "Nota",
+      "notePlaceholder": "p. ej. Avanza con cada tirada fallida",
+      "full": "¡Lleno!",
+      "back": "Retroceder",
+      "tick": "Avanzar",
+      "reset": "Vaciar",
+      "clear": "Retirar (hecho)",
+      "clearAll": "Retirar todos",
+      "clearedAll": "Relojes retirados",
+      "cleared": "Retirados ({n})",
+      "empty": "No hay relojes en marcha. Añade un temporizador de escena o sesión, sin facción.",
+      "wrapClear": "Retirar también los {n} relojes en marcha"
+    },
     "groupBy": {
       "label": "Lanes",
       "storyline": "Storyline",

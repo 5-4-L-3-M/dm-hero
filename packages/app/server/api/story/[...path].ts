@@ -20,6 +20,11 @@ import agendaList from '../../handlers/story/agendas/index.get'
 import agendaCreate from '../../handlers/story/agendas/index.post'
 import agendaUpdate from '../../handlers/story/agendas/[id].patch'
 import agendaDelete from '../../handlers/story/agendas/[id].delete'
+import clockList from '../../handlers/story/clocks/index.get'
+import clockCreate from '../../handlers/story/clocks/index.post'
+import clockUpdate from '../../handlers/story/clocks/[id].patch'
+import clockDelete from '../../handlers/story/clocks/[id].delete'
+import clockClearAll from '../../handlers/story/clocks/clear.post'
 import drift from '../../handlers/story/drift.post'
 import placeList from '../../handlers/story/places/index.get'
 import placeNote from '../../handlers/story/places/[id].put'
@@ -46,6 +51,9 @@ const routes: SubRoutes = {
   'map/edges/:id': { PATCH: storyMap.updateEdge, DELETE: storyMap.removeEdge },
   'agendas': { GET: agendaList, POST: agendaCreate },
   'agendas/:id': { PATCH: agendaUpdate, DELETE: agendaDelete },
+  'clocks': { GET: clockList, POST: clockCreate },
+  'clocks/clear': { POST: clockClearAll },
+  'clocks/:id': { PATCH: clockUpdate, DELETE: clockDelete },
   'drift': { POST: drift },
   'places': { GET: placeList },
   'places/:id': { PUT: placeNote },

@@ -43,6 +43,16 @@
             class="wrap-row__what"
           />
         </div>
+        <!-- Scene timers are done once the session is: put them away (restorable from the run sheet) -->
+        <v-checkbox
+          v-if="store.liveClocks.length"
+          v-model="clearClocks"
+          :label="$t('story.clocks.wrapClear', { n: store.liveClocks.length })"
+          color="primary"
+          density="compact"
+          hide-details
+          class="mt-3"
+        />
       </v-card-text>
 
       <v-card-actions>
@@ -79,6 +89,8 @@ const sessions = ref<SessionRow[]>([])
 const sessionId = ref<number | null>(null)
 const saving = ref(false)
 const creating = ref(false)
+/** Put the running clocks away when the wrap is saved */
+const clearClocks = ref(true)
 
 const label = (s: SessionRow) => (s.session_number ? `#${s.session_number} ${s.title}` : s.title)
 const sessionOptions = computed(() => sessions.value.map(s => ({ title: label(s), value: s.id })))
@@ -99,6 +111,7 @@ watch(() => props.modelValue, async (open) => {
   beats.value = [...store.tray]
   choice.value = Object.fromEntries(beats.value.map(b => [b.id, 'next' as Choice]))
   what.value = {}
+  clearClocks.value = true
   await loadSessions()
 })
 
@@ -139,6 +152,9 @@ async function save() {
         lines.push(`- → ${beat.title} (${t('story.wrap.next').toLowerCase()})`)
       }
     }
+    // Running clocks go in the log with where they ended up
+    for (const c of store.liveClocks) lines.push(`- ⏳ ${c.label}: ${c.clock_filled} / ${c.clock_size}`)
+    if (clearClocks.value && store.liveClocks.length) await store.clearAllClocks()
     // The log: one block appended to the session's notes (every other field sent back unchanged)
     if (session && lines.length) {
       const block = `## ${t('story.wrap.title')}\n${lines.join('\n')}`

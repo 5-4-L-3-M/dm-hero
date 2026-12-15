@@ -16,6 +16,9 @@
       </div>
     </v-alert>
 
+    <!-- Scene / session timers: tick them right here -->
+    <StoryClocks dense />
+
     <!-- The session in order: numbered, next one up highlighted, open any for the details -->
     <div v-if="tray.length" class="flow">
       <div v-for="(b, i) in tray" :key="b.id" class="flow-item" :class="{ 'flow-item--next': i === 0 }">
@@ -55,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import StoryClocks from '~/components/story/StoryClocks.vue'
 import type { SessionRow } from '~/composables/useSessionPlan'
 import { summaryText } from '~/composables/useSessionPlan'
 import type { StoryBeat } from '~~/types/story'

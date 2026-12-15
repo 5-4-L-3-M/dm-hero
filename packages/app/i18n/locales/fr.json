@@ -3553,6 +3553,29 @@
         "foiled": "Foiled"
       }
     },
+    "clocks": {
+      "title": "Horloges",
+      "add": "Horloge",
+      "addForBeat": "Ajouter une horloge à ce temps fort",
+      "edit": "Modifier l'horloge",
+      "label": "Ce qui s'écoule",
+      "labelPlaceholder": "ex. L'air s'épuise",
+      "beat": "Temps fort (facultatif)",
+      "beatHint": "Affiche l'horloge à côté de ce temps fort dans la feuille de séance",
+      "inTray": "Prochaine séance",
+      "note": "Note",
+      "notePlaceholder": "ex. Avance à chaque jet raté",
+      "full": "Pleine !",
+      "back": "Reculer",
+      "tick": "Avancer",
+      "reset": "Remettre à zéro",
+      "clear": "Ranger (terminé)",
+      "clearAll": "Tout ranger",
+      "clearedAll": "Horloges rangées",
+      "cleared": "Rangées ({n})",
+      "empty": "Aucune horloge en cours. Ajoutez un minuteur de scène ou de séance, sans faction.",
+      "wrapClear": "Ranger aussi les {n} horloge(s) en cours"
+    },
     "groupBy": {
       "label": "Lanes",
       "storyline": "Storyline",

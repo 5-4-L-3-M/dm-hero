@@ -1,5 +1,15 @@
 # @dm-hero/app
 
+## 1.37.0
+
+### Minor Changes
+
+- Standalone clocks: scene and session timers that don't belong to a faction (e.g. "Air runs out", 6 segments). Add one in two clicks from the Run sheet or the dashboard's Next session card, tick it with − / + or by clicking a segment, and clear it when the scene is over. Cleared clocks can be brought back or deleted.
+- Tie a clock to a beat: it shows as a small dial on that beat's row in the Run sheet and as a full clock when the beat is open. The clock button on an open beat starts one already linked.
+- Session wrap: running clocks go into the session log with where they ended, and get cleared (untick to keep them running).
+- Faction agenda clocks work exactly as before.
+- AI connector and in-app assistant: list, create, tick, link and clear standalone clocks.
+
 ## 1.36.3
 
 ### Patch Changes
