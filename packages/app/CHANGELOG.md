@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.37.1
+
+### Patch Changes
+
+- Clocks: a clock's name now gets its own line across the full card, with the dial, count, linked beat and − / + buttons on the row below. Long names no longer squeeze into one word per line, and the linked beat shows up to two lines instead of being cut off.
+
 ## 1.37.0
 
 ### Minor Changes
