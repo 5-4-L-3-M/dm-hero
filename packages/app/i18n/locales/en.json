@@ -4021,13 +4021,14 @@
       "party": {
         "title": "The party",
         "empty": "No players yet.",
-        "amount": "HP",
+        "amount": "Amount",
         "damage": "Damage",
         "heal": "Heal",
         "full": "Full HP",
         "setTemp": "Set temp HP",
         "conditions": "Conditions",
-        "noMaxHp": "Add max HP on the player sheet to track HP here."
+        "noMaxHp": "Add max HP on the player sheet to track HP here.",
+        "setHp": "Set HP"
       },
       "sessionNpcs": {
         "title": "NPCs this session",
