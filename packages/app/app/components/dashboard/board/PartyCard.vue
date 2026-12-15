@@ -32,7 +32,7 @@
               {{ hpLabel(statusOf(row.player_id)) }}
             </v-btn>
           </template>
-          <v-card min-width="300" max-width="340" class="pa-3" @click.stop>
+          <v-card min-width="340" max-width="380" class="pa-3" @click.stop>
             <template v-if="statusOf(row.player_id)?.max_hp">
               <div class="d-flex align-center ga-2 mb-2">
                 <v-text-field
@@ -48,6 +48,7 @@
                 />
                 <v-btn size="small" color="error" variant="tonal" @click="change(row.player_id, -1)">{{ $t('dashboardBoards.cards.party.damage') }}</v-btn>
                 <v-btn size="small" color="success" variant="tonal" @click="change(row.player_id, 1)">{{ $t('dashboardBoards.cards.party.heal') }}</v-btn>
+                <v-btn size="small" color="primary" variant="tonal" @click="setHp(row.player_id)">{{ $t('dashboardBoards.cards.party.setHp') }}</v-btn>
               </div>
               <div class="d-flex align-center ga-2 mb-3">
                 <v-btn size="small" variant="text" prepend-icon="mdi-heart-plus" @click="save(row.player_id, { current_hp: statusOf(row.player_id)!.max_hp ?? undefined, temp_hp: 0 })">
@@ -133,7 +134,8 @@ function startEdit(_id: number) {
 async function save(id: number, patch: { current_hp?: number, temp_hp?: number, conditions?: string[] }) {
   const s = statusOf(id)
   if (s) Object.assign(s, patch) // show it right away
-  await $fetch('/api/players/status', { method: 'PATCH', body: { entityId: id, ...patch } }).catch(() => load())
+  await $fetch('/api/players/status', { method: 'PATCH', body: { entityId: id, ...patch } }).catch(() => {})
+  await load() // then show what was saved
 }
 
 /** Damage eats temp HP first; healing stops at max */
@@ -147,6 +149,14 @@ function change(id: number, sign: 1 | -1) {
     const fromTemp = Math.min(s.temp_hp, n)
     save(id, { temp_hp: s.temp_hp - fromTemp, current_hp: Math.max(0, hp - (n - fromTemp)) })
   }
+  amount.value = null
+}
+
+/** Type the HP they're at now and set it straight (capped at max) */
+function setHp(id: number) {
+  const s = statusOf(id)
+  if (!s?.max_hp || amount.value === null || amount.value === undefined || Number.isNaN(Number(amount.value))) return
+  save(id, { current_hp: Math.min(s.max_hp, Math.max(0, Math.round(Number(amount.value)))) })
   amount.value = null
 }
 
