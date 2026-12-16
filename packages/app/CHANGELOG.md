@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.37.2
+
+### Patch Changes
+
+- Party card: a Set HP button sets a PC's current HP to the number you type (between 0 and max). The box is now labelled Amount for damage and healing, and the card reloads after each change so it always shows what was saved.
+
 ## 1.37.1
 
 ### Patch Changes
