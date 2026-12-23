@@ -822,8 +822,9 @@ async function confirmDelete() {
 }
 
 // All relation/membership/item/lore management now handled by NpcEditDialog internally!
+const { look } = useCustomize()
 // Colored pills above the list: one click shows only that kind
-const { picked: pickedKind, options: kindOptions, shown: shownNpcs } = useKindFilter(() => filteredNpcs.value, e => toArray(e.metadata?.type), key => ({ label: te(`npcs.types.${key}`) ? t(`npcs.types.${key}`) : key, icon: getNpcTypeIcon(key), color: '#9575cd' }))
+const { picked: pickedKind, options: kindOptions, shown: shownNpcs } = useKindFilter(() => filteredNpcs.value, e => toArray(e.metadata?.type), key => look('npcTypes', key))
 </script>
 
 <style scoped>

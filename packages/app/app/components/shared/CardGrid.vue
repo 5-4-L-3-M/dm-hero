@@ -10,7 +10,6 @@
  * Shorter cards don't stretch and don't leave a hole; the next one moves up.
  */
 const ROW = 4
-const GAP = 12
 const grid = ref<{ $el: HTMLElement } | null>(null)
 const packed = ref(false)
 let sizes: ResizeObserver | null = null
@@ -19,10 +18,11 @@ let kids: MutationObserver | null = null
 onMounted(() => {
   const el = grid.value?.$el
   if (!el) return
+  const gap = parseFloat(getComputedStyle(el).columnGap) || 12
   sizes = new ResizeObserver((entries) => {
     for (const { target } of entries) {
       const height = (target as HTMLElement).offsetHeight
-      if (height) (target as HTMLElement).style.gridRowEnd = `span ${Math.ceil((height + GAP) / ROW)}`
+      if (height) (target as HTMLElement).style.gridRowEnd = `span ${Math.ceil((height + gap) / ROW)}`
     }
     packed.value = true
   })
@@ -43,7 +43,7 @@ onBeforeUnmount(() => {
 .card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
-  gap: 12px;
+  gap: var(--room);
   align-items: start;
 }
 .card-grid--packed {

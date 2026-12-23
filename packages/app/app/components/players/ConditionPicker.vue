@@ -14,7 +14,7 @@
     <!-- All of them, quiet until picked -->
     <div v-if="picking" class="tiles">
       <button
-        v-for="c in CONDITIONS"
+        v-for="c in CONDITIONS.filter(x => !x.hidden || on.includes(x.key))"
         :key="c.key"
         type="button"
         class="bare tile"

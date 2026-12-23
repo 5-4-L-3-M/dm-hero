@@ -50,7 +50,7 @@ const tone = useThemeTone()
 .lcard {
   position: relative;
   min-width: 0;
-  padding: 10px;
+  padding: calc(var(--room) - 2px);
   cursor: pointer;
   background: rgb(var(--v-theme-surface));
   border: 1px solid color-mix(in srgb, var(--kind) 22%, transparent);

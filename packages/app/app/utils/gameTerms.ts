@@ -27,12 +27,19 @@ export const COINS: Record<string, string> = { gp: '#e0b43a', sp: '#a9b4bf', cp:
 const ABILITY = '(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)'
 const SHORT = '(?:STR|DEX|CON|INT|WIS|CHA)'
 const SAVE = '(?:saving throws?|saves?|checks?)'
-const TERMS = new RegExp([
+const termsWith = (conditions: string) => new RegExp([
   `(?<check>\\bDC\\s?\\d{1,2}(?:\\s+(?:${ABILITY}|${SHORT})(?:\\s*\\([A-Z][a-z ]+\\))?(?:\\s+${SAVE})?)?\\b|\\b(?:${ABILITY}|${SHORT})(?:\\s*\\([A-Z][a-z ]+\\))?\\s+${SAVE}\\b|\\b${SHORT}(?:\\s?\\d{1,2})?(?:\\s?\\([+-]\\d\\))?(?!\\w))`,
   `(?<dice>\\b\\d{0,2}d(?:4|6|8|10|12|20|100)\\b(?:\\s?[+-]\\s?\\d+)?(?:\\s+(?:${Object.keys(DAMAGE).join('|')})(?:\\s+damage)?)?)`,
   '(?<money>\\b\\d[\\d,]*\\s?(?:gp|sp|cp|pp|ep)\\b)',
-  `(?<condition>\\b(?:${CONDITIONS.map(c => c.key).join('|')})\\b)`,
+  `(?<condition>\\b(?:${conditions})\\b)`,
 ].join('|'), 'g')
+// Built again only when the DM adds or renames a condition
+let built = { words: '', match: /$^/g }
+function terms(): RegExp {
+  const words = CONDITIONS.flatMap(c => [c.key, c.name.toLowerCase()]).filter((w, i, all) => all.indexOf(w) === i).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  if (built.words !== words) built = { words, match: termsWith(words) }
+  return built.match
+}
 /** "prone to lying" isn't a condition: the line has to be about rules */
 const RULES = /\bDC\s?\d|\d*d\d|\bsav(?:e|ing)\b|\bcondition\b/i
 
@@ -41,7 +48,7 @@ export function splitTerms(text: string): Array<{ text: string, term?: Term }> {
   const out: Array<{ text: string, term?: Term }> = []
   const rules = RULES.test(text)
   let last = 0
-  for (const m of text.matchAll(TERMS)) {
+  for (const m of text.matchAll(terms())) {
     const g = m.groups!
     if (g.condition && !rules) continue
     let term: Term
@@ -52,7 +59,7 @@ export function splitTerms(text: string): Array<{ text: string, term?: Term }> {
     }
     else if (g.money) term = { kind: 'money', color: COINS[g.money.slice(-2)]!, icon: 'mdi-circle-multiple' }
     else {
-      const c = CONDITIONS.find(x => x.key === g.condition)!
+      const c = CONDITIONS.find(x => x.key === g.condition || x.name.toLowerCase() === g.condition)!
       term = { kind: 'condition', color: c.color, icon: c.icon }
     }
     if (m.index > last) out.push({ text: text.slice(last, m.index) })

@@ -1,6 +1,10 @@
 import type Database from 'better-sqlite3'
-import { currentWeather } from './share/info'
+import { todaysWeather } from './share/info'
 import { isTimeOfDay, type TimeOfDay } from '../../types/time-of-day'
+import { isWeatherType } from '../../types/weather'
+import { lookFor, NEW_LOOK, type LookGroup } from '../../types/looks'
+import { skyArt } from '../../types/skies'
+import en from '../../i18n/locales/en.json'
 
 /**
  * "Where & when" for the OBS displays: where the party is (Story Board party
@@ -15,9 +19,19 @@ export interface DisplayWorld {
   date: { day: number, month: string, year: number, weekday: string | null, era: string | null } | null
   /** Set on the party bar; null = not shown */
   time: TimeOfDay | null
+  timeLook: SkyLook | null
   /** Nothing rolled for today → null. Temperature is in °C, as stored */
-  weather: { type: string, temperature: number | null } | null
+  weather: { type: string, temperature: number | null, look: SkyLook } | null
   moons: Array<{ name: string, phase: MoonPhase }>
+}
+
+/** Name, color and drawing, ready for a page without the app's code */
+export interface SkyLook { key: string, name: string, color: string, paint: string, lines: string }
+
+function skyLook(group: Extract<LookGroup, 'weather' | 'times'>, type: string): SkyLook {
+  const l = lookFor(group, type)
+  const words: Record<string, string> = group === 'weather' ? en.calendar.weather.types : en.party.times
+  return { key: type.replace(/[^\w-]/g, ''), name: l?.name || words[type] || type, color: l?.color ?? NEW_LOOK[group].color, ...skyArt(l?.sky ?? 'cloudy') }
 }
 
 export const MOON_PHASES = ['new', 'waxingCrescent', 'firstQuarter', 'waxingGibbous', 'full', 'waningGibbous', 'lastQuarter', 'waningCrescent'] as const
@@ -47,7 +61,7 @@ function pickCampaign(db: Database.Database, asked: number | null): number | nul
 
 export function displayWorld(db: Database.Database, askedCampaign: number | null): DisplayWorld {
   const campaign = pickCampaign(db, askedCampaign)
-  const out: DisplayWorld = { campaign, place: null, date: null, time: null, weather: null, moons: [] }
+  const out: DisplayWorld = { campaign, place: null, date: null, time: null, timeLook: null, weather: null, moons: [] }
   if (!campaign) return out
 
   const place = db.prepare(`
@@ -62,7 +76,10 @@ export function displayWorld(db: Database.Database, askedCampaign: number | null
   const cfg = db.prepare('SELECT current_year, current_month, current_day, era_name, leap_year_interval, leap_year_month, leap_year_extra_days, time_of_day FROM calendar_config WHERE campaign_id = ?').get(campaign) as
     { current_year: number, current_month: number, current_day: number, era_name: string | null, leap_year_interval: number, leap_year_month: number, leap_year_extra_days: number, time_of_day: string | null } | undefined
   const months = db.prepare('SELECT name, days FROM calendar_months WHERE campaign_id = ? ORDER BY sort_order').all(campaign) as Array<{ name: string, days: number }>
-  if (cfg && isTimeOfDay(cfg.time_of_day)) out.time = cfg.time_of_day
+  if (cfg && isTimeOfDay(cfg.time_of_day)) {
+    out.time = cfg.time_of_day
+    out.timeLook = skyLook('times', cfg.time_of_day)
+  }
   if (!cfg || !months.length) return out
 
   // Days since the calendar's start, counted the way the calendar page counts them
@@ -86,7 +103,7 @@ export function displayWorld(db: Database.Database, askedCampaign: number | null
   const moons = db.prepare('SELECT name, cycle_days, full_moon_duration, new_moon_duration, phase_offset FROM calendar_moons WHERE campaign_id = ?').all(campaign) as Moon[]
   out.moons = moons.filter(m => m.cycle_days > 0).map(m => ({ name: m.name, phase: moonPhase((total + (m.phase_offset || 0)) % m.cycle_days, m) }))
 
-  const w = currentWeather(db, campaign)
-  if (w) out.weather = { type: w.type, temperature: w.temperature }
+  const w = todaysWeather(db, campaign)
+  if (w && isWeatherType(w.type)) out.weather = { type: w.type, temperature: w.temperature, look: skyLook('weather', w.type) }
   return out
 }

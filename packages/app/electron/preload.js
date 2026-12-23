@@ -1,9 +1,12 @@
-const { contextBridge, ipcRenderer } = require('electron')
+const { contextBridge, ipcRenderer, webFrame } = require('electron')
 
 // Expose safe APIs to the renderer process
 contextBridge.exposeInMainWorld('electronAPI', {
   // Check if running in Electron
   isElectron: true,
+
+  // Size of everything (1 = normal), from the Customize page
+  setZoom: factor => webFrame.setZoomFactor(Math.min(1.6, Math.max(0.7, Number(factor) || 1))),
 
   // Export database to user-selected location
   exportDatabase: () => ipcRenderer.invoke('export-database'),

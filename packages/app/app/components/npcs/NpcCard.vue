@@ -38,6 +38,7 @@ const linked = computed(() => {
   return c ? { relations: c.relations, items: c.items, locations: c.locations, lore: c.lore, players: c.players, documents: c.documents, images: c.images } : undefined
 })
 
+const { look } = useCustomize()
 const word = (key: string, raw: string) => (te(key) ? t(key) : raw)
 const facts = computed(() => {
   const m = props.npc.metadata
@@ -48,7 +49,10 @@ const pills = computed<ListPill[]>(() => {
   const out: ListPill[] = []
   // Alive is the green icon by the name; anything else is worth a word
   if (m?.status && m.status !== 'alive') out.push({ text: word(`npcs.statuses.${m.status}`, m.status), ...npcStatusLook(m.status) })
-  for (const type of toArray(m?.type)) out.push({ text: word(`npcs.types.${type}`, type), icon: getNpcTypeIcon(type), color: '#9575cd' })
+  for (const type of toArray(m?.type)) {
+    const l = look('npcTypes', type)
+    out.push({ text: l.label, icon: l.icon, color: l.color })
+  }
   if (m?.location) out.push({ text: m.location, icon: 'mdi-map-marker', iconColor: ENTITY_COLORS.location })
   for (const f of counts.value?.factions ?? []) out.push({ text: f.name, icon: 'mdi-shield', iconColor: ENTITY_COLORS.faction, label: word(`factions.membershipTypes.${f.relationType}`, f.relationType) })
   return out

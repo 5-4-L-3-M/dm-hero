@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import type Database from 'better-sqlite3'
 import { CAMPAIGN_NAME_MAX, loadGameKeys, parseTableWeather, seal, type StoredGameKeys, type TableInfoContent, type TableWeather } from '@dm-hero/seal'
+import { lookFor } from '../../../types/looks'
 import { getRelayAuth, putRelayState } from '../relay'
 import { withTableLock } from './sync'
 
@@ -14,12 +15,14 @@ export const forgetTableInfo = (tableId: number) => sent.delete(tableId)
 // One cached statement per database: runs every 5 s per connected game
 const weatherQueries = new WeakMap<Database.Database, Database.Statement>()
 
+interface WeatherRow { type: string, temperature: number | null }
+
 /**
  * Today's weather - exactly what the DM's dashboard shows: with an active climate
  * zone that zone's weather, without one the general weather. No calendar or
- * nothing set for today -> none. Unknown types (imports, old data) are left out.
+ * nothing set for today -> none.
  */
-export function currentWeather(db: Database.Database, campaignId: number): TableWeather | undefined {
+export function todaysWeather(db: Database.Database, campaignId: number): WeatherRow | undefined {
   let query = weatherQueries.get(db)
   if (!query) {
     query = db.prepare(`
@@ -33,7 +36,19 @@ export function currentWeather(db: Database.Database, campaignId: number): Table
     `)
     weatherQueries.set(db, query)
   }
-  return parseTableWeather(query.get(campaignId))
+  return query.get(campaignId) as WeatherRow | undefined
+}
+
+/**
+ * The same for joined players. Their app only knows the built-in kinds, so weather of
+ * the DM's own goes out as the kind whose sky it borrows, else as cloudy.
+ * Unknown types (imports, old data) are left out.
+ */
+export function currentWeather(db: Database.Database, campaignId: number): TableWeather | undefined {
+  const row = todaysWeather(db, campaignId)
+  const look = row && lookFor('weather', row.type)
+  if (!row || !look?.own) return parseTableWeather(row)
+  return parseTableWeather({ ...row, type: look.sky }) ?? parseTableWeather({ ...row, type: 'cloudy' })
 }
 
 async function runInfoSync(db: Database.Database, tableId: number) {

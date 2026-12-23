@@ -1,5 +1,14 @@
 # @dm-hero/app
 
+## 1.44.0
+
+### Minor Changes
+
+- **Little skies**: weather and time of day are small drawings. Quiet outlines until you point at one, then it fills in with its name on top. One click sets it. The party bar, calendar, dashboard and the stream page show the same drawings.
+- **Customize** (in the sidebar, above Settings): rename, recolor, reorder, hide or add to weather, times of day, NPC types and conditions; card lines; theme; the color of each kind of entry; spacing; and the size of everything. Each part has its own reset.
+- **Your own weather**: ash fall, sandstorm, aurora, arcane storm, blood moon and eclipse are one click away, or add one with any name, color and sky.
+- **Map pins show the whole name or none**: long names take two lines. Where there's no room, the pin stands alone and the name shows when you point at it.
+
 ## 1.43.0
 
 ### Minor Changes

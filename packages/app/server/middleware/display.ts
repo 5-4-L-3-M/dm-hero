@@ -2,6 +2,7 @@ import { getDb } from '../utils/db'
 import { loadParticipants } from '../utils/encounterParticipants'
 import { CONDITIONS, CONCENTRATION_COLOR, conditionFor, conditionRank, inkOn } from '../../types/combat-conditions'
 import { CONDITION_PATHS } from '../utils/conditionPaths'
+import { ICON_PATHS } from '../utils/iconPaths'
 import { SIDE_COLORS, sideOf, type CombatSide } from '../../types/encounter'
 import { displayWorld } from '../utils/displayWorld'
 import { getPartyStatus } from '../utils/partyStatus'
@@ -101,7 +102,7 @@ export default defineEventHandler((event) => {
 })
 
 interface StreamTag { label: string, color: string, ink: string, icon: string }
-const streamTag = (key: string, label: string, color: string): StreamTag => ({ label, color, ink: inkOn(color), icon: CONDITION_PATHS[key] ?? '' })
+const streamTag = (key: string, label: string, color: string, icon = ''): StreamTag => ({ label, color, ink: inkOn(color), icon: ICON_PATHS[icon.replace('mdi-', '')] ?? CONDITION_PATHS[key] ?? '' })
 
 /** Known conditions, worst first (round count on timed ones), then concentration */
 function conditionTags(p: Pick<DisplayRow, 'concentration' | 'effects'>): StreamTag[] {
@@ -109,7 +110,7 @@ function conditionTags(p: Pick<DisplayRow, 'concentration' | 'effects'>): Stream
     .map(e => ({ e, c: conditionFor(e.name) }))
     .filter((x): x is { e: typeof x.e, c: NonNullable<typeof x.c> } => !!x.c)
     .sort((a, b) => conditionRank(a.c.key) - conditionRank(b.c.key))
-    .map(({ e, c }) => streamTag(c.key, e.duration_type === 'rounds' && e.remaining_rounds != null ? `${c.name} ${e.remaining_rounds}` : c.name, c.color))
+    .map(({ e, c }) => streamTag(c.key, e.duration_type === 'rounds' && e.remaining_rounds != null ? `${c.name} ${e.remaining_rounds}` : c.name, c.color, c.icon))
   if (p.concentration) tags.push(streamTag('concentrating', 'Concentrating', CONCENTRATION_COLOR))
   return tags
 }
@@ -302,8 +303,8 @@ const WORLD_CSS = `
   .w-place { font-size: 34px; font-weight: 800; line-height: 1.1; text-shadow: 0 1px 4px #000; }
   .w-parent { font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: .65; margin-top: 4px; }
   .w-now { display: flex; gap: 10px; flex-wrap: wrap; }
-  .w-tile { display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 12px; border-radius: 14px; background: rgba(255,255,255,.08); border-left: 4px solid var(--tile, #90A4AE); text-shadow: 0 1px 3px #000; }
-  .w-tile .i { font-size: 34px; line-height: 1; }
+  .w-tile { display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; border-radius: 14px; background: color-mix(in srgb, var(--tile) 32%, rgba(12,12,20,.55)); text-shadow: 0 1px 3px #000; }
+  .w-tile svg { flex: none; width: 74px; height: 53px; }
   .w-tile b { display: block; font-size: 22px; line-height: 1.15; }
   .w-tile .s { font-size: 16px; opacity: .75; }
   .w-row { display: flex; align-items: center; gap: 10px; font-size: 20px; line-height: 1.3; text-shadow: 0 1px 3px #000; }
@@ -313,24 +314,20 @@ const WORLD_CSS = `
 `
 
 const WORLD_JS = `
-  const WEATHER = { sunny: ['☀️', 'Sunny'], partlyCloudy: ['⛅', 'Partly cloudy'], cloudy: ['☁️', 'Cloudy'], rain: ['🌧️', 'Rain'], heavyRain: ['🌧️', 'Heavy rain'], thunderstorm: ['⛈️', 'Thunderstorm'], snow: ['🌨️', 'Snow'], heavySnow: ['❄️', 'Heavy snow'], fog: ['🌫️', 'Fog'], windy: ['💨', 'Windy'], hail: ['🧊', 'Hail'] }
   const MOON = { new: ['🌑', 'New'], waxingCrescent: ['🌒', 'Waxing crescent'], firstQuarter: ['🌓', 'First quarter'], waxingGibbous: ['🌔', 'Waxing gibbous'], full: ['🌕', 'Full'], waningGibbous: ['🌖', 'Waning gibbous'], lastQuarter: ['🌗', 'Last quarter'], waningCrescent: ['🌘', 'Waning crescent'] }
-  const TIME = { dawn: ['🌅', 'Dawn', '#FFB74D'], morning: ['🌤️', 'Morning', '#FFD54F'], midday: ['☀️', 'Midday', '#FFEE58'], afternoon: ['🌇', 'Afternoon', '#FFA726'], dusk: ['🌆', 'Dusk', '#BA68C8'], night: ['🌙', 'Night', '#7986CB'] }
-  const SKY = { sunny: '#FFD54F', partlyCloudy: '#FFE082', cloudy: '#B0BEC5', rain: '#4FC3F7', heavyRain: '#29B6F6', thunderstorm: '#9575CD', snow: '#E1F5FE', heavySnow: '#E1F5FE', fog: '#CFD8DC', windy: '#80CBC4', hail: '#81D4FA' }
+  // The same little sky the app draws; its art comes with the data
+  const sky = l => '<svg viewBox="0 0 64 46"><clipPath id="c' + l.key + '"><rect width="64" height="46" rx="8"/></clipPath><g clip-path="url(#c' + l.key + ')"><rect width="64" height="46" fill="' + l.color + '"/>' + l.paint + '<g fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + l.lines + '</g></g></svg>'
   function worldHtml(w, fahrenheit) {
     const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
     let h = ''
     if (w.place) h += '<div class="w-place">' + e(w.place.name) + '</div>' + (w.place.parent ? '<div class="w-parent">' + e(w.place.parent) + '</div>' : '')
     if (w.place) h += '<div class="w-gap"></div>'
     let tiles = ''
-    if (w.time && TIME[w.time]) {
-      const [icon, label, color] = TIME[w.time]
-      tiles += '<div class="w-tile" style="--tile:' + color + '"><span class="i">' + icon + '</span><b>' + label + '</b></div>'
-    }
+    if (w.timeLook) tiles += '<div class="w-tile" style="--tile:' + w.timeLook.color + '">' + sky(w.timeLook) + '<b>' + e(w.timeLook.name) + '</b></div>'
     if (w.weather) {
-      const [icon, label] = WEATHER[w.weather.type] || ['🌤️', e(w.weather.type)]
+      const l = w.weather.look
       const t = w.weather.temperature == null ? '' : '<span class="s">' + Math.round(fahrenheit ? w.weather.temperature * 9 / 5 + 32 : w.weather.temperature) + (fahrenheit ? '°F' : '°C') + '</span>'
-      tiles += '<div class="w-tile" style="--tile:' + (SKY[w.weather.type] || '#90A4AE') + '"><span class="i">' + icon + '</span><span><b>' + label + '</b>' + t + '</span></div>'
+      tiles += '<div class="w-tile" style="--tile:' + l.color + '">' + sky(l) + '<span><b>' + e(l.name) + '</b>' + t + '</span></div>'
     }
     if (tiles) h += '<div class="w-now">' + tiles + '</div><div class="w-gap"></div>'
     if (w.date) {

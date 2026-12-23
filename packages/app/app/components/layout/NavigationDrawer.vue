@@ -129,6 +129,11 @@
           to="/reference-data"
         />
         <v-list-item
+          prepend-icon="mdi-brush"
+          :title="rail ? '' : $t('customize.title')"
+          to="/customize"
+        />
+        <v-list-item
           prepend-icon="mdi-cog"
           :title="rail ? '' : $t('nav.settings')"
           to="/settings"

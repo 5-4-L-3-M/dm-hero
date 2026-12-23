@@ -2,9 +2,6 @@
   <v-dialog v-model="dialogVisible" max-width="450">
     <v-card>
       <v-card-title class="d-flex align-center ga-2">
-        <v-icon :color="form.weatherType === 'sunny' ? 'amber' : 'blue-grey'">
-          {{ getWeatherIcon(form.weatherType) }}
-        </v-icon>
         {{ $t('calendar.weather.editWeather') }}
       </v-card-title>
       <v-card-subtitle>
@@ -12,32 +9,7 @@
       </v-card-subtitle>
 
       <v-card-text class="pt-4">
-        <!-- Weather Type Selection -->
-        <v-select
-          v-model="form.weatherType"
-          :label="$t('calendar.weather.title')"
-          :items="weatherTypes"
-          item-title="title"
-          item-value="value"
-          variant="outlined"
-          class="mb-3"
-        >
-          <template #item="{ internalItem, props: itemProps }">
-            <v-list-item v-bind="itemProps">
-              <template #prepend>
-                <v-icon :color="internalItem.value === 'sunny' ? 'amber' : 'blue-grey'">
-                  {{ getWeatherIcon(internalItem.value) }}
-                </v-icon>
-              </template>
-            </v-list-item>
-          </template>
-          <template #selection="{ internalItem }">
-            <v-icon :color="internalItem.value === 'sunny' ? 'amber' : 'blue-grey'" class="mr-2">
-              {{ getWeatherIcon(internalItem.value) }}
-            </v-icon>
-            {{ internalItem.title }}
-          </template>
-        </v-select>
+        <SharedSkyRow :skies="kinds" :picked="form.weatherType" class="mb-5" @pick="key => form.weatherType = key" />
 
         <!-- Temperature -->
         <v-text-field
@@ -134,40 +106,14 @@ const { tempUnit, tempToDisplay, tempFromDisplay } = useUnits()
 let loadedCelsius: number | null = null
 let loadedDisplay: number | null = null
 
-// Weather type options
-const weatherTypes = computed(() => [
-  { value: 'sunny', title: t('calendar.weather.types.sunny') },
-  { value: 'partlyCloudy', title: t('calendar.weather.types.partlyCloudy') },
-  { value: 'cloudy', title: t('calendar.weather.types.cloudy') },
-  { value: 'rain', title: t('calendar.weather.types.rain') },
-  { value: 'heavyRain', title: t('calendar.weather.types.heavyRain') },
-  { value: 'thunderstorm', title: t('calendar.weather.types.thunderstorm') },
-  { value: 'snow', title: t('calendar.weather.types.snow') },
-  { value: 'heavySnow', title: t('calendar.weather.types.heavySnow') },
-  { value: 'fog', title: t('calendar.weather.types.fog') },
-  { value: 'windy', title: t('calendar.weather.types.windy') },
-  { value: 'hail', title: t('calendar.weather.types.hail') },
-])
+const { look, offered } = useCustomize()
+// Weather that was hidden since still shows on the day that has it
+const kinds = computed(() => {
+  const list = offered('weather')
+  return list.some(l => l.key === form.value.weatherType) ? list : [...list, look('weather', form.value.weatherType)]
+})
 
 const hasExistingWeather = computed(() => !!props.weather?.id)
-
-// Get weather icon for type
-function getWeatherIcon(type: string): string {
-  const icons: Record<string, string> = {
-    sunny: 'mdi-weather-sunny',
-    partlyCloudy: 'mdi-weather-partly-cloudy',
-    cloudy: 'mdi-weather-cloudy',
-    rain: 'mdi-weather-rainy',
-    heavyRain: 'mdi-weather-pouring',
-    thunderstorm: 'mdi-weather-lightning-rainy',
-    snow: 'mdi-weather-snowy',
-    heavySnow: 'mdi-weather-snowy-heavy',
-    fog: 'mdi-weather-fog',
-    windy: 'mdi-weather-windy',
-    hail: 'mdi-weather-hail',
-  }
-  return icons[type] || 'mdi-weather-cloudy'
-}
 
 // Watch for dialog open to populate form
 watch(

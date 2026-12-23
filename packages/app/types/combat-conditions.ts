@@ -1,3 +1,5 @@
+import { shallowReactive } from 'vue'
+
 // The 5e conditions: one color each, used for the portrait frame, the tags and the
 // OBS initiative display. Stored on a combatant as effects named after the condition.
 
@@ -9,9 +11,11 @@ export interface ConditionDef {
   color: string
   /** Short reminder of what it does */
   rule: string
+  /** Not offered in the pickers (Customize page) */
+  hidden?: boolean
 }
 
-export const CONDITIONS: ConditionDef[] = [
+export const DEFAULT_CONDITIONS: ConditionDef[] = [
   { key: 'blinded', name: 'Blinded', icon: 'mdi-eye-off', color: '#78909C', rule: 'Can\'t see. Attacks against it have advantage; its attacks have disadvantage.' },
   { key: 'charmed', name: 'Charmed', icon: 'mdi-heart-outline', color: '#EC407A', rule: 'Can\'t attack the charmer. The charmer has advantage on social checks with it.' },
   { key: 'deafened', name: 'Deafened', icon: 'mdi-ear-hearing-off', color: '#8D6E63', rule: 'Can\'t hear. Fails checks that need hearing.' },
@@ -29,9 +33,13 @@ export const CONDITIONS: ConditionDef[] = [
   { key: 'unconscious', name: 'Unconscious', icon: 'mdi-bed', color: '#E53935', rule: 'Incapacitated and prone, drops what it holds. Fails Str and Dex saves. Hits within 5 ft are crits.' },
 ]
 
+/** The conditions in use: these plus the DM's own, with their names and colors (see looks.ts) */
+export const CONDITIONS: ConditionDef[] = shallowReactive([...DEFAULT_CONDITIONS])
+
 /** Several at once: the one that changes the fight most comes first, wherever they show */
 const WORST_FIRST = ['unconscious', 'petrified', 'paralyzed', 'stunned', 'incapacitated', 'restrained', 'grappled', 'blinded', 'frightened', 'poisoned', 'charmed', 'prone', 'exhaustion', 'deafened', 'invisible']
-export const conditionRank = (key: string) => (WORST_FIRST.indexOf(key) + 1) || 99
+/** The DM's own conditions sit in the middle */
+export const conditionRank = (key: string) => (WORST_FIRST.indexOf(key) + 1) || 8.5
 
 /** Black or white, whichever reads on this color */
 export function inkOn(color: string): string {

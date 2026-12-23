@@ -4902,5 +4902,62 @@
   },
   "formattedText": {
     "about": "About"
+  },
+  "customize": {
+    "title": "Customize",
+    "reset": "Reset",
+    "resetAsk": "Put {part} back to how the app came? Your own additions to it go away. Nothing else changes.",
+    "saveFailed": "That didn't save. Try again.",
+    "sections": {
+      "world": "World",
+      "people": "People",
+      "look": "Look"
+    },
+    "groups": {
+      "weather": "Weather",
+      "times": "Times of day",
+      "npcTypes": "NPC types",
+      "cards": "Card lines",
+      "conditions": "Conditions",
+      "kinds": "Colors",
+      "theme": "Theme",
+      "size": "Size of everything",
+      "spacing": "Spacing"
+    },
+    "name": "Name",
+    "rule": "What it does",
+    "color": "Color",
+    "picture": "Picture",
+    "show": "Show in menus",
+    "hide": "Hide from menus",
+    "remove": "Remove",
+    "add": "Add your own",
+    "newName": "New name",
+    "inUse": "On your people, not on this list yet",
+    "done": "Done",
+    "spacings": {
+      "snug": "Snug",
+      "normal": "Normal",
+      "roomy": "Roomy"
+    },
+    "sizeOnlyApp": "Works in the desktop app. In a browser, use Ctrl and + or -.",
+    "moreWeather": "More kinds of weather",
+    "kinds": {
+      "npc": "NPCs",
+      "player": "Players",
+      "location": "Places",
+      "item": "Items",
+      "faction": "Factions",
+      "lore": "Lore",
+      "quest": "Quests"
+    },
+    "ideas": {
+      "ash": "Ash fall",
+      "sandstorm": "Sandstorm",
+      "aurora": "Aurora",
+      "magicStorm": "Arcane storm",
+      "bloodMoon": "Blood moon",
+      "eclipse": "Eclipse"
+    }
   }
 }
