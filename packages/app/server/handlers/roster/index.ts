@@ -1,3 +1,4 @@
+import { changeBook } from '../../utils/worldBooks'
 import { getDb } from '../../utils/db'
 import { requireCampaign } from '../../utils/storyBoard'
 import { bookFor, ensureRosterPlace, entityOfType, loadRoster, rosterBooks } from '../../utils/roster'
@@ -147,7 +148,8 @@ export const updateBook = defineEventHandler(async (event) => {
   const db = getDb()
   const row = bookRow(Number(getRouterParam(event, 'id')))
   if (!row) throw createError({ statusCode: 404, message: 'Not found' })
-  const body = await readBody<{ name?: string, sort_order?: number }>(event) ?? {}
+  const body = await readBody<{ name?: string, sort_order?: number } & Record<string, unknown>>(event) ?? {}
+  changeBook(db, row.id, row.campaign_id, body)
   if (text(body.name)) db.prepare('UPDATE roster_books SET name = ? WHERE id = ?').run(text(body.name)!.slice(0, 80), row.id)
   if (body.sort_order !== undefined) db.prepare('UPDATE roster_books SET sort_order = ? WHERE id = ?').run(Number(body.sort_order) || 0, row.id)
   return rosterBooks(db, row.campaign_id).find(b => b.id === row.id)

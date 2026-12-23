@@ -1,5 +1,6 @@
 import { getDb } from '~~/server/utils/db'
 import { convertMetadataToKeys, getLocaleFromEvent } from '~~/server/utils/i18n-lookup'
+import { isLocked } from '~~/server/utils/bigWorld'
 import { normaliseTagName, isValidTagName, DEFAULT_TAG_COLOR } from '~~/types/tag'
 import { entityTypeToFolderType } from '~~/server/utils/folders'
 import { recordImport } from '~~/server/utils/importSignal'
@@ -79,6 +80,7 @@ export default defineEventHandler(async (event) => {
     for (const r of rows) rowById.set(r.id, r)
   }
 
+  const fromConnector = getHeader(event, 'x-dm-hero-client') === 'connector'
   const seenIds = new Set<number>()
   for (const [i, u] of updates.entries()) {
     const at = `updates[${i}]`
@@ -91,6 +93,8 @@ export default defineEventHandler(async (event) => {
     if (seenIds.has(id)) errors.push(`${at}: duplicate id ${id} (each entity may appear once)`)
     seenIds.add(id)
     if (!rowById.has(id)) errors.push(`${at}: entity ${id} not found in this campaign`)
+    // Same rule as the lock in middleware/big-world.ts
+    if (fromConnector && isLocked(db, 'entity', id)) errors.push(`${at}: the DM locked entity ${id}. Ask them to change it or unlock it in DM Hero.`)
     if (u.name !== undefined && !String(u.name).trim()) errors.push(`${at}: name cannot be empty`)
     if (u.tags) {
       for (const t of u.tags) {

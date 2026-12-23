@@ -68,7 +68,8 @@
       "wiki": "Wiki"
     },
     "tonight": "Tonight",
-    "rules": "Rules"
+    "rules": "Rules",
+    "books": "Books"
   },
   "themes": {
     "dark": "Dark (Midnight Tavern)",
@@ -2694,7 +2695,9 @@
       "saveFailed": "Could not save the fog"
     },
     "helpPing": "Press and hold: ping for all players",
-    "helpNote": "Right-click: short note for all players"
+    "helpNote": "Right-click: short note for all players",
+    "scrollLocked": "Scroll zoom is locked. Click to unlock (Ctrl + scroll always zooms).",
+    "scrollZooms": "Scrolling zooms the map. Click to lock."
   },
   "music": {
     "title": "Music",
@@ -4597,7 +4600,9 @@
       "clocks": "Clocks",
       "rulings": "Table rulings",
       "before": "Before you start",
-      "town": "Town rules"
+      "town": "Town rules",
+      "decisions": "Decide",
+      "harvest": "Made up at the table"
     },
     "champions": {
       "has": "{n} scene tonight | {n} scenes tonight",
@@ -4652,6 +4657,186 @@
       "hard": "Hard",
       "veryHard": "Very hard",
       "impossible": "Nearly impossible"
+    }
+  },
+  "bigWorld": {
+    "mark": {
+      "none": "No mark",
+      "idea": "Idea",
+      "canon": "Canon",
+      "locked": "Locked",
+      "ideaHint": "Brainstormed, not true yet",
+      "canonHint": "True in your world",
+      "lockedHint": "True, and only you can change it. Claude can't.",
+      "source": "Where it was settled",
+      "sourceHint": "Session 8, notes, a player…"
+    },
+    "board": {
+      "name": "Board name",
+      "nameHint": "Wanted board",
+      "add": "Add a board",
+      "forPlayers": "Players can see it",
+      "onStream": "Player view",
+      "copyLink": "Copy the link for OBS",
+      "copied": "Link copied",
+      "look": "Icon and color",
+      "remove": "Remove board",
+      "removeText": "Remove \"{name}\" and its {n} cards?",
+      "addCard": "Add card",
+      "empty": "Nothing pinned yet. Add the first card.",
+      "nextState": "Change: open, taken, done",
+      "open": "Open",
+      "taken": "Taken",
+      "done": "Done",
+      "cardTitle": "Title",
+      "cardText": "What it says",
+      "reward": "Reward",
+      "about": "About",
+      "aboutHint": "Its picture shows on the card"
+    },
+    "decisions": {
+      "own": "Something else…",
+      "later": "Later",
+      "add": "Add a question",
+      "laterList": "Later ({n})",
+      "doneList": "Decided ({n})",
+      "reopen": "Open it again",
+      "edit": "Edit question",
+      "question": "What needs deciding?",
+      "options": "Choices",
+      "optionsHint": "One per line",
+      "about": "About"
+    },
+    "harvest": {
+      "new": "New",
+      "changed": "Changed",
+      "clash": "Clashes",
+      "newHint": "Made up at the table",
+      "changedHint": "Different from your notes",
+      "clashHint": "Contradicts something",
+      "add": "Something you made up…",
+      "pin": "Keep it on",
+      "pinTo": "Keep it on a page",
+      "keep": "Keep",
+      "change": "Edit",
+      "toss": "Toss",
+      "sorted": "Sorted ({n})",
+      "fromSession": "Session {n}"
+    },
+    "reveal": {
+      "title": "Secrets in this scene",
+      "ripe": "Earned: ready to reveal",
+      "last": "This clue earns the reveal",
+      "left": "{n} more clue after this | {n} more clues after this"
+    },
+    "truth": {
+      "told": "Told ({n})",
+      "add": "Add a secret",
+      "edit": "Edit secret",
+      "empty": "No secrets yet. Add one and the clues that lead to it.",
+      "pips": "{found} of {needed} clues found",
+      "ripe": "Earned",
+      "knows": "Who knows",
+      "near": {
+        "0": "No idea",
+        "1": "Has a hint",
+        "2": "Getting close",
+        "3": "Knows"
+      },
+      "hide": "Not told after all",
+      "reveal": "It's out",
+      "title": "Name",
+      "truth": "What's really true",
+      "cover": "What people believe",
+      "clues": "Clues",
+      "clue": "Clue",
+      "scene": "Scene it's in",
+      "addClue": "Add clue",
+      "needed": "Clues needed before the reveal",
+      "less": "One fewer",
+      "more": "One more",
+      "who": "Who",
+      "what": "What they know",
+      "addKnower": "Add someone",
+      "about": "About"
+    },
+    "opinions": "What people think of the party",
+    "quest": {
+      "back": "Your side",
+      "front": "What the party knows"
+    },
+    "show": {
+      "label": "Show",
+      "all": "Everything",
+      "ideas": "Ideas",
+      "filter": "Filter",
+      "clear": "Clear filters",
+      "hideIdeas": "Hide ideas",
+      "ideasHere": "+{n} idea | +{n} ideas"
+    },
+    "tabs": {
+      "story": "Story",
+      "secrets": "Secrets",
+      "loose": "Loose ends",
+      "world": "World turn"
+    },
+    "turn": {
+      "steps": {
+        "time": "Time",
+        "factions": "Factions",
+        "clocks": "Clocks",
+        "reputation": "Reputation",
+        "rumors": "Rumors"
+      },
+      "howLong": "How much time went by?",
+      "days": "{n} day | {n} days",
+      "undoDays": "Take back {n} day | Take back {n} days",
+      "coming": "What's coming up",
+      "whatDoTheyDo": "What does each faction do?",
+      "undo": "Undo",
+      "ownMove": "Add your own move…",
+      "nothing": "Nothing yet",
+      "steady": "Carries on quietly",
+      "push": "Makes a big push",
+      "trouble": "Hits a snag",
+      "roll": "Roll for the rest",
+      "allPlans": "All faction plans",
+      "whoHeard": "Who heard about it?",
+      "noDeeds": "Nothing played has been logged to a session yet.",
+      "worse": "{name} thinks less of the party",
+      "better": "{name} thinks more of the party",
+      "someoneElse": "Someone else",
+      "cool": "Let notoriety cool off",
+      "cooled": "Cooled off",
+      "standing": "Everyone's opinion",
+      "talk": "What are people saying in {place}?",
+      "here": "town",
+      "pin": "Use it",
+      "ownRumor": "Add your own rumor…",
+      "rumorFull": "Everyone's talking about {name}. They did it: {goal}",
+      "rumorMove": "Word is {name} made a move: {move}",
+      "rumorDeed": "People are telling the story of \"{deed}\"",
+      "rumorTitle": "Rumor: {text}",
+      "restart": "Start a new turn",
+      "finish": "Done"
+    },
+    "books": {
+      "title": "Books",
+      "add": "New book",
+      "partyHere": "Party is here",
+      "waiting": "{n} scene waiting | {n} scenes waiting",
+      "openRoles": "{n} open role | {n} open roles",
+      "setUp": "Home, map and color",
+      "home": "Home",
+      "homeHint": "Everything inside it belongs to this book",
+      "map": "Map",
+      "noMap": "No map yet. Pick one with the button above.",
+      "rulesHint": "How does this place work? Laws, customs, what gets you in trouble. Click to write.",
+      "threads": "Threads",
+      "noThreads": "Nothing going on here yet.",
+      "champions": "Champion ties",
+      "people": "People",
+      "more": "{n} more"
     }
   }
 }

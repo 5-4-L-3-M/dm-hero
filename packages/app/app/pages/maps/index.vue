@@ -1693,8 +1693,13 @@ function handleKeydown(e: KeyboardEvent) {
 }
 
 // Load on mount
+const route = useRoute()
 onMounted(() => {
-  loadMaps()
+  loadMaps().then(() => {
+    // A link to one map
+    const linked = maps.value.find(m => m.id === Number(route.query.map))
+    if (linked) selectMap(linked)
+  })
   window.addEventListener('keydown', handleKeydown)
 })
 

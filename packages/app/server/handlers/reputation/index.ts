@@ -13,7 +13,7 @@ import type { RepKind } from '../../../types/reputation'
  *   POST   tracks   { campaignId, subject_id, player_id?, kind? }   show a track at 0 (split off a player)
  *   DELETE tracks?campaignId&subjectId&playerId&kind               remove a track and its log
  *   POST   met      { campaignId, npc_id, met }
- *   POST   advance  { campaignId }                  advance the world between sessions
+ *   POST   advance  { campaignId, coolOnly? }                  advance the world between sessions
  */
 const kindOf = (v: unknown): RepKind => (v === 'notoriety' ? 'notoriety' : 'rep')
 
@@ -100,5 +100,5 @@ export const price = defineEventHandler((event) => {
 export const advance = defineEventHandler(async (event) => {
   const db = getDb()
   const body = await readBody<Record<string, unknown>>(event)
-  return advanceWorld(db, requireCampaign(db, body?.campaignId))
+  return advanceWorld(db, requireCampaign(db, body?.campaignId), Math.random, !!body?.coolOnly)
 })

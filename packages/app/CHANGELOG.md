@@ -1,5 +1,22 @@
 # @dm-hero/app
 
+## 1.40.0
+
+### Minor Changes
+
+- **Your own boards** on the Story page: press + to add one (a wanted board, missing people, jobs). Cards have a picture, a reward and open / taken / done. Boards marked "Players can see it" get a page for OBS that never shows who a card is really about.
+- **Quests live on the Story page** too, as their own tab. Flip a quest to see your side of it: its story threads and what comes next.
+- **Calmer Story Board**: one row of controls. Ready scenes show, ideas come when you ask for them, and "Show" picks one book or storyline. Everything else sits behind Filter.
+- **Books**: the world as books on a shelf, each with its map, house rules, threads, people and champion ties, and how many scenes are waiting there.
+- **Secrets**: what's true, what people believe, who knows, the clues, and how close each champion is. Scenes warn you when they hold a clue, and tell you when the reveal has been earned.
+- **Idea, canon, locked**: mark an entry, scene, thread or secret, with where it was settled. Claude can't change what you locked.
+- **Loose ends**: decisions waiting for you (tap an answer), and what you made up at the table (keep, change or toss). Both are boxes on the Tonight page as well, and improv notes show up in the session wrap.
+- **World turn in five steps**: time, factions, clocks, reputation, rumors. Any order, skip what you like, undo every tap. Factions offer moves you can write yourself.
+- **Reputation** moved out of the world tab: the scale button in the party bar opens it from anywhere.
+- **Maps stop zooming by accident**: scrolling is locked until you press the lock on the map. Ctrl + scroll always zooms. The Maps page and the dashboard remember it separately.
+- **Party bar**: long place names show in full, and time and weather keep their own colors in the tone of your theme.
+- AI connector: boards, secrets, marks, decisions, improv notes, books and faction moves can be read and changed.
+
 ## 1.39.0
 
 ### Minor Changes

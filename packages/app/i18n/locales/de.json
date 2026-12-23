@@ -68,7 +68,8 @@
       "wiki": "Wiki"
     },
     "tonight": "Heute Abend",
-    "rules": "Regeln"
+    "rules": "Regeln",
+    "books": "Bücher"
   },
   "themes": {
     "dark": "Dunkel (Mitternachts-Taverne)",
@@ -2694,7 +2695,9 @@
       "saveFailed": "Nebel konnte nicht gespeichert werden"
     },
     "helpPing": "Lange gedrückt halten: Ping für alle Spieler",
-    "helpNote": "Rechtsklick: kurze Notiz für alle Spieler"
+    "helpNote": "Rechtsklick: kurze Notiz für alle Spieler",
+    "scrollLocked": "Zoomen per Mausrad ist gesperrt. Klicken zum Entsperren (Strg + Mausrad zoomt immer).",
+    "scrollZooms": "Das Mausrad zoomt die Karte. Klicken zum Sperren."
   },
   "music": {
     "title": "Musik",
@@ -4597,7 +4600,9 @@
       "clocks": "Uhren",
       "rulings": "Hausregeln",
       "before": "Vor dem Start",
-      "town": "Regeln vor Ort"
+      "town": "Regeln vor Ort",
+      "decisions": "Entscheiden",
+      "harvest": "Am Tisch erfunden"
     },
     "champions": {
       "has": "{n} Szene heute | {n} Szenen heute",
@@ -4652,6 +4657,186 @@
       "hard": "Schwer",
       "veryHard": "Sehr schwer",
       "impossible": "Fast unmöglich"
+    }
+  },
+  "bigWorld": {
+    "mark": {
+      "none": "Keine Markierung",
+      "idea": "Idee",
+      "canon": "Kanon",
+      "locked": "Gesperrt",
+      "ideaHint": "Nur eine Idee, noch nicht wahr",
+      "canonHint": "Wahr in deiner Welt",
+      "lockedHint": "Wahr, und nur du kannst es ändern. Claude nicht.",
+      "source": "Wo es entschieden wurde",
+      "sourceHint": "Session 8, Notizen, ein Spieler…"
+    },
+    "board": {
+      "name": "Name des Bretts",
+      "nameHint": "Steckbriefe",
+      "add": "Brett hinzufügen",
+      "forPlayers": "Spieler dürfen es sehen",
+      "onStream": "Spieleransicht",
+      "copyLink": "Link für OBS kopieren",
+      "copied": "Link kopiert",
+      "look": "Symbol und Farbe",
+      "remove": "Brett entfernen",
+      "removeText": "\"{name}\" mit {n} Karten entfernen?",
+      "addCard": "Karte hinzufügen",
+      "empty": "Noch nichts angeheftet. Füge die erste Karte hinzu.",
+      "nextState": "Ändern: offen, vergeben, erledigt",
+      "open": "Offen",
+      "taken": "Vergeben",
+      "done": "Erledigt",
+      "cardTitle": "Titel",
+      "cardText": "Was draufsteht",
+      "reward": "Belohnung",
+      "about": "Über",
+      "aboutHint": "Das Bild erscheint auf der Karte"
+    },
+    "decisions": {
+      "own": "Etwas anderes…",
+      "later": "Später",
+      "add": "Frage hinzufügen",
+      "laterList": "Später ({n})",
+      "doneList": "Entschieden ({n})",
+      "reopen": "Wieder öffnen",
+      "edit": "Frage bearbeiten",
+      "question": "Was muss entschieden werden?",
+      "options": "Möglichkeiten",
+      "optionsHint": "Eine pro Zeile",
+      "about": "Über"
+    },
+    "harvest": {
+      "new": "Neu",
+      "changed": "Geändert",
+      "clash": "Widerspruch",
+      "newHint": "Am Tisch erfunden",
+      "changedHint": "Anders als in deinen Notizen",
+      "clashHint": "Widerspricht etwas",
+      "add": "Etwas, das du erfunden hast…",
+      "pin": "Behalten bei",
+      "pinTo": "Auf einer Seite behalten",
+      "keep": "Behalten",
+      "change": "Bearbeiten",
+      "toss": "Verwerfen",
+      "sorted": "Sortiert ({n})",
+      "fromSession": "Session {n}"
+    },
+    "reveal": {
+      "title": "Geheimnisse in dieser Szene",
+      "ripe": "Verdient: kann enthüllt werden",
+      "last": "Dieser Hinweis verdient die Enthüllung",
+      "left": "Danach noch {n} Hinweis | Danach noch {n} Hinweise"
+    },
+    "truth": {
+      "told": "Enthüllt ({n})",
+      "add": "Geheimnis hinzufügen",
+      "edit": "Geheimnis bearbeiten",
+      "empty": "Noch keine Geheimnisse. Füge eins hinzu, mit den Hinweisen, die dorthin führen.",
+      "pips": "{found} von {needed} Hinweisen gefunden",
+      "ripe": "Verdient",
+      "knows": "Wer es weiß",
+      "near": {
+        "0": "Ahnungslos",
+        "1": "Hat einen Hinweis",
+        "2": "Ist nah dran",
+        "3": "Weiß es"
+      },
+      "hide": "Doch nicht enthüllt",
+      "reveal": "Es ist raus",
+      "title": "Name",
+      "truth": "Was wirklich wahr ist",
+      "cover": "Was die Leute glauben",
+      "clues": "Hinweise",
+      "clue": "Hinweis",
+      "scene": "In welcher Szene",
+      "addClue": "Hinweis hinzufügen",
+      "needed": "Nötige Hinweise vor der Enthüllung",
+      "less": "Einer weniger",
+      "more": "Einer mehr",
+      "who": "Wer",
+      "what": "Was sie wissen",
+      "addKnower": "Jemanden hinzufügen",
+      "about": "Über"
+    },
+    "opinions": "Was man über die Gruppe denkt",
+    "quest": {
+      "back": "Deine Seite",
+      "front": "Was die Gruppe weiß"
+    },
+    "show": {
+      "label": "Zeigen",
+      "all": "Alles",
+      "ideas": "Ideen",
+      "filter": "Filter",
+      "clear": "Filter löschen",
+      "hideIdeas": "Ideen ausblenden",
+      "ideasHere": "+{n} Idee | +{n} Ideen"
+    },
+    "tabs": {
+      "story": "Story",
+      "secrets": "Geheimnisse",
+      "loose": "Lose Enden",
+      "world": "Weltzug"
+    },
+    "turn": {
+      "steps": {
+        "time": "Zeit",
+        "factions": "Fraktionen",
+        "clocks": "Uhren",
+        "reputation": "Ruf",
+        "rumors": "Gerüchte"
+      },
+      "howLong": "Wie viel Zeit ist vergangen?",
+      "days": "{n} Tag | {n} Tage",
+      "undoDays": "{n} Tag zurücknehmen | {n} Tage zurücknehmen",
+      "coming": "Was bevorsteht",
+      "whatDoTheyDo": "Was tut jede Fraktion?",
+      "undo": "Rückgängig",
+      "ownMove": "Eigenen Zug hinzufügen…",
+      "nothing": "Noch nichts",
+      "steady": "Macht leise weiter",
+      "push": "Legt sich richtig ins Zeug",
+      "trouble": "Hat ein Problem",
+      "roll": "Rest auswürfeln",
+      "allPlans": "Alle Fraktionspläne",
+      "whoHeard": "Wer hat davon gehört?",
+      "noDeeds": "Es wurde noch nichts Gespieltes einer Session zugeordnet.",
+      "worse": "{name} hält weniger von der Gruppe",
+      "better": "{name} hält mehr von der Gruppe",
+      "someoneElse": "Jemand anderes",
+      "cool": "Berüchtigtheit abkühlen lassen",
+      "cooled": "Abgekühlt",
+      "standing": "Alle Meinungen",
+      "talk": "Was erzählt man sich in {place}?",
+      "here": "der Stadt",
+      "pin": "Verwenden",
+      "ownRumor": "Eigenes Gerücht hinzufügen…",
+      "rumorFull": "Alle reden über {name}. Sie haben es geschafft: {goal}",
+      "rumorMove": "Man sagt, {name} hat etwas getan: {move}",
+      "rumorDeed": "Man erzählt sich die Geschichte von \"{deed}\"",
+      "rumorTitle": "Gerücht: {text}",
+      "restart": "Neuen Zug beginnen",
+      "finish": "Fertig"
+    },
+    "books": {
+      "title": "Bücher",
+      "add": "Neues Buch",
+      "partyHere": "Gruppe ist hier",
+      "waiting": "{n} Szene wartet | {n} Szenen warten",
+      "openRoles": "{n} offene Rolle | {n} offene Rollen",
+      "setUp": "Heimat, Karte und Farbe",
+      "home": "Heimat",
+      "homeHint": "Alles darin gehört zu diesem Buch",
+      "map": "Karte",
+      "noMap": "Noch keine Karte. Wähle eine mit dem Knopf oben.",
+      "rulesHint": "Wie funktioniert dieser Ort? Gesetze, Bräuche, was Ärger bringt. Zum Schreiben klicken.",
+      "threads": "Handlungsstränge",
+      "noThreads": "Hier ist noch nichts los.",
+      "champions": "Verbindungen der Champions",
+      "people": "Leute",
+      "more": "{n} weitere"
     }
   }
 }

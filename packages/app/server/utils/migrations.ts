@@ -3792,6 +3792,115 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 96: tonight')
     },
   },
+  {
+    version: 97,
+    name: 'big_world',
+    up: (db) => {
+      // boards + board_cards: extra boards (wanted, missing, jobs); truths: what's behind a mystery
+      // marks: idea / canon / locked on any entry, scene, thread or truth
+      // decisions: open questions for the DM; harvest: what was made up at the table
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS boards (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL,
+          name TEXT NOT NULL,
+          icon TEXT NOT NULL DEFAULT 'mdi-bulletin-board',
+          color TEXT NOT NULL DEFAULT '#d19a2a',
+          for_players INTEGER NOT NULL DEFAULT 0,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_boards_campaign ON boards(campaign_id, sort_order);
+        CREATE TABLE IF NOT EXISTS board_cards (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          board_id INTEGER NOT NULL,
+          title TEXT NOT NULL,
+          body TEXT NOT NULL DEFAULT '',
+          reward TEXT,
+          state TEXT NOT NULL DEFAULT 'open',
+          entity_id INTEGER,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (board_id) REFERENCES boards(id) ON DELETE CASCADE,
+          FOREIGN KEY (entity_id) REFERENCES entities(id) ON DELETE SET NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_board_cards_board ON board_cards(board_id, sort_order);
+        CREATE TABLE IF NOT EXISTS truths (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL,
+          title TEXT NOT NULL,
+          truth TEXT NOT NULL DEFAULT '',
+          cover TEXT NOT NULL DEFAULT '',
+          needed INTEGER NOT NULL DEFAULT 3,
+          revealed INTEGER NOT NULL DEFAULT 0,
+          knows TEXT NOT NULL DEFAULT '[]',
+          clues TEXT NOT NULL DEFAULT '[]',
+          near TEXT NOT NULL DEFAULT '{}',
+          entity_ids TEXT NOT NULL DEFAULT '[]',
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_truths_campaign ON truths(campaign_id, sort_order);
+        CREATE TABLE IF NOT EXISTS marks (
+          campaign_id INTEGER NOT NULL,
+          target TEXT NOT NULL,
+          target_id INTEGER NOT NULL,
+          state TEXT NOT NULL,
+          source TEXT,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY (target, target_id),
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_marks_campaign ON marks(campaign_id);
+        CREATE TABLE IF NOT EXISTS decisions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL,
+          question TEXT NOT NULL,
+          options TEXT NOT NULL DEFAULT '[]',
+          answer TEXT,
+          state TEXT NOT NULL DEFAULT 'open',
+          entity_id INTEGER,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE,
+          FOREIGN KEY (entity_id) REFERENCES entities(id) ON DELETE SET NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_decisions_campaign ON decisions(campaign_id, state);
+        CREATE TABLE IF NOT EXISTS harvest (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL,
+          session_id INTEGER,
+          text TEXT NOT NULL,
+          kind TEXT NOT NULL DEFAULT 'new',
+          state TEXT NOT NULL DEFAULT 'new',
+          entity_id INTEGER,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE,
+          FOREIGN KEY (session_id) REFERENCES sessions(id) ON DELETE SET NULL,
+          FOREIGN KEY (entity_id) REFERENCES entities(id) ON DELETE SET NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_harvest_campaign ON harvest(campaign_id, state);
+      `)
+      // A book: where it is (home), its map, its house rules. An agenda: moves the DM lined up for the world turn
+      const add = (table: string, column: string, type: string) => {
+        const cols = (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map(c => c.name)
+        if (!cols.includes(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`)
+      }
+      add('roster_books', 'home_id', 'INTEGER REFERENCES entities(id) ON DELETE SET NULL')
+      add('roster_books', 'map_id', 'INTEGER REFERENCES campaign_maps(id) ON DELETE SET NULL')
+      add('roster_books', 'color', 'TEXT')
+      add('roster_books', 'rules', 'TEXT NOT NULL DEFAULT \'\'')
+      add('faction_agendas', 'moves', 'TEXT NOT NULL DEFAULT \'[]\'')
+      // Tonight pages that are already set up get the two new boxes at the end of the narrow column
+      for (const kind of ['decisions', 'harvest']) {
+        db.prepare(`
+          INSERT INTO tonight_blocks (campaign_id, kind, config, side, sort_order)
+          SELECT campaign_id, ?, '{}', 1, MAX(sort_order) + 1 FROM tonight_blocks GROUP BY campaign_id
+        `).run(kind)
+      }
+      console.log('✅ Migration 97: big world')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

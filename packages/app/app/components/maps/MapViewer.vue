@@ -1,5 +1,10 @@
 <template>
-  <div ref="mapContainer" class="map-viewer" />
+  <div class="map-viewer" @wheel.capture="e => { if (!zooms && !e.ctrlKey) e.stopPropagation() }">
+    <div ref="mapContainer" class="map-viewer__map" />
+    <button type="button" class="bare map-viewer__lock" :class="{ 'map-viewer__lock--open': zooms }" :aria-pressed="zooms" :title="zooms ? $t('maps.scrollZooms') : $t('maps.scrollLocked')" :aria-label="zooms ? $t('maps.scrollZooms') : $t('maps.scrollLocked')" @click="toggle">
+      <v-icon size="18">{{ zooms ? 'mdi-lock-open-variant' : 'mdi-lock' }}</v-icon>
+    </button>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -30,6 +35,7 @@ const props = defineProps<{
   measurePoints?: { x: number, y: number }[] // Points for measurement tool
   fog?: MapFog | null // Fog of war (shown when set)
   fogTool?: { mode: FogMode, radius: number } | null // Painting fog (map can't be dragged meanwhile)
+  scrollSpot?: string // Where this map is shown: each spot remembers its own scroll lock
   pingEnabled?: boolean // Long press = ping, right-click = note (only while players see this map)
 }>()
 
@@ -52,6 +58,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { formatTemp } = useUnits()
+// Locked: scrolling over the map scrolls the page. Ctrl + scroll always zooms.
+const { zooms, toggle } = useMapScroll(props.scrollSpot ?? 'page')
 
 const mapContainer = ref<HTMLElement | null>(null)
 let leafletMap: LeafletMap | null = null
@@ -1023,9 +1031,34 @@ defineExpose({
 
 <style>
 .map-viewer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.map-viewer__map {
   width: 100%;
   height: 100%;
   background: #1a1d29;
+}
+/* Under the + and - buttons */
+.map-viewer__lock {
+  position: absolute;
+  z-index: 1000;
+  top: 82px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #333;
+  background: #fff;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  background-clip: padding-box;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.map-viewer__lock--open {
+  color: #b3541e;
 }
 
 /* Climate-zone lock badge at the circle center */

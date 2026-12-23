@@ -9,6 +9,7 @@
           {{ beat.title }}
           <span v-if="!open && who" class="tscene__sub">{{ who }}</span>
         </span>
+        <v-icon v-if="warned" size="17" color="#9575cd" :title="$t('bigWorld.reveal.title')">mdi-eye-off</v-icon>
         <span class="tscene__dots"><i v-for="c in mine" :key="c.id" :title="c.first" :style="{ background: c.color }" /></span>
         <ClockDial v-for="c in story.clocksOfBeat(beat.id)" :key="c.id" :size="c.clock_size" :filled="c.clock_filled" :diameter="20" readonly />
       </button>
@@ -17,6 +18,7 @@
     </div>
 
     <div v-if="open" class="tscene__body">
+      <WorldRevealWarnings :beat-id="beat.id" />
       <v-alert v-if="found.length" density="compact" variant="tonal" color="info" icon="mdi-card-account-details-outline" class="mb-3">
         <div class="d-flex flex-wrap align-center ga-2">
           <span class="flex-grow-1">{{ $t('tonight.scenes.found', { names: found.join(', ') }) }}</span>
@@ -50,6 +52,7 @@
 import ClockDial from '~/components/story/ClockDial.vue'
 import { cardsFromScene } from '~~/types/cards'
 import { BEAT_KIND_ICONS, type StoryBeat } from '~~/types/story'
+import { revealWarnings } from '~~/types/bigWorld'
 
 /** A scene: one short row, everything needed to run it when it's open. */
 const props = defineProps<{ beat: StoryBeat, number: number, upNext?: boolean }>()
@@ -63,6 +66,8 @@ const open = computed({
   set: (on) => { store.openScenes = on ? [...store.openScenes, props.beat.id] : store.openScenes.filter(x => x !== props.beat.id) },
 })
 
+const world = useWorldStore()
+const warned = computed(() => revealWarnings(props.beat.id, world.truths).length > 0)
 const people = computed(() => props.beat.entities.filter(e => e.type === 'NPC'))
 const others = computed(() => props.beat.entities.filter(e => e.type !== 'NPC' && e.id !== props.beat.location_id))
 const mine = computed(() => championsOf(props.beat))

@@ -34,7 +34,7 @@ const baseCandidates = [baseUrl, baseUrl.replace('localhost', '127.0.0.1')]
 async function fetchJson(url: string, init?: RequestInit): Promise<ApiResult> {
   const res = await fetch(url, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: { 'Content-Type': 'application/json', 'x-dm-hero-client': 'connector', ...(init?.headers ?? {}) },
   })
   let body: unknown
   const text = await res.text()
@@ -69,7 +69,7 @@ async function callApiForm(path: string, form: FormData): Promise<ApiResult> {
   let lastErr: Error | null = null
   for (const base of baseCandidates) {
     try {
-      const res = await fetch(`${base}${path}`, { method: 'POST', body: form })
+      const res = await fetch(`${base}${path}`, { method: 'POST', body: form, headers: { 'x-dm-hero-client': 'connector' } })
       const text = await res.text()
       let body: unknown
       try {
@@ -186,6 +186,7 @@ server.registerTool('what_can_i_do', {
     { area: 'Clocks', canDo: 'standalone scene / session clocks with no faction: create, tick, tie to a beat, clear after play', askLike: '"Start a 6-segment air clock on the hull beat" / "Tick the air clock" / "Clear tonight\'s clocks"' },
     { area: 'World', canDo: 'faction agendas with progress clocks, dated world events on the in-game calendar', askLike: '"Advance the Tide Court\'s clock by 2" / "On the 3rd of Frostmoon the bridge collapses"' },
     { area: 'Naval', canDo: 'put ships (from the ship table or custom) into an encounter for ship-to-ship combat; set a character\'s ship role and rank (Captain, First Mate, Master Bosun, …) via update_entities', askLike: '"Add the Whritekeel ship and a pirate Prowler to tonight\'s encounter" / "Make Cassian the Captain"' },
+    { area: 'The bigger world', canDo: 'add your own boards and cards, keep secrets with clues, mark things idea / canon / locked, put open decisions in front of you, note what you improvised, set up the Books page', askLike: '"Put a lost-goat notice on the wanted board" / "Lock Honor\'s death as canon"' },
     { area: 'Reference data', canDo: 'list and add custom classes and races', askLike: '"Add Gunslinger as a class"' },
     { area: 'Stat blocks & encounters', canDo: 'read and write NPC stat blocks; rename encounters, add/edit/remove participants (HP, initiative, combat notes); edit or remove ships', askLike: '"Make Edda a CR 6 caster" / "Give the boss 120 HP"' },
     { area: 'Anything else', canDo: 'reach every part of DM Hero through its API (list_api_routes + api_request): edit or delete sessions, calendar events, maps, documents, relations, tags, folders, groups, roll tables, shops, settings …', askLike: '"Move the festival to the 12th" / "Delete the old map marker"' },
@@ -1068,7 +1069,7 @@ server.registerTool('list_faction_agendas', {
 })
 
 server.registerTool('save_faction_agenda', {
-  description: 'Create a faction agenda (pass factionId + goal) or change one (pass agendaId): advance its clock (clockFilled), set the next step, or mark it achieved/foiled. Clock sizes: 4, 6, 8, 10 or 12.',
+  description: 'Create a faction agenda (pass factionId + goal) or change one (pass agendaId): advance its clock (clockFilled), set the next step, or mark it achieved/foiled. moves: things they could do next, offered in the world turn (ticks = how far the clock goes, -3 to 3; replaces the list). Clock sizes: 4, 6, 8, 10 or 12.',
   inputSchema: {
     campaignId: z.number().int().positive(),
     agendaId: z.number().int().positive().optional(),
@@ -1078,9 +1079,10 @@ server.registerTool('save_faction_agenda', {
     clockSize: z.number().int().optional(),
     clockFilled: z.number().int().nonnegative().optional(),
     status: z.enum(['active', 'achieved', 'foiled']).optional(),
+    moves: z.array(z.object({ text: z.string(), ticks: z.number().int().min(-3).max(3) })).optional(),
   },
-}, async ({ campaignId, agendaId, factionId, goal, nextStep, clockSize, clockFilled, status }) => {
-  const body = Object.fromEntries(Object.entries({ goal, next_step: nextStep, clock_size: clockSize, clock_filled: clockFilled, status }).filter(([, v]) => v !== undefined))
+}, async ({ campaignId, agendaId, factionId, goal, nextStep, clockSize, clockFilled, status, moves }) => {
+  const body = Object.fromEntries(Object.entries({ moves, goal, next_step: nextStep, clock_size: clockSize, clock_filled: clockFilled, status }).filter(([, v]) => v !== undefined))
   const r = agendaId
     ? await callApi(`/api/story/agendas/${agendaId}`, { method: 'PATCH', body: JSON.stringify(body) })
     : await callApi('/api/story/agendas', { method: 'POST', body: JSON.stringify({ campaignId, faction_id: factionId, ...body }) })
@@ -1224,7 +1226,7 @@ server.registerTool('save_tonight_box', {
   inputSchema: {
     campaignId: z.number().int().positive(),
     boxId: z.number().int().positive().optional(),
-    kind: z.enum(['text', 'champions', 'scenes', 'people', 'places', 'notyet', 'ready', 'clocks', 'rulings']).optional(),
+    kind: z.enum(['text', 'champions', 'scenes', 'people', 'places', 'notyet', 'ready', 'clocks', 'rulings', 'decisions', 'harvest']).optional(),
     title: z.string().optional(),
     body: z.string().optional(),
     color: z.string().optional(),
@@ -1254,6 +1256,114 @@ server.registerTool('arrange_tonight', {
   if (beatId) done.push((await callApi('/api/tonight/place', { method: 'POST', body: JSON.stringify({ beatId, blockId: boxId ?? null }) })).body)
   return asText(done)
 })
+
+// --- the bigger world: boards, secrets, marks, decisions, improv notes, books ---
+
+/** Add (no id), change (id) or remove (id + remove) one row of /api/world/<list> */
+async function saveWorldRow(list: string, id: number | undefined, remove: boolean | undefined, body: Record<string, unknown>) {
+  if (id && remove) return asText((await callApi(`/api/world/${list}/${id}`, { method: 'DELETE' })).body)
+  return asText((await callApi(`/api/world/${list}${id ? `/${id}` : ''}`, { method: id ? 'PATCH' : 'POST', body: JSON.stringify(given(body)) })).body)
+}
+
+server.registerTool('get_world', {
+  description: 'Read the DM\'s own boards (e.g. a wanted board) with their cards, the roster books as parts of the world (home, map, town rules, which locations belong to each), secrets with their clues, marks (idea / canon / locked), open decisions and improv notes. Treat "idea" as not true yet. Anything locked can\'t be changed from here.',
+  inputSchema: { campaignId: z.number().int().positive() },
+}, async ({ campaignId }) => asText((await callApi(`/api/world?campaignId=${campaignId}`)).body))
+
+server.registerTool('save_board', {
+  description: 'Add one of the DM\'s own boards as a tab on the Story page (name) or change one (boardId): icon (mdi-…), color (#rrggbb), forPlayers (the stream page may show it). remove: true deletes the board and its cards; only when asked.',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    boardId: z.number().int().positive().optional(),
+    name: z.string().optional(),
+    icon: z.string().optional(),
+    color: z.string().optional(),
+    forPlayers: z.boolean().optional(),
+    remove: z.boolean().optional(),
+  },
+}, async ({ campaignId, boardId, remove, forPlayers, ...f }) => saveWorldRow('boards', boardId, remove, { campaignId, ...f, for_players: forPlayers }))
+
+server.registerTool('save_board_card', {
+  description: 'Pin a card to a board (boardId + title) or change one (cardId): body, reward, state open/taken/done, entityId (its picture shows on the card). On a board for players, write only what the characters could read.',
+  inputSchema: {
+    boardId: z.number().int().positive().optional(),
+    cardId: z.number().int().positive().optional(),
+    title: z.string().optional(),
+    body: z.string().optional(),
+    reward: z.string().optional(),
+    state: z.enum(['open', 'taken', 'done']).optional(),
+    entityId: z.number().int().positive().nullable().optional(),
+    remove: z.boolean().optional(),
+  },
+}, async ({ boardId, cardId, remove, entityId, ...f }) => saveWorldRow('cards', cardId, remove, { ...f, board_id: boardId, entity_id: entityId }))
+
+server.registerTool('save_secret', {
+  description: 'Add a secret (title) or change one (secretId): truth (what\'s really going on), cover (what people believe), needed (clues found before the reveal is earned), clues (text, found, beat_id = the scene it can be found in; replaces the list), knows (who knows which part; replaces the list), near (player id → 0 no idea, 1 hint, 2 close, 3 knows), entityIds it\'s about, revealed. Scenes holding an unfound clue warn the DM.',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    secretId: z.number().int().positive().optional(),
+    title: z.string().optional(),
+    truth: z.string().optional(),
+    cover: z.string().optional(),
+    needed: z.number().int().min(0).optional(),
+    clues: z.array(z.object({ text: z.string(), found: z.boolean().optional(), beat_id: z.number().int().positive().nullable().optional() })).optional(),
+    knows: z.array(z.object({ entity_id: z.number().int().positive().nullable().optional(), name: z.string().optional(), what: z.string().optional() })).optional(),
+    near: z.record(z.number().int().min(0).max(3)).optional(),
+    entityIds: z.array(z.number().int().positive()).optional(),
+    revealed: z.boolean().optional(),
+    remove: z.boolean().optional(),
+  },
+}, async ({ campaignId, secretId, remove, entityIds, ...f }) => saveWorldRow('truths', secretId, remove, { campaignId, ...f, entity_ids: entityIds }))
+
+server.registerTool('mark_canon', {
+  description: 'Mark an entry, scene (beat), cluster or secret (truth) as idea (brainstormed, not true yet), canon (true) or locked (true, and only the DM can change it), with where it was settled in source, e.g. "Session 8". state "none" takes the mark off. Only lock when the DM says it\'s locked; a locked thing can only be unlocked in the app.',
+  inputSchema: {
+    target: z.enum(['entity', 'beat', 'cluster', 'truth']),
+    id: z.number().int().positive(),
+    state: z.enum(['none', 'idea', 'canon', 'locked']),
+    source: z.string().optional(),
+  },
+}, async ({ target, id, state, source }) => asText((await callApi('/api/world/marks', { method: 'PUT', body: JSON.stringify({ target, id, state: state === 'none' ? null : state, source }) })).body))
+
+server.registerTool('save_decision', {
+  description: 'Put a question in front of the DM (question, 2-4 short options, entityId it\'s about) or change one (decisionId): answer + state done, or state later. Use it for open questions instead of guessing.',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    decisionId: z.number().int().positive().optional(),
+    question: z.string().optional(),
+    options: z.array(z.string()).optional(),
+    answer: z.string().optional(),
+    state: z.enum(['open', 'later', 'done']).optional(),
+    entityId: z.number().int().positive().nullable().optional(),
+    remove: z.boolean().optional(),
+  },
+}, async ({ campaignId, decisionId, remove, entityId, ...f }) => saveWorldRow('decisions', decisionId, remove, { campaignId, ...f, entity_id: entityId }))
+
+server.registerTool('save_improv_note', {
+  description: 'Add something the DM made up at the table, one fact each (text, sessionId, entityId it\'s about), for them to keep, change or toss: kind new (made up), changed (different from the notes) or clash (contradicts something: say what in the text). Good to do from a session transcript. The DM sorts them; don\'t set state unless asked.',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    noteId: z.number().int().positive().optional(),
+    text: z.string().optional(),
+    kind: z.enum(['new', 'changed', 'clash']).optional(),
+    state: z.enum(['new', 'kept', 'tossed']).optional(),
+    sessionId: z.number().int().positive().nullable().optional(),
+    entityId: z.number().int().positive().nullable().optional(),
+    remove: z.boolean().optional(),
+  },
+}, async ({ campaignId, noteId, remove, sessionId, entityId, ...f }) => saveWorldRow('harvest', noteId, remove, { campaignId, ...f, session_id: sessionId, entity_id: entityId }))
+
+server.registerTool('save_book', {
+  description: 'Change a roster book as shown on the Books page (ids from get_world): name, homeId (the town it\'s about; everything inside belongs to it), mapId, color (#rrggbb), rules (how the place works: laws, customs, what gets you in trouble).',
+  inputSchema: {
+    bookId: z.number().int().positive(),
+    name: z.string().optional(),
+    homeId: z.number().int().positive().nullable().optional(),
+    mapId: z.number().int().positive().nullable().optional(),
+    color: z.string().optional(),
+    rules: z.string().optional(),
+  },
+}, async ({ bookId, homeId, mapId, ...f }) => asText((await callApi(`/api/roster/books/${bookId}`, { method: 'PATCH', body: JSON.stringify(given({ ...f, home_id: homeId, map_id: mapId })) })).body))
 
 server.registerTool('get_people_cards', {
   description: 'Read every person\'s card (by entity id: one short line per slot, e.g. look, talk, wants, knows), the slots themselves (key, label, color) and all "not yet" notes (things a person or place must not give away yet).',

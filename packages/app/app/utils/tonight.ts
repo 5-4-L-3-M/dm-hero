@@ -12,6 +12,8 @@ const LOOKS: Record<TonightKind, { icon: string, color: string }> = {
   ready: { icon: 'mdi-checkbox-marked-circle-outline', color: '#3fa777' },
   clocks: { icon: 'mdi-timer-sand', color: '#e5704b' },
   rulings: { icon: 'mdi-gavel', color: '#9575cd' },
+  decisions: { icon: 'mdi-help-rhombus-outline', color: '#4f8fe0' },
+  harvest: { icon: 'mdi-sprout', color: '#3fa777' },
 }
 const NAMED: Record<string, { icon: string, color: string }> = {
   before: { icon: 'mdi-clipboard-text-outline', color: '#d19a2a' },

@@ -1,7 +1,7 @@
 <template>
   <div
     class="beat-row d-flex align-start pa-2 rounded"
-    :class="{ 'beat-row--done': beat.status === 'played' || beat.status === 'cut', 'beat-row--cut': beat.status === 'cut' }"
+    :class="{ 'beat-row--done': beat.status === 'played' || beat.status === 'cut', 'beat-row--cut': beat.status === 'cut', 'beat-row--idea': beat.status === 'idea' }"
     role="button"
     tabindex="0"
     :aria-expanded="open"
@@ -28,7 +28,8 @@
       <div v-if="open" class="beat-details mt-1" @click.stop>
         <SharedFormattedText v-if="beat.body" :text="beat.body" class="text-body-small mb-1" />
         <div v-else class="text-body-small text-medium-emphasis mb-1">{{ $t('story.beat.noDetails') }}</div>
-        <v-chip size="x-small" variant="tonal" class="mr-1">{{ $t(`story.beatStatus.${beat.status}`) }}</v-chip>
+        <WorldRevealWarnings :beat-id="beat.id" />
+        <div class="d-flex align-center"><v-chip size="x-small" variant="tonal" class="mr-1">{{ $t(`story.beatStatus.${beat.status}`) }}</v-chip><SharedMark :id="beat.id" target="beat" /></div>
       </div>
       <div v-if="beat.location_name || beat.entities.length" class="d-flex flex-wrap ga-1 mt-1">
         <v-chip v-if="beat.location_name" size="x-small" variant="tonal" color="green" @click.stop>
@@ -96,6 +97,10 @@ function entityIcon(type: string) {
 </script>
 
 <style scoped>
+.beat-row--idea {
+  outline: 1px dashed rgba(var(--v-theme-on-surface), 0.3);
+  outline-offset: -1px;
+}
 .beat-row {
   cursor: pointer;
   transition: background-color 0.15s;

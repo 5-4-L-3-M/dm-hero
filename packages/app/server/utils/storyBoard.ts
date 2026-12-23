@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3'
 import {
   BEAT_KINDS, BEAT_STATUSES, COLOR_BY, GROUP_BY, QUEST_IMPORTANCE, QUEST_INVOLVED_RELATION, oneOf, readQuestMetadata,
-  MAP_NODE_KINDS, STORY_COLOR_COUNT, cleanHex,
+  MAP_NODE_KINDS, STORY_COLOR_COUNT, cleanHex, cleanMoves,
   type FactionAgenda, type StoryClock, type LinkedEntity, type MapNodeKind, type StoryMap, type StoryMapEdge, type StoryMapNode, type Quest, type Questline, type StoryBeat, type StoryBoard, type StoryCluster, type StoryLine,
 } from '../../types/story'
 
@@ -231,13 +231,14 @@ export function loadQuest(db: Database.Database, id: number): Quest | null {
 // ---------------------------------------------------------------------------
 
 export function loadAgendas(db: Database.Database, campaignId: number, factionId?: number): FactionAgenda[] {
-  return db.prepare(`
-    SELECT a.id, a.faction_id, f.name AS faction_name, a.goal, a.next_step, a.clock_size, a.clock_filled, a.status, a.sort_order
+  const rows = db.prepare(`
+    SELECT a.id, a.faction_id, f.name AS faction_name, a.goal, a.next_step, a.moves, a.clock_size, a.clock_filled, a.status, a.sort_order
     FROM faction_agendas a
     JOIN entities f ON f.id = a.faction_id AND f.deleted_at IS NULL
     WHERE a.campaign_id = ? ${factionId ? 'AND a.faction_id = ?' : ''}
     ORDER BY CASE a.status WHEN 'active' THEN 0 ELSE 1 END, f.name COLLATE NOCASE, a.sort_order, a.id
-  `).all(...(factionId ? [campaignId, factionId] : [campaignId])) as FactionAgenda[]
+  `).all(...(factionId ? [campaignId, factionId] : [campaignId])) as Array<Omit<FactionAgenda, 'moves'> & { moves: string }>
+  return rows.map(r => ({ ...r, moves: cleanMoves(r.moves) }))
 }
 
 // ---------------------------------------------------------------------------

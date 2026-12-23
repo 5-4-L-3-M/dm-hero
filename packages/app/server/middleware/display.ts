@@ -4,6 +4,7 @@ import { CONDITIONS, CONCENTRATION_COLOR, conditionFor } from '../../types/comba
 import { SIDE_COLORS, sideOf, type CombatSide } from '../../types/encounter'
 import { displayWorld } from '../utils/displayWorld'
 import { getPartyStatus } from '../utils/partyStatus'
+import { playerBoard } from '../utils/bigWorld'
 
 /**
  * Player-safe initiative display for OBS (a browser source on this computer):
@@ -14,15 +15,16 @@ import { getPartyStatus } from '../utils/partyStatus'
  *                                              "Where & when" (?idle=hide: nothing, ?idle=show: "No fight running")
  *   /display/world?campaign=1                — "Where & when" on its own: party location, date, weather, moons
  *   /display/party?campaign=1                — party strip: PC portraits; in a fight also HP and conditions
+ *   /display/board?campaign=1&board=2        — a board marked "for players", as paper pinned to wood
  * No HP numbers, notes, stats or bench. Served from middleware so it stays out
  * of the typed API route union (see assistant-chat.ts).
  */
 export default defineEventHandler((event) => {
   const path = event.path.split('?')[0]
-  if (!['/display/initiative', '/display/initiative.json', '/display/log', '/display/log.json', '/display/world', '/display/world.json', '/display/party', '/display/party.json'].includes(path!)) return
+  if (!['/display/initiative', '/display/initiative.json', '/display/log', '/display/log.json', '/display/world', '/display/world.json', '/display/party', '/display/party.json', '/display/board', '/display/board.json'].includes(path!)) return
 
   const q = getQuery(event)
-  const pages: Record<string, string> = { '/display/initiative': PAGE, '/display/log': LOG_PAGE, '/display/world': WORLD_PAGE, '/display/party': PARTY_PAGE }
+  const pages: Record<string, string> = { '/display/initiative': PAGE, '/display/log': LOG_PAGE, '/display/world': WORLD_PAGE, '/display/party': PARTY_PAGE, '/display/board': BOARD_PAGE }
   if (pages[path!]) {
     setResponseHeader(event, 'Content-Type', 'text/html; charset=utf-8')
     return pages[path!]
@@ -32,6 +34,7 @@ export default defineEventHandler((event) => {
   const campaignId = Number(q.campaign) || null
   setResponseHeader(event, 'Cache-Control', 'no-store')
   if (path === '/display/world.json') return displayWorld(db, campaignId)
+  if (path === '/display/board.json') return playerBoard(db, campaignId, Number(q.board) || null)
   const encounterId = Number(q.encounter) || null
   const enc = (encounterId
     ? db.prepare('SELECT id, name, round, current_turn_index, status FROM encounters WHERE id = ? AND deleted_at IS NULL').get(encounterId)
@@ -499,6 +502,67 @@ const PARTY_PAGE = /* html */ `<!DOCTYPE html>
   }
   tick()
   setInterval(tick, 1000)
+</script>
+</body>
+</html>`
+
+const BOARD_PAGE = /* html */ `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Board</title>
+<style>
+  /* Fills the OBS source. ?bg=0 leaves the wood out, ?size=280 sets the paper width */
+  :root { --w: 280px; --pin: #b3402e; }
+  html, body { margin: 0; height: 100%; font-family: Georgia, 'Times New Roman', serif; color: #33261a; overflow: hidden; background: transparent; }
+  #wall { box-sizing: border-box; min-height: 100%; padding: 26px 30px; border: 12px solid #3d2817; border-radius: 10px;
+    background: repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px 148px), repeating-linear-gradient(90deg, #6d4a2c 0 37px, #674529 37px 74px, #72502f 74px 111px); }
+  body.bare #wall { background: none; border-color: transparent; }
+  body.off #wall { display: none; }
+  h1 { margin: 0 0 20px; text-align: center; font-size: 34px; letter-spacing: 1px; color: #f3e3c3; text-shadow: 0 2px 5px #000; }
+  #cards { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 26px; }
+  .p { position: relative; width: var(--w); box-sizing: border-box; padding: 26px 18px 16px; background: #efe0bd; box-shadow: 0 5px 12px rgba(0,0,0,.45); }
+  .p:nth-child(3n) { transform: rotate(1.1deg); background: #f3e7ca; }
+  .p:nth-child(3n+1) { transform: rotate(-1.2deg); }
+  .p::before { content: ''; position: absolute; top: 8px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, transparent 45%), var(--pin); box-shadow: 0 2px 3px rgba(0,0,0,.5); }
+  .p img { display: block; width: 100%; height: 170px; object-fit: cover; object-position: top; filter: sepia(.45); margin-bottom: 10px; }
+  .t { font-size: 22px; font-weight: 700; line-height: 1.15; text-align: center; }
+  .b { margin-top: 8px; font-size: 17px; line-height: 1.35; white-space: pre-line; }
+  .r { margin-top: 10px; padding-top: 8px; border-top: 1px dashed #8a6d47; font-size: 19px; font-weight: 700; text-align: center; }
+  .p.taken > :not(.s) { opacity: .5; }
+  .s { position: absolute; left: 10px; right: 10px; top: 42%; text-align: center; font: 800 26px 'Segoe UI', sans-serif; letter-spacing: 3px; color: #a3301f; border: 4px solid #a3301f; border-radius: 6px; transform: rotate(-9deg); }
+</style>
+</head>
+<body class="off">
+<div id="wall"><h1 id="name"></h1><div id="cards"></div></div>
+<script>
+  const params = new URLSearchParams(location.search)
+  const q = new URLSearchParams()
+  for (const k of ['campaign', 'board']) if (params.get(k)) q.set(k, params.get(k))
+  if (params.get('bg') === '0') document.body.classList.add('bare')
+  if (params.get('size')) document.documentElement.style.setProperty('--w', params.get('size') + 'px')
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  const plain = s => esc(s).replace(/\\*\\*|__/g, '')
+  let last = ''
+  async function tick() {
+    try {
+      const d = await (await fetch('/display/board.json?' + q.toString(), { cache: 'no-store' })).json()
+      const key = JSON.stringify(d)
+      if (key === last) return
+      last = key
+      document.body.classList.toggle('off', !d.active)
+      if (d.color) document.documentElement.style.setProperty('--pin', d.color)
+      document.getElementById('name').textContent = d.name
+      document.getElementById('cards').innerHTML = d.cards.map(c => '<div class="p ' + c.state + '">'
+        + (c.image ? '<img src="/uploads/' + esc(c.image) + '">' : '')
+        + '<div class="t">' + esc(c.title) + '</div>'
+        + (c.body ? '<div class="b">' + plain(c.body) + '</div>' : '')
+        + (c.reward ? '<div class="r">' + esc(c.reward) + '</div>' : '')
+        + (c.state === 'taken' ? '<div class="s">TAKEN</div>' : '') + '</div>').join('')
+    } catch (e) { /* app closed or restarting: keep the last view */ }
+  }
+  tick()
+  setInterval(tick, 1500)
 </script>
 </body>
 </html>`

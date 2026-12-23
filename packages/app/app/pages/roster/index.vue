@@ -362,7 +362,7 @@ watch(campaignId, (id) => {
 const npcs = computed(() => store.entities.filter(e => e.type === 'NPC'))
 
 // --- rosters (one per city / region), remembered per campaign ---------------
-const book = ref<number | null>(null)
+const book = ref<number | null>(Number(useRoute().query.book) || null)
 const bookKey = computed(() => `dmhero.roster.book.${campaignId.value}`)
 watch(() => data.value?.books, (books) => {
   if (!books?.length) return
