@@ -5,7 +5,7 @@
       <ClientOnly>
         <MusicIntroBurst />
       </ClientOnly>
-      <UiPageHeader :title="$t('music.title')" :subtitle="hasLibrary ? config?.folder ?? '' : $t('music.subtitle')">
+      <UiPageHeader :title="$t('music.title')" :subtitle="hasLibrary ? config?.folder ?? '' : ''" icon="mdi-music" color="#c05f8e">
         <template #actions>
           <v-btn
             v-if="hasLibrary"

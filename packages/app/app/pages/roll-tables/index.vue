@@ -7,22 +7,17 @@
     </div>
 
     <div v-else ref="listEl">
-      <div class="d-flex align-center flex-wrap ga-3 mb-3">
-        <div>
-          <div class="text-headline-large"><v-icon icon="mdi-dice-multiple" size="36" class="mr-2" />{{ $t('rollTables.title') }}</div>
-          <p class="text-body-large text-medium-emphasis">{{ $t('rollTables.subtitle') }}</p>
-        </div>
-        <v-spacer />
-        <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="openNew">{{ $t('rollTables.new') }}</v-btn>
-      </div>
+      <UiPageHeader :title="$t('rollTables.title')" icon="mdi-dice-multiple" color="#9575cd" :count="shown.length">
+        <v-text-field v-model="search" :placeholder="$t('rollTables.search')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable />
+        <template #actions>
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="openNew">{{ $t('rollTables.new') }}</v-btn>
+        </template>
+      </UiPageHeader>
 
-      <v-card variant="tonal" class="pa-3 mb-4">
-        <div class="d-flex flex-wrap align-center ga-2">
-          <v-text-field v-model="search" :placeholder="$t('rollTables.search')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable class="search-field" />
-          <v-chip :variant="!category ? 'flat' : 'outlined'" color="primary" size="small" @click="category = null">{{ $t('rollTables.all') }} ({{ tables.length }})</v-chip>
-          <v-chip v-for="c in categories" :key="c" :variant="category === c ? 'flat' : 'outlined'" color="primary" size="small" @click="category = c">{{ c }}</v-chip>
-        </div>
-      </v-card>
+      <div v-if="categories.length" class="d-flex flex-wrap ga-2 mb-4">
+        <v-chip :variant="!category ? 'tonal' : 'outlined'" size="small" @click="category = null">{{ $t('rollTables.all') }} {{ tables.length }}</v-chip>
+        <v-chip v-for="c in categories" :key="c" :variant="category === c ? 'tonal' : 'outlined'" size="small" @click="category = c">{{ c }}</v-chip>
+      </div>
 
       <v-progress-linear v-if="loading" indeterminate class="mb-3" />
       <div v-if="!loading && !shown.length" class="text-center text-medium-emphasis py-12">
@@ -114,10 +109,6 @@ async function remove(tb: RollTable) {
 </script>
 
 <style scoped>
-.search-field {
-  max-width: 320px;
-  min-width: 220px;
-}
 .roll-grid {
   display: flex;
   align-items: flex-start;

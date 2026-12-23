@@ -185,3 +185,8 @@ export function totalLevel(info: Pick<PlayerCharacterInfo, 'classes'>): number |
 export function hasCharacterInfo(info: PlayerCharacterInfo): boolean {
   return PLAYER_CHARACTER_TEXT_KEYS.some(k => info[k]) || PLAYER_CHARACTER_NUMBER_KEYS.some(k => info[k] !== null) || info.classes.length > 0
 }
+
+/** Coins have one home, the purse: an old "Gold: 40 gp" line in the text would only disagree with it */
+export function withoutGoldLine(text: string | null | undefined): string {
+  return (text ?? '').replace(/^\s*\**(?:gold|coins|money)\**\s*:\**\s*[\d,.]+\s*(?:gp|gold)?\.?\s*$/gim, '').replace(/\n{3,}/g, '\n\n').trim()
+}

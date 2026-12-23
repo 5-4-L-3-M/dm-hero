@@ -1,6 +1,6 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('referenceData.title')" :subtitle="$t('referenceData.subtitle')" />
+    <UiPageHeader :title="$t('referenceData.title')" icon="mdi-database" />
 
     <v-tabs v-model="tab" class="mb-6">
       <v-tab value="currencies">

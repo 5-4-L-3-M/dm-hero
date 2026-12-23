@@ -1,35 +1,34 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('lore.title')" :subtitle="$t('lore.subtitle')">
+    <UiPageHeader :title="$t('lore.title')" icon="mdi-book-open-variant" :color="ENTITY_COLORS.lore" :count="shownLore.length">
+      <template v-if="!openedFolder">
+        <SharedTagSearchField
+          v-model="searchQuery"
+          :placeholder="$t('common.search')"
+          prepend-inner-icon="mdi-magnify"
+          variant="outlined"
+          density="compact"
+          clearable
+          hide-details
+        />
+        <v-btn
+          :icon="entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off'"
+          :color="entitiesStore.showArchived ? 'warning' : undefined"
+          variant="text"
+          @click="entitiesStore.toggleShowArchived()"
+        >
+          <v-icon>{{ entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off' }}</v-icon>
+          <v-tooltip activator="parent" location="bottom">
+            {{ $t('common.showArchived') }}
+          </v-tooltip>
+        </v-btn>
+      </template>
       <template #actions>
-        <v-btn color="primary" prepend-icon="mdi-plus" size="large" @click="openCreateDialog">
+        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreateDialog">
           {{ $t('lore.create') }}
         </v-btn>
       </template>
     </UiPageHeader>
-
-    <!-- Search Bar (hidden while a folder is open) -->
-    <div v-if="!openedFolder" class="d-flex align-center ga-3 mb-4">
-      <SharedTagSearchField
-        v-model="searchQuery"
-        :placeholder="$t('common.search')"
-        prepend-inner-icon="mdi-magnify"
-        variant="outlined"
-        clearable
-        hide-details
-      />
-      <v-btn
-        :icon="entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off'"
-        :color="entitiesStore.showArchived ? 'warning' : undefined"
-        variant="text"
-        @click="entitiesStore.toggleShowArchived()"
-      >
-        <v-icon>{{ entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off' }}</v-icon>
-        <v-tooltip activator="parent" location="bottom">
-          {{ $t('common.showArchived') }}
-        </v-tooltip>
-      </v-btn>
-    </div>
 
     <!-- Folders -->
     <SharedFolderRow
@@ -38,7 +37,9 @@
       entity-type="lore"
       @open="onFolderOpen"
       @folder-deleted="onFolderDeleted"
-    />
+    >
+      <SharedKindFilter v-model="pickedKind" :options="kindOptions" />
+    </SharedFolderRow>
 
     <!-- Folder open view -->
     <SharedFolderOpenView
@@ -47,24 +48,22 @@
       @close="closeFolder"
     >
       <template #contents>
-        <v-row v-if="loreInOpenFolder.length > 0">
-          <v-col v-for="loreEntry in loreInOpenFolder" :key="loreEntry.id" cols="12" md="6" lg="4">
-            <LoreCard
-              :lore="loreEntry"
-              @view="openInTab"
-              @edit="editLore"
-              @download="(lore: Lore) => downloadImage(`/uploads/${lore.image_url}`, lore.name)"
-              @archive="archiveEntity"
-              @delete="confirmDelete"
-              @chaos="openChaos"
-              @open-group="openGroupPreview"
-              @open-tab="openLoreTab"
-              @create-group="groupCreate.open"
-              @moved="onLoreMoved"
-              @move-error="onLoreMoveError"
-            />
-          </v-col>
-        </v-row>
+        <SharedCardGrid v-if="loreInOpenFolder.length > 0">
+          <LoreCard
+            v-for="loreEntry in loreInOpenFolder" :key="loreEntry.id"
+            :lore="loreEntry"
+            @view="openInTab"
+            @edit="editLore"
+            @download="(lore: Lore) => downloadImage(`/uploads/${lore.image_url}`, lore.name)"
+            @archive="archiveEntity"
+            @delete="confirmDelete"
+            @open-group="openGroupPreview"
+            @open-tab="openLoreTab"
+            @create-group="groupCreate.open"
+            @moved="onLoreMoved"
+            @move-error="onLoreMoveError"
+          />
+        </SharedCardGrid>
         <div v-else class="text-center text-medium-emphasis py-6">
           {{ $t('folders.emptyContents') }}
         </div>
@@ -122,28 +121,23 @@
         </div>
       </v-overlay>
 
-      <!-- Lore Cards -->
-      <v-row>
-        <TransitionGroup tag="div" name="card-move-out" class="card-grid-contents">
-          <v-col v-for="loreEntry in filteredLore" :key="loreEntry.id" cols="12" md="6" lg="4">
-            <LoreCard
-              :lore="loreEntry"
-              :is-highlighted="highlightedId === loreEntry.id"
-              @view="openInTab"
-              @edit="editLore"
-              @download="(lore) => downloadImage(`/uploads/${lore.image_url}`, lore.name)"
-              @archive="archiveEntity"
-              @delete="confirmDelete"
-              @chaos="openChaos"
-              @open-group="openGroupPreview"
-              @open-tab="openLoreTab"
-              @create-group="groupCreate.open"
-              @moved="onLoreMoved"
-              @move-error="onLoreMoveError"
-            />
-          </v-col>
-        </TransitionGroup>
-      </v-row>
+      <SharedCardGrid>
+        <LoreCard
+          v-for="loreEntry in shownLore" :key="loreEntry.id"
+          :lore="loreEntry"
+          :is-highlighted="highlightedId === loreEntry.id"
+          @view="openInTab"
+          @edit="editLore"
+          @download="(lore: Lore) => downloadImage(`/uploads/${lore.image_url}`, lore.name)"
+          @archive="archiveEntity"
+          @delete="confirmDelete"
+          @open-group="openGroupPreview"
+          @open-tab="openLoreTab"
+          @create-group="groupCreate.open"
+          @moved="onLoreMoved"
+          @move-error="onLoreMoveError"
+        />
+      </SharedCardGrid>
     </div>
 
     <!-- Empty State -->
@@ -228,18 +222,12 @@
       @done="handleGroupCreated"
     />
 
-    <!-- Floating Action Button -->
-    <v-btn
-      color="primary"
-      icon="mdi-plus"
-      size="large"
-      class="fab-create"
-      @click="openCreateDialog"
-    />
   </v-container>
 </template>
 
 <script setup lang="ts">
+import { loreTypeLook } from '~/utils/entityLooks'
+import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { Lore } from '../../../types/lore'
 import LoreCard from '~/components/lore/LoreCard.vue'
 import LoreViewDialog from '~/components/lore/LoreViewDialog.vue'
@@ -249,6 +237,7 @@ import GroupPreviewDialog from '~/components/groups/GroupPreviewDialog.vue'
 
 // Composables
 const route = useRoute()
+const { t, te } = useI18n()
 const router = useRouter()
 const campaignStore = useCampaignStore()
 const entitiesStore = useEntitiesStore()
@@ -661,11 +650,6 @@ async function deleteLore() {
   }
 }
 
-// Open Chaos graph
-function openChaos(loreEntry: Lore) {
-  router.push(`/chaos/${loreEntry.id}`)
-}
-
 // Handle image preview
 function handlePreviewImage(imageUrl: string, title: string) {
   previewImageUrl.value = imageUrl
@@ -681,41 +665,6 @@ async function handleGroupCreated() {
     await entitiesStore.loadAllLoreCounts(activeCampaignId.value)
   }
 }
+// Colored pills above the list: one click shows only that kind
+const { picked: pickedKind, options: kindOptions, shown: shownLore } = useKindFilter(() => filteredLore.value, e => (e.metadata?.type ? [e.metadata.type] : []), key => ({ label: te(`lore.types.${key}`) ? t(`lore.types.${key}`) : key, ...loreTypeLook(key) }))
 </script>
-
-<style scoped>
-/* Card move-out fade for folder moves. */
-.card-grid-contents {
-  display: contents;
-}
-.card-move-out-leave-active {
-  transition: opacity 280ms ease, transform 280ms ease;
-}
-.card-move-out-leave-to {
-  opacity: 0;
-  transform: scale(0.85);
-}
-
-.highlighted-card {
-  animation: highlight-pulse 2s ease-in-out;
-  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.5) !important;
-}
-
-@keyframes highlight-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0);
-  }
-  50% {
-    box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.8);
-  }
-}
-
-/* Floating Action Button */
-.fab-create {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 100;
-}
-</style>

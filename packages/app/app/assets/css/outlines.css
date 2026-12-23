@@ -1,0 +1,5 @@
+/* Outlined cards take the text color for their border, which is far too loud for a frame.
+   Zero specificity, so a card that sets its own border still wins. */
+:where(.v-card--variant-outlined) {
+  border-color: rgba(var(--v-theme-on-surface), 0.16);
+}

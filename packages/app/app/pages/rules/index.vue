@@ -1,16 +1,16 @@
 <template>
   <v-container fluid>
-    <div class="d-flex align-center flex-wrap ga-3 mb-3">
-      <h1 class="text-headline-medium font-weight-bold"><v-icon icon="mdi-book-open-page-variant" size="30" class="mr-2" color="primary" />{{ $t('nav.rules') }}</h1>
-      <v-text-field v-model="search" :placeholder="tab === 'checks' ? $t('rules.doing') : $t('rules.search')" prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" hide-details clearable class="rules-search" />
-      <v-spacer />
-      <v-tabs v-model="tab" color="primary" density="comfortable">
-        <v-tab value="checks" prepend-icon="mdi-dice-d20-outline">{{ $t('rules.checks') }}</v-tab>
-        <v-tab value="conditions" prepend-icon="mdi-alert-circle-outline">{{ $t('party.conditions') }}</v-tab>
-        <v-tab value="rulings" prepend-icon="mdi-gavel">{{ $t('rules.rulings') }}</v-tab>
-        <v-tab value="book" prepend-icon="mdi-text-box-multiple-outline">{{ $t('rules.book') }}</v-tab>
-      </v-tabs>
-    </div>
+    <UiPageHeader :title="$t('nav.rules')" icon="mdi-book-open-page-variant" color="#4f8fe0">
+      <v-text-field v-model="search" :placeholder="tab === 'checks' ? $t('rules.doing') : $t('rules.search')" prepend-inner-icon="mdi-magnify" density="compact" variant="outlined" hide-details clearable />
+      <template #actions>
+        <v-tabs v-model="tab" color="primary" density="comfortable">
+          <v-tab value="checks" prepend-icon="mdi-dice-d20-outline">{{ $t('rules.checks') }}</v-tab>
+          <v-tab value="conditions" prepend-icon="mdi-alert-circle-outline">{{ $t('party.conditions') }}</v-tab>
+          <v-tab value="rulings" prepend-icon="mdi-gavel">{{ $t('rules.rulings') }}</v-tab>
+          <v-tab value="book" prepend-icon="mdi-text-box-multiple-outline">{{ $t('rules.book') }}</v-tab>
+        </v-tabs>
+      </template>
+    </UiPageHeader>
 
     <RulesChecks v-if="tab === 'checks'" :search="search ?? ''" />
 
@@ -41,10 +41,6 @@ const conditions = computed(() => CONDITIONS.filter(c => fits(`${c.name} ${c.rul
 </script>
 
 <style scoped>
-.rules-search {
-  min-width: 240px;
-  max-width: 340px;
-}
 .checks {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));

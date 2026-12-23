@@ -1,20 +1,12 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('players.title')" :subtitle="$t('players.subtitle')">
-      <template #actions>
-        <v-btn color="primary" prepend-icon="mdi-plus" size="large" @click="openCreateDialog">
-          {{ $t('players.create') }}
-        </v-btn>
-      </template>
-    </UiPageHeader>
-
-    <!-- Search Bar -->
-    <div class="d-flex align-center ga-3 mb-4">
+    <UiPageHeader :title="$t('players.title')" icon="mdi-account-star" :color="ENTITY_COLORS.player" :count="filteredPlayers.length">
       <SharedTagSearchField
         v-model="searchQuery"
         :placeholder="$t('common.search')"
         prepend-inner-icon="mdi-magnify"
         variant="outlined"
+        density="compact"
         clearable
         hide-details
       />
@@ -29,10 +21,12 @@
           {{ $t('common.showArchived') }}
         </v-tooltip>
       </v-btn>
-    </div>
-
-    <!-- Party load: carried weight vs. carrying capacity for everyone -->
-    <PartyLoadCard ref="partyLoadCard" :campaign-id="campaignStore.activeCampaignIdNumber" @open="openInventory" />
+      <template #actions>
+        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreateDialog">
+          {{ $t('players.create') }}
+        </v-btn>
+      </template>
+    </UiPageHeader>
 
     <!-- Loading Skeleton -->
     <v-row v-if="loading">
@@ -60,24 +54,21 @@
         </div>
       </v-overlay>
 
-      <!-- Player Cards -->
-      <v-row>
-        <v-col v-for="player in filteredPlayers" :key="player.id" cols="12" md="6" lg="4">
-          <PlayerCard
-            :player="player"
-            :is-highlighted="highlightedId === player.id"
-            @view="openInTab"
-            @edit="editPlayer"
-            @download="handleDownload"
-            @archive="archiveEntity"
-            @delete="confirmDelete"
-            @chaos="openChaos"
-            @open-group="openGroupPreview"
-            @open-tab="openPlayerTab"
-            @create-group="groupCreate.open"
-          />
-        </v-col>
-      </v-row>
+      <SharedCardGrid>
+        <PlayerCard
+          v-for="player in filteredPlayers" :key="player.id"
+          :player="player"
+          :is-highlighted="highlightedId === player.id"
+          @view="openInTab"
+          @edit="editPlayer"
+          @download="handleDownload"
+          @archive="archiveEntity"
+          @delete="confirmDelete"
+          @open-group="openGroupPreview"
+          @open-tab="openPlayerTab"
+          @create-group="groupCreate.open"
+        />
+      </SharedCardGrid>
     </div>
 
     <!-- Empty State -->
@@ -104,7 +95,6 @@
       :initial-tab="viewInitialTab"
       @update:show="handleViewDialogClose"
       @edit="handleEditFromView"
-      @inventory-changed="partyLoadCard?.refresh()"
     />
 
     <!-- Self-contained Edit Dialog -->
@@ -140,23 +130,15 @@
       @done="handleGroupCreated"
     />
 
-    <!-- Floating Action Button -->
-    <v-btn
-      color="primary"
-      icon="mdi-plus"
-      size="large"
-      class="fab-create"
-      @click="openCreateDialog"
-    />
   </v-container>
 </template>
 
 <script setup lang="ts">
+import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { Player } from '../../../types/player'
 import PlayerEditDialog from '~/components/players/PlayerEditDialog.vue'
 import PlayerViewDialog from '~/components/players/PlayerViewDialog.vue'
 import PlayerCard from '~/components/players/PlayerCard.vue'
-import PartyLoadCard from '~/components/players/PartyLoadCard.vue'
 import GroupPreviewDialog from '~/components/groups/GroupPreviewDialog.vue'
 import { useImageDownload } from '~/composables/useImageDownload'
 
@@ -189,7 +171,6 @@ const showDeleteDialog = ref(false)
 const deleting = ref(false)
 const viewingPlayer = ref<Player | null>(null)
 const viewInitialTab = ref<string | undefined>(undefined)
-const partyLoadCard = ref<InstanceType<typeof PartyLoadCard> | null>(null)
 const editingPlayerId = ref<number | null>(null)
 const editDialogInitialTab = ref<string | undefined>(undefined)
 const deletingPlayer = ref<Player | null>(null)
@@ -272,15 +253,6 @@ function viewPlayer(player: Player) {
   showViewDialog.value = true
 }
 
-// Party load card → open that character straight on their Inventory tab
-function openInventory(playerId: number) {
-  const player = players.value.find(p => p.id === playerId)
-  if (!player) return
-  viewInitialTab.value = 'inventory'
-  viewingPlayer.value = player
-  showViewDialog.value = true
-}
-
 function editPlayer(player: Player) {
   editingPlayerId.value = player.id
   editDialogInitialTab.value = undefined
@@ -298,7 +270,6 @@ function handleViewDialogClose(value: boolean) {
   if (!value) {
     viewingPlayer.value = null
     viewInitialTab.value = undefined
-    partyLoadCard.value?.refresh()
   }
 }
 
@@ -314,15 +285,12 @@ function handleDialogClose(value: boolean) {
   if (!value) {
     editingPlayerId.value = null
     editDialogInitialTab.value = undefined
-    partyLoadCard.value?.refresh()
   }
 }
 
 async function handlePlayerSaved(player: Player) {
   // Force reload counts for this player (ignores cache)
   await reloadPlayerCounts(player)
-  // Strength or items may have changed → carrying capacity too
-  partyLoadCard.value?.refresh()
 }
 
 async function handlePlayerCreated(player: Player) {
@@ -376,10 +344,6 @@ async function deletePlayer() {
   finally {
     deleting.value = false
   }
-}
-
-function openChaos(player: Player) {
-  router.push(`/chaos/${player.id}`)
 }
 
 function handleDownload(player: Player) {
@@ -443,13 +407,3 @@ async function handleGroupCreated() {
   }
 }
 </script>
-
-<style scoped>
-/* Floating Action Button */
-.fab-create {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 100;
-}
-</style>

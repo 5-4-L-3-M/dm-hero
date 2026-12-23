@@ -27,10 +27,10 @@
     </div>
 
     <!-- The place you're inside: its own actions -->
-    <v-card v-if="!matches && current" variant="tonal" class="d-flex align-center pa-3 mb-4">
-      <v-avatar size="48" rounded class="mr-3" :color="current.image_url ? undefined : typeColor(current)">
+    <v-card v-if="!matches && current" class="location-card d-flex align-center pa-2 mb-3" :style="{ '--kind': tone(typeColor(current)) }" @click="$emit('open', current)">
+      <v-avatar size="48" rounded class="mr-3 location-card__tile">
         <v-img v-if="current.image_url" :src="`/uploads/${current.image_url}`" cover />
-        <v-icon v-else color="white">{{ typeIcon(current) }}</v-icon>
+        <v-icon v-else>{{ typeIcon(current) }}</v-icon>
       </v-avatar>
       <div class="flex-grow-1" style="min-width: 0">
         <div class="text-title-large text-truncate">{{ current.name }}</div>
@@ -39,10 +39,6 @@
           {{ $t('locations.view.inside', { count: childrenOf(current.id).length }) }}
         </div>
       </div>
-      <v-btn icon="mdi-eye" size="small" variant="text" @click="$emit('open', current)">
-        <v-icon>mdi-eye</v-icon>
-        <v-tooltip activator="parent" location="bottom">{{ $t('entityTabs.openAsTab') }}</v-tooltip>
-      </v-btn>
       <LocationActionsMenu
         :location="current"
         @edit="$emit('edit', $event)"
@@ -63,14 +59,14 @@
         :key="loc.id"
         class="location-card d-flex flex-column"
         :class="{ 'location-card--highlight': highlightedId === loc.id }"
-        :style="{ opacity: loc.archived_at ? 0.55 : 1 }"
+        :style="{ 'opacity': loc.archived_at ? 0.55 : 1, '--kind': tone(typeColor(loc)) }"
         @click="onCardClick(loc)"
         @contextmenu.prevent="$emit('contextmenu', $event, loc)"
       >
         <div class="location-card__media">
           <v-img v-if="loc.image_url" :src="`/uploads/${loc.image_url}`" height="120" cover />
-          <div v-else class="location-card__placeholder" :style="{ background: placeholderBg(loc) }">
-            <v-icon size="44" :color="typeColor(loc)">{{ typeIcon(loc) }}</v-icon>
+          <div v-else class="location-card__placeholder location-card__tile">
+            <v-icon size="44">{{ typeIcon(loc) }}</v-icon>
           </div>
           <v-chip
             v-if="childrenOf(loc.id).length > 0"
@@ -95,9 +91,7 @@
             {{ pathOf(loc) }}
           </div>
           <div class="d-flex align-center flex-wrap ga-1 mt-2">
-            <v-chip v-if="loc.metadata?.type" size="x-small" color="primary" variant="tonal">
-              {{ typeLabel(loc) }}
-            </v-chip>
+            <SharedFact v-if="loc.metadata?.type" :color="typeColor(loc)">{{ typeLabel(loc) }}</SharedFact>
             <SharedTagPinner :entity-id="loc.id" @click.stop />
           </div>
         </div>
@@ -135,9 +129,6 @@
     </div>
   </div>
 </template>
-
-<script lang="ts">
-</script>
 
 <script setup lang="ts" generic="L extends LocationCardItem">
 import LocationActionsMenu from './LocationActionsMenu.vue'
@@ -180,6 +171,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, te } = useI18n()
+const tone = useThemeTone()
 const { getLocationTypeIcon, getLocationTypeColor } = useEntityIcons()
 
 const byId = computed(() => new Map(props.locations.map(l => [l.id, l])))
@@ -259,26 +251,28 @@ function typeLabel(loc: L) {
   const key = `locations.types.${type}`
   return te(key) ? t(key) : type
 }
-function placeholderBg(loc: L) {
-  const c = typeColor(loc)
-  // Theme colour names (e.g. "primary") → theme variable; hex/css colours as-is
-  const css = /^#|^rgb|^hsl/.test(c) ? c : `rgb(var(--v-theme-${c}, var(--v-theme-primary)))`
-  return `color-mix(in srgb, ${css} 16%, transparent)`
-}
 </script>
 
 <style scoped>
 .location-cards__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
+  gap: 12px;
+  align-items: start;
 }
 .location-card {
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
+  border: 1px solid color-mix(in srgb, var(--kind) 25%, transparent);
+  border-radius: 12px;
+  box-shadow: none;
+  transition: border-color 0.15s;
 }
 .location-card:hover {
-  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--kind) 65%, transparent);
+}
+.location-card__tile {
+  color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 16%, transparent);
 }
 .location-card--highlight {
   outline: 2px solid rgb(var(--v-theme-primary));

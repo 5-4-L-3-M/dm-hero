@@ -1,26 +1,13 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('locations.title')" :subtitle="$t('locations.subtitle')">
-      <template #actions>
-        <v-btn
-          color="primary"
-          prepend-icon="mdi-plus"
-          size="large"
-          @click="showCreateDialog = true"
-        >
-          {{ $t('locations.create') }}
-        </v-btn>
-      </template>
-    </UiPageHeader>
-
-    <!-- Search Bar - Non-reactive for smooth typing -->
-    <div class="d-flex align-center ga-3 mb-4">
+    <UiPageHeader :title="$t('locations.title')" icon="mdi-map-marker" :color="ENTITY_COLORS.location" :count="locations?.length">
       <SharedTagSearchField
         :key="searchFieldKey"
         :model-value="inputValue"
         :placeholder="$t('common.search')"
         prepend-inner-icon="mdi-magnify"
         variant="outlined"
+        density="compact"
         clearable
         hide-details
         @update:model-value="handleSearchInput"
@@ -32,6 +19,7 @@
         :label="$t('locations.view.typeFilter')"
         prepend-inner-icon="mdi-filter-variant"
         variant="outlined"
+        density="compact"
         multiple
         clearable
         hide-details
@@ -54,7 +42,7 @@
         </v-tooltip>
       </v-btn>
       <!-- View switcher: tidy list or drill-down cards (remembered) -->
-      <v-btn-toggle v-model="viewMode" mandatory density="comfortable" variant="outlined" divided>
+      <v-btn-toggle v-model="viewMode" mandatory density="compact" variant="outlined" divided>
         <v-btn value="list" icon="mdi-file-tree">
           <v-icon>mdi-file-tree</v-icon>
           <v-tooltip activator="parent" location="bottom">{{ $t('locations.view.list') }}</v-tooltip>
@@ -64,7 +52,16 @@
           <v-tooltip activator="parent" location="bottom">{{ $t('locations.view.cards') }}</v-tooltip>
         </v-btn>
       </v-btn-toggle>
-    </div>
+      <template #actions>
+        <v-btn
+          color="primary"
+          prepend-icon="mdi-plus"
+          @click="showCreateDialog = true"
+        >
+          {{ $t('locations.create') }}
+        </v-btn>
+      </template>
+    </UiPageHeader>
 
     <v-row v-if="pending">
       <v-col v-for="i in 6" :key="i" cols="12" md="6" lg="4">
@@ -122,7 +119,7 @@
             <template #prepend="{ internalItem }">
               <v-icon
                 :class="{ 'highlight-blink-prepend': highlightedId === internalItem.raw.id }"
-                :color="getNodeColor(internalItem.raw)"
+                :style="{ color: tone(getNodeColor(internalItem.raw)) }"
                 size="small"
               >
                 {{ getNodeIcon(internalItem.raw) }}
@@ -151,15 +148,9 @@
             <template #append="{ internalItem }">
               <div class="d-flex align-center ga-1">
                 <!-- Type chip -->
-                <v-chip
-                  v-if="internalItem.raw.metadata?.type"
-                  size="x-small"
-                  color="primary"
-                  variant="tonal"
-                  class="mr-2"
-                >
+                <SharedFact v-if="internalItem.raw.metadata?.type" class="mr-2" :color="getNodeColor(internalItem.raw)">
                   {{ $t(`locations.types.${internalItem.raw.metadata.type}`, internalItem.raw.metadata.type) }}
-                </v-chip>
+                </SharedFact>
 
                 <!-- Tag pinner inline with type-chip + actions -->
                 <SharedTagPinner :entity-id="internalItem.raw.id" class="mr-2" />
@@ -310,18 +301,11 @@
       @linked="handleLinked"
     />
 
-    <!-- Floating Action Button -->
-    <v-btn
-      color="primary"
-      icon="mdi-plus"
-      size="large"
-      class="fab-create"
-      @click="showCreateDialog = true"
-    />
   </v-container>
 </template>
 
 <script setup lang="ts">
+import { ENTITY_COLORS } from '~/utils/entityColors'
 import LocationViewDialog from '~/components/locations/LocationViewDialog.vue'
 import LocationEditDialog from '~/components/locations/LocationEditDialog.vue'
 import LocationActionsMenu from '~/components/locations/LocationActionsMenu.vue'
@@ -415,6 +399,7 @@ const entitiesStore = useEntitiesStore()
 const snackbarStore = useSnackbarStore()
 const campaignStore = useCampaignStore()
 const { getLocationTypeIcon, getLocationTypeColor } = useEntityIcons()
+const tone = useThemeTone()
 
 // Get active campaign from campaign store
 const activeCampaignId = computed(() => campaignStore.activeCampaignId)
@@ -1166,13 +1151,5 @@ function handleLinked() {
   100% {
     background-color: transparent;
   }
-}
-
-/* Floating Action Button */
-.fab-create {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 100;
 }
 </style>

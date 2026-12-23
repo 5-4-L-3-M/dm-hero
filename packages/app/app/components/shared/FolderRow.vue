@@ -1,59 +1,30 @@
 <template>
   <div>
-    <!-- Header: collapse toggle + title + create button -->
-    <div class="d-flex align-center mb-3">
-      <v-btn
-        v-if="folders.length > 0"
-        :icon="collapsed ? 'mdi-chevron-right' : 'mdi-chevron-down'"
-        size="small"
-        variant="text"
-        class="mr-1"
-        @click="toggleCollapsed"
-      />
-      <h3
-        class="text-headline-small flex-grow-1 user-select-none"
-        :style="folders.length > 0 ? 'cursor: pointer' : ''"
-        @click="folders.length > 0 && toggleCollapsed()"
-      >
-        {{ $t('folders.title') }}
-        <span v-if="folders.length > 0" class="text-medium-emphasis text-body-medium ml-2">
-          ({{ folders.length }})
-        </span>
-      </h3>
-      <v-btn
-        size="small"
-        variant="tonal"
-        color="primary"
-        prepend-icon="mdi-folder-plus-outline"
-        @click="openCreate"
-      >
+    <!-- One row: whatever filters the page has, the folders toggle, new folder -->
+    <div class="folder-row">
+      <slot />
+      <v-spacer />
+      <v-btn v-if="folders.length > 0" size="small" variant="text" class="text-none" prepend-icon="mdi-folder" :append-icon="collapsed ? 'mdi-chevron-right' : 'mdi-chevron-down'" :aria-expanded="!collapsed" @click="toggleCollapsed">
+        {{ $t('folders.title') }} {{ folders.length }}
+      </v-btn>
+      <v-btn size="small" variant="text" class="text-none" prepend-icon="mdi-folder-plus-outline" @click="openCreate">
         {{ $t('folders.create') }}
       </v-btn>
     </div>
 
-    <!-- Folder cards (collapsible). Denser grid than entity cards so users
-         can scan many folders at once: 1/2/3/4/6 per row on xs/sm/md/lg/xl. -->
+    <!-- Folder cards (collapsible), smaller than entry cards so many fit -->
     <v-expand-transition>
-      <v-row v-if="folders.length > 0 && !collapsed" class="mb-2">
-        <v-col
+      <div v-if="folders.length > 0 && !collapsed" class="folder-row__grid">
+        <FoldersFolderCard
           v-for="folder in folders"
           :key="folder.id"
-          cols="12"
-          md="6"
-          lg="4"
-        >
-          <FoldersFolderCard
-            :folder="folder"
-            @open="$emit('open', folder)"
-            @edit="openEdit"
-            @delete="confirmDelete"
-          />
-        </v-col>
-      </v-row>
+          :folder="folder"
+          @open="$emit('open', folder)"
+          @edit="openEdit"
+          @delete="confirmDelete"
+        />
+      </div>
     </v-expand-transition>
-
-    <!-- Divider before entities -->
-    <v-divider class="mb-4 mt-2" />
 
     <!-- Internal dialogs -->
     <FoldersFolderEditDialog
@@ -196,3 +167,22 @@ async function doDelete() {
   }
 }
 </script>
+
+<style scoped>
+.folder-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.folder-row :deep(.kinds) {
+  margin-bottom: 0;
+}
+.folder-row__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+</style>

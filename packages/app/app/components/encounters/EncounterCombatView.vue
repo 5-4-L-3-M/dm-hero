@@ -23,7 +23,7 @@
                 cover
                 class="rounded"
               />
-              <v-avatar v-else :color="getAvatarColor(participant)" class="w-100 h-100 rounded">
+              <v-avatar v-else :style="avatarTone(participant)" class="who-tile w-100 h-100 rounded">
                 <v-icon size="32">{{ getEntityIcon(participant) }}</v-icon>
               </v-avatar>
               <div v-if="isOut(participant)" class="combat-tile__ko-overlay rounded d-flex align-center justify-center">
@@ -145,7 +145,7 @@
         <div class="turn-layout">
           <div class="turn-left">
             <div class="d-flex align-center ga-3 mb-3">
-              <v-avatar :color="getAvatarColor(viewed)" size="48">
+              <v-avatar :style="avatarTone(viewed)" class="who-tile" size="48">
                 <v-img v-if="viewed.entity_image" :src="`/uploads/${viewed.entity_image}`" />
                 <v-icon v-else>{{ getEntityIcon(viewed) }}</v-icon>
               </v-avatar>
@@ -551,6 +551,7 @@
 <script setup lang="ts">
 import { COMBAT_STATUSES, SIDE_COLORS, sideOf, type CombatSide, type BossState, type CombatStatus, type DeathSaves, type EncounterEffect, type EncounterParticipant } from '~~/types/encounter'
 import { CONDITIONS, CONCENTRATION_COLOR, EFFECT_COLOR, conditionFor, conditionRank, isConcentrationEffect, type ConditionDef } from '~~/types/combat-conditions'
+import { ENTITY_COLORS } from '~/utils/entityColors'
 
 const { t } = useI18n()
 const tone = useThemeTone()
@@ -1041,19 +1042,18 @@ function getEntityIcon(p: EncounterParticipant): string {
   return icons[p.entity_type || ''] || 'mdi-help'
 }
 
-function getAvatarColor(p: EncounterParticipant): string {
-  if (p.kind === 'world') return 'teal-lighten-4'
-  if (p.kind === 'lair') return 'brown-lighten-4'
-  const colors: Record<string, string> = {
-    NPC: 'blue-lighten-4',
-    Player: 'cyan-lighten-4',
-    Monster: 'red-lighten-4',
-  }
-  return colors[p.entity_type || ''] || 'grey-lighten-3'
+/** Champions, people, monsters and the world itself each keep one color */
+function avatarTone(p: EncounterParticipant): { '--who': string } {
+  const colors: Record<string, string> = { NPC: ENTITY_COLORS.npc, Player: ENTITY_COLORS.player, Monster: '#d9534f' }
+  return { '--who': tone(p.kind === 'world' ? '#2fa8b5' : p.kind === 'lair' ? '#a5714f' : colors[p.entity_type || ''] ?? '#8a94a0') }
 }
 </script>
 
 <style scoped>
+.who-tile {
+  color: var(--who);
+  background: color-mix(in srgb, var(--who) 22%, rgb(var(--v-theme-surface)));
+}
 .turn-layout {
   display: grid;
   grid-template-columns: minmax(300px, 5fr) 7fr;

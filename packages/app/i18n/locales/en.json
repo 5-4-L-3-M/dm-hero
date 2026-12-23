@@ -1962,7 +1962,8 @@
     "relationNotes": "Relation Notes",
     "betaWarning": "These features are in beta. Please create a backup of your database first.",
     "backupSettings": "Go to Backup Settings",
-    "new": "New"
+    "new": "New",
+    "filter": "Filter"
   },
   "groups": {
     "title": "Groups",

@@ -1,12 +1,11 @@
 <!-- eslint-disable vue/no-v-html -->
 <template>
   <v-container>
-    <UiPageHeader :title="$t('sessions.title')" :subtitle="$t('sessions.subtitle')">
+    <UiPageHeader :title="$t('sessions.title')" icon="mdi-book-open-page-variant" color="#c0764a" :count="sessions?.length">
       <template #actions>
         <v-btn
           color="primary"
           prepend-icon="mdi-plus"
-          size="large"
           @click="showCreateDialog = true"
         >
           {{ $t('sessions.create') }}
@@ -49,7 +48,7 @@
           </div>
         </template>
 
-        <v-card hover class="session-card">
+        <v-card hover class="session-card" @click="viewSession(session)">
           <!-- Cover Image (if available) -->
           <v-img
             v-if="session.cover_image_url"
@@ -58,7 +57,7 @@
             cover
             class="session-cover"
             style="cursor: pointer"
-            @click="openImagePreview(`/uploads/${session.cover_image_url}`, session.title)"
+            @click.stop="openImagePreview(`/uploads/${session.cover_image_url}`, session.title)"
           >
             <template #placeholder>
               <div class="d-flex align-center justify-center fill-height">
@@ -79,9 +78,6 @@
             <!-- Summary -->
             <div v-if="session.summary" class="text-body-medium mb-3">
               {{ truncateText(session.summary, 200) }}
-            </div>
-            <div v-else class="text-body-medium text-disabled mb-3">
-              {{ $t('sessions.noSummary') }}
             </div>
 
             <!-- Info Chips -->
@@ -124,10 +120,10 @@
           </v-card-text>
 
           <v-card-actions>
-            <v-btn icon="mdi-eye" variant="text" @click="viewSession(session)" />
-            <v-btn icon="mdi-pencil" variant="text" @click="editSession(session)" />
+            <v-btn icon="mdi-eye" size="small" variant="text" :aria-label="$t('common.view')" @click.stop="viewSession(session)" />
+            <v-btn icon="mdi-pencil" size="small" variant="text" :aria-label="$t('common.edit')" @click.stop="editSession(session)" />
             <v-spacer />
-            <v-btn icon="mdi-delete" variant="text" color="error" @click="deleteSession(session)" />
+            <v-btn icon="mdi-delete" size="small" variant="text" :aria-label="$t('common.delete')" @click.stop="deleteSession(session)" />
           </v-card-actions>
         </v-card>
       </v-timeline-item>
@@ -739,14 +735,6 @@
       :title="previewImageTitle"
     />
 
-    <!-- Floating Action Button -->
-    <v-btn
-      color="primary"
-      icon="mdi-plus"
-      size="large"
-      class="fab-create"
-      @click="showCreateDialog = true"
-    />
   </v-container>
 </template>
 
@@ -1497,18 +1485,9 @@ function closeDialog() {
 <style scoped>
 /* Sessions Timeline Layout - give more space to cards */
 .sessions-timeline {
+  /* Dates only take what they need; the session gets the rest */
+  grid-template-columns: minmax(110px, auto) min-content 1fr !important;
   padding-left: 0;
-}
-
-.sessions-timeline :deep(.v-timeline-item__opposite) {
-  flex: 0 0 180px;
-  max-width: 180px;
-  min-width: 180px;
-}
-
-.sessions-timeline :deep(.v-timeline-item__body) {
-  flex: 1;
-  max-width: calc(100% - 220px);
 }
 
 .timeline-date-section {
@@ -1672,18 +1651,11 @@ function closeDialog() {
   cursor: pointer;
 }
 
-/* Floating Action Button */
-.fab-create {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 100;
-}
-
 /* Sticky Pinboard */
 .sticky-pinboard {
   position: sticky;
-  top: 8px;
+  /* Under the page's own row */
+  top: 58px;
   z-index: 10;
 }
 </style>
