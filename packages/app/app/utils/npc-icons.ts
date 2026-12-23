@@ -1,43 +1,10 @@
+import { lookFor } from '~~/types/looks'
+
 // Central NPC icon and color mappings
 // Used by NpcCard.vue, NpcEditDialog.vue, and other NPC-related components
 
 export function getNpcTypeIcon(type: string): string {
-  const icons: Record<string, string> = {
-    ally: 'mdi-account-check',
-    enemy: 'mdi-account-alert',
-    neutral: 'mdi-account',
-    questgiver: 'mdi-script-text',
-    merchant: 'mdi-storefront',
-    guard: 'mdi-shield-account',
-    noble: 'mdi-crown',
-    commoner: 'mdi-account',
-    villain: 'mdi-account-cancel',
-    mentor: 'mdi-school',
-    companion: 'mdi-account-multiple',
-    informant: 'mdi-ear-hearing',
-    innkeeper: 'mdi-glass-mug-variant',
-    rival: 'mdi-sword-cross',
-    servant: 'mdi-broom',
-    slave: 'mdi-handcuffs',
-    ruler: 'mdi-crown',
-    steward: 'mdi-key-variant',
-    spy: 'mdi-incognito',
-    healer: 'mdi-medical-bag',
-    scholar: 'mdi-book-open-variant',
-    craftsman: 'mdi-hammer-wrench',
-    priest: 'mdi-cross',
-    soldier: 'mdi-sword',
-    thief: 'mdi-domino-mask',
-    bard: 'mdi-music',
-    farmer: 'mdi-sprout',
-    hunter: 'mdi-bow-arrow',
-    mage: 'mdi-wizard-hat',
-    knight: 'mdi-shield-sword',
-    assassin: 'mdi-knife-military',
-    smuggler: 'mdi-sack',
-    deity: 'mdi-creation',
-  }
-  return icons[type] || 'mdi-account'
+  return lookFor('npcTypes', type)?.icon ?? 'mdi-account'
 }
 
 export function getNpcStatusIcon(status: string): string {

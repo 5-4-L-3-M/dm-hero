@@ -9,12 +9,13 @@ import { getPlayerInventory } from './inventory'
 import { getNpcBlock } from './monsters'
 import { readCharacterInfo } from '../../types/player'
 
-const KEYS = new Set(CONDITIONS.map(c => c.key))
+// Asked each time: the DM can add conditions
+const isCondition = (key: string) => CONDITIONS.some(c => c.key === key)
 
 function parseConditions(raw: string | null): string[] {
   try {
     const list = raw ? JSON.parse(raw) : []
-    return Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string' && KEYS.has(k)) : []
+    return Array.isArray(list) ? list.filter((k): k is string => typeof k === 'string' && isCondition(k)) : []
   }
   catch {
     return []
@@ -150,7 +151,7 @@ export function setPartyStatus(db: Database.Database, entityId: number, patch: O
   const now = db.prepare('SELECT current_hp, temp_hp, conditions, resources FROM party_status WHERE entity_id = ?').get(entityId) as StatusRow | undefined
   const hp = patch.current_hp !== undefined ? (patch.current_hp === null ? null : Math.max(0, Math.round(patch.current_hp))) : now?.current_hp ?? null
   const temp = patch.temp_hp !== undefined ? Math.max(0, Math.round(patch.temp_hp ?? 0)) : now?.temp_hp ?? 0
-  const conds = patch.conditions !== undefined ? [...new Set(patch.conditions.filter(k => KEYS.has(k)))] : parseConditions(now?.conditions ?? null)
+  const conds = patch.conditions !== undefined ? [...new Set(patch.conditions.filter(k => isCondition(k)))] : parseConditions(now?.conditions ?? null)
   const cleaned = patch.resources !== undefined ? cleanResources(patch.resources) : parseResources(now?.resources ?? null)
   db.prepare(`
     INSERT INTO party_status (entity_id, current_hp, temp_hp, conditions, resources, updated_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
@@ -183,7 +184,7 @@ export function changePartyStatus(db: Database.Database, entityId: number, patch
       db.prepare('UPDATE encounter_participants SET resources = ? WHERE id = ?').run(res ? JSON.stringify(res) : null, f.id)
     }
     if (patch.conditions !== undefined) {
-      const want = new Set(patch.conditions.filter(k => KEYS.has(k)))
+      const want = new Set(patch.conditions.filter(k => isCondition(k)))
       const effects = db.prepare('SELECT id, name FROM encounter_effects WHERE participant_id = ?').all(f.id) as Array<{ id: number, name: string }>
       for (const e of effects) {
         const key = conditionFor(e.name)?.key

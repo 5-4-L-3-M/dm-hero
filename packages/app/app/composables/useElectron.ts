@@ -37,6 +37,7 @@ export interface UpdateDownloadProgress {
 
 export interface ElectronAPI {
   isElectron: boolean
+  setZoom?: (factor: number) => void
   exportDatabase: () => Promise<{ success: boolean, canceled?: boolean, filePath?: string, error?: string }>
   openUploadsFolder: () => Promise<{ success: boolean, error?: string }>
   openLogsFolder: () => Promise<{ success: boolean, error?: string }>

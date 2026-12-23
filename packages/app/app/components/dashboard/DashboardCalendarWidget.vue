@@ -39,8 +39,8 @@
 
         <!-- Weather (if available) -->
         <div v-if="weather" class="dashboard-info-box d-flex align-center py-2 px-3 rounded">
-          <v-icon :icon="weatherIcon" size="18" class="mr-1" />
-          <span class="text-body-medium">{{ weatherLabel }}</span>
+          <SharedSky v-if="sky" :sky="sky.sky" :color="sky.color" :width="40" lit class="mr-2" />
+          <span class="text-body-medium">{{ sky?.label }}</span>
           <span v-if="weather.temperature != null" class="text-body-medium ml-2">
             {{ formatTemp(weather.temperature) }}
           </span>
@@ -81,7 +81,6 @@ const props = defineProps<{
   daysSinceFirstSession: number | null
 }>()
 
-const { t } = useI18n()
 const { formatTemp } = useUnits()
 
 const hasCalendar = computed(() => !!props.calendar)
@@ -91,30 +90,8 @@ const currentMonthName = computed(() => props.calendar?.currentMonthName || '')
 const currentYear = computed(() => props.calendar?.currentYear || 1)
 const eraName = computed(() => props.calendar?.eraName || '')
 
-const weatherTypes: Record<string, { icon: string, key: string }> = {
-  sunny: { icon: 'mdi-weather-sunny', key: 'sunny' },
-  partlyCloudy: { icon: 'mdi-weather-partly-cloudy', key: 'partlyCloudy' },
-  cloudy: { icon: 'mdi-weather-cloudy', key: 'cloudy' },
-  rain: { icon: 'mdi-weather-rainy', key: 'rain' },
-  heavyRain: { icon: 'mdi-weather-pouring', key: 'heavyRain' },
-  thunderstorm: { icon: 'mdi-weather-lightning-rainy', key: 'thunderstorm' },
-  snow: { icon: 'mdi-weather-snowy', key: 'snow' },
-  heavySnow: { icon: 'mdi-weather-snowy-heavy', key: 'heavySnow' },
-  fog: { icon: 'mdi-weather-fog', key: 'fog' },
-  windy: { icon: 'mdi-weather-windy', key: 'windy' },
-  hail: { icon: 'mdi-weather-hail', key: 'hail' },
-}
-
-const weatherIcon = computed(() => {
-  const type = props.weather?.weatherType || 'sunny'
-  return weatherTypes[type]?.icon || 'mdi-weather-sunny'
-})
-
-const weatherLabel = computed(() => {
-  const type = props.weather?.weatherType || 'sunny'
-  const key = weatherTypes[type]?.key || 'sunny'
-  return t(`calendar.weather.types.${key}`)
-})
+const { look } = useCustomize()
+const sky = computed(() => (props.weather ? look('weather', props.weather.weatherType) : null))
 </script>
 
 <style scoped>

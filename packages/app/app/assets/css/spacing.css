@@ -1,0 +1,26 @@
+/* Room between and inside things, picked on the Customize page (html[data-spacing]).
+   Pages and cards take their gaps from these. */
+:root {
+  --room: 12px;
+  --room-page: 24px;
+}
+html[data-spacing='snug'] {
+  --room: 7px;
+  --room-page: 12px;
+}
+html[data-spacing='roomy'] {
+  --room: 18px;
+  --room-page: 36px;
+}
+.content-scrollable > .v-container {
+  padding: var(--room-page);
+}
+html[data-spacing='snug'] .v-list {
+  --v-list-prepend-gap: 10px;
+}
+html[data-spacing='snug'] .v-list--density-compact .v-list-item:not(.v-list-item--two-line) {
+  min-height: 34px;
+}
+html[data-spacing='roomy'] .v-list--density-compact .v-list-item:not(.v-list-item--two-line) {
+  min-height: 46px;
+}

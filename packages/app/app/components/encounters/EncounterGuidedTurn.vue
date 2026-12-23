@@ -172,7 +172,7 @@
               <v-text-field v-if="s.kind === 'damage'" v-model="s.type" density="compact" variant="outlined" hide-details :placeholder="$t('encounters.guided.type')" style="max-width: 120px;" />
             </template>
             <template v-else-if="s.kind === 'condition'">
-              <v-combobox v-model="s.condition" :items="CONDITIONS.map(c => c.name).concat(['Banished'])" density="compact" variant="outlined" hide-details style="max-width: 170px;" />
+              <v-combobox v-model="s.condition" :items="CONDITIONS.filter(c => !c.hidden).map(c => c.name).concat(['Banished'])" density="compact" variant="outlined" hide-details style="max-width: 170px;" />
               <v-text-field v-model.number="s.rounds" type="number" density="compact" variant="outlined" hide-details :placeholder="$t('encounters.rounds')" style="max-width: 90px;" />
             </template>
             <template v-else>

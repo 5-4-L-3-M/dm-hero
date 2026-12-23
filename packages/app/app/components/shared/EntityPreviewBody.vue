@@ -28,7 +28,7 @@
               <SharedFact v-if="npcStatus && npcStatus !== 'alive'" :color="npcStatusLook(npcStatus).color" :icon="npcStatusLook(npcStatus).icon">{{ $te(`npcs.statuses.${npcStatus}`) ? $t(`npcs.statuses.${npcStatus}`) : npcStatus }}</SharedFact>
               <SharedFact v-if="npcLoyalty" :color="LOYALTY_TONES[npcLoyalty] ?? '#8a8f98'" icon="mdi-scale-balance">{{ $t(`npcs.loyalty.${npcLoyalty}`) }}</SharedFact>
               <SharedFact v-if="shipRole" :color="'#4f8fe0'" :icon="SHIP_ROLE_ICONS[shipRole.role]">{{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}</SharedFact>
-              <SharedFact v-for="nt in npcTypes" :key="nt" :color="'#9575cd'" icon="mdi-tag">{{ $te(`npcs.types.${nt}`) ? $t(`npcs.types.${nt}`) : nt }}</SharedFact>
+              <SharedFact v-for="nt in npcTypes.map(k => look('npcTypes', k))" :key="nt.key" :color="nt.color" :icon="nt.icon">{{ nt.label }}</SharedFact>
               <SharedFact v-for="f in npcFacts" :key="f.key" :label="f.label" :icon="f.icon">{{ f.value }}<small v-if="f.key === 'age' && npcHumanAge">{{ $t('npcs.humanWord') }} {{ npcHumanAge }}</small></SharedFact>
               <SharedFact v-if="npcLocation" :icon-color="ENTITY_COLORS.location" icon="mdi-map-marker"><SharedEntityLink :id="npcLocation.id" type="Location" :name="npcLocation.name" /></SharedFact>
               <SharedFact v-for="fc in npcFactions" :key="fc.relationId" :icon-color="ENTITY_COLORS.faction" icon="mdi-shield"><SharedEntityLink :id="fc.entityId" type="Faction" :name="fc.entityName" /><small v-if="fc.relationType">{{ relationLabel(fc.relationType) }}</small></SharedFact>
@@ -364,6 +364,7 @@ const npcFacts = computed(() => {
     { key: 'age', icon: 'mdi-cake-variant', label: t('npcs.age'), value: npcAge.value },
   ].filter(f => f.value)
 })
+const { look } = useCustomize()
 // Places, items, factions, lore: what sorts them stands out, the rest stays quiet
 const thingValue = (key: string) => {
   const v = entity.value?.[key] ?? npcMeta.value[key]

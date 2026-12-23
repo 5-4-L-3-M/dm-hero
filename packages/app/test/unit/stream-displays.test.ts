@@ -55,7 +55,7 @@ describe('where & when', () => {
     expect(w.place).toEqual({ name: 'Low-Fields', parent: 'Vaelrun' })
     // Day 33 since the start (20 in year 1, 10 in Frost, 3 in Thaw): weekday (33 - 1) % 3 = 2
     expect(w.date).toEqual({ day: 3, month: 'Thaw', year: 2, weekday: 'Star', era: 'AE' })
-    expect(w.weather).toEqual({ type: 'rain', temperature: 10 })
+    expect(w.weather).toMatchObject({ type: 'rain', temperature: 10 })
     expect(w.moons).toEqual([{ name: 'Ao', phase: moonPhase(33 % 8, { cycle_days: 8, full_moon_duration: 1, new_moon_duration: 1 }) }])
   })
 

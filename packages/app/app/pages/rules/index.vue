@@ -37,7 +37,7 @@ const tab = ref(TABS.includes(String(route.query.tab)) ? String(route.query.tab)
 const search = ref<string | null>('')
 
 const fits = (text: string) => (search.value ?? '').toLowerCase().split(/\s+/).filter(Boolean).every(w => text.toLowerCase().includes(w))
-const conditions = computed(() => CONDITIONS.filter(c => fits(`${c.name} ${c.rule}`)))
+const conditions = computed(() => CONDITIONS.filter(c => !c.hidden && fits(`${c.name} ${c.rule}`)))
 </script>
 
 <style scoped>

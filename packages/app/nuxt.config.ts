@@ -29,6 +29,7 @@ export default defineNuxtConfig({
     '@/assets/css/animations.css',
     '@/assets/css/scrollbars.css',
     '@/assets/css/outlines.css',
+    '@/assets/css/spacing.css',
     '@/assets/css/container-grid.css',
     '@/assets/css/text-fit.css',
     '@/assets/css/dashboard.css',

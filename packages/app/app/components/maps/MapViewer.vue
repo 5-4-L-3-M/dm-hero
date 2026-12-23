@@ -257,7 +257,7 @@ function initMap() {
       }
     })
 
-    // Update marker labels when zoom changes
+    // Zooming changes how much room there is for names
     leafletMap.on('zoomend', () => {
       updateMarkers()
     })
@@ -430,8 +430,8 @@ function ping(x: number, y: number, label: string, color: string, durationMs: nu
   setTimeout(() => marker.remove(), durationMs)
 }
 
-// Threshold: show labels only when zoomed in enough
-const LABEL_ZOOM_THRESHOLD = 0
+// How close "show me this pin" zooms in, at least
+const PIN_ZOOM = 0
 
 // Default color for location areas
 const LOCATION_AREA_COLOR = '#8B7355'
@@ -798,17 +798,13 @@ function updateMarkers() {
   const width = bounds.getEast() - bounds.getWest()
   const height = bounds.getNorth() - bounds.getSouth()
 
-  // Check if we should show labels based on zoom
-  const currentZoom = leafletMap.getZoom()
-  const showLabels = currentZoom >= LABEL_ZOOM_THRESHOLD
-
   // Add markers
   for (const marker of props.markers) {
     // Convert percentage to lat/lng
     const lng = bounds.getWest() + (marker.x / 100) * width
     const lat = bounds.getNorth() - (marker.y / 100) * height
 
-    const icon = createMarkerIcon(marker, showLabels)
+    const icon = createMarkerIcon(marker)
     if (!icon) continue
 
     const leafletMarker = L.marker([lat, lng], {
@@ -866,13 +862,35 @@ function updateMarkers() {
 
     leafletMarker.addTo(markerLayer.value!)
   }
+  fitLabels()
 }
 
-function createMarkerIcon(marker: MapMarker, showLabel: boolean) {
+/**
+ * A pin shows its whole name or none at all. A name is left out where it would
+ * cover another pin or another name; pointing at the pin still shows it.
+ */
+function fitLabels() {
+  const pane = leafletMap?.getPane('markerPane')
+  if (!pane) return
+  const pins = [...pane.querySelectorAll<HTMLElement>('.marker-wrapper')].map((wrap) => {
+    const label = wrap.querySelector<HTMLElement>('.marker-label')!
+    return { label, pin: wrap.querySelector('.marker-pin')!.getBoundingClientRect(), box: label.getBoundingClientRect() }
+  })
+  const shown: DOMRect[] = []
+  const hits = (a: DOMRect, b: DOMRect) => a.left < b.right + 3 && a.right > b.left - 3 && a.top < b.bottom && a.bottom > b.top
+  const fits = pins.map((p) => {
+    const free = p.box.width > 0 && !shown.some(b => hits(p.box, b)) && !pins.some(o => o !== p && hits(p.box, o.pin))
+    if (free) shown.push(p.box)
+    return free
+  })
+  pins.forEach((p, i) => p.label.classList.toggle('marker-label--on', fits[i]))
+}
+
+function createMarkerIcon(marker: MapMarker) {
   if (!L) return null
   const color = marker.custom_color || getEntityColor(marker.entity_type)
   const iconName = marker.custom_icon || getEntityIcon(marker.entity_type)
-  const label = marker.entity_name || ''
+  const label = (marker.entity_name || '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
 
   return L.divIcon({
     className: 'map-marker-icon',
@@ -881,7 +899,7 @@ function createMarkerIcon(marker: MapMarker, showLabel: boolean) {
         <div class="marker-pin" style="background-color: ${color}">
           <i class="mdi ${iconName}"></i>
         </div>
-        ${showLabel ? `<div class="marker-label">${label}</div>` : ''}
+        <div class="marker-label">${label}</div>
       </div>
     `,
     iconSize: [80, 60],
@@ -1019,7 +1037,7 @@ function focusMarker(marker: MapMarker) {
   const bounds = imageOverlay.getBounds()
   const lng = bounds.getWest() + (marker.x / 100) * (bounds.getEast() - bounds.getWest())
   const lat = bounds.getNorth() - (marker.y / 100) * (bounds.getNorth() - bounds.getSouth())
-  leafletMap.flyTo([lat, lng], Math.max(leafletMap.getZoom(), LABEL_ZOOM_THRESHOLD), { duration: 0.6 })
+  leafletMap.flyTo([lat, lng], Math.max(leafletMap.getZoom(), PIN_ZOOM), { duration: 0.6 })
   setTimeout(() => ping(marker.x, marker.y, marker.entity_name ?? '', '#FFD54F', 2500), 650)
 }
 
@@ -1128,11 +1146,15 @@ defineExpose({
   font-weight: 500;
   color: #fff;
   text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8), -1px -1px 2px rgba(0, 0, 0, 0.8);
-  white-space: nowrap;
-  max-width: 80px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  width: max-content;
+  max-width: 124px;
+  line-height: 1.2;
   text-align: center;
+  text-wrap: balance;
+  visibility: hidden;
+}
+.marker-label--on {
+  visibility: visible;
 }
 
 /* Hover effects */

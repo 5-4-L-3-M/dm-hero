@@ -298,7 +298,7 @@
             <div class="mb-3">
               <div class="text-body-medium font-weight-medium mb-1">{{ $t('encounters.conditions.title') }}</div>
               <div class="d-flex flex-wrap ga-1">
-                <template v-for="c in CONDITIONS" :key="c.key">
+                <template v-for="c in CONDITIONS.filter(x => !x.hidden)" :key="c.key">
                   <v-menu v-if="conditionEffect(viewed, c.key)" :close-on-content-click="false">
                     <template #activator="{ props: mp }">
                       <v-chip

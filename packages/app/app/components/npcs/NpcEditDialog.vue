@@ -639,7 +639,7 @@
 <script setup lang="ts">
 import type { Lore } from '~~/types/lore'
 import type { NpcItem, NpcMembership } from '~~/types/npc-components'
-import { NPC_TYPES, NPC_STATUSES, NPC_ITEM_RELATION_TYPES, NPC_LOYALTIES, NPC_LOYALTY_COLORS, readLoyalty, type NpcType, type NpcStatus, type NpcLoyalty, type NPC } from '~~/types/npc'
+import { NPC_STATUSES, NPC_ITEM_RELATION_TYPES, NPC_LOYALTIES, NPC_LOYALTY_COLORS, readLoyalty, type NpcType, type NpcStatus, type NpcLoyalty, type NPC } from '~~/types/npc'
 import { readShipRank, readShipRole } from '~~/types/ship'
 import NpcRelationsTab from './NpcRelationsTab.vue'
 import EntityLocationsTab from '../shared/EntityLocationsTab.vue'
@@ -834,12 +834,14 @@ const genderItems = computed(() => [
   { title: t('npcs.genders.unknown'), value: 'unknown' },
 ])
 
-const npcTypes = computed(() =>
-  NPC_TYPES.map(type => ({
-    value: type,
-    title: t(`npcs.types.${type}`),
-  })).sort((a, b) => a.title.localeCompare(b.title)),
-)
+const { look, offered } = useCustomize()
+// Types this person already has stay on the list, also when they're hidden or gone by now
+const npcTypes = computed(() => {
+  const has = toArray(form.value.metadata.type)
+  const listed = offered('npcTypes')
+  return [...listed, ...has.filter(k => !listed.some(l => l.key === k)).map(k => look('npcTypes', k))]
+    .map(l => ({ value: l.key, title: l.label })).sort((a, b) => a.title.localeCompare(b.title))
+})
 
 const npcStatuses = computed(() =>
   NPC_STATUSES.map(status => ({

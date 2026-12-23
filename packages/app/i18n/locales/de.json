@@ -4902,5 +4902,62 @@
   },
   "formattedText": {
     "about": "Mehr dazu"
+  },
+  "customize": {
+    "title": "Anpassen",
+    "reset": "Zurücksetzen",
+    "resetAsk": "{part} auf den Ursprungszustand zurücksetzen? Deine eigenen Ergänzungen dort gehen verloren. Sonst ändert sich nichts.",
+    "saveFailed": "Das wurde nicht gespeichert. Versuch es noch einmal.",
+    "sections": {
+      "world": "Welt",
+      "people": "Leute",
+      "look": "Aussehen"
+    },
+    "groups": {
+      "weather": "Wetter",
+      "times": "Tageszeiten",
+      "npcTypes": "NSC-Typen",
+      "cards": "Kartenzeilen",
+      "conditions": "Zustände",
+      "kinds": "Farben",
+      "theme": "Design",
+      "size": "Größe von allem",
+      "spacing": "Abstände"
+    },
+    "name": "Name",
+    "rule": "Was er bewirkt",
+    "color": "Farbe",
+    "picture": "Bild",
+    "show": "In Menüs zeigen",
+    "hide": "In Menüs ausblenden",
+    "remove": "Entfernen",
+    "add": "Eigenes hinzufügen",
+    "newName": "Neuer Name",
+    "inUse": "Bei deinen Leuten, aber noch nicht auf dieser Liste",
+    "done": "Fertig",
+    "spacings": {
+      "snug": "Eng",
+      "normal": "Normal",
+      "roomy": "Weit"
+    },
+    "sizeOnlyApp": "Geht in der Desktop-App. Im Browser: Strg und + oder -.",
+    "moreWeather": "Mehr Wetterarten",
+    "kinds": {
+      "npc": "NSCs",
+      "player": "Spieler",
+      "location": "Orte",
+      "item": "Gegenstände",
+      "faction": "Fraktionen",
+      "lore": "Lore",
+      "quest": "Quests"
+    },
+    "ideas": {
+      "ash": "Ascheregen",
+      "sandstorm": "Sandsturm",
+      "aurora": "Polarlicht",
+      "magicStorm": "Arkaner Sturm",
+      "bloodMoon": "Blutmond",
+      "eclipse": "Finsternis"
+    }
   }
 }

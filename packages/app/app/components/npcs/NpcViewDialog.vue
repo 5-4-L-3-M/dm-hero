@@ -89,7 +89,7 @@
                   variant="tonal"
                   class="mr-2"
                 >
-                  {{ $te(`npcs.types.${tp}`) ? $t(`npcs.types.${tp}`) : tp }}
+                  {{ look('npcTypes', tp).label }}
                 </v-chip>
                 <v-chip
                   v-if="npc.metadata?.status"
@@ -328,6 +328,7 @@ import { getNpcTypeIcon, getNpcStatusIcon, getNpcStatusColor } from '~/utils/npc
 import { toArray } from '~/utils/array'
 
 const peek = useEntityPeekStore()
+const { look } = useCustomize()
 
 interface Props {
   show: boolean

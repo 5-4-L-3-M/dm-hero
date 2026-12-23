@@ -110,16 +110,10 @@
                   <!-- Weather Icon -->
                   <v-tooltip v-if="getWeatherForDay(day)" location="top">
                     <template #activator="{ props: weatherProps }">
-                      <v-icon
-                        v-bind="weatherProps"
-                        size="16"
-                        :color="getWeatherForDay(day)?.weather_type === 'sunny' ? 'amber' : 'blue-grey'"
-                      >
-                        {{ getWeatherIcon(getWeatherForDay(day)!.weather_type) }}
-                      </v-icon>
+                      <span v-bind="weatherProps"><SharedSky :sky="look('weather', getWeatherForDay(day)!.weather_type).sky" :color="look('weather', getWeatherForDay(day)!.weather_type).color" :width="28" lit /></span>
                     </template>
                     <div>
-                      {{ $t('calendar.weather.types.' + getWeatherForDay(day)!.weather_type) }}
+                      {{ look('weather', getWeatherForDay(day)!.weather_type).label }}
                       <span v-if="getWeatherForDay(day)!.temperature !== null">
                         ({{ formatTemp(getWeatherForDay(day)!.temperature) }})
                       </span>
@@ -197,9 +191,10 @@
           </header>
           <div class="day-panel__row">
             <button type="button" class="bare cal-toggle" @click="openWeatherDialog(selectedDay)">
-              <v-icon size="16">{{ getWeatherIcon(getWeatherForDay(selectedDay)?.weather_type ?? 'cloudy') }}</v-icon>
+              <SharedSky v-if="getWeatherForDay(selectedDay)" :sky="look('weather', getWeatherForDay(selectedDay)!.weather_type).sky" :color="look('weather', getWeatherForDay(selectedDay)!.weather_type).color" :width="30" lit />
+              <v-icon v-else size="16">mdi-weather-cloudy</v-icon>
               <template v-if="getWeatherForDay(selectedDay)">
-                {{ $t('calendar.weather.types.' + getWeatherForDay(selectedDay)!.weather_type) }}
+                {{ look('weather', getWeatherForDay(selectedDay)!.weather_type).label }}
                 <template v-if="getWeatherForDay(selectedDay)!.temperature !== null">{{ formatTemp(getWeatherForDay(selectedDay)!.temperature) }}</template>
               </template>
               <template v-else>{{ $t('calendar.weather.noWeather') }}</template>
@@ -1404,23 +1399,7 @@ async function loadWeather() {
   }
 }
 
-// Get weather icon for weather type
-function getWeatherIcon(type: string): string {
-  const icons: Record<string, string> = {
-    sunny: 'mdi-weather-sunny',
-    partlyCloudy: 'mdi-weather-partly-cloudy',
-    cloudy: 'mdi-weather-cloudy',
-    rain: 'mdi-weather-rainy',
-    heavyRain: 'mdi-weather-pouring',
-    thunderstorm: 'mdi-weather-lightning-rainy',
-    snow: 'mdi-weather-snowy',
-    heavySnow: 'mdi-weather-snowy-heavy',
-    fog: 'mdi-weather-fog',
-    windy: 'mdi-weather-windy',
-    hail: 'mdi-weather-hail',
-  }
-  return icons[type] || 'mdi-weather-cloudy'
-}
+const { look } = useCustomize()
 
 // Get weather for a specific day
 function getWeatherForDay(day: number): CalendarWeather | undefined {
