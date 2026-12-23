@@ -106,6 +106,8 @@ export interface StoryBeat {
   archived: boolean
   /** Set aside for tonight: greyed out on the session list, but still there */
   skipped?: boolean
+  /** The Tonight page list it was moved to by hand (null = it sorts itself) */
+  tonight_block_id?: number | null
   entities: LinkedEntity[]
   /** Fires when the party is at this place / meets this person / (free text) */
   trigger_location_id?: number | null

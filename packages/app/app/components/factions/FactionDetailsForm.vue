@@ -117,7 +117,7 @@
       @update:model-value="$emit('update:modelValue', { ...modelValue, name: $event })"
     />
 
-    <v-textarea
+    <SharedTextArea
       :model-value="modelValue.description"
       :label="$t('factions.description')"
       variant="outlined"
@@ -186,7 +186,7 @@
       </v-col>
     </v-row>
 
-    <v-textarea
+    <SharedTextArea
       :model-value="modelValue.metadata.goals"
       :label="$t('factions.goals')"
       :placeholder="$t('factions.goalsPlaceholder')"
@@ -202,7 +202,7 @@
       "
     />
 
-    <v-textarea
+    <SharedTextArea
       :model-value="modelValue.metadata.notes"
       :label="$t('factions.notes')"
       variant="outlined"

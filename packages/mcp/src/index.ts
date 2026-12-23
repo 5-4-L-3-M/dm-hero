@@ -1209,6 +1209,100 @@ server.registerTool('save_dm_screen_section', {
 })
 
 // ---------------------------------------------------------------------------
+// Tonight page, people cards, "not yet" notes, table rulings
+// ---------------------------------------------------------------------------
+
+const given = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
+
+server.registerTool('get_tonight', {
+  description: 'Read the Tonight page: its boxes (id, kind, title, body, color, side = narrow column, sort_order), each player\'s candle (sessions since their last scene; null = none logged) and which places have a map pin or shop stock. Scenes come from the next-session list: see get_story_board.',
+  inputSchema: { campaignId: z.number().int().positive() },
+}, async ({ campaignId }) => asText((await callApi(`/api/tonight?campaignId=${campaignId}`)).body))
+
+server.registerTool('save_tonight_box', {
+  description: 'Add a box to the Tonight page (no boxId; kind required) or change one (boxId): title, body (the DM\'s own notes; same text format as scenes), color (#rrggbb), side, collapsed. deleteBox: true removes it; its scenes stay in the session. The DM arranges this page by hand: only add, move or remove boxes when asked.',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    boxId: z.number().int().positive().optional(),
+    kind: z.enum(['text', 'champions', 'scenes', 'people', 'places', 'notyet', 'ready', 'clocks', 'rulings']).optional(),
+    title: z.string().optional(),
+    body: z.string().optional(),
+    color: z.string().optional(),
+    side: z.boolean().optional(),
+    collapsed: z.boolean().optional(),
+    deleteBox: z.boolean().optional(),
+  },
+}, async ({ campaignId, boxId, deleteBox, ...fields }) => {
+  if (deleteBox && boxId) return asText((await callApi(`/api/tonight/blocks/${boxId}`, { method: 'DELETE' })).body)
+  const r = boxId
+    ? await callApi(`/api/tonight/blocks/${boxId}`, { method: 'PATCH', body: JSON.stringify(given(fields)) })
+    : await callApi('/api/tonight/blocks', { method: 'POST', body: JSON.stringify({ campaignId, ...given(fields) }) })
+  return asText(r.body)
+})
+
+server.registerTool('arrange_tonight', {
+  description: 'Set the order of the Tonight boxes (main = wide column, side = narrow column, both lists of box ids) and/or move one scene into a scene list (beatId + boxId). Does not change the session order.',
+  inputSchema: {
+    main: z.array(z.number().int().positive()).optional(),
+    side: z.array(z.number().int().positive()).optional(),
+    beatId: z.number().int().positive().optional(),
+    boxId: z.number().int().positive().optional(),
+  },
+}, async ({ main, side, beatId, boxId }) => {
+  const done: unknown[] = []
+  if (main || side) done.push((await callApi('/api/tonight/order', { method: 'POST', body: JSON.stringify(given({ main, side })) })).body)
+  if (beatId) done.push((await callApi('/api/tonight/place', { method: 'POST', body: JSON.stringify({ beatId, blockId: boxId ?? null }) })).body)
+  return asText(done)
+})
+
+server.registerTool('get_people_cards', {
+  description: 'Read every person\'s card (by entity id: one short line per slot, e.g. look, talk, wants, knows), the slots themselves (key, label, color) and all "not yet" notes (things a person or place must not give away yet).',
+  inputSchema: { campaignId: z.number().int().positive() },
+}, async ({ campaignId }) => asText((await callApi(`/api/cards?campaignId=${campaignId}`)).body))
+
+server.registerTool('save_person_card', {
+  description: 'Write lines on an NPC\'s card, shown in every scene they\'re in and on their page. lines is keyed by slot key from get_people_cards, e.g. {"look": "…", "talk": "…"}; only the slots sent change, "" clears one. Keep each to a line or two. Put a few spoken sample lines in talk, one per line.',
+  inputSchema: { entityId: z.number().int().positive(), lines: z.record(z.string()) },
+}, async ({ entityId, lines }) => asText((await callApi(`/api/cards/${entityId}`, { method: 'PATCH', body: JSON.stringify({ lines }) })).body))
+
+server.registerTool('save_not_yet', {
+  description: 'Add a "not yet" note to a person, place or faction (entityId + text): something they must not give away yet. Change one with noteId + text; remove it once revealed with noteId + deleteNote: true.',
+  inputSchema: {
+    entityId: z.number().int().positive().optional(),
+    noteId: z.number().int().positive().optional(),
+    text: z.string().optional(),
+    deleteNote: z.boolean().optional(),
+  },
+}, async ({ entityId, noteId, text, deleteNote }) => {
+  const r = noteId
+    ? await callApi(`/api/not-yet/${noteId}`, deleteNote ? { method: 'DELETE' } : { method: 'PATCH', body: JSON.stringify({ text }) })
+    : await callApi('/api/not-yet', { method: 'POST', body: JSON.stringify({ entityId, text }) })
+  return asText(r.body)
+})
+
+server.registerTool('list_rulings', {
+  description: 'Read the table rulings: how the DM decided something once, so it goes the same way next time. Check here before answering a rules question.',
+  inputSchema: { campaignId: z.number().int().positive() },
+}, async ({ campaignId }) => asText((await callApi(`/api/rulings?campaignId=${campaignId}`)).body))
+
+server.registerTool('save_ruling', {
+  description: 'Add a table ruling (title, optional body and sessionNumber), change one (rulingId) or remove it (rulingId + deleteRuling: true).',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    rulingId: z.number().int().positive().optional(),
+    title: z.string().optional(),
+    body: z.string().optional(),
+    sessionNumber: z.number().int().positive().optional(),
+    deleteRuling: z.boolean().optional(),
+  },
+}, async ({ campaignId, rulingId, title, body, sessionNumber, deleteRuling }) => {
+  const r = rulingId
+    ? await callApi(`/api/rulings/${rulingId}`, deleteRuling ? { method: 'DELETE' } : { method: 'PATCH', body: JSON.stringify(given({ title, body })) })
+    : await callApi('/api/rulings', { method: 'POST', body: JSON.stringify({ campaignId, ...given({ title, body, session_number: sessionNumber }) }) })
+  return asText(r.body)
+})
+
+// ---------------------------------------------------------------------------
 // Naval combat: ships in an encounter
 // ---------------------------------------------------------------------------
 

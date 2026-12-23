@@ -13,8 +13,10 @@ export function useLiveRefresh() {
     const rep = useReputationStore()
     await Promise.allSettled([
       usePartyStore().load(id),
+      useCardsStore().campaignId === id ? useCardsStore().load(id, true) : Promise.resolve(),
       useEntitiesStore().refetchLoaded(id),
       story.campaignId === id && story.board ? story.reload() : Promise.resolve(),
+      useTonightStore().campaignId === id ? useTonightStore().load(id) : Promise.resolve(),
       rep.load(id, true),
       usePinboardStore().fetchPins(id),
       useNotesStore().fetchNotes(id),

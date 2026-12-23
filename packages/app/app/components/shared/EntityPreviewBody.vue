@@ -67,7 +67,9 @@
             </template>
           </div>
 
-          <SharedFormattedText v-if="entity.description" :text="entity.description" class="text-body-large mb-4" />
+          <!-- How they look, talk, what they want: the same card every scene shows -->
+          <SharedPersonCard v-if="entityId" :id="entityId" plain class="mb-4" />
+          <SharedFormattedText v-if="npcStory" :text="npcStory" class="text-body-large mb-4" />
           <!-- Stat block right under the story: attacks and checks roll on click -->
           <StatblockNpcSection v-if="entityId" :entity-id="entityId" :name="entity.name" class="mb-4" @notes-changed="load()" />
           <div v-if="entity.notes" class="mt-4">
@@ -85,6 +87,7 @@
             max-height="420"
             class="mb-4 rounded preview-image"
           />
+          <SharedNotYet v-if="entityId" :entity-id="entityId" can-add class="mb-3" />
           <SharedFormattedText v-if="entity.description" :text="entity.description" class="text-body-large mb-4" />
           <v-divider class="my-4" />
           <div class="text-body-medium">
@@ -426,6 +429,7 @@
 import LocationShopTab from '~/components/locations/LocationShopTab.vue'
 import PlayerCharacterSummary from '~/components/players/PlayerCharacterSummary.vue'
 import PlayerInventoryTab from '~/components/players/PlayerInventoryTab.vue'
+import { cardFromDescription } from '~~/types/cards'
 import { isShopLocationType } from '~~/types/shop'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { toPreviewType } from '~/stores/entityTabs'
@@ -503,6 +507,9 @@ const campaignId = computed(() => useCampaignStore().activeCampaignIdNumber)
 const { t, te } = useI18n()
 // NPC: race/class/gender/age/location/factions from metadata + connections
 const { raceName, classNames } = useReferenceNames()
+const cards = useCardsStore()
+/** The description without the lines the card above already shows */
+const npcStory = computed(() => cardFromDescription(entity.value?.description, cards.slots).rest)
 const npcMeta = computed(() => ((entity.value?.metadata ?? {}) as Record<string, unknown>))
 const shipRole = computed(() => {
   const role = readShipRole(npcMeta.value.ship_role)

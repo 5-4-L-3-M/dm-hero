@@ -116,7 +116,7 @@
           </template>
         </v-autocomplete>
 
-        <v-textarea
+        <SharedTextArea
           v-model="form.description"
           :label="$t('quests.description')"
           :hint="$t('story.beat.bodyHint')"

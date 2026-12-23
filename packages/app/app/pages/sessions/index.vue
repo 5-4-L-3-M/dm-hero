@@ -284,7 +284,7 @@
                 </v-card-text>
               </v-card>
 
-              <v-textarea
+              <SharedTextArea
                 v-model="sessionForm.summary"
                 :label="$t('sessions.summary')"
                 :placeholder="$t('sessions.summaryPlaceholder')"
@@ -548,7 +548,7 @@
               </v-card-text>
             </v-card>
 
-            <v-textarea
+            <SharedTextArea
               v-model="sessionForm.summary"
               :label="$t('sessions.summary')"
               :placeholder="$t('sessions.summaryPlaceholder')"

@@ -109,7 +109,7 @@
                 class="mb-4"
               />
 
-              <v-textarea
+              <SharedTextArea
                 v-model="form.description"
                 :label="$t('factions.description')"
                 variant="outlined"
@@ -164,7 +164,7 @@
                 </v-col>
               </v-row>
 
-              <v-textarea
+              <SharedTextArea
                 v-model="form.metadata.goals"
                 :label="$t('factions.goals')"
                 :placeholder="$t('factions.goalsPlaceholder')"
@@ -174,7 +174,7 @@
                 persistent-placeholder
               />
 
-              <v-textarea
+              <SharedTextArea
                 v-model="form.metadata.notes"
                 :label="$t('factions.notes')"
                 variant="outlined"
@@ -308,7 +308,7 @@
               class="mb-4"
             />
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.description"
               :label="$t('factions.description')"
               variant="outlined"
@@ -363,7 +363,7 @@
               </v-col>
             </v-row>
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.metadata.goals"
               :label="$t('factions.goals')"
               :placeholder="$t('factions.goalsPlaceholder')"
@@ -373,7 +373,7 @@
               persistent-placeholder
             />
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.metadata.notes"
               :label="$t('factions.notes')"
               variant="outlined"

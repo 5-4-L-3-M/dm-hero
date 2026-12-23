@@ -3731,6 +3731,67 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 95: play first')
     },
   },
+  {
+    version: 96,
+    name: 'tonight',
+    up: (db) => {
+      // tonight_blocks: the boxes of the Tonight page; story_beats.tonight_block_id = the
+      // scene list a beat was moved to by hand (null = it sorts itself)
+      // entity_cards: a person's short lines, one per slot; not_yet: reminders on an entry
+      // rulings: the DM's own table rulings; campaign_options: small per-campaign lists (JSON)
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS tonight_blocks (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL,
+          kind TEXT NOT NULL,
+          title TEXT,
+          body TEXT NOT NULL DEFAULT '',
+          color TEXT,
+          config TEXT NOT NULL DEFAULT '{}',
+          collapsed INTEGER NOT NULL DEFAULT 0,
+          side INTEGER NOT NULL DEFAULT 0,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_tonight_blocks_campaign ON tonight_blocks(campaign_id, sort_order);
+        CREATE TABLE IF NOT EXISTS entity_cards (
+          entity_id INTEGER PRIMARY KEY,
+          lines TEXT NOT NULL DEFAULT '{}',
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (entity_id) REFERENCES entities(id) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS not_yet (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          entity_id INTEGER NOT NULL,
+          text TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (entity_id) REFERENCES entities(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_not_yet_entity ON not_yet(entity_id);
+        CREATE TABLE IF NOT EXISTS rulings (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL,
+          title TEXT NOT NULL,
+          body TEXT NOT NULL DEFAULT '',
+          session_number INTEGER,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
+        );
+        CREATE INDEX IF NOT EXISTS idx_rulings_campaign ON rulings(campaign_id);
+        CREATE TABLE IF NOT EXISTS campaign_options (
+          campaign_id INTEGER NOT NULL,
+          key TEXT NOT NULL,
+          value TEXT NOT NULL,
+          PRIMARY KEY (campaign_id, key),
+          FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
+        );
+        ALTER TABLE story_beats ADD COLUMN tonight_block_id INTEGER DEFAULT NULL;
+      `)
+      console.log('✅ Migration 96: tonight')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

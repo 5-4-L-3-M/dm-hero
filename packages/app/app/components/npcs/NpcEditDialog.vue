@@ -123,7 +123,7 @@
                 </template>
               </v-text-field>
 
-              <v-textarea
+              <SharedTextArea
                 v-model="form.description"
                 :label="$t('npcs.description')"
                 variant="outlined"
@@ -131,7 +131,7 @@
                 class="mb-4"
               />
 
-              <v-textarea
+              <SharedTextArea
                 v-model="form.metadata.notes"
                 :label="$t('npcs.notes')"
                 variant="outlined"
@@ -419,7 +419,7 @@
               </template>
             </v-text-field>
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.description"
               :label="$t('npcs.description')"
               variant="outlined"
@@ -427,7 +427,7 @@
               class="mb-4"
             />
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.metadata.notes"
               :label="$t('npcs.notes')"
               variant="outlined"

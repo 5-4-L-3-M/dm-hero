@@ -24,6 +24,8 @@ export const NAV_ITEMS: Record<NavKey, NavItem> = {
   players: { icon: fixed('mdi-account-star'), title: 'nav.players', to: '/players', needsCampaign: true },
   sessions: { icon: fixed('mdi-book-open-page-variant'), title: 'nav.sessions', to: '/sessions', needsCampaign: true },
   gameTable: { icon: fixed('mdi-table-furniture'), title: 'nav.gameTable', to: '/game-table', needsCampaign: true },
+  tonight: { icon: fixed('mdi-weather-night'), title: 'nav.tonight', to: '/tonight', needsCampaign: true },
+  rules: { icon: fixed('mdi-book-open-page-variant-outline'), title: 'nav.rules', to: '/rules', needsCampaign: true },
   encounters: { icon: fixed('mdi-sword-cross'), title: 'nav.encounters', to: '/encounters', needsCampaign: true },
   monsters: { icon: fixed('mdi-paw'), title: 'nav.monsters', to: '/monsters', needsCampaign: true },
   rollTables: { icon: fixed('mdi-dice-multiple'), title: 'nav.rollTables', to: '/roll-tables', needsCampaign: true },

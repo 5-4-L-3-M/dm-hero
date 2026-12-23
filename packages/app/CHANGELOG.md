@@ -1,5 +1,19 @@
 # @dm-hero/app
 
+## 1.39.0
+
+### Minor Changes
+
+- **Tonight page**: the whole session on one page. It fills itself from the next-session list, and every box is yours: drag it, rename it, recolor it, fold it, write in it, add or remove it. Drag scenes to reorder them or into another list; nothing else moves. Skip, played (with undo) and edit are on every scene.
+- **People cards**: one card per person (Look, Talk, Wants, Knows, or lines you name yourself), shown in every scene they're in and on their page. Click a line to change it once, everywhere. Lines already written as "Look: … Manner: …" are picked up, and a scene that spells people out can move those lines onto their cards in one click.
+- **"Not yet" notes** on people, places and factions: what must not slip out, in red, right where you're reading.
+- **Who has something tonight**: a dot per scene for each champion, and a candle that burns down for every session without one.
+- **Ready board**: which of tonight's people and places still miss a look, a voice, a picture, a map pin or prices. Add your own columns.
+- **Scene text in color**: HOOKS, HIDDEN, DON'T, WHAT THEY SEE and the other headings get their own color and icon. "ROLL: Insight" with "fail: / 10: / 15:" lines becomes a roll ladder: type the roll, see what they learn.
+- **Text toolbar** (bold, lists, scene blocks, roll ladder) in the big text boxes.
+- **Rules page**: which ability check to ask for and when, conditions, difficulty numbers, your table rulings and the DM Screen, with search. The examples are yours to rewrite.
+- AI connector: Tonight boxes, people cards, "not yet" notes and rulings can be read and changed.
+
 ## 1.38.0
 
 ### Minor Changes

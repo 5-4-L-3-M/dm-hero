@@ -66,7 +66,9 @@
       "play": "Spielen",
       "prep": "Vorbereiten",
       "wiki": "Wiki"
-    }
+    },
+    "tonight": "Heute Abend",
+    "rules": "Regeln"
   },
   "themes": {
     "dark": "Dunkel (Mitternachts-Taverne)",
@@ -4522,6 +4524,134 @@
       "afternoon": "Nachmittag",
       "dusk": "Dämmerung",
       "night": "Nacht"
+    }
+  },
+  "ladder": {
+    "title": "Wurfleiter",
+    "roll": "Wurf",
+    "typeRoll": "Was wurde gewürfelt? {name}"
+  },
+  "textTools": {
+    "bold": "Fett",
+    "bullet": "Liste",
+    "heading": "Überschrift",
+    "ladderText": "WURF: Motiv erkennen\nfail: \n10: \n15: \n20: ",
+    "blocks": {
+      "read": "Vorlesen",
+      "see": "Was sie sehen",
+      "who": "Wer ist hier",
+      "hidden": "Verborgen",
+      "hooks": "Aufhänger",
+      "if": "Wenn sie ablehnen",
+      "dont": "Nicht verraten",
+      "ending": "Ende"
+    }
+  },
+  "cards": {
+    "clickToEdit": "Zum Ändern klicken",
+    "saveFailed": "Die Zeile wurde nicht gespeichert. Bitte noch einmal.",
+    "slotsButton": "Zeilen ändern",
+    "slotsTitle": "Zeilen auf jeder Karte",
+    "slotsHint": "Dieselben Zeilen für jede Person",
+    "color": "Farbe",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "addSlot": "Zeile hinzufügen",
+    "slotsSafe": "Entfernen blendet eine Zeile nur aus. Mit demselben Namen neu angelegt, sind die Worte wieder da."
+  },
+  "notYet": {
+    "title": "Noch nicht",
+    "add": "Noch nicht… (was nicht verraten werden darf)",
+    "remove": "Notiz entfernen",
+    "who": "Notiz zu Person oder Ort",
+    "showAll": "{n} weitere zeigen",
+    "onlyTonight": "Nur heute Abend"
+  },
+  "tonight": {
+    "left": "{n} Szene übrig | {n} Szenen übrig",
+    "addBox": "Kasten hinzufügen",
+    "addNote": "Notiz hineinschreiben",
+    "rename": "Umbenennen",
+    "toMain": "Auf die breite Seite",
+    "toSide": "Auf die schmale Seite",
+    "removeBox": "Kasten entfernen",
+    "removeTitle": "Diesen Kasten entfernen?",
+    "removeText": "Der Text darin wird mit gelöscht.",
+    "removeAuto": "Sonst wird nichts gelöscht. Du kannst ihn jederzeit wieder hinzufügen.",
+    "drag": "Zum Verschieben ziehen",
+    "boxMenu": "Optionen für {name}",
+    "open": "Öffnen",
+    "fold": "Einklappen",
+    "clickToWrite": "Zum Schreiben klicken",
+    "boxes": {
+      "text": "Notizen",
+      "champions": "Wer hat heute etwas",
+      "scenes": "Szenen",
+      "order": "Reihenfolge",
+      "maybe": "Falls sie hingehen",
+      "ideas": "Lose Ideen",
+      "people": "Wer ist hier",
+      "places": "Orte",
+      "notyet": "Nicht",
+      "ready": "Bereit?",
+      "clocks": "Uhren",
+      "rulings": "Hausregeln",
+      "before": "Vor dem Start",
+      "town": "Regeln vor Ort"
+    },
+    "champions": {
+      "has": "{n} Szene heute | {n} Szenen heute",
+      "nothing": "Heute nichts geplant",
+      "never": "Noch keine Szene erfasst",
+      "since": "{n} Sitzung seit der letzten Szene | {n} Sitzungen seit der letzten Szene",
+      "lastTime": "Hatte letzte Sitzung eine Szene"
+    },
+    "scenes": {
+      "empty": "Szene hierher ziehen",
+      "add": "+ Szene hinzufügen",
+      "found": "Diese Szene beschreibt {names}. Diese Zeilen auf ihre Karten legen?",
+      "move": "Auf Karten legen",
+      "putBack": "Alten Text zurückholen",
+      "takeOff": "Nicht diese Sitzung",
+      "off": "„{title}“ ist von der Liste"
+    },
+    "people": {
+      "find": "Jemanden finden",
+      "empty": "Noch niemand mit den Szenen verknüpft",
+      "page": "Ganze Seite öffnen"
+    },
+    "places": {
+      "empty": "Noch keine Orte verknüpft"
+    },
+    "ready": {
+      "picture": "Bild",
+      "pin": "Kartenpin",
+      "prices": "Preise",
+      "addColumn": "+ Eigene Spalte",
+      "removeColumn": "{name} entfernen"
+    }
+  },
+  "rules": {
+    "search": "Suchen",
+    "checks": "Welcher Wurf?",
+    "rulings": "Hausregeln",
+    "book": "Spielleiterschirm",
+    "when": "Wann",
+    "examples": "Beispiele",
+    "original": "Zurück zum Original",
+    "noMatch": "Nichts gefunden",
+    "noRulings": "Noch keine Hausregeln",
+    "newRuling": "Was hast du entschieden?",
+    "save": "Speichern",
+    "rulingName": "Name",
+    "rulingText": "So gilt es an deinem Tisch (optional)",
+    "dc": {
+      "veryEasy": "Sehr leicht",
+      "easy": "Leicht",
+      "medium": "Mittel",
+      "hard": "Schwer",
+      "veryHard": "Sehr schwer",
+      "impossible": "Fast unmöglich"
     }
   }
 }

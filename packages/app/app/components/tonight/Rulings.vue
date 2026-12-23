@@ -1,0 +1,3 @@
+<template>
+  <RulesRulings compact />
+</template>
