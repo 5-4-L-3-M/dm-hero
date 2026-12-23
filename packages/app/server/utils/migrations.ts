@@ -3901,6 +3901,68 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 97: big world')
     },
   },
+  {
+    version: 98,
+    name: 'champions_and_gods',
+    up: (db) => {
+      // gods: the DM's own list, each with a drawing or a symbol image of its own
+      // champion_paths: a champion's track with their god; steps = [{ name, loud }]
+      // champion_goals: what a champion is after; ways = [{ kind, text, state, entity_id }]
+      // god_holds: who and what a god has a hold on; veils: how thin the veil is at a place
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS gods (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          color TEXT NOT NULL DEFAULT '#d19a2a',
+          icon TEXT NOT NULL DEFAULT 'sparkles',
+          image_url TEXT,
+          entity_id INTEGER REFERENCES entities(id) ON DELETE SET NULL,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS champion_paths (
+          player_id INTEGER PRIMARY KEY REFERENCES entities(id) ON DELETE CASCADE,
+          campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+          god_id INTEGER REFERENCES gods(id) ON DELETE SET NULL,
+          covered INTEGER NOT NULL DEFAULT 0,
+          steps TEXT NOT NULL DEFAULT '[]',
+          at INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS champion_goals (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+          player_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+          title TEXT NOT NULL,
+          done INTEGER NOT NULL DEFAULT 0,
+          ways TEXT NOT NULL DEFAULT '[]',
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS god_holds (
+          god_id INTEGER NOT NULL REFERENCES gods(id) ON DELETE CASCADE,
+          entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+          strength INTEGER NOT NULL DEFAULT 1,
+          secret INTEGER NOT NULL DEFAULT 0,
+          PRIMARY KEY (god_id, entity_id)
+        );
+        CREATE TABLE IF NOT EXISTS veils (
+          entity_id INTEGER PRIMARY KEY REFERENCES entities(id) ON DELETE CASCADE,
+          thin INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS songs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+          title TEXT NOT NULL,
+          words TEXT NOT NULL DEFAULT '',
+          link TEXT,
+          entity_ids TEXT NOT NULL DEFAULT '[]',
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_champion_goals_player ON champion_goals(player_id, sort_order);
+        CREATE INDEX IF NOT EXISTS idx_god_holds_entity ON god_holds(entity_id);
+      `)
+      console.log('✅ Migration 98: champions and gods')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

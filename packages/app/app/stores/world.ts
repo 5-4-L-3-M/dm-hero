@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
+import type { ChampionPath, God, Goal, GodHold, Song } from '~~/types/champions'
 import type { BigWorld, Board, BoardCard, Decision, HarvestItem, Mark, MarkTarget, Truth, WorldBook } from '~~/types/bigWorld'
 
-interface Rows { boards: Board, truths: Truth, decisions: Decision, harvest: HarvestItem }
+interface Rows { boards: Board, truths: Truth, decisions: Decision, harvest: HarvestItem, gods: God, goals: Goal, songs: Song }
 type List = keyof Rows
 
 /** Boards, books, truth cards, idea/canon/locked marks, open decisions and what was made up at the table */
@@ -15,12 +16,21 @@ export const useWorldStore = defineStore('world', {
     marks: [] as BigWorld['marks'],
     decisions: [] as Decision[],
     harvest: [] as HarvestItem[],
+    gods: [] as God[],
+    paths: [] as ChampionPath[],
+    goals: [] as Goal[],
+    holds: [] as GodHold[],
+    veils: [] as BigWorld['veils'],
+    songs: [] as Song[],
   }),
 
   getters: {
     markOf: s => (target: MarkTarget, id: number) => s.marks.find(m => m.target === target && m.target_id === id) ?? null,
     waiting: s => s.decisions.filter(d => d.state === 'open'),
     later: s => s.decisions.filter(d => d.state === 'later'),
+    pathOf: s => (playerId: number) => s.paths.find(p => p.player_id === playerId) ?? null,
+    godOf: s => (id: number | null | undefined) => s.gods.find(g => g.id === id) ?? null,
+    holdsOn: s => (entityId: number) => s.holds.filter(h => h.entity_id === entityId),
     fresh: s => s.harvest.filter(h => h.state === 'new'),
   },
 
@@ -79,6 +89,33 @@ export const useWorldStore = defineStore('world', {
       this.marks = this.marks.filter(m => !(m.target === target && m.target_id === id))
       if (state) this.marks.push({ target, target_id: id, state, source, updated_at: new Date().toISOString() })
       await $fetch('/api/world/marks', { method: 'PUT', body: { target, id, state, source } })
+    },
+
+    /** Starts the champion's track when there is none */
+    async savePath(playerId: number, patch: Partial<ChampionPath>) {
+      const path = this.paths.find(p => p.player_id === playerId)
+      if (path) Object.assign(path, patch)
+      const saved = await $fetch<ChampionPath>('/api/world/paths', { method: 'PUT', body: { ...patch, player_id: playerId } })
+      this.paths = [...this.paths.filter(p => p.player_id !== playerId), saved]
+    },
+    /** 0 = the god lets go */
+    async setHold(godId: number, entityId: number, patch: { strength: number, secret?: boolean }) {
+      const old = this.holds.find(h => h.god_id === godId && h.entity_id === entityId)
+      this.holds = this.holds.filter(h => h !== old)
+      if (patch.strength) this.holds.push({ god_id: godId, entity_id: entityId, secret: old?.secret ?? false, ...patch })
+      await $fetch('/api/world/holds', { method: 'PUT', body: { god_id: godId, entity_id: entityId, ...patch } })
+    },
+    /** null = as thin as the place around it */
+    async setVeil(entityId: number, thin: number | null) {
+      this.veils = this.veils.filter(v => v.entity_id !== entityId)
+      if (thin !== null) this.veils.push({ entity_id: entityId, thin })
+      await $fetch('/api/world/veils', { method: 'PUT', body: { entity_id: entityId, thin } })
+    },
+    async saveSymbol(god: God, file: File) {
+      const body = new FormData()
+      body.append('image', file)
+      const { image_url } = await $fetch<{ image_url: string }>(`/api/world/gods/${god.id}/symbol` as string, { method: 'POST', body })
+      god.image_url = image_url
     },
 
     async changeBook(id: number, patch: { name?: string, home_id?: number | null, map_id?: number | null, color?: string, rules?: string }) {

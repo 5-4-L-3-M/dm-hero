@@ -1,6 +1,8 @@
 // Big world: boards the DM adds, truth cards, canon marks, open decisions and
 // what was made up at the table. Shared by server and client.
 
+import type { ChampionData } from './champions'
+
 /** idea = brainstormed, not true yet; canon = true; locked = true, and only the DM may change it */
 export const MARKS = ['idea', 'canon', 'locked'] as const
 export type Mark = typeof MARKS[number]
@@ -111,7 +113,7 @@ export function clusterInBook(c: { location_id: number | null }, beats: Array<{ 
   return placed.length > 0 && placed.filter(b => book.location_ids.includes(b.location_id!)).length * 2 >= placed.length
 }
 
-export interface BigWorld { boards: Board[], books: WorldBook[], truths: Truth[], marks: MarkRow[], decisions: Decision[], harvest: HarvestItem[] }
+export interface BigWorld extends ChampionData { boards: Board[], books: WorldBook[], truths: Truth[], marks: MarkRow[], decisions: Decision[], harvest: HarvestItem[] }
 
 const text = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
 const idOf = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null)

@@ -1,9 +1,11 @@
 <template>
-  <div v-if="secrets.length || kept.length || canMark" class="on">
+  <div v-if="secrets.length || kept.length || songs.length || canMark" class="on">
     <SharedMark v-if="canMark" :id="entityId" target="entity" class="on__mark" />
     <NuxtLink v-for="t in secrets" :key="t.id" :to="{ path: '/story', query: { tab: 'secrets', truth: t.id } }" class="on__secret" :class="{ 'on__secret--ripe': isRipe(t) }">
       <v-icon size="15">{{ t.revealed ? 'mdi-eye' : 'mdi-eye-off' }}</v-icon>{{ t.title }}
     </NuxtLink>
+    <NuxtLink v-for="s in songs" :key="s.id" :to="{ path: '/songs', query: { song: s.id } }" class="on__secret on__song"><v-icon size="15">mdi-music-note</v-icon>{{ s.title }}</NuxtLink>
+    <GodsHolds v-if="canMark" :entity-id="entityId" :place="place" class="on__gods" />
     <div v-for="h in kept" :key="h.id" class="on__kept">
       <v-icon size="15" color="success">mdi-sprout</v-icon>
       <span>{{ h.text }} <small v-if="h.session_number">{{ $t('bigWorld.harvest.fromSession', { n: h.session_number }) }}</small></span>
@@ -15,11 +17,12 @@
 import { isRipe } from '~~/types/bigWorld'
 
 /** On an entry's page: its mark, the secrets it's part of, and what was made up about it at the table */
-const props = defineProps<{ entityId: number, canMark?: boolean }>()
+const props = defineProps<{ entityId: number, canMark?: boolean, place?: boolean }>()
 const store = useWorldStore()
 const campaign = useCampaignStore()
 onMounted(() => store.load(campaign.activeCampaignIdNumber))
 const secrets = computed(() => store.truths.filter(t => t.entity_ids.includes(props.entityId) || t.knows.some(k => k.entity_id === props.entityId)))
+const songs = computed(() => store.songs.filter(s => s.entity_ids.includes(props.entityId)))
 const kept = computed(() => store.harvest.filter(h => h.state === 'kept' && h.entity_id === props.entityId))
 </script>
 
@@ -47,6 +50,12 @@ const kept = computed(() => store.harvest.filter(h => h.state === 'kept' && h.en
 }
 .on__secret--ripe {
   outline: 2px solid #d19a2a;
+}
+.on__song {
+  background: color-mix(in srgb, #2fa8b5 22%, transparent);
+}
+.on__song:hover {
+  background: color-mix(in srgb, #2fa8b5 40%, transparent);
 }
 .on__kept {
   display: flex;

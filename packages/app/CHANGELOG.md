@@ -1,5 +1,17 @@
 # @dm-hero/app
 
+## 1.46.0
+
+### Minor Changes
+
+- **Champions & gods** (new page): each champion with their candle, their god and a road back to them. You name every step; the last one is being a champion again. Click a stone to move them there.
+- **How loud the god is**: each step allows a sign, a dream or a voice. Where the veil is thin, it's one louder. A champion who doesn't know their god yet is marked as covered.
+- **Ways in**: give a champion a goal and several ways to reach it: a person, a place, a record, a sign, a dream, a roll. Each is open, hinted, used or closed. "Only what's here" keeps to the book the party is in, and one click puts a way in the next session.
+- **Gods with their own symbol**: pick a drawing or upload yours. On any page, click a symbol to say how strong that god's hold is there, and whether it's a secret. It shows on people's cards, on the map as a soft glow, and in the book as who holds sway.
+- **The veil**: four little curtains on every place, from whole to torn. Places inside go by the one around them until you set their own.
+- **Songs** (new page): words with chords over them, a link to the recording, and who sings it where.
+- **Name bank**: under the name box, a hint when a name sounds like someone who's already there, and old parish names that echo nobody.
+
 ## 1.45.0
 
 ### Minor Changes

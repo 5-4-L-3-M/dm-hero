@@ -75,6 +75,23 @@
         <!-- Show to players (only with a running game) -->
         <GameTableShowMapButton :map-id="selectedMap.id" class="mr-1" />
 
+        <!-- Where the gods have a hold: all of them, or one -->
+        <v-menu v-if="world.gods.length">
+          <template #activator="{ props: menu }">
+            <v-btn v-bind="menu" icon :variant="godLayer !== null ? 'flat' : 'text'" :color="godLayer !== null ? 'primary' : undefined" :aria-label="$t('gods.map')">
+              <v-icon>mdi-creation</v-icon>
+              <v-tooltip activator="parent" location="bottom">{{ $t('gods.map') }}</v-tooltip>
+            </v-btn>
+          </template>
+          <v-list density="compact">
+            <v-list-item v-if="godLayer !== null" prepend-icon="mdi-eye-off" :title="$t('gods.mapOff')" @click="godLayer = null" />
+            <v-list-item prepend-icon="mdi-creation" :title="$t('gods.mapAll')" :active="godLayer === 0" @click="godLayer = 0" />
+            <v-list-item v-for="g in world.gods" :key="g.id" :title="g.name" :active="godLayer === g.id" @click="godLayer = g.id">
+              <template #prepend><GodsSymbol :god="g" :size="26" lit class="mr-3" /></template>
+            </v-list-item>
+          </v-list>
+        </v-menu>
+
         <!-- Fog of war -->
         <v-btn
           icon="mdi-weather-fog"
@@ -161,6 +178,7 @@
             ref="viewerRef"
             :map="selectedMap"
             :markers="filteredMarkers"
+            :glows="glows"
             :areas="selectedMapAreas"
             :climate-areas="selectedMapClimateAreas"
             :climate-weather="climateWeatherByZone"
@@ -597,6 +615,7 @@
 </template>
 
 <script setup lang="ts">
+import { strongest } from '~~/types/champions'
 import type { CampaignMap, MapMarker, MapArea, MapClimateArea } from '~~/types/map'
 import { ENTITY_TYPE_ICONS, ENTITY_TYPE_COLORS } from '~~/types/map'
 import { useSnackbarStore } from '~/stores/snackbar'
@@ -725,6 +744,18 @@ const filterOptions = computed(() => {
 })
 
 // Filtered markers based on active filters (none selected = everything); pins take their category's colour and icon
+// Gods on the map: null = off, 0 = the strongest at each pin, otherwise one god
+const world = useWorldStore()
+const tone = useThemeTone()
+const godLayer = ref<number | null>(null)
+onMounted(() => world.load(campaignStore.activeCampaignIdNumber))
+const glows = computed(() => (godLayer.value === null
+  ? []
+  : filteredMarkers.value.flatMap((m) => {
+      const hold = strongest(world.holdsOn(m.entity_id).filter(h => !godLayer.value || h.god_id === godLayer.value))
+      const god = world.godOf(hold?.god_id)
+      return hold && god ? [{ x: m.x, y: m.y, color: tone(god.color), strength: hold.strength, secret: hold.secret }] : []
+    })))
 const filteredMarkers = computed(() => {
   const shown = activeFilters.value.size === 0 ? selectedMapMarkers.value : selectedMapMarkers.value.filter(m => activeFilters.value.has(markerKey(m)))
   return shown.map((m) => {

@@ -186,6 +186,7 @@ server.registerTool('what_can_i_do', {
     { area: 'Clocks', canDo: 'standalone scene / session clocks with no faction: create, tick, tie to a beat, clear after play', askLike: '"Start a 6-segment air clock on the hull beat" / "Tick the air clock" / "Clear tonight\'s clocks"' },
     { area: 'World', canDo: 'faction agendas with progress clocks, dated world events on the in-game calendar', askLike: '"Advance the Tide Court\'s clock by 2" / "On the 3rd of Frostmoon the bridge collapses"' },
     { area: 'Naval', canDo: 'put ships (from the ship table or custom) into an encounter for ship-to-ship combat; set a character\'s ship role and rank (Captain, First Mate, Master Bosun, …) via update_entities', askLike: '"Add the Whritekeel ship and a pirate Prowler to tonight\'s encounter" / "Make Cassian the Captain"' },
+    { area: 'Champions and gods', canDo: 'gods and what they have a hold on, each champion\'s steps back to their god, goals with several ways in, how thin the veil is, songs', askLike: '"Give Lyra five ways to find the arch" / "The Tide has a secret hold on the inn"' },
     { area: 'The bigger world', canDo: 'add your own boards and cards, keep secrets with clues, mark things idea / canon / locked, put open decisions in front of you, note what you improvised, set up the Books page', askLike: '"Put a lost-goat notice on the wanted board" / "Lock Honor\'s death as canon"' },
     { area: 'Reference data', canDo: 'list and add custom classes and races', askLike: '"Add Gunslinger as a class"' },
     { area: 'Stat blocks & encounters', canDo: 'read and write NPC stat blocks; rename encounters, add/edit/remove participants (HP, initiative, combat notes); edit or remove ships', askLike: '"Make Edda a CR 6 caster" / "Give the boss 120 HP"' },
@@ -1266,7 +1267,7 @@ async function saveWorldRow(list: string, id: number | undefined, remove: boolea
 }
 
 server.registerTool('get_world', {
-  description: 'Read the DM\'s own boards (e.g. a wanted board) with their cards, the roster books as parts of the world (home, map, town rules, which locations belong to each), secrets with their clues, marks (idea / canon / locked), open decisions and improv notes. Treat "idea" as not true yet. Anything locked can\'t be changed from here.',
+  description: 'Read the DM\'s own boards (e.g. a wanted board) with their cards, the roster books as parts of the world (home, map, town rules, which locations belong to each), secrets with their clues, marks (idea / canon / locked), open decisions, improv notes, gods, champion paths and goals, holds, veils and songs. Treat "idea" as not true yet. Anything locked can\'t be changed from here.',
   inputSchema: { campaignId: z.number().int().positive() },
 }, async ({ campaignId }) => asText((await callApi(`/api/world?campaignId=${campaignId}`)).body))
 
@@ -1352,6 +1353,76 @@ server.registerTool('save_improv_note', {
     remove: z.boolean().optional(),
   },
 }, async ({ campaignId, noteId, remove, sessionId, entityId, ...f }) => saveWorldRow('harvest', noteId, remove, { campaignId, ...f, session_id: sessionId, entity_id: entityId }))
+
+server.registerTool('save_god', {
+  description: 'Add a god (name) or change one (godId): color (#rrggbb), icon (a game-icons.net name such as "big-wave"), entityId of the entry about them. Their own symbol image is added by the DM in the app. get_world lists gods, champion paths, goals, holds, veils and songs.',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    godId: z.number().int().positive().optional(),
+    name: z.string().optional(),
+    color: z.string().optional(),
+    icon: z.string().optional(),
+    entityId: z.number().int().positive().nullable().optional(),
+    remove: z.boolean().optional(),
+  },
+}, async ({ campaignId, godId, remove, entityId, ...f }) => saveWorldRow('gods', godId, remove, { campaignId, ...f, entity_id: entityId }))
+
+server.registerTool('save_champion_path', {
+  description: 'A champion\'s track with their god (playerId = the player character\'s entity id): godId, covered (the champion doesn\'t know who it is), steps (name + loud: 0 silence, 1 a sign, 2 a dream, 3 a voice; replaces the list, the last step is being a champion again), at (steps reached). The DM names the steps and decides when someone moves: suggest a move, and only save it once they say yes.',
+  inputSchema: {
+    playerId: z.number().int().positive(),
+    godId: z.number().int().positive().nullable().optional(),
+    covered: z.boolean().optional(),
+    steps: z.array(z.object({ name: z.string(), loud: z.number().int().min(0).max(3) })).max(12).optional(),
+    at: z.number().int().min(0).optional(),
+  },
+}, async ({ playerId, godId, ...f }) => asText((await callApi('/api/world/paths', { method: 'PUT', body: JSON.stringify(given({ ...f, player_id: playerId, god_id: godId })) })).body))
+
+server.registerTool('save_champion_goal', {
+  description: 'Something a champion is after (playerId + title), or change one (goalId): done, ways = four to six ways to get there, of different kinds (kind person / place / record / sign / dream / roll; text; state open / hinted / used / closed; entity_id of the person or place, so it shows when the party is near; replaces the list, so send all of them).',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    goalId: z.number().int().positive().optional(),
+    playerId: z.number().int().positive().optional(),
+    title: z.string().optional(),
+    done: z.boolean().optional(),
+    ways: z.array(z.object({
+      kind: z.enum(['person', 'place', 'record', 'sign', 'dream', 'roll']),
+      text: z.string(),
+      state: z.enum(['open', 'hinted', 'used', 'closed']).optional(),
+      entity_id: z.number().int().positive().nullable().optional(),
+    })).max(12).optional(),
+    remove: z.boolean().optional(),
+  },
+}, async ({ campaignId, goalId, playerId, remove, ...f }) => saveWorldRow('goals', goalId, remove, { campaignId, ...f, player_id: playerId }))
+
+server.registerTool('set_god_hold', {
+  description: 'How strong a god\'s hold is on a place, person or anything else (entityId): strength 0 none, 1 a touch, 2 firm, 3 theirs; secret when nobody knows.',
+  inputSchema: {
+    godId: z.number().int().positive(),
+    entityId: z.number().int().positive(),
+    strength: z.number().int().min(0).max(3),
+    secret: z.boolean().optional(),
+  },
+}, async ({ godId, entityId, strength, secret }) => asText((await callApi('/api/world/holds', { method: 'PUT', body: JSON.stringify(given({ god_id: godId, entity_id: entityId, strength, secret })) })).body))
+
+server.registerTool('set_veil', {
+  description: 'How thin the veil is at a location: 0 whole, 1 worn, 2 thin, 3 torn (gods are one step louder at 2 and 3), or null to go by the place around it.',
+  inputSchema: { locationId: z.number().int().positive(), thin: z.number().int().min(0).max(3).nullable() },
+}, async ({ locationId, thin }) => asText((await callApi('/api/world/veils', { method: 'PUT', body: JSON.stringify({ entity_id: locationId, thin }) })).body))
+
+server.registerTool('save_song', {
+  description: 'Add a song (title) or change one (songId): words (a chord goes in front of the word it falls on: "[G]Down by the [Em]water"), link to a recording, entityIds of who sings it and where it\'s heard (replaces the list).',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    songId: z.number().int().positive().optional(),
+    title: z.string().optional(),
+    words: z.string().optional(),
+    link: z.string().optional(),
+    entityIds: z.array(z.number().int().positive()).optional(),
+    remove: z.boolean().optional(),
+  },
+}, async ({ campaignId, songId, remove, entityIds, ...f }) => saveWorldRow('songs', songId, remove, { campaignId, ...f, entity_ids: entityIds }))
 
 server.registerTool('save_book', {
   description: 'Change a roster book as shown on the Books page (ids from get_world): name, homeId (the town it\'s about; everything inside belongs to it), mapId, color (#rrggbb), rules (how the place works: laws, customs, what gets you in trouble).',

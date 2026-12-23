@@ -1,12 +1,7 @@
 <template>
   <div class="champs">
     <button v-for="c in rows" :key="c.id" type="button" class="bare champs__pc" :class="{ 'champs__pc--none': !c.scenes.length }" :style="{ '--pc': c.color }" @click="tabs.open('player', c.id, c.name)">
-      <!-- The candle burns down a step for every session without a scene of theirs -->
-      <svg viewBox="0 0 20 52" width="20" height="52" aria-hidden="true" :class="{ champs__unlit: c.since === null }">
-        <path v-if="c.left && c.since !== null" :d="`M10 ${40 - c.left * 7 - 11}c4 5 4 9 0 9s-4-4 0-9z`" class="champs__flame" />
-        <rect x="5" :y="44 - c.left * 7 - 4" width="10" :height="c.left * 7 + 4" rx="2" class="champs__wax" />
-        <rect x="1" y="44" width="18" height="4" rx="2" class="champs__dish" />
-      </svg>
+      <ChampionsCandle :since="c.since" :color="c.color" />
       <span class="champs__who">
         <span class="champs__name">{{ c.first }}</span>
         <span class="champs__dots">
@@ -24,16 +19,13 @@
 </template>
 
 <script setup lang="ts">
-import { CANDLE_STEPS, candleLeft } from '~~/types/tonight'
-
 /** Who has something tonight: a dot per scene of theirs, and a candle for how long it's been. */
 const story = useStoryBoardStore()
 const store = useTonightStore()
 const tabs = useEntityTabsStore()
 const { champions, championsOf } = useChampions()
 const rows = computed(() => champions.value.map((c) => {
-  const since = store.candles[c.id] ?? null
-  return { ...c, since, left: since === null ? CANDLE_STEPS : candleLeft(since), scenes: story.tray.filter(b => !b.skipped && championsOf(b).some(x => x.id === c.id)) }
+  return { ...c, since: store.candles[c.id] ?? null, scenes: story.tray.filter(b => !b.skipped && championsOf(b).some(x => x.id === c.id)) }
 }))
 </script>
 
@@ -57,18 +49,6 @@ const rows = computed(() => champions.value.map((c) => {
 }
 .champs__pc--none {
   background: rgba(var(--v-theme-warning), 0.1);
-}
-.champs__flame {
-  fill: #ffb03a;
-}
-.champs__wax {
-  fill: var(--pc);
-}
-.champs__unlit {
-  opacity: 0.35;
-}
-.champs__dish {
-  fill: rgba(var(--v-theme-on-surface), 0.35);
 }
 .champs__who {
   min-width: 0;

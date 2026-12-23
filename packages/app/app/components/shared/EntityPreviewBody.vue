@@ -14,7 +14,7 @@
         </v-tab>
       </v-tabs>
 
-      <WorldOnEntry v-if="entityId && previewTab !== 'shop'" :entity-id="entityId" can-mark />
+      <WorldOnEntry v-if="entityId && previewTab !== 'shop'" :entity-id="entityId" can-mark :place="type === 'location'" />
       <LocationShopTab v-if="showShopTab && previewTab === 'shop'" :location-id="entityId!" />
 
       <div v-else>
@@ -128,6 +128,7 @@
             </div>
           </div>
           <PlayersChampionPanel v-if="entityId" :id="entityId" class="mb-2" />
+          <ChampionsPanel v-if="entityId" :id="entityId" />
           <!-- Purse, weight and everything they carry -->
           <SharedPreviewSection id="inventory" :title="$t('inventory.tab')" icon="mdi-bag-personal">
             <PlayerInventoryTab v-if="entityId" :player-id="entityId" />

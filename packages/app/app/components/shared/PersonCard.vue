@@ -6,6 +6,7 @@
         <span v-else class="font-weight-bold">{{ name[0] }}</span>
       </v-avatar>
       <SharedEntityLink :id="id" type="NPC" :name="name" class="person__name" />
+      <GodsHolds :entity-id="id" mini />
       <slot name="append" />
     </div>
     <div v-for="s in shown" :key="s.key" class="person__line" :style="{ '--slot': s.color }">
