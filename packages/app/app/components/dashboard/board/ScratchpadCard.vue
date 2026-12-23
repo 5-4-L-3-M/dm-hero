@@ -28,6 +28,7 @@ function onInput(v: string) {
 
 <style scoped>
 .pad {
+  display: block; /* inline, it leaves a gap below and the card scrolls for nothing */
   width: 100%;
   height: 100%;
   min-height: 80px;

@@ -4485,7 +4485,6 @@
     "declined": "Cancelled — don't make that change."
   },
   "party": {
-    "hpPlaceholder": "-6, +4, 36",
     "hpLabel": "{name}'s HP",
     "minus": "Damage",
     "plus": "Heal",
@@ -4495,7 +4494,6 @@
     "saveFailed": "That didn't save. Try again.",
     "inFight": "In a fight",
     "conditions": "Conditions",
-    "noConditions": "None right now.",
     "change": "Change",
     "doneEditing": "Done",
     "resources": "Spell slots and uses",
@@ -4527,6 +4525,21 @@
       "afternoon": "Afternoon",
       "dusk": "Dusk",
       "night": "Night"
+    },
+    "amount": "Amount",
+    "tempButton": "Temp",
+    "addCondition": "Condition",
+    "removeCondition": "Remove {name}",
+    "potions": {
+      "healing": "Healing",
+      "greater": "Greater",
+      "superior": "Superior",
+      "supreme": "Supreme",
+      "inBag": "{count} in their bag",
+      "again": "Roll again",
+      "rolled": "Healed by",
+      "take": "Take 1 from {name}'s bag",
+      "stillThere": "Healed, but the potion is still in the bag. Take it out by hand."
     }
   },
   "ladder": {

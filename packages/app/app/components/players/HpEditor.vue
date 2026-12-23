@@ -1,38 +1,58 @@
 <template>
-  <!-- One box: type -6, +4, 36 or full, press Enter -->
-  <div v-if="pc?.max_hp" class="hp-edit">
-    <v-text-field
-      v-model="text"
-      :placeholder="$t('party.hpPlaceholder')"
-      :aria-label="$t('party.hpLabel', { name: pc.name })"
-      :error="bad"
-      density="compact"
-      variant="outlined"
-      hide-details
-      :autofocus="autofocus"
-      class="hp-edit__box"
-      @keydown.enter.prevent.stop="apply"
-      @update:model-value="bad = false"
-    />
-    <v-btn size="small" variant="tonal" color="error" class="hp-edit__btn" @click="quick(-1)">
-      <v-icon>mdi-minus</v-icon>
-      <v-tooltip activator="parent" location="top">{{ $t('party.minus') }}</v-tooltip>
-    </v-btn>
-    <v-btn size="small" variant="tonal" color="success" class="hp-edit__btn" @click="quick(1)">
-      <v-icon>mdi-plus</v-icon>
-      <v-tooltip activator="parent" location="top">{{ $t('party.plus') }}</v-tooltip>
-    </v-btn>
-    <v-btn size="small" variant="tonal" color="info" class="hp-edit__btn" @click="setTemp">
-      <v-icon>mdi-shield-plus</v-icon>
-      <v-tooltip activator="parent" location="top">{{ $t('party.temp') }}</v-tooltip>
-    </v-btn>
-    <v-btn size="small" variant="text" @click="party.typeHp(id, { kind: 'full' })">{{ $t('party.full') }}</v-btn>
+  <div v-if="pc?.max_hp" class="hp">
+    <div class="hp__top">
+      <span class="hp__now" :style="{ color: `rgb(var(--v-theme-${hpColor(pc)}))` }">{{ hp }}</span>
+      <span class="hp__max">/ {{ pc.max_hp }}</span>
+      <span v-if="pc.temp_hp" class="hp__temp"><v-icon size="15">mdi-shield</v-icon>+{{ pc.temp_hp }} {{ $t('party.tempShort') }}</span>
+      <v-spacer />
+      <v-chip v-if="pc.fight" size="small" color="error" variant="tonal" prepend-icon="mdi-sword-cross">{{ $t('party.inFight') }}</v-chip>
+      <v-btn v-if="hp < pc.max_hp" size="small" variant="text" @click="party.typeHp(id, { kind: 'full' })">{{ $t('party.full') }}</v-btn>
+    </div>
+    <v-progress-linear :model-value="(hp / pc.max_hp) * 100" :color="hpColor(pc)" height="8" rounded />
+    <!-- A number, then what it is. Typing -6, +4, 36 or full and Enter works too -->
+    <div class="hp__row">
+      <input
+        ref="box"
+        v-model="text"
+        class="bare hp__box"
+        :class="{ 'hp__box--bad': bad }"
+        :placeholder="$t('party.amount')"
+        :aria-label="$t('party.hpLabel', { name: pc.name })"
+        autocomplete="off"
+        @keydown.enter.prevent.stop="apply"
+        @input="bad = false"
+      />
+      <button type="button" class="bare hp__act hp__act--hurt" @click="hurt"><v-icon size="18">mdi-sword</v-icon>{{ $t('party.minus') }}</button>
+      <button type="button" class="bare hp__act hp__act--heal" :aria-expanded="potions" @click="heal"><v-icon size="18">mdi-heart-plus</v-icon>{{ $t('party.plus') }}</button>
+      <button type="button" class="bare hp__act hp__act--temp" @click="setTemp">
+        <v-icon size="18">mdi-shield-plus</v-icon>{{ $t('party.tempButton') }}
+        <v-tooltip activator="parent" location="top">{{ $t('party.temp') }}</v-tooltip>
+      </button>
+    </div>
+
+    <!-- Heal without a number: pick a bottle, check the roll, done -->
+    <template v-if="potions">
+      <PlayersPotionShelf :picked="picked" :counts="counts" class="mt-3" @pick="pick" />
+      <div v-if="picked" class="sip">
+        <button type="button" class="bare sip__dice" :aria-label="$t('party.potions.again')" @click="rollPotion">
+          <v-icon size="20">mdi-dice-multiple</v-icon><v-tooltip activator="parent" location="top">{{ $t('party.potions.again') }}</v-tooltip>
+        </button>
+        <span class="sip__plus">+</span>
+        <input ref="sipBox" v-model="sip" class="bare hp__box sip__box" inputmode="numeric" :aria-label="$t('party.potions.rolled')" @keydown.enter.prevent.stop="drink" />
+        <label v-if="counts[picked]" class="sip__take"><input v-model="takeOne" type="checkbox" /> {{ $t('party.potions.take', { name: pc.name.split(' ')[0] }) }}</label>
+        <button type="button" class="bare hp__act hp__act--heal ml-auto" :disabled="busy" @click="drink"><v-icon size="18">mdi-heart-plus</v-icon>{{ $t('party.plus') }}</button>
+      </div>
+    </template>
   </div>
   <div v-else class="text-body-small text-medium-emphasis">{{ $t('dashboardBoards.cards.party.noMaxHp') }}</div>
 </template>
 
 <script setup lang="ts">
+import { serializeInventoryNotes, type InventoryEntry, type PlayerInventory } from '~~/types/inventory'
 import { parseHpInput } from '~~/types/party-status'
+import { HEALING_POTIONS, potionsInBag, type PotionKey } from '~~/types/potions'
+import { rollDice } from '~~/types/ship'
+import { hpColor } from '~/utils/party'
 
 /** The one way to change a champion's HP, wherever it shows. */
 const props = defineProps<{ id: number, autofocus?: boolean }>()
@@ -41,8 +61,14 @@ const party = usePartyStore()
 const snackbar = useSnackbarStore()
 const { t } = useI18n()
 const pc = computed(() => party.byId(props.id))
+const hp = computed(() => pc.value?.current_hp ?? pc.value?.max_hp ?? 0)
 const text = ref('')
 const bad = ref(false)
+const box = useTemplateRef('box')
+// After the popup is in place: focusing earlier scrolls the page
+onMounted(() => {
+  if (props.autofocus) setTimeout(() => box.value?.focus({ preventScroll: true }), 60)
+})
 
 async function finish(ok: boolean) {
   if (ok) {
@@ -59,28 +85,204 @@ async function apply() {
   }
   await finish(await party.typeHp(props.id, input))
 }
-/** The buttons use the number in the box, or 1 when it's empty */
 const typed = () => Math.abs(Number(text.value.replace(/[^\d]/g, ''))) || 0
-async function quick(sign: 1 | -1) {
-  await finish(await party.typeHp(props.id, { kind: 'change', by: sign * (typed() || 1) }))
+/** Without a number there's nothing to do yet: point at the box */
+function needNumber(): boolean {
+  if (typed()) return false
+  bad.value = true
+  box.value?.focus()
+  return true
 }
+async function hurt() {
+  if (needNumber()) return
+  await finish(await party.typeHp(props.id, { kind: 'change', by: -typed() }))
+}
+
+const potions = ref(false)
+const picked = ref<PotionKey | null>(null)
+const bag = ref<InventoryEntry[]>([])
+/** What the potion heals: rolled for you, or type over it */
+const sip = ref('')
+const sipBox = useTemplateRef('sipBox')
+const takeOne = ref(true)
+const busy = ref(false)
+const counts = computed(() => Object.fromEntries(HEALING_POTIONS.map(p => [p.key, potionsInBag(bag.value, p.key).reduce((n, i) => n + i.quantity, 0)])) as Record<PotionKey, number>)
+const loadBag = async () => {
+  bag.value = (await $fetch<PlayerInventory>(`/api/players/${props.id}/inventory`)).items
+}
+
+async function heal() {
+  if (typed()) {
+    await finish(await party.typeHp(props.id, { kind: 'change', by: typed() }))
+    return
+  }
+  picked.value = null
+  potions.value = !potions.value
+  // Without the bag the bottles still work, only the counts are missing
+  if (potions.value) await loadBag().catch(() => {})
+}
+function rollPotion() {
+  sip.value = String(rollDice(HEALING_POTIONS.find(p => p.key === picked.value)!.dice).total)
+}
+async function pick(key: PotionKey) {
+  picked.value = key
+  takeOne.value = true
+  rollPotion()
+  await nextTick()
+  sipBox.value?.select()
+}
+async function drink() {
+  const by = Math.abs(parseInt(sip.value.replace(/[^\d]/g, ''), 10))
+  if (!by || !picked.value || busy.value) return
+  busy.value = true
+  const key = picked.value
+  if (!await party.typeHp(props.id, { kind: 'change', by })) {
+    snackbar.error(t('party.saveFailed'))
+    busy.value = false
+    return
+  }
+  try {
+    if (takeOne.value && counts.value[key]) await takeOut(key)
+  }
+  catch {
+    snackbar.error(t('party.potions.stillThere'))
+  }
+  busy.value = false
+  potions.value = false
+  picked.value = null
+  emit('done')
+}
+async function takeOut(key: PotionKey) {
+  // Read again: the count may have changed on another screen
+  await loadBag()
+  const item = potionsInBag(bag.value, key)[0]
+  if (!item) return
+  if (item.quantity > 1) {
+    await $fetch(`/api/entity-relations/${item.relation_id}`, {
+      method: 'PATCH',
+      body: { relationType: item.relation_type, notes: serializeInventoryNotes({ ...item, quantity: item.quantity - 1 }) },
+    })
+  }
+  else await $fetch(`/api/entity-relations/${item.relation_id}`, { method: 'DELETE' })
+}
+/** "0" clears it */
 async function setTemp() {
+  if (!/\d/.test(text.value) && needNumber()) return
   await finish(await party.change(props.id, { temp_hp: typed() }))
 }
 </script>
 
 <style scoped>
-.hp-edit {
+.hp__top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.hp__now {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.hp__max {
+  font-size: 17px;
+  opacity: 0.7;
+}
+.hp__temp {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
+  color: rgb(var(--v-theme-info));
+}
+.hp__row {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) auto auto auto;
+  gap: 6px;
+  margin-top: 12px;
+}
+.hp__box,
+.hp__act {
+  height: 40px;
+  border-radius: 8px;
+}
+.hp__box {
+  min-width: 0;
+  padding: 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: inherit;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+.hp__box::placeholder {
+  font-size: 14px;
+  font-weight: 400;
+  color: inherit;
+  opacity: 0.6;
+}
+.hp__box:focus {
+  outline: 2px solid rgb(var(--v-theme-primary));
+}
+.hp__box--bad,
+.hp__box--bad:focus {
+  outline: 2px solid rgb(var(--v-theme-error));
+}
+.hp__act {
+  --act: var(--v-theme-error);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 11px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  color: color-mix(in srgb, rgb(var(--act)) 60%, rgb(var(--v-theme-on-surface)));
+  background: rgba(var(--act), 0.2);
+}
+.hp__act:hover {
+  background: rgba(var(--act), 0.36);
+}
+.sip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sip__dice {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.sip__dice:hover {
+  background: rgba(var(--v-theme-on-surface), 0.12);
+}
+.sip__plus {
+  font-size: 18px;
+  font-weight: 800;
+}
+.sip__box {
+  width: 58px;
+  text-align: center;
+}
+.sip__take {
   display: flex;
   align-items: center;
   gap: 6px;
+  font-size: 13.5px;
+  cursor: pointer;
 }
-.hp-edit__box {
-  min-width: 110px;
-  flex: 1 1 110px;
+.sip__take input {
+  width: 17px;
+  height: 17px;
+  accent-color: rgb(var(--v-theme-primary));
 }
-.hp-edit__btn {
-  min-width: 36px;
-  padding: 0 6px;
+.hp__act--heal {
+  --act: var(--v-theme-success);
+}
+.hp__act--temp {
+  --act: var(--v-theme-info);
 }
 </style>

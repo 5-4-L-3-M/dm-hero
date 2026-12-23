@@ -4485,7 +4485,6 @@
     "declined": "Abgebrochen — diese Änderung nicht machen."
   },
   "party": {
-    "hpPlaceholder": "-6, +4, 36",
     "hpLabel": "TP von {name}",
     "minus": "Schaden",
     "plus": "Heilen",
@@ -4495,7 +4494,6 @@
     "saveFailed": "Nicht gespeichert. Versuch es nochmal.",
     "inFight": "Im Kampf",
     "conditions": "Zustände",
-    "noConditions": "Gerade keine.",
     "change": "Ändern",
     "doneEditing": "Fertig",
     "resources": "Zauberplätze und Fähigkeiten",
@@ -4527,6 +4525,21 @@
       "afternoon": "Nachmittag",
       "dusk": "Dämmerung",
       "night": "Nacht"
+    },
+    "amount": "Zahl",
+    "tempButton": "Temp",
+    "addCondition": "Zustand",
+    "removeCondition": "{name} entfernen",
+    "potions": {
+      "healing": "Heilung",
+      "greater": "Große",
+      "superior": "Überragende",
+      "supreme": "Höchste",
+      "inBag": "{count} im Gepäck",
+      "again": "Neu würfeln",
+      "rolled": "Geheilt um",
+      "take": "1 aus dem Gepäck von {name}",
+      "stillThere": "Geheilt, aber der Trank ist noch im Gepäck. Bitte von Hand herausnehmen."
     }
   },
   "ladder": {

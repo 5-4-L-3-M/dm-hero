@@ -588,7 +588,6 @@ async function confirmDelete(withBeats: boolean) {
   flex: 1;
   min-width: 0;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .strip__list {
   display: flex;

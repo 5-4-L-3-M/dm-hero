@@ -18,8 +18,8 @@
               {{ pc.max_hp ? `${pc.current_hp ?? pc.max_hp}/${pc.max_hp}${pc.temp_hp ? ` +${pc.temp_hp}` : ''}` : '–' }}
             </v-btn>
           </template>
-          <v-card width="380" border elevation="8" class="pa-3">
-            <PlayersHpEditor :id="pc.id" autofocus class="mb-3" @done="open[pc.id] = false" />
+          <v-card width="410" border elevation="8" class="pa-4">
+            <PlayersHpEditor :id="pc.id" autofocus class="mb-4" @done="open[pc.id] = false" />
             <PlayersConditionPicker :id="pc.id" />
           </v-card>
         </v-menu>

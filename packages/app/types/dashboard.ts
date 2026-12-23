@@ -136,12 +136,11 @@ function card(i: string, type: CardType, x: number, y: number, w?: number, h?: n
 export const DEFAULT_LAYOUTS: Record<string, DashboardCard[]> = {
   table: [
     card('search', 'search', 0, 0),
-    card('party', 'party', 0, 1),
-    card('npcs', 'sessionNpcs', 4, 1),
-    card('quests', 'sessionQuests', 8, 1),
-    card('next', 'nextSession', 0, 6),
-    card('map', 'map', 4, 6),
-    card('music', 'music', 0, 11),
+    card('npcs', 'sessionNpcs', 0, 1),
+    card('quests', 'sessionQuests', 4, 1),
+    card('next', 'nextSession', 8, 1),
+    card('map', 'map', 0, 6),
+    card('music', 'music', 8, 6),
   ],
   prep: [
     card('next', 'nextSession', 0, 0),

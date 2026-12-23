@@ -14,6 +14,10 @@
 - **World turn in five steps**: time, factions, clocks, reputation, rumors. Any order, skip what you like, undo every tap. Factions offer moves you can write yourself.
 - **Reputation** moved out of the world tab: the scale button in the party bar opens it from anywhere.
 - **Maps stop zooming by accident**: scrolling is locked until you press the lock on the map. Ctrl + scroll always zooms. The Maps page and the dashboard remember it separately.
+- **Scroll bars** are thin and stay out of sight until you scroll or point at something that scrolls.
+- **HP and conditions**: a cleaner popup. A big number, one box, and Damage, Heal and Temp buttons that say what they do (typing -6, +4, 36 or full still works). Only the conditions someone has show as labels; the rest sit behind + Condition.
+- **Healing potions**: press Heal without a number and four bottles appear, from plain to fancy. Point at one and it fills up; click it and the roll is there to check or type over. If they carry that potion, a checkbox takes one out of their bag.
+- The Party card is off the starting dashboard, since the party bar shows the same. You can still add it back.
 - **Party bar**: long place names show in full, and time and weather keep their own colors in the tone of your theme.
 - AI connector: boards, secrets, marks, decisions, improv notes, books and faction moves can be read and changed.
 

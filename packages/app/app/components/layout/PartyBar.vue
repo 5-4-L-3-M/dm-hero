@@ -28,8 +28,8 @@
               <v-progress-linear :model-value="pc.max_hp ? ((pc.current_hp ?? pc.max_hp) / pc.max_hp) * 100 : 0" :color="hpColor(pc)" height="4" rounded />
             </button>
           </template>
-          <v-card width="380" border elevation="8" class="pa-3">
-            <PlayersHpEditor :id="pc.id" autofocus class="mb-3" @done="open[pc.id] = false" />
+          <v-card width="410" border elevation="8" class="pa-4">
+            <PlayersHpEditor :id="pc.id" autofocus class="mb-4" @done="open[pc.id] = false" />
             <PlayersConditionPicker :id="pc.id" />
           </v-card>
         </v-menu>
@@ -94,7 +94,6 @@ watch(() => encounters.activeEncounter?.participants.map(p => [p.current_hp, p.t
   width: 100%;
   padding: 0 12px;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .party-bar :deep(.v-toolbar__content) {
   container-type: inline-size;

@@ -62,14 +62,4 @@ async function copy() {
   font: inherit;
   color: inherit;
 }
-.connect-cmd::-webkit-scrollbar {
-  height: 8px;
-}
-.connect-cmd::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 4px;
-}
-.connect-cmd::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
-}
 </style>
