@@ -10,6 +10,7 @@
  * - "**bold**" inside any line        → bold
  * - "{{npc:12}}" inside any line       → link to that entry (shown by name)
  * - blank line                        → new paragraph
+ * - two blank lines (or an invisible-character line) → a real gap
  *
  * Text is never treated as HTML.
  */
@@ -20,7 +21,10 @@ export type TextBlock
     | { kind: 'paragraph', lines: InlinePart[][] }
     | { kind: 'bullets', items: InlinePart[][] }
     | { kind: 'labeled', label: string, parts: InlinePart[] }
+    | { kind: 'gap' }
 
+/** Nothing to see: spaces, or invisible characters typed to force an empty line */
+const BLANK = /^[\s\u2800\u200B\u3164]*$/
 const BULLET = /^\s*(?:[-*•▸▪►–]|\d+[.)])\s+(.*)$/
 const MD_HEADING = /^\s*#{1,6}\s+(.+?)\s*#*\s*$/
 // Up to 3 words before the colon, so "The truth is simple: …" stays a sentence
@@ -80,12 +84,16 @@ export function parseFormattedText(text: string | null | undefined): TextBlock[]
     list = null
   }
 
+  let blanks = 0
   for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
     const line = raw.trimEnd()
-    if (!line.trim()) {
+    if (BLANK.test(line)) {
       flush()
+      blanks += line.trim() ? 2 : 1
       continue
     }
+    if (blanks > 1 && blocks.length) blocks.push({ kind: 'gap' })
+    blanks = 0
     const heading = isHeadingLine(line)
     if (heading) {
       flush()

@@ -11,7 +11,7 @@
           </span>
         </div>
         <span v-if="store.tray.length || playedHere.length" class="text-body-medium text-medium-emphasis">
-          {{ $t('story.run.progress', { left: store.tray.length, played: playedHere.length }) }}
+          {{ $t('story.run.progress', { left: store.tray.filter(b => !b.skipped).length, played: playedHere.length }) }}
         </span>
         <v-spacer />
         <v-select
@@ -50,6 +50,7 @@
       <div
         v-if="!isOpen(beat.id)"
         class="run-row"
+        :class="{ 'run-row--next': beat.id === plan.upNext.value?.id, 'run-row--skipped': beat.skipped }"
         :style="{ '--group-color': colorCss(beatColor(beat)) }"
         role="button"
         tabindex="0"
@@ -59,6 +60,7 @@
         <span class="run-row__num">{{ num.get(beat.id) }}</span>
         <v-icon size="small" class="run-row__icon">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
         <span class="run-row__title">{{ beat.title }}</span>
+        <v-chip v-if="beat.skipped" size="x-small" variant="outlined">{{ $t('story.run.skippedTag') }}</v-chip>
         <span class="run-row__who">{{ [clusterName(beat), whoOf(beat)].filter(Boolean).join(' · ') }}</span>
         <span v-for="c in store.clocksOfBeat(beat.id)" :key="c.id" class="run-row__clock">
           <ClockDial :size="c.clock_size" :filled="c.clock_filled" :color="c.clock_filled >= c.clock_size ? 'error' : 'warning'" :diameter="20" readonly />
@@ -72,6 +74,10 @@
         <v-btn icon variant="text" size="x-small" :disabled="num.get(beat.id) === store.tray.length" @click.stop="move(beat, 1)">
           <v-icon>mdi-arrow-down</v-icon>
           <v-tooltip activator="parent" location="top">{{ $t('story.run.moveDown') }}</v-tooltip>
+        </v-btn>
+        <v-btn icon variant="text" size="small" @click.stop="store.setSkipped(beat, !beat.skipped)">
+          <v-icon>{{ beat.skipped ? 'mdi-restore' : 'mdi-debug-step-over' }}</v-icon>
+          <v-tooltip activator="parent" location="top">{{ beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow') }}</v-tooltip>
         </v-btn>
         <v-btn icon variant="text" size="small" color="success" @click.stop="markPlayed(beat)">
           <v-icon>mdi-check</v-icon>
@@ -90,8 +96,12 @@
             <v-spacer />
             <div class="run-actions">
               <v-btn color="success" variant="tonal" size="small" prepend-icon="mdi-check" @click="markPlayed(beat)">{{ $t('story.run.played') }}</v-btn>
+              <v-btn icon variant="text" size="small" @click.stop="store.setSkipped(beat, !beat.skipped)">
+                <v-icon>{{ beat.skipped ? 'mdi-restore' : 'mdi-debug-step-over' }}</v-icon>
+                <v-tooltip activator="parent" location="top">{{ beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow') }}</v-tooltip>
+              </v-btn>
               <v-btn icon variant="text" size="small" @click="skip(beat)">
-                <v-icon>mdi-arrow-u-left-top</v-icon>
+                <v-icon>mdi-calendar-remove</v-icon>
                 <v-tooltip activator="parent" location="top">{{ $t('story.run.skip') }}</v-tooltip>
               </v-btn>
               <v-btn icon variant="text" size="small" @click="clocksRef?.openAdd(beat.id)">
@@ -167,6 +177,7 @@ import { trayNumbers } from '~/utils/storyTray'
 /** The next-session tray as a clean run sheet: read it at the table, tick beats off as they happen. */
 const { t } = useI18n()
 const store = useStoryBoardStore()
+const plan = useSessionPlan()
 const clocksRef = ref<InstanceType<typeof StoryClocks> | null>(null)
 
 const sessions = ref<{ id: number, session_number: number | null, title: string }[]>([])
@@ -297,6 +308,12 @@ async function restore(beat: StoryBeat) {
 .run-row:focus-visible {
   background: rgba(var(--v-theme-on-surface), 0.08);
   outline: none;
+}
+.run-row--next {
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+.run-row--skipped {
+  opacity: 0.5;
 }
 .run-row__num {
   min-width: 1.8em;

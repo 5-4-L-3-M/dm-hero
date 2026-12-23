@@ -59,10 +59,23 @@
         value="home"
         to="/"
       />
-      <template v-for="entry in layout" :key="entry">
-        <v-divider v-if="isNavDivider(entry)" class="my-1" />
+      <template v-for="{ entry, section, hidden } in rows" :key="entry">
+        <v-divider v-if="isNavDivider(entry) || (section && rail)" v-show="!hidden" class="my-1" />
+        <!-- A section heading: click to fold it away -->
+        <button
+          v-else-if="section"
+          type="button"
+          class="bare nav-section"
+          :style="{ '--sec': sectionColor(section.id) }"
+          :aria-expanded="!folded.includes(section.id)"
+          @click.stop="toggleSection(section.id)"
+        >
+          <span class="nav-section__name">{{ sectionName(section) }}</span>
+          <v-icon size="18">{{ folded.includes(section.id) ? 'mdi-chevron-right' : 'mdi-chevron-down' }}</v-icon>
+        </button>
         <v-list-item
-          v-else
+          v-else-if="isNavKey(entry)"
+          v-show="!hidden || isHere(entry) || (entry === 'encounters' && hasCombatActive)"
           :prepend-icon="NAV_ITEMS[entry].icon(music)"
           :title="$t(NAV_ITEMS[entry].title)"
           :value="entry"
@@ -127,7 +140,7 @@
 </template>
 
 <script setup lang="ts">
-import { isNavDivider } from '~~/types/navigation'
+import { isNavDivider, NAV_KEYS, parseNavSection, type NavKey } from '~~/types/navigation'
 
 const router = useRouter()
 const { isNew } = useNewBadges()
@@ -147,6 +160,42 @@ async function startEditing() {
 const notesStore = useNotesStore()
 const music = useMusicPlayer()
 const encounterStore = useEncounterStore()
+
+// Sections: folded ones are remembered on this computer. The page you're on stays visible.
+const FOLD_KEY = 'dmhero.nav.folded'
+const folded = ref<string[]>([])
+onMounted(() => {
+  try {
+    folded.value = JSON.parse(localStorage.getItem(FOLD_KEY) ?? '[]')
+  }
+  catch {
+    // storage blocked: everything starts open
+  }
+})
+function toggleSection(id: string) {
+  folded.value = folded.value.includes(id) ? folded.value.filter(x => x !== id) : [...folded.value, id]
+  try {
+    localStorage.setItem(FOLD_KEY, JSON.stringify(folded.value))
+  }
+  catch {
+    // storage blocked: works for this visit
+  }
+}
+const isNavKey = (entry: string): entry is NavKey => (NAV_KEYS as readonly string[]).includes(entry)
+const { sectionName, sectionColor } = useNavSections()
+const rows = computed(() => {
+  let current: string | null = null
+  return layout.value.map((entry) => {
+    const section = parseNavSection(entry)
+    if (section) current = section.id
+    return { entry, section, hidden: !section && !!current && !props.rail && folded.value.includes(current) }
+  })
+})
+const route = useRoute()
+const isHere = (entry: NavKey) => {
+  const to = NAV_ITEMS[entry].to
+  return !!to && (route.path === to || route.path.startsWith(`${to}/`))
+}
 
 const hasCombatActive = computed(() =>
   encounterStore.encounters.some(e => e.status === 'active'),
@@ -175,6 +224,31 @@ defineEmits<{
 </script>
 
 <style scoped>
+.nav-section {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin: 10px 0 2px;
+  padding: 3px 8px 3px 10px;
+  border-left: 4px solid var(--sec);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sec);
+  cursor: pointer;
+}
+.nav-section:hover,
+.nav-section:focus-visible {
+  background: color-mix(in srgb, var(--sec) 14%, transparent);
+  outline: none;
+}
+.nav-section__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .encounter-active {
   color: rgb(var(--v-theme-error)) !important;
 }

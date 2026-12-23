@@ -6,6 +6,7 @@ import { setMet } from '../../../utils/reputation'
 /**
  * PATCH /api/story/beats/:id — only the fields sent change.
  * in_tray: true/false adds to / removes from the next-session tray.
+ * skipped: true greys a tray beat out for now; it keeps its place and its status.
  * played_session_id: logs the beat as played in that session (status → played, leaves the tray).
  */
 export default defineEventHandler(async (event) => {
@@ -47,10 +48,13 @@ export default defineEventHandler(async (event) => {
     played = null
   }
 
+  // Skipped only means something while it's on the session list and not played yet
+  const skipped = tray !== null && status !== 'played' && (has('skipped') ? !!body.skipped : !!b.skipped) ? 1 : 0
+
   db.transaction(() => {
     db.prepare(`
       UPDATE story_beats SET cluster_id = ?, title = ?, body = ?, kind = ?, status = ?, location_id = ?, sort_order = ?,
-        tray_order = ?, played_session_id = ?, updated_at = CURRENT_TIMESTAMP
+        tray_order = ?, played_session_id = ?, skipped = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `).run(
       clusterId,
@@ -62,6 +66,7 @@ export default defineEventHandler(async (event) => {
       sortOrder,
       tray,
       played,
+      skipped,
       row.id,
     )
     if (has('entity_ids')) setBeatEntities(db, campaignId, row.id, body.entity_ids)

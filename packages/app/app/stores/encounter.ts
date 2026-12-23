@@ -231,6 +231,18 @@ export const useEncounterStore = defineStore('encounter', {
       }
     },
 
+    /** Take over what was changed elsewhere (party bar, Claude) without moving anyone or touching the turn */
+    async refreshParticipants() {
+      const id = this.activeEncounter?.id
+      if (!id) return
+      const fresh = await $fetch<EncounterWithParticipants>(`/api/encounters/${id}`).catch(() => null)
+      if (!fresh || this.activeEncounter?.id !== id) return
+      for (const p of this.activeEncounter.participants) {
+        const f = fresh.participants.find(x => x.id === p.id)
+        if (f) Object.assign(p, f)
+      }
+    },
+
     async updateEncounterStatus(
       status: EncounterStatus,
       extraFields?: Partial<Pick<Encounter, 'round' | 'current_turn_index' | 'finished_at'>>,
@@ -241,8 +253,11 @@ export const useEncounterStore = defineStore('encounter', {
           `/api/encounters/${this.activeEncounter.id}`,
           { method: 'PATCH', body: { status, ...extraFields } },
         )
+        const starting = status === 'active' && this.activeEncounter.status !== 'active'
         // Merge into active encounter
         Object.assign(this.activeEncounter, updated)
+        // The PCs walk in with their current HP and conditions: show those
+        if (starting) await this.refreshParticipants()
         // Update in list
         const idx = this.encounters.findIndex(e => e.id === updated.id)
         if (idx !== -1) {

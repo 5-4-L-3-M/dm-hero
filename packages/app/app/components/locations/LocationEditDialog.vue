@@ -387,7 +387,8 @@ const saving = ref(false)
 const generatingImage = ref(false)
 const activeTab = ref('details')
 const location = ref<Location | null>(null)
-const isShop = computed(() => isShopLocationType(form.value.metadata.type || location.value?.metadata?.type))
+const hasStock = useHasStock(() => location.value?.id)
+const isShop = computed(() => hasStock.value || isShopLocationType(form.value.metadata.type || location.value?.metadata?.type))
 
 // Form state
 const form = ref({

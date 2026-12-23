@@ -6,7 +6,7 @@
       <v-btn color="primary" size="large" to="/campaigns" prepend-icon="mdi-arrow-right">{{ $t('nav.chooseCampaign') }}</v-btn>
     </div>
 
-    <template v-else>
+    <div v-else ref="listEl">
       <div class="d-flex align-center flex-wrap ga-3 mb-3">
         <div>
           <div class="text-headline-large"><v-icon icon="mdi-dice-multiple" size="36" class="mr-2" />{{ $t('rollTables.title') }}</div>
@@ -34,12 +34,14 @@
       <template v-for="g in groups" :key="g.name">
         <div class="text-title-medium font-weight-bold mt-4 mb-2">{{ g.name }}</div>
         <div class="roll-grid">
-          <RollTablesCard v-for="tb in g.tables" :key="tb.id" :table="tb" @edit="openEdit" @delete="remove" />
+          <div v-for="n in columns" :key="n" class="roll-col">
+            <RollTablesCard v-for="tb in g.tables.filter((_, i) => i % columns === n - 1)" :key="tb.id" :table="tb" @edit="openEdit" @delete="remove" />
+          </div>
         </div>
       </template>
 
       <RollTablesEditor v-model="editorOpen" :table="editing" :categories="categories" @saved="load" />
-    </template>
+    </div>
   </v-container>
 </template>
 
@@ -86,6 +88,16 @@ const groups = computed(() => {
   return out
 })
 
+// Real columns: a tall table only moves what's under it, never the one beside it
+const listEl = ref<HTMLElement | null>(null)
+const columns = ref(3)
+const resize = import.meta.client ? new ResizeObserver(([e]) => (columns.value = Math.max(1, Math.floor((e!.contentRect.width + 12) / 352)))) : null
+watch(listEl, (el) => {
+  resize?.disconnect()
+  if (el) resize?.observe(el)
+})
+onBeforeUnmount(() => resize?.disconnect())
+
 function openNew() {
   editing.value = null
   editorOpen.value = true
@@ -107,9 +119,15 @@ async function remove(tb: RollTable) {
   min-width: 220px;
 }
 .roll-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  display: flex;
+  align-items: flex-start;
   gap: 12px;
-  align-items: start;
+}
+.roll-col {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 </style>

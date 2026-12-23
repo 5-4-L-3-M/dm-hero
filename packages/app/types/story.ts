@@ -104,6 +104,8 @@ export interface StoryBeat {
   played_session_id: number | null
   /** In the archive: hidden from the board and tray, restore any time */
   archived: boolean
+  /** Set aside for tonight: greyed out on the session list, but still there */
+  skipped?: boolean
   entities: LinkedEntity[]
   /** Fires when the party is at this place / meets this person / (free text) */
   trigger_location_id?: number | null

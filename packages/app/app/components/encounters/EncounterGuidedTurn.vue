@@ -296,7 +296,7 @@
 import type { CombatResources, EncounterParticipant, TurnState } from '~~/types/encounter'
 import { sideOf } from '~~/types/encounter'
 import type { ActionCost, ActionPlan, ActionStep } from '~~/types/action-steps'
-import { planFromText, rollDice, slotsFromText, spellNames } from '~~/types/action-steps'
+import { planFromText, resourcesFromBlock, rollDice, spellNames } from '~~/types/action-steps'
 import { CONDITIONS } from '~~/types/combat-conditions'
 
 const { t } = useI18n()
@@ -362,18 +362,7 @@ const blocked = computed(() => {
 })
 
 // ---- Slots and limited uses (from the stat block the first time) ----
-const res = computed<CombatResources>(() => {
-  if (props.p.resources) return props.p.resources
-  const text = [...(props.p.statblock?.traits ?? []), ...(props.p.statblock?.actions ?? [])].map(f => `${f.name} ${f.text}`).join('\n')
-  const uses: CombatResources['uses'] = {}
-  for (const f of [...(props.p.statblock?.actions ?? []), ...(props.p.statblock?.bonus_actions ?? []), ...(props.p.statblock?.traits ?? [])]) {
-    const m = `${f.name} ${f.text}`.match(/\((\d+)\s*\/\s*(?:day|short rest|long rest)\)|(\d+)\s*uses?\s*per/i)
-    if (m) uses[f.name.replace(/\s*\(.*\)/, '')] = { max: Number(m[1] ?? m[2]), used: 0 }
-  }
-  // "3/day each: hold person, spiritual weapon" → 3 uses of each
-  for (const g of groups.value) for (const a of g.items) if (a.perDay && !uses[a.name]) uses[a.name] = { max: a.perDay, used: 0 }
-  return { slots: slotsFromText(text), uses }
-})
+const res = computed<CombatResources>(() => props.p.resources ?? resourcesFromBlock(props.p.statblock))
 const slotLevels = computed(() => Object.keys(res.value.slots).sort())
 const useKeys = computed(() => Object.keys(res.value.uses))
 function saveRes(r: CombatResources) {

@@ -1,5 +1,5 @@
 import { getDb } from '../../../utils/db'
-import { keepPartyStatusFromEncounter } from '../../../utils/partyStatus'
+import { bringPartyStatusToEncounter, keepPartyStatusFromEncounter } from '../../../utils/partyStatus'
 
 export default defineEventHandler(async (event) => {
   const db = getDb()
@@ -34,6 +34,8 @@ export default defineEventHandler(async (event) => {
 
   const before = db.prepare('SELECT status FROM encounters WHERE id = ? AND deleted_at IS NULL').get(id) as { status: string } | undefined
   db.prepare(`UPDATE encounters SET ${sets.join(', ')} WHERE id = ? AND deleted_at IS NULL`).run(...params, id)
+  // Starting a fight: the PCs come in with the HP and conditions they have right now
+  if (before && ['setup', 'initiative'].includes(before.status) && body.status === 'active') bringPartyStatusToEncounter(db, Number(id))
   // Ending a fight: the PCs keep the HP and conditions they ended it with (Party card, party strip)
   if (before?.status === 'active' && body.status === 'finished') keepPartyStatusFromEncounter(db, Number(id))
 

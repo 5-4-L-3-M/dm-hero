@@ -22,6 +22,14 @@
       <GameTableHeaderChip />
     </ClientOnly>
 
+    <!-- Party bar on/off -->
+    <ClientOnly>
+      <v-btn v-if="campaignStore.hasActiveCampaign" icon variant="text" size="small" class="mr-1" :color="partyBar.shown.value ? 'primary' : undefined" @click="partyBar.toggle()">
+        <v-icon>mdi-account-heart</v-icon>
+        <v-tooltip activator="parent" location="bottom">{{ partyBar.shown.value ? $t('party.hideBar') : $t('party.showBar') }}</v-tooltip>
+      </v-btn>
+    </ClientOnly>
+
     <!-- How to format description text (headings, labels, bullets) -->
     <FormattingGuide />
 
@@ -117,6 +125,8 @@ defineEmits<{
 
 const version = packageJson.version
 const entityTabs = useEntityTabsStore()
+const campaignStore = useCampaignStore()
+const partyBar = usePartyBar()
 
 // Each minor release gets its own codename, shown in the header in its OWN
 // font — every release looks different. Add an entry per minor as it ships.

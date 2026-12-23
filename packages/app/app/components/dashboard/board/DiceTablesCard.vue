@@ -29,7 +29,8 @@ const next = computed(() => [...props.sessions].sort((a, b) => (b.session_number
 async function load() {
   all.value = await $fetch<RollTable[]>('/api/roll-tables', { query: { campaignId: props.campaignId } }).catch(() => [])
 }
-watch(() => props.campaignId, load, { immediate: true })
+const { version } = useLiveRefresh()
+watch([() => props.campaignId, version], load, { immediate: true })
 const shown = computed(() => {
   const tagged = next.value ? all.value.filter(tb => tb.tags.some(t => t.kind === 'session' && t.ref_id === next.value!.id)) : []
   const picked = all.value.find(tb => tb.id === pickedId.value)

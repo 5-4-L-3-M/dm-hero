@@ -214,6 +214,17 @@ describe('story board API', () => {
 })
 
 describe('archive', () => {
+  it('skips a scene without moving, playing or removing it', async () => {
+    const [a, b] = [await story<StoryBeat>('POST', 'beats', { campaignId, title: 'Docks', in_tray: true }), await story<StoryBeat>('POST', 'beats', { campaignId, title: 'Bakery', in_tray: true })]
+    expect(await story<StoryBeat>('PATCH', `beats/${a.id}`, { skipped: true })).toMatchObject({ skipped: true, status: a.status, tray_order: a.tray_order })
+    expect(await story<StoryBeat>('PATCH', `beats/${b.id}`, { title: 'Bakery!' })).toMatchObject({ skipped: false, tray_order: b.tray_order })
+    expect(await story<StoryBeat>('PATCH', `beats/${a.id}`, { skipped: false })).toMatchObject({ skipped: false, tray_order: a.tray_order })
+    // Off the list and back on it: no longer skipped
+    await story('PATCH', `beats/${a.id}`, { skipped: true })
+    await story('PATCH', `beats/${a.id}`, { in_tray: false })
+    expect(await story<StoryBeat>('PATCH', `beats/${a.id}`, { in_tray: true })).toMatchObject({ skipped: false })
+  })
+
   it('archives clusters and beats (out of the tray) and restores them', async () => {
     const cluster = await story<StoryCluster>('POST', 'clusters', { campaignId, title: 'Old thread' })
     const beat = await story<StoryBeat>('POST', 'beats', { campaignId, title: 'Planned', cluster_id: cluster.id, in_tray: true })

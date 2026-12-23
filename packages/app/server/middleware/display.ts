@@ -266,30 +266,43 @@ const PAGE = /* html */ `<!DOCTYPE html>
 
 /** "Where & when" card, shared by the log page (between fights) and /display/world */
 const WORLD_CSS = `
-  .w-place { font-size: 26px; font-weight: 800; line-height: 1.15; text-shadow: 0 1px 3px #000; }
-  .w-parent { font-size: 14px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; opacity: .6; margin-top: 2px; }
-  .w-row { display: flex; align-items: center; gap: 10px; font-size: 18px; line-height: 1.3; text-shadow: 0 1px 3px #000; }
-  .w-row .i { width: 26px; text-align: center; font-size: 20px; flex-shrink: 0; }
-  .w-row .s { opacity: .6; font-size: 15px; }
-  .w-gap { height: 6px; }
+  .w-place { font-size: 34px; font-weight: 800; line-height: 1.1; text-shadow: 0 1px 4px #000; }
+  .w-parent { font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: .65; margin-top: 4px; }
+  .w-now { display: flex; gap: 10px; flex-wrap: wrap; }
+  .w-tile { display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 12px; border-radius: 14px; background: rgba(255,255,255,.08); border-left: 4px solid var(--tile, #90A4AE); text-shadow: 0 1px 3px #000; }
+  .w-tile .i { font-size: 34px; line-height: 1; }
+  .w-tile b { display: block; font-size: 22px; line-height: 1.15; }
+  .w-tile .s { font-size: 16px; opacity: .75; }
+  .w-row { display: flex; align-items: center; gap: 10px; font-size: 20px; line-height: 1.3; text-shadow: 0 1px 3px #000; }
+  .w-row .i { width: 28px; text-align: center; font-size: 22px; flex-shrink: 0; }
+  .w-row .s { opacity: .65; font-size: 16px; }
+  .w-gap { height: 8px; }
 `
 
 const WORLD_JS = `
   const WEATHER = { sunny: ['☀️', 'Sunny'], partlyCloudy: ['⛅', 'Partly cloudy'], cloudy: ['☁️', 'Cloudy'], rain: ['🌧️', 'Rain'], heavyRain: ['🌧️', 'Heavy rain'], thunderstorm: ['⛈️', 'Thunderstorm'], snow: ['🌨️', 'Snow'], heavySnow: ['❄️', 'Heavy snow'], fog: ['🌫️', 'Fog'], windy: ['💨', 'Windy'], hail: ['🧊', 'Hail'] }
   const MOON = { new: ['🌑', 'New'], waxingCrescent: ['🌒', 'Waxing crescent'], firstQuarter: ['🌓', 'First quarter'], waxingGibbous: ['🌔', 'Waxing gibbous'], full: ['🌕', 'Full'], waningGibbous: ['🌖', 'Waning gibbous'], lastQuarter: ['🌗', 'Last quarter'], waningCrescent: ['🌘', 'Waning crescent'] }
+  const TIME = { dawn: ['🌅', 'Dawn', '#FFB74D'], morning: ['🌤️', 'Morning', '#FFD54F'], midday: ['☀️', 'Midday', '#FFEE58'], afternoon: ['🌇', 'Afternoon', '#FFA726'], dusk: ['🌆', 'Dusk', '#BA68C8'], night: ['🌙', 'Night', '#7986CB'] }
+  const SKY = { sunny: '#FFD54F', partlyCloudy: '#FFE082', cloudy: '#B0BEC5', rain: '#4FC3F7', heavyRain: '#29B6F6', thunderstorm: '#9575CD', snow: '#E1F5FE', heavySnow: '#E1F5FE', fog: '#CFD8DC', windy: '#80CBC4', hail: '#81D4FA' }
   function worldHtml(w, fahrenheit) {
     const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
     let h = ''
     if (w.place) h += '<div class="w-place">' + e(w.place.name) + '</div>' + (w.place.parent ? '<div class="w-parent">' + e(w.place.parent) + '</div>' : '')
     if (w.place) h += '<div class="w-gap"></div>'
+    let tiles = ''
+    if (w.time && TIME[w.time]) {
+      const [icon, label, color] = TIME[w.time]
+      tiles += '<div class="w-tile" style="--tile:' + color + '"><span class="i">' + icon + '</span><b>' + label + '</b></div>'
+    }
+    if (w.weather) {
+      const [icon, label] = WEATHER[w.weather.type] || ['🌤️', e(w.weather.type)]
+      const t = w.weather.temperature == null ? '' : '<span class="s">' + Math.round(fahrenheit ? w.weather.temperature * 9 / 5 + 32 : w.weather.temperature) + (fahrenheit ? '°F' : '°C') + '</span>'
+      tiles += '<div class="w-tile" style="--tile:' + (SKY[w.weather.type] || '#90A4AE') + '"><span class="i">' + icon + '</span><span><b>' + label + '</b>' + t + '</span></div>'
+    }
+    if (tiles) h += '<div class="w-now">' + tiles + '</div><div class="w-gap"></div>'
     if (w.date) {
       const d = w.date
       h += '<div class="w-row"><span class="i">📅</span><span>' + (d.weekday ? e(d.weekday) + ', ' : '') + d.day + ' ' + e(d.month) + ' <span class="s">' + d.year + (d.era ? ' ' + e(d.era) : '') + '</span></span></div>'
-    }
-    if (w.weather) {
-      const [icon, label] = WEATHER[w.weather.type] || ['🌤️', w.weather.type]
-      const t = w.weather.temperature == null ? '' : ' <span class="s">' + Math.round(fahrenheit ? w.weather.temperature * 9 / 5 + 32 : w.weather.temperature) + (fahrenheit ? '°F' : '°C') + '</span>'
-      h += '<div class="w-row"><span class="i">' + icon + '</span><span>' + label + t + '</span></div>'
     }
     for (const m of w.moons || []) {
       const [icon, label] = MOON[m.phase] || MOON.new

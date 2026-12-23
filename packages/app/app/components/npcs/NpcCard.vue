@@ -51,7 +51,7 @@
             color="primary"
             variant="tonal"
           >
-            {{ $t(`npcs.types.${tp}`) }}
+            {{ $te(`npcs.types.${tp}`) ? $t(`npcs.types.${tp}`) : tp }}
           </v-chip>
           <v-chip
             v-if="npc.metadata?.status"
@@ -157,235 +157,147 @@
         </v-chip>
       </div>
 
-      <!-- Row 2: Count Badges (Relations, Items, Documents, Images) -->
+      <!-- Row 2: how much is linked; empty ones aren't shown -->
       <div class="d-flex flex-wrap" style="gap: 6px">
         <!-- Relations Count Badge -->
-        <v-tooltip location="top">
+        <v-tooltip v-if="counts?.relations" location="top">
           <template #activator="{ props: tooltipProps }">
             <v-chip
-              v-if="counts"
               v-bind="tooltipProps"
               prepend-icon="mdi-account-group"
               size="small"
               variant="outlined"
-              :color="counts.relations > 0 ? 'primary' : undefined"
+              color="primary"
               class="clickable-chip"
               @click.stop="$emit('open-tab', npc, 'npcRelations')"
             >
               {{ counts.relations }}
-            </v-chip>
-            <v-chip
-              v-else
-              v-bind="tooltipProps"
-              prepend-icon="mdi-account-group"
-              size="small"
-              variant="outlined"
-              disabled
-            >
-              <v-progress-circular indeterminate size="12" width="2" />
             </v-chip>
           </template>
           <span>{{ $t('npcs.badgeTooltips.relations') }}</span>
         </v-tooltip>
 
         <!-- Items Count Badge -->
-        <v-tooltip location="top">
+        <v-tooltip v-if="counts?.items" location="top">
           <template #activator="{ props: tooltipProps }">
             <v-chip
-              v-if="counts"
               v-bind="tooltipProps"
               prepend-icon="mdi-bag-personal"
               size="small"
               variant="outlined"
-              :color="counts.items > 0 ? 'primary' : undefined"
+              color="primary"
               class="clickable-chip"
               @click.stop="$emit('open-tab', npc, 'items')"
             >
               {{ counts.items }}
-            </v-chip>
-            <v-chip
-              v-else
-              v-bind="tooltipProps"
-              prepend-icon="mdi-bag-personal"
-              size="small"
-              variant="outlined"
-              disabled
-            >
-              <v-progress-circular indeterminate size="12" width="2" />
             </v-chip>
           </template>
           <span>{{ $t('npcs.badgeTooltips.items') }}</span>
         </v-tooltip>
 
         <!-- Locations Count Badge -->
-        <v-tooltip location="top">
+        <v-tooltip v-if="counts?.locations" location="top">
           <template #activator="{ props: tooltipProps }">
             <v-chip
-              v-if="counts"
               v-bind="tooltipProps"
               prepend-icon="mdi-map-marker"
               size="small"
               variant="outlined"
-              :color="(counts.locations || 0) > 0 ? 'primary' : undefined"
+              color="primary"
               class="clickable-chip"
               @click.stop="$emit('open-tab', npc, 'locations')"
             >
-              {{ counts.locations || 0 }}
-            </v-chip>
-            <v-chip
-              v-else
-              v-bind="tooltipProps"
-              prepend-icon="mdi-map-marker"
-              size="small"
-              variant="outlined"
-              disabled
-            >
-              <v-progress-circular indeterminate size="12" width="2" />
+              {{ counts.locations }}
             </v-chip>
           </template>
           <span>{{ $t('npcs.badgeTooltips.locations') }}</span>
         </v-tooltip>
 
         <!-- Documents Count Badge -->
-        <v-tooltip location="top">
+        <v-tooltip v-if="counts?.documents" location="top">
           <template #activator="{ props: tooltipProps }">
             <v-chip
-              v-if="counts"
               v-bind="tooltipProps"
               prepend-icon="mdi-file-document"
               size="small"
               variant="outlined"
-              :color="counts.documents > 0 ? 'primary' : undefined"
+              color="primary"
               class="clickable-chip"
               @click.stop="$emit('open-tab', npc, 'documents')"
             >
               {{ counts.documents }}
-            </v-chip>
-            <v-chip
-              v-else
-              v-bind="tooltipProps"
-              prepend-icon="mdi-file-document"
-              size="small"
-              variant="outlined"
-              disabled
-            >
-              <v-progress-circular indeterminate size="12" width="2" />
             </v-chip>
           </template>
           <span>{{ $t('npcs.badgeTooltips.documents') }}</span>
         </v-tooltip>
 
         <!-- Images Count Badge -->
-        <v-tooltip location="top">
+        <v-tooltip v-if="counts?.images" location="top">
           <template #activator="{ props: tooltipProps }">
             <v-chip
-              v-if="counts"
               v-bind="tooltipProps"
               prepend-icon="mdi-image"
               size="small"
               variant="outlined"
-              :color="counts.images > 0 ? 'primary' : undefined"
+              color="primary"
               class="clickable-chip"
               @click.stop="$emit('open-tab', npc, 'details')"
             >
               {{ counts.images }}
-            </v-chip>
-            <v-chip
-              v-else
-              v-bind="tooltipProps"
-              prepend-icon="mdi-image"
-              size="small"
-              variant="outlined"
-              disabled
-            >
-              <v-progress-circular indeterminate size="12" width="2" />
             </v-chip>
           </template>
           <span>{{ $t('npcs.badgeTooltips.images') }}</span>
         </v-tooltip>
 
         <!-- Lore Count Badge -->
-        <v-tooltip location="top">
+        <v-tooltip v-if="counts?.lore" location="top">
           <template #activator="{ props: tooltipProps }">
             <v-chip
-              v-if="counts"
               v-bind="tooltipProps"
               prepend-icon="mdi-book-open-variant"
               size="small"
               variant="outlined"
-              :color="(counts.lore || 0) > 0 ? 'primary' : undefined"
+              color="primary"
               class="clickable-chip"
               @click.stop="$emit('open-tab', npc, 'lore')"
             >
-              {{ counts.lore || 0 }}
-            </v-chip>
-            <v-chip
-              v-else
-              v-bind="tooltipProps"
-              prepend-icon="mdi-book-open-variant"
-              size="small"
-              variant="outlined"
-              disabled
-            >
-              <v-progress-circular indeterminate size="12" width="2" />
+              {{ counts.lore }}
             </v-chip>
           </template>
           <span>{{ $t('npcs.badgeTooltips.lore') }}</span>
         </v-tooltip>
 
         <!-- Memberships Count Badge -->
-        <v-tooltip location="top">
+        <v-tooltip v-if="counts?.memberships" location="top">
           <template #activator="{ props: tooltipProps }">
             <v-chip
-              v-if="counts"
               v-bind="tooltipProps"
               prepend-icon="mdi-shield-account"
               size="small"
               variant="outlined"
-              :color="counts.memberships > 0 ? 'primary' : undefined"
+              color="primary"
               class="clickable-chip"
               @click.stop="$emit('open-tab', npc, 'memberships')"
             >
               {{ counts.memberships }}
-            </v-chip>
-            <v-chip
-              v-else
-              v-bind="tooltipProps"
-              prepend-icon="mdi-shield-account"
-              size="small"
-              variant="outlined"
-              disabled
-            >
-              <v-progress-circular indeterminate size="12" width="2" />
             </v-chip>
           </template>
           <span>{{ $t('npcs.badgeTooltips.memberships') }}</span>
         </v-tooltip>
 
         <!-- Players Count Badge -->
-        <v-tooltip location="top">
+        <v-tooltip v-if="counts?.players" location="top">
           <template #activator="{ props: tooltipProps }">
             <v-chip
-              v-if="counts"
               v-bind="tooltipProps"
               prepend-icon="mdi-account-star"
               size="small"
               variant="outlined"
-              :color="(counts.players || 0) > 0 ? 'primary' : undefined"
+              color="primary"
               class="clickable-chip"
               @click.stop="$emit('open-tab', npc, 'players')"
             >
-              {{ counts.players || 0 }}
-            </v-chip>
-            <v-chip
-              v-else
-              v-bind="tooltipProps"
-              prepend-icon="mdi-account-star"
-              size="small"
-              variant="outlined"
-              disabled
-            >
-              <v-progress-circular indeterminate size="12" width="2" />
+              {{ counts.players }}
             </v-chip>
           </template>
           <span>{{ $t('npcs.badgeTooltips.players') }}</span>
@@ -587,7 +499,7 @@ const previewChips = computed(() => {
 
   for (const tp of toArray(props.npc.metadata?.type)) {
     chips.push({
-      text: t(`npcs.types.${tp}`),
+      text: te(`npcs.types.${tp}`) ? t(`npcs.types.${tp}`) : tp,
       icon: getNpcTypeIcon(tp),
       color: 'primary',
       variant: 'tonal' as const,

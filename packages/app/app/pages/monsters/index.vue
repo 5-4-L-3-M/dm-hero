@@ -198,7 +198,7 @@ async function remove(m: Monster) {
 .list-card {
   position: sticky;
   top: 80px;
-  max-height: calc(100vh - 110px);
+  max-height: calc(100vh - var(--v-layout-top, 64px) - 46px);
 }
 .list-scroll {
   overflow-y: auto;

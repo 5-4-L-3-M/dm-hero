@@ -52,12 +52,21 @@
       "reset": "Default",
       "done": "Done",
       "saveFailed": "Could not save the navigation",
-      "loadFailed": "Could not load the saved navigation – please try again in a moment."
+      "loadFailed": "Could not load the saved navigation – please try again in a moment.",
+      "sectionName": "Section name",
+      "addSection": "Section",
+      "removeSection": "Remove section (its pages stay)",
+      "newSection": "New section"
     },
     "story": "Story Board",
     "roster": "Roster",
     "rollTables": "Roll tables",
-    "monsters": "Monsters"
+    "monsters": "Monsters",
+    "sections": {
+      "play": "Play",
+      "prep": "Prep",
+      "wiki": "Wiki"
+    }
   },
   "themes": {
     "dark": "Dark (Midnight Tavern)",
@@ -3506,7 +3515,7 @@
       "open": "Run sheet",
       "logTo": "Log played beats to",
       "played": "Played",
-      "skip": "Not now",
+      "skip": "Take off next session",
       "emptyTitle": "Nothing planned yet",
       "emptyText": "Add beats to the next session on the Board tab.",
       "playedTitle": "Played this session",
@@ -3517,7 +3526,10 @@
       "progress": "{left} to go · {played} played",
       "listHint": "Pick what they visit. Click one to open it.",
       "moveUp": "Move up",
-      "moveDown": "Move down"
+      "moveDown": "Move down",
+      "skipNow": "Skip for now (keeps its place)",
+      "bringBack": "Bring back",
+      "skippedTag": "Skipped"
     },
     "world": {
       "today": "Today in the world",
@@ -4003,10 +4015,6 @@
       "prep": "Prep",
       "overview": "Overview"
     },
-    "hints": {
-      "table": "Everything you need mid-game, one click away.",
-      "prep": "Homework between sessions."
-    },
     "arrange": "Arrange",
     "done": "Done",
     "addCard": "Add card",
@@ -4021,14 +4029,7 @@
       "party": {
         "title": "The party",
         "empty": "No players yet.",
-        "amount": "Amount",
-        "damage": "Damage",
-        "heal": "Heal",
-        "full": "Full HP",
-        "setTemp": "Set temp HP",
-        "conditions": "Conditions",
-        "noMaxHp": "Add max HP on the player sheet to track HP here.",
-        "setHp": "Set HP"
+        "noMaxHp": "Add max HP on the player sheet to track HP here."
       },
       "sessionNpcs": {
         "title": "NPCs this session",
@@ -4102,11 +4103,34 @@
         "title": "Roll tables",
         "pick": "Roll any table…",
         "hint": "Tables tagged to the next session show up here."
+      },
+      "reference": {
+        "title": "DM Screen"
       }
     },
     "freePlace": "Free placement",
     "snapUp": "Snap up",
-    "freePlaceHint": "Free placement: cards stay exactly where you drop them, gaps and all. Snap up: cards slide up to fill empty space."
+    "freePlaceHint": "Free placement: cards stay exactly where you drop them, gaps and all. Snap up: cards slide up to fill empty space.",
+    "tab": {
+      "options": "Tab options",
+      "add": "Add a tab",
+      "edit": "Name, color, icon",
+      "name": "Name",
+      "left": "Move left",
+      "right": "Move right",
+      "remove": "Remove tab",
+      "undo": "Bring back {name}",
+      "untitled": "New tab",
+      "saveFailed": "The tabs didn't save. Try again."
+    },
+    "presets": {
+      "blank": "Blank tab",
+      "players": "Players",
+      "npcs": "NPCs",
+      "maps": "Maps",
+      "reference": "Reference"
+    },
+    "empty": "Add your first card"
   },
   "spotify": {
     "nothing": "Nothing playing",
@@ -4454,5 +4478,50 @@
     "askFailed": "Claude couldn't answer. Try again.",
     "confirmed": "Confirmed",
     "declined": "Cancelled — don't make that change."
+  },
+  "party": {
+    "hpPlaceholder": "-6, +4, 36",
+    "hpLabel": "{name}'s HP",
+    "minus": "Damage",
+    "plus": "Heal",
+    "temp": "Set temp HP",
+    "tempShort": "temp",
+    "full": "Full",
+    "saveFailed": "That didn't save. Try again.",
+    "inFight": "In a fight",
+    "conditions": "Conditions",
+    "noConditions": "None right now.",
+    "change": "Change",
+    "doneEditing": "Done",
+    "resources": "Spell slots and uses",
+    "noResources": "Nothing to track yet. Add things with Change.",
+    "slotLevel": "Level {level}",
+    "addSlotLevel": "Level {level} slots",
+    "newResource": "Wild Shape, Ki, Sneak Attack…",
+    "add": "Add",
+    "classDefaults": "Reset to class",
+    "fewer": "One less {name}",
+    "more": "One more {name}",
+    "removeResource": "Remove {name}",
+    "spend": "Use {name}",
+    "getBack": "Get {name} back",
+    "longRest": "Long rest",
+    "longRestHint": "Full HP, all spell slots and uses back. Conditions stay.",
+    "openSheet": "Open {name}",
+    "partyIsAt": "Party is at",
+    "hideBar": "Hide the party bar",
+    "showBar": "Show the party bar",
+    "dayBack": "Previous day",
+    "dayNext": "Next day",
+    "setTime": "Time",
+    "setWeather": "Weather",
+    "times": {
+      "dawn": "Dawn",
+      "morning": "Morning",
+      "midday": "Midday",
+      "afternoon": "Afternoon",
+      "dusk": "Dusk",
+      "night": "Night"
+    }
   }
 }

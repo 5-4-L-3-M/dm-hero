@@ -69,7 +69,7 @@
 
           <SharedFormattedText v-if="entity.description" :text="entity.description" class="text-body-large mb-4" />
           <!-- Stat block right under the story: attacks and checks roll on click -->
-          <StatblockNpcSection v-if="entityId" :entity-id="entityId" :name="entity.name" class="mb-4" @notes-changed="load" />
+          <StatblockNpcSection v-if="entityId" :entity-id="entityId" :name="entity.name" class="mb-4" @notes-changed="load()" />
           <div v-if="entity.notes" class="mt-4">
             <strong>{{ $t('common.notes') }}:</strong>
             <SharedFormattedText :text="entity.notes" class="text-body-medium mt-2" />
@@ -264,6 +264,7 @@
             max-height="420"
             class="mb-4 rounded preview-image"
           />
+          <PlayersChampionPanel v-if="entityId" :id="entityId" class="mb-4" />
           <PlayerCharacterSummary :metadata="entity.metadata" class="mb-4" />
           <v-chip v-if="shipRole" size="small" color="info" variant="tonal" class="mb-4" :prepend-icon="SHIP_ROLE_ICONS[shipRole.role]">
             {{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}
@@ -495,7 +496,8 @@ const previewTab = ref<'overview' | 'shop'>('overview')
 const locationType = computed(() =>
   ((entity.value?.metadata as { type?: string } | null)?.type ?? (entity.value as { type?: string } | null)?.type) || null,
 )
-const showShopTab = computed(() => type.value === 'location' && isShopLocationType(locationType.value ?? undefined))
+const showShopTab = computed(() => type.value === 'location' && (isShopLocationType(locationType.value ?? undefined) || hasStock.value))
+const hasStock = useHasStock(() => (type.value === 'location' ? props.entityId : null))
 
 const campaignId = computed(() => useCampaignStore().activeCampaignIdNumber)
 const { t, te } = useI18n()
@@ -570,10 +572,10 @@ async function toggleObjective(index: number, done: boolean) {
 }
 
 let loadToken = 0
-async function load() {
+async function load(quiet = false) {
   const id = props.entityId
   const config = ENTITY_PREVIEW_CONFIG[type.value]
-  previewTab.value = 'overview'
+  if (!quiet) previewTab.value = 'overview'
   if (!id || !config) {
     entity.value = null
     connections.value = []
@@ -581,7 +583,7 @@ async function load() {
     return
   }
   const token = ++loadToken
-  loading.value = true
+  if (!quiet) loading.value = true
   try {
     const [e, conns, docs] = await Promise.all([
       $fetch<PreviewEntity>(`${config.endpoint}/${id}`).catch(() => null),
@@ -589,6 +591,7 @@ async function load() {
       $fetch<EntityDocument[]>(`/api/entities/${id}/documents`).catch(() => []),
     ])
     if (token !== loadToken) return // a newer entity was requested meanwhile
+    if (quiet && !e) return // keep what's there
     entity.value = e
     connections.value = [...(conns?.connections ?? [])].sort((a, b) =>
       a.entityType.localeCompare(b.entityType) || a.entityName.localeCompare(b.entityName),
@@ -601,7 +604,14 @@ async function load() {
   }
 }
 
-watch(() => [props.entityId, props.entityType], load, { immediate: true })
+watch(() => [props.entityId, props.entityType], () => load(), { immediate: true })
+// Changed somewhere else (Claude, the connector): refresh in place, without a jump
+const { version: liveVersion } = useLiveRefresh()
+watch(liveVersion, () => {
+  if (!props.entityId) return
+  load(true)
+  loadExtras(props.entityId, type.value)
+})
 
 // --- the editor's tabs as sections -------------------------------------
 interface GalleryImage { id: number, image_url: string, caption: string | null }

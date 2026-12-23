@@ -1,6 +1,8 @@
 // An action or spell broken into the steps of using it, so the combat view can walk the DM through it.
 
 import { CONDITIONS } from './combat-conditions'
+import type { CombatResources } from './encounter'
+import type { StatBlock } from './statblock'
 
 export type ActionCost = 'action' | 'bonus' | 'reaction' | 'free' | 'legendary'
 
@@ -96,6 +98,26 @@ export function slotsFromText(text: string): Record<string, { max: number, used:
     slots[m[1]!] = { max: Number(m[2] ?? m[3]), used: 0 }
   }
   return slots
+}
+
+/** Slots and limited uses written into a stat block: "(2/day)", "2 uses per long rest", "3/day each: hold person, …" */
+export function resourcesFromBlock(b: StatBlock | null | undefined): CombatResources {
+  const features = [...(b?.actions ?? []), ...(b?.bonus_actions ?? []), ...(b?.traits ?? [])]
+  const uses: CombatResources['uses'] = {}
+  for (const f of features) {
+    const m = `${f.name} ${f.text}`.match(/\((\d+)\s*\/\s*(?:day|short rest|long rest)\)|(\d+)\s*uses?\s*per/i)
+    if (m) uses[f.name.replace(/\s*\(.*\)/, '')] = { max: Number(m[1] ?? m[2]), used: 0 }
+  }
+  const spelly = [...(b?.actions ?? []), ...(b?.traits ?? [])].filter(f => /^(spells?|cantrips?)\b/i.test(f.name) || /spellcasting/i.test(f.name))
+  for (const f of spelly) {
+    for (const m of f.text.matchAll(/(\d+)\s*\/\s*day(?:\s*each)?\s*:\s*([^.]*)/gi)) {
+      for (const n of spellNames(m[2]!)) {
+        const name = n.charAt(0).toUpperCase() + n.slice(1)
+        if (!uses[name]) uses[name] = { max: Number(m[1]), used: 0 }
+      }
+    }
+  }
+  return { slots: slotsFromText([...(b?.traits ?? []), ...(b?.actions ?? [])].map(f => `${f.name} ${f.text}`).join('\n')), uses }
 }
 
 /** Roll dice like "2d6+3" */

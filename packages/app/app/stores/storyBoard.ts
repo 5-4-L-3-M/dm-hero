@@ -248,6 +248,17 @@ export const useStoryBoardStore = defineStore('storyBoard', {
       if (i >= 0 && this.board) this.board.beats[i] = beat
       return beat
     },
+    /** Skip a scene for now (or bring it back): it keeps its place, nothing is played or removed */
+    async setSkipped(beat: StoryBeat, skipped: boolean) {
+      beat.skipped = skipped // shown right away
+      try {
+        await this.updateBeat(beat.id, { skipped })
+      }
+      catch (error) {
+        beat.skipped = !skipped
+        throw error
+      }
+    },
     async deleteBeat(id: number) {
       await $fetch(`/api/story/beats/${id}`, { method: 'DELETE' })
       if (this.board) this.board.beats = this.board.beats.filter(b => b.id !== id)

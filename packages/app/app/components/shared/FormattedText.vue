@@ -15,6 +15,7 @@
           <SharedFormattedInline :parts="item" />
         </li>
       </ul>
+      <div v-else-if="block.kind === 'gap'" class="formatted-text__gap" />
       <p v-else class="formatted-text__para formatted-text__labeled">
         <span class="formatted-text__label">{{ block.label }}</span>
         <SharedFormattedInline :parts="block.parts" />
@@ -47,6 +48,9 @@ const blocks = computed(() => parseFormattedText(props.text))
 }
 .formatted-text__para {
   margin: 0 0 0.75em;
+}
+.formatted-text__gap {
+  height: 0.9em;
 }
 .formatted-text__list {
   margin: 0 0 0.75em;

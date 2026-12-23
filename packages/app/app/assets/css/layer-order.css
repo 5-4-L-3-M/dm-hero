@@ -16,3 +16,15 @@
     margin: 0;
   }
 }
+
+/* A plain <button> or <input> without the browser's own box, for custom controls */
+@layer base {
+  .bare {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+}

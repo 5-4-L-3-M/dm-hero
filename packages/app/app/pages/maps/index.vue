@@ -1719,7 +1719,7 @@ watch(activeCampaignId, () => {
 .map-viewer-container {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 64px - 8px);
+  height: calc(100vh - var(--v-layout-top, 64px) - 8px);
   overflow: hidden;
   margin: -12px;
 }

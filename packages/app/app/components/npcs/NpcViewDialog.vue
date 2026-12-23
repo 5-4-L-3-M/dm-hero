@@ -89,7 +89,7 @@
                   variant="tonal"
                   class="mr-2"
                 >
-                  {{ $t(`npcs.types.${tp}`) }}
+                  {{ $te(`npcs.types.${tp}`) ? $t(`npcs.types.${tp}`) : tp }}
                 </v-chip>
                 <v-chip
                   v-if="npc.metadata?.status"

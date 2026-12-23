@@ -1,43 +1,40 @@
 <template>
   <div class="board">
-    <!-- Toolbar: arrange, add a card, start over -->
-    <div class="d-flex align-center flex-wrap ga-2 mb-3">
-      <span class="text-body-medium text-medium-emphasis">{{ $t(`dashboardBoards.hints.${board}`) }}</span>
-      <v-spacer />
-      <template v-if="arranging">
-        <v-menu>
-          <template #activator="{ props: menuProps }">
-            <v-btn v-bind="menuProps" size="small" variant="tonal" color="primary" prepend-icon="mdi-plus">{{ $t('dashboardBoards.addCard') }}</v-btn>
-          </template>
-          <v-list density="compact">
-            <v-list-item v-for="type in CARD_TYPES" :key="type" :prepend-icon="CARD_ICONS[type]" :title="$t(`dashboardBoards.cards.${type}.title`)" @click="addCard(type)">
-              <template #append>
-                <v-icon v-if="layout.some(c => c.type === type)" size="small" color="success">mdi-check</v-icon>
-              </template>
-            </v-list-item>
-          </v-list>
-        </v-menu>
-        <v-btn size="small" variant="text" prepend-icon="mdi-restore" @click="resetBoard">{{ $t('dashboardBoards.reset') }}</v-btn>
-        <v-btn size="small" :variant="freePlace ? 'flat' : 'text'" :color="freePlace ? 'primary' : undefined" :prepend-icon="freePlace ? 'mdi-cursor-move' : 'mdi-arrow-collapse-up'" @click="freePlace = !freePlace">
-          {{ freePlace ? $t('dashboardBoards.freePlace') : $t('dashboardBoards.snapUp') }}
-          <v-tooltip activator="parent" location="top" max-width="280">{{ $t('dashboardBoards.freePlaceHint') }}</v-tooltip>
-        </v-btn>
-      </template>
-      <v-btn size="small" :variant="arranging ? 'flat' : 'tonal'" :color="arranging ? 'primary' : undefined" :prepend-icon="arranging ? 'mdi-check' : 'mdi-view-grid-plus-outline'" @click="arranging = !arranging">
-        {{ arranging ? $t('dashboardBoards.done') : $t('dashboardBoards.arrange') }}
+    <!-- While arranging: add a card, start over, how cards behave -->
+    <div v-if="arranging" class="d-flex align-center flex-wrap ga-2 mb-3">
+      <v-menu>
+        <template #activator="{ props: menuProps }">
+          <v-btn v-bind="menuProps" size="small" variant="tonal" color="primary" prepend-icon="mdi-plus">{{ $t('dashboardBoards.addCard') }}</v-btn>
+        </template>
+        <v-list density="compact">
+          <v-list-item v-for="type in CARD_TYPES" :key="type" :prepend-icon="CARD_ICONS[type]" :title="$t(`dashboardBoards.cards.${type}.title`)" @click="addCard(type)">
+            <template #append>
+              <v-icon v-if="layout.some(c => c.type === type)" size="small" color="success">mdi-check</v-icon>
+            </template>
+          </v-list-item>
+        </v-list>
+      </v-menu>
+      <v-btn size="small" variant="text" prepend-icon="mdi-restore" @click="resetBoard">{{ $t('dashboardBoards.reset') }}</v-btn>
+      <v-btn size="small" :variant="freePlace ? 'flat' : 'text'" :color="freePlace ? 'primary' : undefined" :prepend-icon="freePlace ? 'mdi-cursor-move' : 'mdi-arrow-collapse-up'" @click="freePlace = !freePlace">
+        {{ freePlace ? $t('dashboardBoards.freePlace') : $t('dashboardBoards.snapUp') }}
+        <v-tooltip activator="parent" location="top" max-width="280">{{ $t('dashboardBoards.freePlaceHint') }}</v-tooltip>
       </v-btn>
+    </div>
+    <div v-else-if="loaded && !layout.length" class="board__empty">
+      <v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" @click="arranging = true">{{ $t('dashboardBoards.empty') }}</v-btn>
     </div>
 
     <ClientOnly>
       <GridLayout
         v-model:layout="layout"
-        :col-num="12"
-        :row-height="60"
-        :margin="[12, 12]"
+        :col-num="GRID_COLS"
+        :row-height="GRID_ROW"
+        :margin="[0, 0]"
         :is-draggable="arranging"
         :is-resizable="arranging"
         :vertical-compact="!freePlace"
         use-css-transforms
+        restore-on-drag
         @layout-updated="onLayoutUpdated"
       >
         <GridItem
@@ -48,11 +45,11 @@
           :y="c.y"
           :w="c.w"
           :h="c.h"
-          :min-w="2"
-          :min-h="1"
+          :min-w="4"
+          :min-h="3"
           drag-allow-from=".drag-handle"
         >
-          <CardFrame :title="$t(`dashboardBoards.cards.${c.type}.title`)" :icon="CARD_ICONS[c.type]" :arranging="arranging" :flush="c.type === 'map'" :bare="c.type === 'pinned' || c.type === 'calendar' || c.type === 'search'" @remove="removeCard(c.i)">
+          <CardFrame :title="$t(`dashboardBoards.cards.${c.type}.title`)" :icon="CARD_ICONS[c.type]" :color="CARD_COLORS[c.type]" :arranging="arranging" :flush="c.type === 'map' || c.type === 'reference'" :bare="c.type === 'pinned' || c.type === 'search'" @remove="removeCard(c.i)">
             <SearchCard v-if="c.type === 'search'" />
             <PartyCard v-else-if="c.type === 'party'" :campaign-id="campaignId" />
             <SessionNpcsCard v-else-if="c.type === 'sessionNpcs'" />
@@ -68,14 +65,8 @@
             <MusicCard v-else-if="c.type === 'music'" />
             <TodosCard v-else-if="c.type === 'todos'" :campaign-id="campaignId" />
             <DiceTablesCard v-else-if="c.type === 'rollTables'" :campaign-id="campaignId" :sessions="sessions" />
-            <DashboardCalendarWidget
-              v-else-if="c.type === 'calendar'"
-              :calendar="ctx?.calendar ?? null"
-              :weather="ctx?.weather ?? null"
-              :loading="ctx?.calendarLoading ?? false"
-              :days-since-first-session="ctx?.daysSinceFirstSession ?? null"
-              variant="flat"
-            />
+            <CalendarCard v-else-if="c.type === 'calendar'" />
+            <SharedDmReferencePanel v-else-if="c.type === 'reference'" />
           </CardFrame>
         </GridItem>
       </GridLayout>
@@ -86,6 +77,7 @@
 <script setup lang="ts">
 import { GridItem, GridLayout } from 'grid-layout-plus'
 import CardFrame from './CardFrame.vue'
+import CalendarCard from './CalendarCard.vue'
 import SearchCard from './SearchCard.vue'
 import PartyCard from './PartyCard.vue'
 import SessionNpcsCard from './SessionNpcsCard.vue'
@@ -103,20 +95,13 @@ import DiceTablesCard from './DiceTablesCard.vue'
 import { toPreviewType } from '~/stores/entityTabs'
 import type { SessionRow } from '~/composables/useSessionPlan'
 import type { PinboardItem } from '~~/types/pinboard'
-import { CARD_ICONS, CARD_SIZES, CARD_TYPES, type CardType, type DashboardBoardKey, type DashboardCard } from '~~/types/dashboard'
+import { CARD_COLORS, CARD_ICONS, CARD_SIZES, CARD_TYPES, GRID_COLS, GRID_ROW, type CardType, type DashboardCard } from '~~/types/dashboard'
 
-/** One arrangeable dashboard: cards on a 12-column grid, saved per campaign. */
+/** One arrangeable dashboard: cards on a fine grid, saved per campaign. */
 const props = defineProps<{
-  board: DashboardBoardKey
+  board: string
   campaignId: number
   sessions: SessionRow[]
-  /** Data the overview page already loaded (calendar, weather) */
-  ctx?: {
-    calendar: { currentDay: number, currentMonth: number, currentMonthName: string, currentYear: number, eraName: string } | null
-    weather: { weatherType: string, temperature?: number } | null
-    calendarLoading: boolean
-    daysSinceFirstSession: number | null
-  } | null
 }>()
 
 const dash = useDashboardStore()
@@ -125,12 +110,13 @@ const rep = useReputationStore()
 const pinboard = usePinboardStore()
 const tabs = useEntityTabsStore()
 
-const arranging = ref(false)
-// Free placement: cards stay exactly where you drop them (gaps allowed) instead of sliding up
-const freePlace = ref(false)
+const arranging = defineModel<boolean>('arranging', { default: false })
+const loaded = ref(false)
+// Free placement: cards stay exactly where you drop them (gaps allowed). The other way, they slide up.
+const freePlace = ref(true)
 onMounted(() => {
   try {
-    freePlace.value = localStorage.getItem(`dmhero-dash-free-${props.board}`) === '1'
+    freePlace.value = localStorage.getItem(`dmhero-dash-place-${props.board}`) !== 'up'
   }
   catch {
     // storage not available: just use the default
@@ -138,7 +124,7 @@ onMounted(() => {
 })
 watch(freePlace, (v) => {
   try {
-    localStorage.setItem(`dmhero-dash-free-${props.board}`, v ? '1' : '0')
+    localStorage.setItem(`dmhero-dash-place-${props.board}`, v ? 'free' : 'up')
   }
   catch {
     // storage not available: just use the default
@@ -151,7 +137,16 @@ watch(() => [props.campaignId, props.board] as const, async ([id, board]) => {
   rep.load(id)
   await dash.load(id, board)
   layout.value = (dash.layouts[board] ?? []).map(c => ({ ...c }))
+  loaded.value = true
 }, { immediate: true })
+
+// Claude changed the board from outside: take it over, unless it's being arranged right now
+const { version: liveVersion } = useLiveRefresh()
+watch(liveVersion, async () => {
+  if (arranging.value || saveTimer) return
+  await dash.load(props.campaignId, props.board, true)
+  layout.value = (dash.layouts[props.board] ?? []).map(c => ({ ...c }))
+})
 
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 function persist() {
@@ -195,6 +190,18 @@ function openPin(pin: PinboardItem) {
 </script>
 
 <style scoped>
+/* The gap between cards sits inside each grid cell */
+.board {
+  margin: 0 -6px;
+}
+.board :deep(.vgl-item) {
+  padding: 6px;
+}
+.board__empty {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
 .board :deep(.vgl-item--placeholder) {
   background: rgba(var(--v-theme-primary), 0.2);
   border-radius: 12px;

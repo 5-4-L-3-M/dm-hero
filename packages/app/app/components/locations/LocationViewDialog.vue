@@ -328,7 +328,8 @@ const { t: _t } = useI18n() // Needed for $t in template
 
 // Local tab state
 const currentTab = ref('overview')
-const isShop = computed(() => isShopLocationType(props.location?.metadata?.type))
+const hasStock = useHasStock(() => (props.modelValue ? props.location?.id : null))
+const isShop = computed(() => hasStock.value || isShopLocationType(props.location?.metadata?.type))
 
 // Reset tab when dialog opens
 watch(
