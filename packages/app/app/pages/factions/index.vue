@@ -159,16 +159,6 @@
       </template>
     </ClientOnly>
 
-    <!-- View Faction Dialog -->
-    <ClientOnly>
-      <FactionViewDialog
-        v-model="showViewDialog"
-        :faction="viewingFaction"
-        @edit="editFactionAndCloseView"
-        @preview-image="openImagePreview"
-      />
-    </ClientOnly>
-
     <!-- Create/Edit Dialog - Now self-contained! -->
     <ClientOnly>
       <FactionEditDialog
@@ -178,16 +168,6 @@
         @update:show="handleDialogClose"
         @saved="handleFactionSaved"
         @created="handleFactionCreated"
-      />
-    </ClientOnly>
-
-    <!-- Image Preview Dialog -->
-    <ClientOnly>
-      <ImagePreviewDialog
-        v-model="showImagePreview"
-        :image-url="previewImageUrl"
-        :title="previewImageTitle"
-        :download-file-name="previewImageTitle"
       />
     </ClientOnly>
 
@@ -227,9 +207,7 @@
 import { factionTypeLook } from '~/utils/entityLooks'
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { Faction } from '~~/types/faction'
-import ImagePreviewDialog from '~/components/shared/ImagePreviewDialog.vue'
 import FactionCard from '~/components/factions/FactionCard.vue'
-import FactionViewDialog from '~/components/factions/FactionViewDialog.vue'
 import FactionEditDialog from '~/components/factions/FactionEditDialog.vue'
 import GroupPreviewDialog from '~/components/groups/GroupPreviewDialog.vue'
 
@@ -491,11 +469,6 @@ function openFactionTab(faction: Faction, tab: string) {
   showEditDialog.value = true
 }
 
-function editFactionAndCloseView(faction: Faction) {
-  editFaction(faction)
-  showViewDialog.value = false
-}
-
 function handleDialogClose(open: boolean) {
   showEditDialog.value = open
   if (!open) {
@@ -539,21 +512,10 @@ async function handleFactionCreated(faction: Faction) {
   }, 100)
 }
 
-// ============================================================================
-// View Dialog
-// ============================================================================
-const showViewDialog = ref(false)
-const viewingFaction = ref<Faction | null>(null)
-
 // Eye button: open the entry as a tab in the side panel (stays open across pages)
 const entityTabs = useEntityTabsStore()
 function openInTab(entry: Faction) {
   entityTabs.open('faction', entry.id, entry.name)
-}
-
-function viewFaction(faction: Faction) {
-  viewingFaction.value = faction
-  showViewDialog.value = true
 }
 
 // ============================================================================
@@ -596,19 +558,6 @@ async function confirmDelete() {
   finally {
     deleting.value = false
   }
-}
-
-// ============================================================================
-// Image Preview
-// ============================================================================
-const showImagePreview = ref(false)
-const previewImageUrl = ref('')
-const previewImageTitle = ref('')
-
-function openImagePreview(imageUrl: string, title?: string) {
-  previewImageUrl.value = imageUrl
-  previewImageTitle.value = title || ''
-  showImagePreview.value = true
 }
 
 // ============================================================================

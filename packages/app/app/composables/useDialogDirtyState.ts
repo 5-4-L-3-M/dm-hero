@@ -12,7 +12,7 @@
  *   onUnmounted(unregister)
  */
 
-import { provide, inject, ref, computed, onUnmounted, type InjectionKey, type Ref, type ComputedRef } from 'vue'
+import { provide, inject, ref, computed, onUnmounted, type InjectionKey, type ComputedRef } from 'vue'
 
 interface DirtyTabInfo {
   name: string

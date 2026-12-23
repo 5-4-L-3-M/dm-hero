@@ -219,7 +219,7 @@
       "daysSinceStart": "Day {days} of campaign"
     },
     "notes": {
-      "title": "Notes",
+      "title": "To do",
       "allDone": "All notes done!",
       "more": "+{count} more"
     },
@@ -235,7 +235,9 @@
       "count": "maps",
       "markers": "markers",
       "totalMarkers": "total markers"
-    }
+    },
+    "switch": "Switch campaign",
+    "sessionCount": "{n} session | {n} sessions"
   },
   "campaigns": {
     "title": "Campaigns",

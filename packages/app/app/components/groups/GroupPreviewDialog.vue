@@ -43,7 +43,7 @@
             @click="openMemberPreview(member)"
           >
             <template #prepend>
-              <v-avatar size="32" :color="member.entity_image_url ? undefined : getTypeColor(member.entity_type)">
+              <v-avatar size="32" :color="member.entity_image_url ? undefined : kindColor(member.entity_type)">
                 <v-img v-if="member.entity_image_url" :src="`/uploads/${member.entity_image_url}`" cover />
                 <v-icon v-else :icon="getTypeIcon(member.entity_type)" size="16" />
               </v-avatar>
@@ -80,18 +80,12 @@
       </v-card-text>
     </v-card>
   </v-dialog>
-
-  <!-- Nested Entity Preview Dialog - opens ON TOP of group dialog -->
-  <SharedEntityPreviewDialog
-    v-model="showEntityPreview"
-    :entity-id="previewEntityId"
-    :entity-type="previewEntityType"
-  />
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
+import { toPreviewType } from '~/stores/entityTabs'
 import { getContrastColor, type EntityGroup, type GroupMember } from '~~/types/group'
-import type { EntityPreviewType } from '~/components/shared/EntityPreviewDialog.vue'
 
 interface Props {
   modelValue: boolean
@@ -116,10 +110,7 @@ const loading = ref(false)
 const group = ref<EntityGroup | null>(null)
 const members = ref<GroupMember[]>([])
 
-// Nested entity preview state
-const showEntityPreview = ref(false)
-const previewEntityId = ref<number | null>(null)
-const previewEntityType = ref<EntityPreviewType>('npc')
+const peek = useEntityPeekStore()
 const selectedMemberId = ref<number | null>(null)
 
 const totalMembers = computed(() => members.value.length)
@@ -134,21 +125,8 @@ const typeIcons: Record<string, string> = {
   Player: 'mdi-account-star',
 }
 
-const typeColors: Record<string, string> = {
-  NPC: '#D4A574',
-  Location: '#8B7355',
-  Item: '#CC8844',
-  Faction: '#7B92AB',
-  Lore: '#9B8B7A',
-  Player: '#A8C686',
-}
-
 function getTypeIcon(type: string): string {
   return typeIcons[type] || 'mdi-help-circle-outline'
-}
-
-function getTypeColor(type: string): string {
-  return typeColors[type] || '#888888'
 }
 
 // Load group and members when dialog opens
@@ -190,10 +168,9 @@ function openMemberPreview(member: GroupMember) {
   // Mark as selected for visual feedback
   selectedMemberId.value = member.entity_id
 
-  // Open nested entity preview dialog (group dialog stays open!)
-  previewEntityId.value = member.entity_id
-  previewEntityType.value = member.entity_type.toLowerCase() as EntityPreviewType
-  showEntityPreview.value = true
+  // On top: the group stays open under it
+  const kind = toPreviewType(member.entity_type)
+  if (kind) peek.show(kind, member.entity_id)
 
   // Also emit for backwards compatibility (in case parent wants to know)
   emit('member-click', member.entity_id, member.entity_type)

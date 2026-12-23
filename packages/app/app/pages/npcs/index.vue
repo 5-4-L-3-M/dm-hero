@@ -176,22 +176,6 @@
       </ClientOnly>
     </div>
 
-    <!-- View NPC Dialog -->
-    <ClientOnly>
-      <NpcViewDialog
-        v-model:show="showViewDialog"
-        :npc="viewingNpc"
-        :races="races"
-        :classes="classes"
-        :can-go-back="npcViewStack.length > 0"
-        @edit="handleEditFromView"
-        @view-npc="viewNpcById"
-        @view-item="viewItemById"
-        @view-location="viewLocationById"
-        @go-back="goBackInNpcView"
-      />
-    </ClientOnly>
-
     <!-- Create/Edit Dialog - Now self-contained! -->
     <ClientOnly>
       <NpcEditDialog
@@ -201,16 +185,6 @@
         @update:show="handleEditDialogClose"
         @saved="handleNpcSaved"
         @created="handleNpcCreated"
-      />
-    </ClientOnly>
-
-    <!-- Image Preview -->
-    <ClientOnly>
-      <ImagePreviewDialog
-        v-model="showImagePreview"
-        :image-url="previewImageUrl"
-        :title="previewImageTitle"
-        :download-file-name="previewImageTitle"
       />
     </ClientOnly>
 
@@ -247,26 +221,18 @@
 </template>
 
 <script setup lang="ts">
-import { getNpcTypeIcon } from '~/utils/npc-icons'
 import { toArray } from '~/utils/array'
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { NPC } from '../../../types/npc'
 import NpcCard from '../../components/npcs/NpcCard.vue'
-import NpcViewDialog from '../../components/npcs/NpcViewDialog.vue'
 import NpcEditDialog from '../../components/npcs/NpcEditDialog.vue'
-import ImagePreviewDialog from '../../components/shared/ImagePreviewDialog.vue'
 import GroupPreviewDialog from '../../components/groups/GroupPreviewDialog.vue'
 
-const { locale, t, te } = useI18n()
+const { locale } = useI18n()
 const router = useRouter()
 
 // Use image download composable
 const { downloadImage } = useImageDownload()
-
-// Image Preview
-const showImagePreview = ref(false)
-const previewImageUrl = ref('')
-const previewImageTitle = ref('')
 
 // Group Preview
 const showGroupPreview = ref(false)
@@ -525,14 +491,7 @@ const filteredNpcs = computed(() => {
   return [...(npcs.value || [])]
     .filter(npc => !npc.folder_id)
     .sort((a, b) => a.name.localeCompare(b.name))
-})
-
-// ============================================================================
-// Dialog State - SIMPLIFIED! Dialog manages its own data now
-// ============================================================================
-const showViewDialog = ref(false)
-const viewingNpc = ref<NPC | null>(null)
-const npcViewStack = ref<NPC[]>([]) // Stack for nested NPC views
+}) // Stack for nested NPC views
 
 const showEditDialog = ref(false)
 const editingNpcId = ref<number | null>(null)
@@ -610,66 +569,6 @@ const entityTabs = useEntityTabsStore()
 function openInTab(entry: NPC) {
   entityTabs.open('npc', entry.id, entry.name)
 }
-
-// View NPC (read-only mode)
-async function viewNpc(npc: NPC) {
-  // If dialog is already open, push current NPC to stack
-  if (showViewDialog.value && viewingNpc.value) {
-    npcViewStack.value.push(viewingNpc.value)
-  }
-
-  viewingNpc.value = npc
-  showViewDialog.value = true
-}
-
-function handleEditFromView(npc: NPC) {
-  // Close view dialog
-  showViewDialog.value = false
-  viewingNpc.value = null
-
-  // Open edit dialog
-  editNpc(npc)
-}
-
-// View NPC by ID (from relations in view dialog)
-async function viewNpcById(npcId: number) {
-  const npc = entitiesStore.npcs?.find(n => n.id === npcId)
-  if (npc) {
-    viewNpc(npc)
-  }
-  else {
-    console.error('NPC not found in store:', npcId)
-  }
-}
-
-// View Item by ID (from items in view dialog)
-async function viewItemById(itemId: number) {
-  // TODO: Implement ItemViewDialog
-  // For now, just a placeholder. We'll implement this when ItemViewDialog is created
-  console.error('viewItemById not implemented yet:', itemId)
-}
-
-// View Location by ID (from locations in view dialog)
-async function viewLocationById(locationId: number) {
-  // Navigate to locations page with highlight
-  await navigateTo(`/locations?highlight=${locationId}`)
-}
-
-// Go back to previous NPC in view stack
-function goBackInNpcView() {
-  const previousNpc = npcViewStack.value.pop()
-  if (previousNpc) {
-    viewingNpc.value = previousNpc
-  }
-}
-
-// When closing dialog, clear the stack
-watch(showViewDialog, (isOpen) => {
-  if (!isOpen) {
-    npcViewStack.value = []
-    viewingNpc.value = null
-  }
-})
 
 // Folder open/close state — drives the inline folder view above.
 const openedFolderId = ref<number | null>(null)

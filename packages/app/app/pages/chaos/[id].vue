@@ -118,7 +118,7 @@
           :entity-type="entityType"
           :is-center="true"
           :is-highlighted="hoveredConnectionId !== null"
-          @view="openViewDialog(entity!, entityType!)"
+          @view="openEntry(entityType?.name, entity?.id, entity?.name)"
           @edit="openEditDialog(entity!, entityType!)"
         />
       </div>
@@ -135,7 +135,7 @@
           :is-highlighted="isCardHighlighted(conn)"
           @hover="onCardHover(conn.relationId, $event)"
           @click="navigateToEntity(conn.entityId)"
-          @view="openViewDialog(connectionToEntity(conn), connectionToEntityType(conn))"
+          @view="openEntry(conn.entityType, conn.entityId, conn.entityName)"
           @edit="openEditDialog(connectionToEntity(conn), connectionToEntityType(conn))"
         />
       </div>
@@ -146,66 +146,6 @@
         <p class="text-body-medium text-disabled">{{ $t('chaos.noConnectionsText') }}</p>
       </div>
     </div>
-
-    <!-- View Dialogs -->
-    <NpcViewDialog
-      v-if="viewDialogTypeName === 'NPC'"
-      :show="viewDialogOpen"
-      :npc="viewingNpc"
-      @update:show="viewDialogOpen = $event"
-      @edit="openEditDialogFromNpc($event)"
-    />
-
-    <ItemViewDialog
-      v-if="viewDialogTypeName === 'Item'"
-      :model-value="viewDialogOpen"
-      :item="viewingItem"
-      @update:model-value="viewDialogOpen = $event"
-      @edit="openEditDialogFromItem"
-    />
-
-    <LocationViewDialog
-      v-if="viewDialogTypeName === 'Location'"
-      :model-value="viewDialogOpen"
-      :location="viewingLocation"
-      @update:model-value="viewDialogOpen = $event"
-      @edit="openEditDialogFromLocation"
-    />
-
-    <FactionViewDialog
-      v-if="viewDialogTypeName === 'Faction'"
-      :model-value="viewDialogOpen"
-      :faction="viewingFaction"
-      @update:model-value="viewDialogOpen = $event"
-      @edit="openEditDialogFromFaction"
-    />
-
-    <LoreViewDialog
-      v-if="viewDialogTypeName === 'Lore'"
-      :model-value="viewDialogOpen"
-      :lore="viewingLore"
-      :npcs="viewDialogNpcs"
-      :items="viewDialogItems"
-      :factions="viewDialogFactions"
-      :locations="viewDialogLocations"
-      :documents="viewDialogDocuments"
-      :images="viewDialogImages"
-      :counts="viewDialogCounts"
-      :loading-npcs="loadingViewNpcs"
-      :loading-items="loadingViewItems"
-      :loading-factions="loadingViewFactions"
-      :loading-locations="loadingViewLocations"
-      @update:model-value="viewDialogOpen = $event"
-      @edit="openEditDialogFromLore"
-    />
-
-    <PlayerViewDialog
-      v-if="viewDialogTypeName === 'Player'"
-      :show="viewDialogOpen"
-      :player="viewingPlayer"
-      @update:show="viewDialogOpen = $event"
-      @edit="openEditDialogFromPlayer"
-    />
 
     <!-- Edit Dialogs -->
     <NpcEditDialog
@@ -265,24 +205,13 @@
 </template>
 
 <script setup lang="ts">
-import NpcViewDialog from '~/components/npcs/NpcViewDialog.vue'
+import { kindColor } from '~/utils/entityColors'
 import NpcEditDialog from '~/components/npcs/NpcEditDialog.vue'
-import ItemViewDialog from '~/components/items/ItemViewDialog.vue'
 import ItemEditDialog from '~/components/items/ItemEditDialog.vue'
-import LocationViewDialog from '~/components/locations/LocationViewDialog.vue'
 import LocationEditDialog from '~/components/locations/LocationEditDialog.vue'
-import FactionViewDialog from '~/components/factions/FactionViewDialog.vue'
 import FactionEditDialog from '~/components/factions/FactionEditDialog.vue'
-import LoreViewDialog from '~/components/lore/LoreViewDialog.vue'
 import LoreEditDialog from '~/components/lore/LoreEditDialog.vue'
 import PlayerEditDialog from '~/components/players/PlayerEditDialog.vue'
-import PlayerViewDialog from '~/components/players/PlayerViewDialog.vue'
-import type { NPC } from '~~/types/npc'
-import type { Player } from '~~/types/player'
-import type { Item } from '~~/types/item'
-import type { Location } from '~~/types/location'
-import type { Faction } from '~~/types/faction'
-import type { Lore } from '~~/types/lore'
 
 interface Entity {
   id: number
@@ -331,6 +260,7 @@ interface ConnectionsResponse {
 const { t, te } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const openEntry = useOpenEntry()
 
 const entity = ref<Entity | null>(null)
 const entityType = ref<EntityType | null>(null)
@@ -347,13 +277,13 @@ const hoveredConnectionId = ref<number | null>(null)
 const activeFilters = ref<string[]>([])
 
 // Entity type configuration for filters
-const entityTypeConfig: Record<string, { icon: string, color: string, label: string }> = {
-  NPC: { icon: 'mdi-account', color: '#4CAF50', label: 'NPCs' },
-  Location: { icon: 'mdi-map-marker', color: '#2196F3', label: 'Locations' },
-  Item: { icon: 'mdi-sword', color: '#FF9800', label: 'Items' },
-  Faction: { icon: 'mdi-shield-account', color: '#9C27B0', label: 'Factions' },
-  Lore: { icon: 'mdi-book-open-variant', color: '#795548', label: 'Lore' },
-  Player: { icon: 'mdi-account-group', color: '#E91E63', label: 'Players' },
+const entityTypeConfig: Record<string, { icon: string, label: string }> = {
+  NPC: { icon: 'mdi-account', label: 'NPCs' },
+  Location: { icon: 'mdi-map-marker', label: 'Locations' },
+  Item: { icon: 'mdi-sword', label: 'Items' },
+  Faction: { icon: 'mdi-shield-account', label: 'Factions' },
+  Lore: { icon: 'mdi-book-open-variant', label: 'Lore' },
+  Player: { icon: 'mdi-account-group', label: 'Players' },
 }
 
 // Computed: available filters based on current connections
@@ -370,7 +300,7 @@ const availableFilters = computed(() => {
       type,
       count,
       icon: entityTypeConfig[type]?.icon || 'mdi-help',
-      color: entityTypeConfig[type]?.color || '#888',
+      color: kindColor(type),
       label: entityTypeConfig[type]?.label || type,
     }))
     .sort((a, b) => b.count - a.count)
@@ -410,41 +340,6 @@ function toggleFilter(type: string) {
     setTimeout(updateLines, 50)
   })
 }
-
-// View Dialog state - simple refs like npcs/index.vue does it
-const viewDialogOpen = ref(false)
-const viewDialogTypeName = ref<string | null>(null)
-const viewingNpc = ref<NPC | null>(null)
-const viewingItem = ref<Item | null>(null)
-const viewingLocation = ref<Location | null>(null)
-const viewingFaction = ref<Faction | null>(null)
-const viewingLore = ref<Lore | null>(null)
-const viewingPlayer = ref<Player | null>(null)
-
-// Lore view dialog data
-const viewDialogNpcs = ref<Array<{ id: number, name: string, description: string | null, image_url: string | null }>>([])
-const viewDialogItems = ref<Array<{ id: number, name: string, description: string | null, image_url: string | null }>>([])
-const viewDialogFactions = ref<
-  Array<{ id: number, name: string, description: string | null, image_url: string | null }>
->([])
-const viewDialogLocations = ref<
-  Array<{ id: number, name: string, description: string | null, image_url: string | null }>
->([])
-const viewDialogDocuments = ref<Array<{ id: number, title: string, content: string }>>([])
-const viewDialogImages = ref<Array<{ id: number, image_url: string, is_primary: boolean }>>([])
-const viewDialogCounts = ref<{
-  npcs: number
-  items: number
-  factions: number
-  locations: number
-  players: number
-  documents: number
-  images: number
-} | null>(null)
-const loadingViewNpcs = ref(false)
-const loadingViewItems = ref(false)
-const loadingViewFactions = ref(false)
-const loadingViewLocations = ref(false)
 
 // Edit Dialog state
 const editDialogOpen = ref(false)
@@ -667,7 +562,7 @@ function updateLines() {
       y1: centerIntersect.y,
       x2: cardIntersect.x,
       y2: cardIntersect.y,
-      color: conn.entityColor,
+      color: kindColor(conn.entityType),
     })
   })
 
@@ -780,7 +675,7 @@ function connectionToEntityType(conn: Connection): EntityType {
     id: conn.entityTypeId,
     name: conn.entityType,
     icon: conn.entityIcon,
-    color: conn.entityColor,
+    color: kindColor(conn.entityType),
   }
 }
 
@@ -791,68 +686,6 @@ function navigateToEntity(entityId: number) {
 
 function goBack() {
   router.back()
-}
-
-// Open view dialog - fetch full entity data from API
-async function openViewDialog(ent: Entity, entType: EntityType) {
-  const typeRoutes: Record<string, string> = {
-    NPC: 'npcs',
-    Item: 'items',
-    Location: 'locations',
-    Faction: 'factions',
-    Lore: 'lore',
-    Player: 'players',
-  }
-
-  // Player type is now supported with ViewDialog
-
-  const apiRoute = typeRoutes[entType.name]
-  if (!apiRoute) {
-    // Unsupported type - navigate to page instead
-    router.push(`/${entType.name.toLowerCase()}/${ent.id}`)
-    return
-  }
-
-  try {
-    const data = await $fetch(`/api/${apiRoute}/${ent.id}`)
-
-    // Set the correct ref based on type
-    viewingNpc.value = null
-    viewingItem.value = null
-    viewingLocation.value = null
-    viewingFaction.value = null
-    viewingLore.value = null
-    viewingPlayer.value = null
-
-    switch (entType.name) {
-      case 'NPC':
-        viewingNpc.value = data as NPC
-        break
-      case 'Item':
-        viewingItem.value = data as Item
-        break
-      case 'Location':
-        viewingLocation.value = data as Location
-        break
-      case 'Faction':
-        viewingFaction.value = data as Faction
-        break
-      case 'Lore':
-        viewingLore.value = data as Lore
-        // Load additional data for Lore view dialog
-        loadLoreViewData(ent.id)
-        break
-      case 'Player':
-        viewingPlayer.value = data as Player
-        break
-    }
-
-    viewDialogTypeName.value = entType.name
-    viewDialogOpen.value = true
-  }
-  catch (e) {
-    console.error('[ChaosGraph] Failed to load entity for view:', e)
-  }
 }
 
 // Open edit dialog for supported entity types, navigate for others
@@ -872,93 +705,6 @@ function openEditDialog(ent: Entity, entType: EntityType) {
     }
     const routePath = typeRoutes[entType.name] || 'npcs'
     router.push({ path: `/${routePath}`, query: { edit: ent.id } })
-  }
-}
-
-// Helper for NpcViewDialog edit event (receives NPC directly, not Connection)
-function openEditDialogFromNpc(npc: NPC) {
-  editingEntityId.value = npc.id
-  editDialogTypeName.value = 'NPC'
-  editDialogOpen.value = true
-  viewDialogOpen.value = false
-}
-
-// Helper for FactionViewDialog edit event (receives Faction directly, not Connection)
-function openEditDialogFromFaction(faction: Faction) {
-  editingEntityId.value = faction.id
-  editDialogTypeName.value = 'Faction'
-  editDialogOpen.value = true
-  viewDialogOpen.value = false
-}
-
-// Helper for LoreViewDialog edit event (receives Lore directly, not Connection)
-function openEditDialogFromLore(lore: Lore) {
-  editingEntityId.value = lore.id
-  editDialogTypeName.value = 'Lore'
-  editDialogOpen.value = true
-  viewDialogOpen.value = false
-}
-
-// Helper for ItemViewDialog edit event (receives Item directly, not Connection)
-// Use generic type to match ItemViewDialog's local Item interface
-function openEditDialogFromItem(item: { id: number }) {
-  editingEntityId.value = item.id
-  editDialogTypeName.value = 'Item'
-  editDialogOpen.value = true
-  viewDialogOpen.value = false
-}
-
-// Helper for LocationViewDialog edit event (receives Location directly, not Connection)
-// Use generic type to match LocationViewDialog's local Location interface
-function openEditDialogFromLocation(location: { id: number }) {
-  editingEntityId.value = location.id
-  editDialogTypeName.value = 'Location'
-  editDialogOpen.value = true
-  viewDialogOpen.value = false
-}
-
-// Helper for PlayerViewDialog edit event (receives Player directly, not Connection)
-function openEditDialogFromPlayer(player: { id: number }) {
-  editingEntityId.value = player.id
-  editDialogTypeName.value = 'Player'
-  editDialogOpen.value = true
-  viewDialogOpen.value = false
-}
-
-// Load additional data for Lore view dialog
-async function loadLoreViewData(loreId: number) {
-  loadingViewNpcs.value = true
-  loadingViewItems.value = true
-  loadingViewFactions.value = true
-  loadingViewLocations.value = true
-
-  try {
-    const [npcs, items, factions, locations, documents, images, counts] = await Promise.all([
-      $fetch<typeof viewDialogNpcs.value>(`/api/entities/${loreId}/related/npcs`).catch(() => []),
-      $fetch<typeof viewDialogItems.value>(`/api/entities/${loreId}/related/items`).catch(() => []),
-      $fetch<typeof viewDialogFactions.value>(`/api/entities/${loreId}/related/factions`).catch(() => []),
-      $fetch<typeof viewDialogLocations.value>(`/api/entities/${loreId}/related/locations`).catch(() => []),
-      $fetch<typeof viewDialogDocuments.value>(`/api/entities/${loreId}/documents`).catch(() => []),
-      $fetch<typeof viewDialogImages.value>(`/api/entity-images/${loreId}`).catch(() => []),
-      $fetch<typeof viewDialogCounts.value>(`/api/lore/${loreId}/counts`).catch(() => null),
-    ])
-
-    viewDialogNpcs.value = npcs
-    viewDialogItems.value = items
-    viewDialogFactions.value = factions
-    viewDialogLocations.value = locations
-    viewDialogDocuments.value = documents
-    viewDialogImages.value = images
-    viewDialogCounts.value = counts
-  }
-  catch (error) {
-    console.error('[ChaosGraph] Failed to load lore view data:', error)
-  }
-  finally {
-    loadingViewNpcs.value = false
-    loadingViewItems.value = false
-    loadingViewFactions.value = false
-    loadingViewLocations.value = false
   }
 }
 

@@ -166,27 +166,6 @@
       @created="handleLoreCreated"
     />
 
-    <!-- View Dialog -->
-    <LoreViewDialog
-      v-model="showViewDialog"
-      :lore="selectedLore"
-      :npcs="viewDialogNpcs"
-      :items="viewDialogItems"
-      :factions="viewDialogFactions"
-      :locations="viewDialogLocations"
-      :players="viewDialogPlayers"
-      :documents="viewDialogDocuments"
-      :images="viewDialogImages"
-      :counts="viewDialogCounts"
-      :loading-npcs="loadingViewNpcs"
-      :loading-items="loadingViewItems"
-      :loading-factions="loadingViewFactions"
-      :loading-locations="loadingViewLocations"
-      :loading-players="loadingViewPlayers"
-      @edit="editLore"
-      @preview-image="handlePreviewImage"
-    />
-
     <!-- Delete Confirmation Dialog -->
     <v-dialog v-model="showDeleteDialog" max-width="400">
       <v-card>
@@ -205,9 +184,6 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
-
-    <!-- Image Preview Dialog -->
-    <ImagePreviewDialog v-model="showImagePreview" :image-url="previewImageUrl" :title="previewImageName" />
 
     <!-- Group Preview Dialog -->
     <GroupPreviewDialog
@@ -230,9 +206,7 @@ import { loreTypeLook } from '~/utils/entityLooks'
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { Lore } from '../../../types/lore'
 import LoreCard from '~/components/lore/LoreCard.vue'
-import LoreViewDialog from '~/components/lore/LoreViewDialog.vue'
 import LoreEditDialog from '~/components/lore/LoreEditDialog.vue'
-import ImagePreviewDialog from '~/components/shared/ImagePreviewDialog.vue'
 import GroupPreviewDialog from '~/components/groups/GroupPreviewDialog.vue'
 
 // Composables
@@ -265,48 +239,12 @@ const lore = computed(() => entitiesStore.activeLore)
 
 // Refs for dialogs
 const showEditDialog = ref(false)
-const showViewDialog = ref(false)
 const showDeleteDialog = ref(false)
 const editingLoreId = ref<number | null>(null)
 const editDialogInitialTab = ref<string | undefined>(undefined)
-const selectedLore = ref<Lore | null>(null)
 const loreToDelete = ref<Lore | null>(null)
 const deleting = ref(false)
 const highlightedId = ref<number | null>(null)
-
-// View Dialog data
-const viewDialogNpcs = ref<Array<{ id: number, name: string, description: string | null, image_url: string | null }>>([])
-const viewDialogItems = ref<Array<{ id: number, name: string, description: string | null, image_url: string | null }>>([])
-const viewDialogFactions = ref<
-  Array<{ id: number, name: string, description: string | null, image_url: string | null }>
->([])
-const viewDialogLocations = ref<
-  Array<{ id: number, name: string, description: string | null, image_url: string | null }>
->([])
-const viewDialogPlayers = ref<
-  Array<{ id: number, name: string, description: string | null, image_url: string | null }>
->([])
-const viewDialogDocuments = ref<Array<{ id: number, title: string, content: string }>>([])
-const viewDialogImages = ref<Array<{ id: number, image_url: string, is_primary: boolean }>>([])
-const viewDialogCounts = ref<{
-  npcs: number
-  items: number
-  factions: number
-  locations: number
-  players: number
-  documents: number
-  images: number
-} | null>(null)
-const loadingViewNpcs = ref(false)
-const loadingViewItems = ref(false)
-const loadingViewFactions = ref(false)
-const loadingViewLocations = ref(false)
-const loadingViewPlayers = ref(false)
-
-// Image preview
-const showImagePreview = ref(false)
-const previewImageUrl = ref('')
-const previewImageName = ref('')
 
 // Group preview
 const showGroupPreview = ref(false)
@@ -491,56 +429,10 @@ function openInTab(entry: Lore) {
   entityTabs.open('lore', entry.id, entry.name)
 }
 
-// View lore entry
-async function viewLore(loreEntry: Lore) {
-  selectedLore.value = loreEntry
-  showViewDialog.value = true
-
-  loadingViewNpcs.value = true
-  loadingViewItems.value = true
-  loadingViewFactions.value = true
-  loadingViewLocations.value = true
-  loadingViewPlayers.value = true
-
-  // Load all data in parallel
-  try {
-    const [npcs, items, factions, locations, players, documents, images, counts] = await Promise.all([
-      $fetch<typeof viewDialogNpcs.value>(`/api/entities/${loreEntry.id}/related/npcs`).catch(() => []),
-      $fetch<typeof viewDialogItems.value>(`/api/entities/${loreEntry.id}/related/items`).catch(() => []),
-      $fetch<typeof viewDialogFactions.value>(`/api/entities/${loreEntry.id}/related/factions`).catch(() => []),
-      $fetch<typeof viewDialogLocations.value>(`/api/entities/${loreEntry.id}/related/locations`).catch(() => []),
-      $fetch<typeof viewDialogPlayers.value>(`/api/entities/${loreEntry.id}/related/players`).catch(() => []),
-      $fetch<typeof viewDialogDocuments.value>(`/api/entities/${loreEntry.id}/documents`).catch(() => []),
-      $fetch<typeof viewDialogImages.value>(`/api/entity-images/${loreEntry.id}`).catch(() => []),
-      $fetch<typeof viewDialogCounts.value>(`/api/lore/${loreEntry.id}/counts`).catch(() => null),
-    ])
-
-    viewDialogNpcs.value = npcs
-    viewDialogItems.value = items
-    viewDialogFactions.value = factions
-    viewDialogLocations.value = locations
-    viewDialogPlayers.value = players
-    viewDialogDocuments.value = documents
-    viewDialogImages.value = images
-    viewDialogCounts.value = counts
-  }
-  catch (error) {
-    console.error('Failed to load lore data:', error)
-  }
-  finally {
-    loadingViewNpcs.value = false
-    loadingViewItems.value = false
-    loadingViewFactions.value = false
-    loadingViewLocations.value = false
-    loadingViewPlayers.value = false
-  }
-}
-
 // Edit lore entry
 function editLore(loreEntry: Lore) {
   editingLoreId.value = loreEntry.id
   editDialogInitialTab.value = undefined
-  showViewDialog.value = false
   showEditDialog.value = true
 }
 
@@ -648,13 +540,6 @@ async function deleteLore() {
   finally {
     deleting.value = false
   }
-}
-
-// Handle image preview
-function handlePreviewImage(imageUrl: string, title: string) {
-  previewImageUrl.value = imageUrl
-  previewImageName.value = title
-  showImagePreview.value = true
 }
 
 // Group Create (from context menu "Neue Gruppe")

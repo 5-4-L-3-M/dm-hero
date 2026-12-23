@@ -45,6 +45,8 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
+
 type EntityType = 'NPC' | 'Item' | 'Location' | 'Faction' | 'Lore' | 'Player'
 
 interface Props {
@@ -78,17 +80,17 @@ const show = computed({
 })
 
 // Entity type configuration
-const entityConfig: Record<EntityType, { icon: string, color: string, labelKey: string, apiPath: string }> = {
-  NPC: { icon: 'mdi-account', color: '#D4A574', labelKey: 'entities.types.npc', apiPath: 'npcs' },
-  Item: { icon: 'mdi-sword', color: '#CC8844', labelKey: 'entities.types.item', apiPath: 'items' },
-  Location: { icon: 'mdi-map-marker', color: '#8B7355', labelKey: 'entities.types.location', apiPath: 'locations' },
-  Faction: { icon: 'mdi-shield-account', color: '#7B92AB', labelKey: 'entities.types.faction', apiPath: 'factions' },
-  Lore: { icon: 'mdi-book-open-page-variant', color: '#B8935F', labelKey: 'entities.types.lore', apiPath: 'lore' },
-  Player: { icon: 'mdi-account-group', color: '#9C7A97', labelKey: 'entities.types.player', apiPath: 'players' },
+const entityConfig: Record<EntityType, { icon: string, labelKey: string, apiPath: string }> = {
+  NPC: { icon: 'mdi-account', labelKey: 'entities.types.npc', apiPath: 'npcs' },
+  Item: { icon: 'mdi-sword', labelKey: 'entities.types.item', apiPath: 'items' },
+  Location: { icon: 'mdi-map-marker', labelKey: 'entities.types.location', apiPath: 'locations' },
+  Faction: { icon: 'mdi-shield-account', labelKey: 'entities.types.faction', apiPath: 'factions' },
+  Lore: { icon: 'mdi-book-open-page-variant', labelKey: 'entities.types.lore', apiPath: 'lore' },
+  Player: { icon: 'mdi-account-group', labelKey: 'entities.types.player', apiPath: 'players' },
 }
 
 const entityIcon = computed(() => entityConfig[props.entityType].icon)
-const entityColor = computed(() => entityConfig[props.entityType].color)
+const entityColor = computed(() => kindColor(props.entityType))
 const entityTypeLabel = computed(() => t(entityConfig[props.entityType].labelKey))
 const apiPath = computed(() => entityConfig[props.entityType].apiPath)
 

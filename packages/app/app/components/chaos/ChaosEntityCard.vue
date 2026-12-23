@@ -39,7 +39,7 @@
       <v-avatar v-if="entity.image_url" :size="isCenter ? 80 : 56">
         <v-img :src="`/uploads/${entity.image_url}`" cover />
       </v-avatar>
-      <v-avatar v-else :size="isCenter ? 80 : 56" :color="entityType?.color || 'grey'">
+      <v-avatar v-else :size="isCenter ? 80 : 56" :color="kindColor(entityType?.name)">
         <v-icon :size="isCenter ? 40 : 28" color="white">
           {{ entityType?.icon || 'mdi-help' }}
         </v-icon>
@@ -53,7 +53,7 @@
 
     <!-- Entity Type Badge -->
     <div class="chaos-entity-card__type">
-      <v-chip :color="entityType?.color" size="x-small" variant="tonal">
+      <v-chip :color="kindColor(entityType?.name)" size="x-small" variant="tonal">
         {{ entityType?.name }}
       </v-chip>
     </div>
@@ -71,6 +71,8 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
+
 interface Entity {
   id: number
   name: string
@@ -102,8 +104,9 @@ defineEmits<{
   edit: [entity: Entity]
 }>()
 
+const tone = useThemeTone()
 const cardStyle = computed(() => {
-  const borderColor = props.entityType?.color || '#888'
+  const borderColor = tone(kindColor(props.entityType?.name))
   return {
     '--card-border-color': borderColor,
   }
@@ -117,7 +120,7 @@ const cardStyle = computed(() => {
   align-items: center;
   padding: 12px 16px;
   background: rgb(var(--v-theme-surface));
-  border: 2px solid var(--card-border-color, #888);
+  border: 1.5px solid color-mix(in srgb, var(--card-border-color) 55%, transparent);
   border-radius: 12px;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;

@@ -44,7 +44,7 @@
         <SharedFormattedText v-if="openBeat.body" :text="openBeat.body" class="text-body-medium" />
         <div v-else-if="!openBeat.location_name && !openBeat.entities.length" class="text-body-small text-medium-emphasis">{{ $t('story.beat.noDetails') }}</div>
         <div v-if="openBeat.location_name || openBeat.entities.length" class="d-flex flex-wrap ga-1 mt-1">
-          <v-chip v-if="openBeat.location_name" size="x-small" variant="tonal" color="green" prepend-icon="mdi-map-marker">
+          <v-chip v-if="openBeat.location_name" size="x-small" variant="tonal" :color="kindColor('location')" prepend-icon="mdi-map-marker">
             <SharedEntityLink :id="openBeat.location_id" type="Location" :name="openBeat.location_name" />
           </v-chip>
           <v-chip v-for="e in openBeat.entities" :key="e.id" size="x-small" variant="tonal">
@@ -275,6 +275,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import draggable from 'vuedraggable'
 import StoryClusterCard from './StoryClusterCard.vue'
 import StoryBeatList from './StoryBeatList.vue'

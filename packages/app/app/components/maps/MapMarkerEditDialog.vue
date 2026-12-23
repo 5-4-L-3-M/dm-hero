@@ -45,7 +45,7 @@
           <template #item="{ internalItem, props: itemProps }">
             <v-list-item v-bind="itemProps">
               <template #prepend>
-                <v-avatar size="32" :color="getEntityColor(form.entityType)">
+                <v-avatar size="32" :color="kindColor(form.entityType)">
                   <v-img v-if="internalItem.raw.image_url" :src="`/uploads/${internalItem.raw.image_url}`" />
                   <v-icon v-else :icon="getEntityIcon(form.entityType)" size="small" />
                 </v-avatar>
@@ -98,6 +98,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import type { MapMarker } from '~~/types/map'
 
 const props = defineProps<{
@@ -329,18 +330,6 @@ async function deleteMarker() {
   finally {
     deleting.value = false
   }
-}
-
-function getEntityColor(entityType: string): string {
-  const colors: Record<string, string> = {
-    npc: '#D4A574',
-    location: '#8B7355',
-    item: '#CC8844',
-    faction: '#7B92AB',
-    lore: '#9C6B98',
-    player: '#4CAF50',
-  }
-  return colors[entityType] || '#888888'
 }
 
 function getEntityIcon(entityType: string): string {

@@ -445,12 +445,6 @@
       </v-card-text>
     </v-card>
 
-    <SharedEntityPreviewDialog
-      v-model="showPreviewDialog"
-      :entity-type="previewEntityType"
-      :entity-id="previewEntityId"
-    />
-
     <!-- Remove confirmation dialog -->
     <v-dialog v-model="showRemoveDialog" max-width="400">
       <v-card>
@@ -595,9 +589,7 @@ const STATUS_ICONS: Record<CombatStatus, string> = {
 
 const hpAmount = ref<number | undefined>()
 const showEffectInput = ref(false)
-const showPreviewDialog = ref(false)
-const previewEntityType = ref<'npc' | 'player'>('npc')
-const previewEntityId = ref<number | null>(null)
+const openEntry = useOpenEntry()
 const newEffectName = ref('')
 const newEffectDuration = ref('infinite')
 const newEffectRounds = ref(1)
@@ -1025,10 +1017,7 @@ function doRemove() {
 }
 
 function openPreview(participant: EncounterParticipant) {
-  if (!participant.entity_id) return
-  previewEntityType.value = participant.entity_type === 'Player' ? 'player' : 'npc'
-  previewEntityId.value = participant.entity_id
-  showPreviewDialog.value = true
+  openEntry(participant.entity_type, participant.entity_id, participant.display_name)
 }
 
 function getEntityIcon(p: EncounterParticipant): string {

@@ -32,7 +32,7 @@
         <div class="d-flex align-center"><v-chip size="x-small" variant="tonal" class="mr-1">{{ $t(`story.beatStatus.${beat.status}`) }}</v-chip><SharedMark :id="beat.id" target="beat" /></div>
       </div>
       <div v-if="beat.location_name || beat.entities.length" class="d-flex flex-wrap ga-1 mt-1">
-        <v-chip v-if="beat.location_name" size="x-small" variant="tonal" color="green" @click.stop>
+        <v-chip v-if="beat.location_name" size="x-small" variant="tonal" :color="kindColor('location')" @click.stop>
           <v-icon start size="x-small">mdi-map-marker</v-icon>
           <SharedEntityLink :id="beat.location_id" type="Location" :name="beat.location_name" />
         </v-chip>
@@ -66,6 +66,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import { BEAT_KIND_ICONS, isArmed, type StoryBeat } from '~~/types/story'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { toPreviewType } from '~/stores/entityTabs'

@@ -40,7 +40,7 @@
           <v-chip v-if="quest.giver_hidden" size="x-small" variant="tonal">
             <v-icon start size="x-small">mdi-eye-off</v-icon>{{ $t('quests.giverHiddenShort') }}
           </v-chip>
-          <v-chip v-if="quest.location_name" size="x-small" variant="tonal" color="green" @click.stop>
+          <v-chip v-if="quest.location_name" size="x-small" variant="tonal" :color="kindColor('location')" @click.stop>
             <v-icon start size="x-small">mdi-map-marker</v-icon>
             <SharedEntityLink :id="quest.location_id" type="Location" :name="quest.location_name" />
           </v-chip>
@@ -59,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import { BEAT_KIND_ICONS, colorCss, NO_COLOR, storylineColor, type Quest } from '~~/types/story'
 
 /** A quest: what the party knows on the front, its story threads on the back. Click → side panel; pencil → edit. */

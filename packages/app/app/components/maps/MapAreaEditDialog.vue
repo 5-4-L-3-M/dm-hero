@@ -32,7 +32,7 @@
           <template #item="{ internalItem, props: itemProps }">
             <v-list-item v-bind="itemProps">
               <template #prepend>
-                <v-avatar size="32" color="#8B7355">
+                <v-avatar size="32" :color="kindColor('location')">
                   <v-img v-if="internalItem.raw.image_url" :src="`/uploads/${internalItem.raw.image_url}`" />
                   <v-icon v-else icon="mdi-map-marker" size="small" />
                 </v-avatar>
@@ -98,6 +98,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import type { MapArea } from '~~/types/map'
 
 const props = defineProps<{

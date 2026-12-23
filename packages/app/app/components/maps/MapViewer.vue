@@ -8,6 +8,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import type { CampaignMap, MapMarker, MapArea, MapClimateArea } from '~~/types/map'
 import { clampPercent, FOG_MAX_POINTS, simplifyStroke, type FogMode, type FogStroke, type MapFog } from '~~/types/fog'
 import type {
@@ -888,7 +889,7 @@ function fitLabels() {
 
 function createMarkerIcon(marker: MapMarker) {
   if (!L) return null
-  const color = marker.custom_color || getEntityColor(marker.entity_type)
+  const color = marker.custom_color || kindColor(marker.entity_type)
   const iconName = marker.custom_icon || getEntityIcon(marker.entity_type)
   const label = (marker.entity_name || '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`)
 
@@ -905,18 +906,6 @@ function createMarkerIcon(marker: MapMarker) {
     iconSize: [80, 60],
     iconAnchor: [40, 42],
   })
-}
-
-function getEntityColor(entityType?: string): string {
-  const colors: Record<string, string> = {
-    npc: '#D4A574',
-    location: '#8B7355',
-    item: '#CC8844',
-    faction: '#7B92AB',
-    lore: '#9C6B98',
-    player: '#4CAF50',
-  }
-  return colors[entityType?.toLowerCase() || ''] || '#888888'
 }
 
 function getEntityIcon(entityType?: string): string {
