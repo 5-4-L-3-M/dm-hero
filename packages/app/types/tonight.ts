@@ -1,7 +1,7 @@
 // The Tonight page: boxes the DM can write in, rename, colour, move and remove.
 // Some fill themselves from the next-session list; every one keeps its own text.
 
-export const TONIGHT_KINDS = ['text', 'champions', 'scenes', 'people', 'places', 'notyet', 'ready', 'clocks', 'rulings'] as const
+export const TONIGHT_KINDS = ['text', 'champions', 'scenes', 'people', 'places', 'notyet', 'ready', 'clocks', 'rulings', 'decisions', 'harvest'] as const
 export type TonightKind = typeof TONIGHT_KINDS[number]
 
 /** What a scene list collects by itself: the plan, "if they go" places, loose ideas */
@@ -47,10 +47,12 @@ export const TONIGHT_SEED: TonightSeed[] = [
   { kind: 'scenes', side: false, config: { name: 'maybe', role: 'maybe' } },
   { kind: 'scenes', side: false, config: { name: 'ideas', role: 'ideas' }, collapsed: true },
   { kind: 'text', side: true, config: { name: 'before' } },
+  { kind: 'decisions', side: true, config: {} },
   { kind: 'notyet', side: true, config: {} },
   { kind: 'people', side: true, config: {} },
   { kind: 'text', side: true, config: { name: 'town' } },
   { kind: 'clocks', side: true, config: {} },
+  { kind: 'harvest', side: true, config: {} },
   { kind: 'ready', side: true, config: { checks: ['Token'] }, collapsed: true },
 ]
 

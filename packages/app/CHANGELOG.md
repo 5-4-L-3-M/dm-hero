@@ -1,5 +1,26 @@
 # @dm-hero/app
 
+## 1.40.0
+
+### Minor Changes
+
+- **Your own boards** on the Story page: press + to add one (a wanted board, missing people, jobs). Cards have a picture, a reward and open / taken / done. Boards marked "Players can see it" get a page for OBS that never shows who a card is really about.
+- **Quests live on the Story page** too, as their own tab. Flip a quest to see your side of it: its story threads and what comes next.
+- **Calmer Story Board**: one row of controls. Ready scenes show, ideas come when you ask for them, and "Show" picks one book or storyline. Everything else sits behind Filter.
+- **Books**: the world as books on a shelf, each with its map, house rules, threads, people and champion ties, and how many scenes are waiting there.
+- **Secrets**: what's true, what people believe, who knows, the clues, and how close each champion is. Scenes warn you when they hold a clue, and tell you when the reveal has been earned.
+- **Idea, canon, locked**: mark an entry, scene, thread or secret, with where it was settled. Claude can't change what you locked.
+- **Loose ends**: decisions waiting for you (tap an answer), and what you made up at the table (keep, change or toss). Both are boxes on the Tonight page as well, and improv notes show up in the session wrap.
+- **World turn in five steps**: time, factions, clocks, reputation, rumors. Any order, skip what you like, undo every tap. Factions offer moves you can write yourself.
+- **Reputation** moved out of the world tab: the scale button in the party bar opens it from anywhere.
+- **Maps stop zooming by accident**: scrolling is locked until you press the lock on the map. Ctrl + scroll always zooms. The Maps page and the dashboard remember it separately.
+- **Scroll bars** are thin and stay out of sight until you scroll or point at something that scrolls.
+- **HP and conditions**: a cleaner popup. A big number, one box, and Damage, Heal and Temp buttons that say what they do (typing -6, +4, 36 or full still works). Only the conditions someone has show as labels; the rest sit behind + Condition.
+- **Healing potions**: press Heal without a number and four bottles appear, from plain to fancy. Point at one and it fills up; click it and the roll is there to check or type over. If they carry that potion, a checkbox takes one out of their bag.
+- The Party card is off the starting dashboard, since the party bar shows the same. You can still add it back.
+- **Party bar**: long place names show in full, and time and weather keep their own colors in the tone of your theme.
+- AI connector: boards, secrets, marks, decisions, improv notes, books and faction moves can be read and changed.
+
 ## 1.39.0
 
 ### Minor Changes

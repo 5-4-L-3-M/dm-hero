@@ -200,12 +200,30 @@ export interface Quest {
   updated_at: string
 }
 
+/** Something a faction could do next, lined up for the world turn; ticks = how far its clock moves */
+export interface AgendaMove { text: string, ticks: number }
+export function cleanMoves(value: unknown): AgendaMove[] {
+  let list = value
+  if (typeof value === 'string') {
+    try {
+      list = JSON.parse(value)
+    }
+    catch {
+      list = []
+    }
+  }
+  return (Array.isArray(list) ? list : [])
+    .map(m => ({ text: String(typeof m === 'string' ? m : m?.text ?? '').trim().slice(0, 300), ticks: Math.max(-3, Math.min(3, Math.round(Number(m?.ticks ?? 1)) || 0)) }))
+    .filter(m => m.text).slice(0, 6)
+}
+
 export interface FactionAgenda {
   id: number
   faction_id: number
   faction_name: string
   goal: string
   next_step: string | null
+  moves: AgendaMove[]
   clock_size: number
   clock_filled: number
   status: AgendaStatus

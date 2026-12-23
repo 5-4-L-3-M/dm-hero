@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- Advance the world + the automation switches -->
-    <v-card variant="tonal" color="primary" class="pa-3 mb-3">
+    <v-card v-if="!noTurn" variant="tonal" color="primary" class="pa-3 mb-3">
       <div class="d-flex flex-wrap align-center ga-3">
         <v-icon>mdi-earth</v-icon>
         <div>
@@ -98,7 +98,7 @@ import RepHistoryDialog from './RepHistoryDialog.vue'
 import type { RepSubjectType, RepTrack } from '~~/types/reputation'
 
 /** World tab: every faction, top-level place and met NPC with their bars; advance the world. */
-const props = defineProps<{ campaignId: number | null }>()
+const props = defineProps<{ campaignId: number | null, /** Without "advance the world": the world turn has its own */ noTurn?: boolean }>()
 const rep = useReputationStore()
 const story = useStoryBoardStore()
 watch(() => props.campaignId, (id) => {

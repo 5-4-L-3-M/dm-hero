@@ -56,6 +56,8 @@
       <TonightReady v-else-if="block.kind === 'ready'" :block="block" />
       <StoryClocks v-else-if="block.kind === 'clocks'" dense />
       <TonightRulings v-else-if="block.kind === 'rulings'" />
+      <WorldDecisions v-else-if="block.kind === 'decisions'" />
+      <WorldHarvest v-else-if="block.kind === 'harvest'" />
     </div>
   </v-sheet>
 </template>
@@ -74,7 +76,15 @@ const { t } = useI18n()
 const look = computed(() => boxLook(props.block))
 const color = computed(() => props.block.color ?? look.value.color)
 const title = computed(() => props.block.title ?? t(`tonight.boxes.${look.value.name}`))
-const count = computed(() => (props.block.kind === 'scenes' ? store.scenesOf(props.block.id).filter(b => !b.skipped).length : null))
+const world = useWorldStore()
+const count = computed(() => {
+  switch (props.block.kind) {
+    case 'scenes': return store.scenesOf(props.block.id).filter(b => !b.skipped).length
+    case 'decisions': return world.waiting.length || null
+    case 'harvest': return world.fresh.length || null
+    default: return null
+  }
+})
 
 const renaming = ref(false)
 const nameBox = ref<HTMLInputElement | null>(null)

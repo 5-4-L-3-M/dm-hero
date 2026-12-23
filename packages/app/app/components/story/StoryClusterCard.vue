@@ -1,7 +1,7 @@
 <template>
   <v-card
     class="cluster-card"
-    :class="{ 'cluster-card--near': near, 'cluster-card--faded': faded, 'cluster-card--compact': compact }"
+    :class="{ 'cluster-card--near': near, 'cluster-card--faded': faded, 'cluster-card--compact': compact, 'cluster-card--idea': world.markOf('cluster', cluster.id)?.state === 'idea' }"
     :style="{ '--cluster-color': colorCss(color) }"
     variant="flat"
     border
@@ -30,6 +30,7 @@
       <span v-if="cluster.clock_size" class="mr-1 d-inline-flex" :title="cluster.clock_label || $t('story.clock.title')">
         <ClockDial :size="cluster.clock_size" :filled="cluster.clock_filled ?? 0" :diameter="26" color="warning" @update:filled="store.updateCluster(cluster.id, { clock_filled: $event })" />
       </span>
+      <SharedMark :id="cluster.id" target="cluster" />
       <v-chip size="x-small" variant="tonal" class="mr-1" :title="$t('story.cluster.progress')">
         {{ playedCount }}/{{ beats.length }}
       </v-chip>
@@ -101,6 +102,9 @@
           <v-icon size="x-small">{{ moreOpen ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
           {{ moreOpen ? $t('story.fold.less') : $t('story.fold.more', { n: hiddenLive }) }}
         </button>
+        <button v-if="hiddenIdeas" type="button" class="more" @click="ideasHere = !ideasHere">
+          <v-icon size="x-small">mdi-lightbulb-outline</v-icon>{{ ideasHere ? $t('bigWorld.show.hideIdeas') : $t('bigWorld.show.ideasHere', { n: hiddenIdeas }, hiddenIdeas) }}
+        </button>
         <!-- Played & cut: folded away at the bottom, one click to put a beat back -->
         <div v-if="doneBeats.length" class="done">
           <button type="button" class="done__toggle" :aria-expanded="doneOpen" @click="toggleDone">
@@ -148,11 +152,15 @@ defineEmits<{
 const HEAT_ICONS: Record<ClusterHeat, string> = { cold: 'mdi-snowflake', warm: 'mdi-weather-sunny', hot: 'mdi-fire' }
 
 const store = useStoryBoardStore()
+const world = useWorldStore()
 // The board's drag list may hold an older copy; always show the store's current one
 const cluster = computed(() => store.clusters.find(c => c.id === props.cluster.id) ?? props.cluster)
 const storyline = computed(() => store.storylines.find(s => s.id === cluster.value.storyline_id) ?? null)
 const beats = computed(() => store.beatsOf(cluster.value.id))
-const visibleBeats = computed(() => (props.statuses ? beats.value.filter(b => props.statuses!.includes(b.status)) : beats.value))
+const ideasHere = ref(false)
+const visibleBeats = computed(() => (props.statuses ? beats.value.filter(b => props.statuses!.includes(b.status) || (ideasHere.value && b.status === 'idea')) : beats.value))
+/** Ideas the board leaves out right now */
+const hiddenIdeas = computed(() => (props.statuses?.includes('idea') === false ? beats.value.filter(b => b.status === 'idea').length : 0))
 const isDone = (b: StoryBeat) => b.status === 'played' || b.status === 'cut'
 const liveBeats = computed(() => visibleBeats.value.filter(b => !isDone(b)))
 const doneBeats = computed(() => visibleBeats.value.filter(isDone))
@@ -204,6 +212,9 @@ async function addBeat() {
   border-left: 5px solid var(--cluster-color) !important;
   overflow: visible;
   transition: opacity 0.2s, box-shadow 0.2s;
+}
+.cluster-card--idea {
+  border-style: dashed !important;
 }
 .cluster-card__bar {
   height: 4px;

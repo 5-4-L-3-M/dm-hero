@@ -28,23 +28,31 @@
               <v-progress-linear :model-value="pc.max_hp ? ((pc.current_hp ?? pc.max_hp) / pc.max_hp) * 100 : 0" :color="hpColor(pc)" height="4" rounded />
             </button>
           </template>
-          <v-card width="380" border elevation="8" class="pa-3">
-            <PlayersHpEditor :id="pc.id" autofocus class="mb-3" @done="open[pc.id] = false" />
+          <v-card width="410" border elevation="8" class="pa-4">
+            <PlayersHpEditor :id="pc.id" autofocus class="mb-4" @done="open[pc.id] = false" />
             <PlayersConditionPicker :id="pc.id" />
           </v-card>
         </v-menu>
       </div>
       <v-spacer />
       <NuxtLink v-if="party.now?.place" to="/story" class="party-bar__place">
-        <v-icon size="18" color="primary">mdi-map-marker</v-icon><span class="text-truncate">{{ party.now.place.name }}</span>
+        <v-icon size="18" color="primary">mdi-map-marker</v-icon><span>{{ party.now.place.name }}</span>
         <v-tooltip activator="parent" location="bottom">{{ $t('party.partyIsAt') }}: {{ [party.now.place.name, party.now.place.parent].filter(Boolean).join(', ') }}</v-tooltip>
       </NuxtLink>
+      <v-btn icon="mdi-scale-balance" size="small" variant="text" :title="$t('bigWorld.opinions')" :aria-label="$t('bigWorld.opinions')" @click="opinions = true" />
       <PlayersNowControls class="flex-shrink-0 flex-nowrap" />
     </div>
+    <v-dialog v-model="opinions" max-width="1100" scrollable>
+      <v-card :title="$t('bigWorld.opinions')">
+        <template #append><v-btn icon="mdi-close" variant="text" :aria-label="$t('common.close')" @click="opinions = false" /></template>
+        <v-card-text><RepOverview :campaign-id="campaign.activeCampaignIdNumber" no-turn /></v-card-text>
+      </v-card>
+    </v-dialog>
   </v-app-bar>
 </template>
 
 <script setup lang="ts">
+import RepOverview from '~/components/reputation/RepOverview.vue'
 import type { PartyStatusEntry } from '~~/types/party-status'
 import { CONDITIONS } from '~~/types/combat-conditions'
 import { hpColor } from '~/utils/party'
@@ -55,6 +63,7 @@ const campaign = useCampaignStore()
 const tabs = useEntityTabsStore()
 const { shown } = usePartyBar()
 const open = ref<Record<number, boolean>>({})
+const opinions = ref(false)
 
 const visible = computed(() => shown.value && campaign.hasActiveCampaign && party.party.length > 0)
 const conditionsOf = (pc: PartyStatusEntry) => CONDITIONS.filter(c => pc.conditions.includes(c.key))
@@ -85,7 +94,6 @@ watch(() => encounters.activeEncounter?.participants.map(p => [p.current_hp, p.t
   width: 100%;
   padding: 0 12px;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .party-bar :deep(.v-toolbar__content) {
   container-type: inline-size;
@@ -118,7 +126,7 @@ watch(() => encounters.activeEncounter?.participants.map(p => [p.current_hp, p.t
   border: 2px solid rgb(var(--v-theme-surface));
 }
 .party-bar__hp {
-  width: 82px;
+  min-width: 82px;
   padding: 4px 6px;
   border-radius: 8px;
   text-align: left;
@@ -131,8 +139,6 @@ watch(() => encounters.activeEncounter?.participants.map(p => [p.current_hp, p.t
   display: block;
   font-size: 12px;
   line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .party-bar__num {
@@ -153,26 +159,27 @@ watch(() => encounters.activeEncounter?.participants.map(p => [p.current_hp, p.t
 .party-bar__hp:focus-visible {
   outline: 2px solid rgb(var(--v-theme-primary));
 }
+/* Always the whole name: a long one wraps */
 .party-bar__place {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 200px;
   flex-shrink: 0;
   font-size: 13px;
   font-weight: 600;
+  max-width: 170px;
+  line-height: 1.2;
   color: inherit;
   text-decoration: none;
-  white-space: nowrap;
 }
 
 /* Narrow window: icons speak for themselves */
-@container (max-width: 1240px) {
+@container (max-width: 1400px) {
   .party-bar__hp {
-    width: 74px;
+    min-width: 74px;
   }
   .party-bar__place {
-    max-width: 110px;
+    max-width: 130px;
   }
   .party-bar :deep(.now__tile > span) {
     display: none;

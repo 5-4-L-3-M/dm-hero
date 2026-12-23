@@ -54,133 +54,112 @@
       </div>
     </div>
 
-    <!-- Toolbar: lanes, colors, filters -->
-    <v-card variant="tonal" class="pa-3 mb-3">
-      <div class="d-flex flex-wrap align-center ga-3">
-        <div class="d-flex align-center ga-2">
-          <span class="text-body-small text-medium-emphasis">{{ $t('story.groupBy.label') }}</span>
-          <v-btn-toggle :model-value="store.settings.group_by" mandatory density="compact" variant="outlined" divided @update:model-value="store.saveSettings({ group_by: $event })">
-            <v-btn v-for="g in GROUP_BY" :key="g" :value="g" size="small">{{ $t(`story.groupBy.${g}`) }}</v-btn>
-          </v-btn-toggle>
-        </div>
-        <div class="d-flex align-center ga-2">
-          <span class="text-body-small text-medium-emphasis">{{ $t('story.colorBy.label') }}</span>
-          <v-btn-toggle :model-value="store.settings.color_by" mandatory density="compact" variant="outlined" divided @update:model-value="store.saveSettings({ color_by: $event })">
-            <v-btn v-for="c in COLOR_BY" :key="c" :value="c" size="small">{{ $t(`story.colorBy.${c}`) }}</v-btn>
-          </v-btn-toggle>
-        </div>
-        <v-switch
-          :model-value="store.settings.compact"
-          :label="$t('story.compact')"
-          color="primary"
-          density="compact"
-          hide-details
-          @update:model-value="store.saveSettings({ compact: !!$event })"
-        />
-        <v-switch v-model="focus" :label="$t('story.focus.label')" color="error" density="compact" hide-details :title="$t('story.focus.hint')" />
-        <v-spacer />
-        <v-btn variant="text" prepend-icon="mdi-archive-outline" @click="archiveOpen = true">
-          {{ $t('story.archive.title') }}<v-chip v-if="archiveCount" size="x-small" class="ml-1">{{ archiveCount }}</v-chip>
-        </v-btn>
-        <v-btn variant="text" prepend-icon="mdi-palette" @click="storylinesOpen = true">{{ $t('story.storyline.manage') }}</v-btn>
-        <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="editCluster(null)">{{ $t('story.cluster.new') }}</v-btn>
-      </div>
-
-      <div class="d-flex flex-wrap align-center ga-3 mt-3">
-        <v-autocomplete
-          :model-value="store.settings.party_location_id"
-          :items="store.locations"
-          item-title="name"
-          item-value="id"
-          :label="$t('story.party.label')"
-          prepend-inner-icon="mdi-account-group"
-          variant="outlined"
-          density="compact"
-          clearable
-          hide-details
-          class="party-field"
-          @update:model-value="store.saveSettings({ party_location_id: $event ?? null })"
-        />
-        <v-switch v-model="onlyNear" :disabled="!store.settings.party_location_id" :label="$t('story.party.onlyNear')" color="primary" density="compact" hide-details />
-        <v-switch v-model="onlyArmed" :disabled="!store.settings.party_location_id" color="warning" density="compact" hide-details>
-          <template #label>{{ $t('story.trigger.onlyArmed') }}<v-chip v-if="armedCount" size="x-small" color="warning" variant="flat" class="ml-1">{{ armedCount }}</v-chip></template>
-        </v-switch>
-        <!-- Which beats show: idea / ready / played / cut -->
-        <div class="d-flex align-center flex-wrap ga-1">
-          <span class="text-body-small text-medium-emphasis mr-1">{{ $t('story.filter.statuses') }}</span>
-          <v-chip
-            v-for="st in BEAT_STATUSES"
-            :key="st"
-            size="small"
-            :variant="shownStatuses.includes(st) ? 'flat' : 'outlined'"
-            :color="shownStatuses.includes(st) ? 'primary' : undefined"
-            @click="toggleStatus(st)"
-          >
-            {{ $t(`story.beatStatus.${st}`) }}
-          </v-chip>
-          <v-btn v-if="shownStatuses.length !== BEAT_STATUSES.length" size="x-small" variant="text" @click="shownStatuses = [...BEAT_STATUSES]">{{ $t('story.filter.all') }}</v-btn>
-        </div>
-      </div>
-
-      <!-- Player chips: everything one champion is tied to, across every cluster -->
-      <div v-if="store.players.length && !focus" class="d-flex flex-wrap align-center ga-2 mt-3">
-        <span class="text-body-small text-medium-emphasis mr-1">{{ $t('story.players.label') }}</span>
-        <v-chip
-          v-for="p in store.players"
-          :key="p.id"
-          size="small"
-          :variant="playerFilter === p.id ? 'flat' : 'outlined'"
-          :color="playerFilter === p.id ? 'primary' : undefined"
-          prepend-icon="mdi-account-star"
-          @click="playerFilter = playerFilter === p.id ? null : p.id"
-        >
-          {{ p.name }}
-        </v-chip>
-      </div>
-
-      <!-- Storyline filter: click to show only those (none selected = all). Folds to just the picked ones. -->
-      <div v-if="store.storylines.length && !focus" class="d-flex flex-wrap align-center ga-2 mt-3">
-        <v-btn
-          size="small"
-          variant="text"
-          class="text-none px-1"
-          :append-icon="linesExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-          :aria-expanded="linesExpanded"
-          @click="linesExpanded = !linesExpanded"
-        >
-          {{ $t('story.filter.storylines') }} ({{ storylineFilterOptions.length }})
-        </v-btn>
-        <span v-if="!linesExpanded && !storylineFilter.length" class="text-body-small text-medium-emphasis">{{ $t('story.filter.showingAll') }}</span>
-        <v-chip
-          v-for="l in shownLineChips"
-          :key="l.key"
-          size="small"
-          :color="l.color"
-          :variant="storylineFilter.includes(l.key) ? 'flat' : 'outlined'"
-          @click="toggleStorylineFilter(l.key)"
-        >
-          {{ l.label }}
-        </v-chip>
-        <v-btn v-if="storylineFilter.length" size="x-small" variant="text" @click="storylineFilter = []">{{ $t('story.filter.all') }}</v-btn>
-      </div>
-
-      <!-- Legend: what each color means right now -->
-      <div v-if="legend.length && !focus" class="d-flex flex-wrap align-center ga-3 mt-3">
-        <v-btn
-          size="small"
-          variant="text"
-          class="text-none px-1"
-          :append-icon="legendExpanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-          :aria-expanded="legendExpanded"
-          @click="legendExpanded = !legendExpanded"
-        >
-          {{ $t('story.colorBy.legend') }}
-        </v-btn>
-        <span v-for="l in (legendExpanded ? legend : [])" :key="l.key" class="d-flex align-center text-body-small">
-          <span class="legend-dot mr-1" :style="{ background: colorCss(l.color) }" />{{ l.label }}
-        </span>
-      </div>
-    </v-card>
+    <!-- One row: what's shown, everything else behind Filter -->
+    <div class="tools mb-3">
+      <v-select v-model="show" :items="showOptions" density="compact" variant="outlined" hide-details class="tools__show" :aria-label="$t('bigWorld.show.label')">
+        <template #item="{ props: itemProps, item }">
+          <v-list-subheader v-if="item.header">{{ item.title }}</v-list-subheader>
+          <v-list-item v-else v-bind="itemProps"><template #prepend><v-icon size="16" :color="item.color">{{ item.icon }}</v-icon></template></v-list-item>
+        </template>
+      </v-select>
+      <v-btn :variant="shownStatuses.includes('idea') ? 'tonal' : 'text'" :color="shownStatuses.includes('idea') ? 'warning' : undefined" prepend-icon="mdi-lightbulb-outline" :aria-pressed="shownStatuses.includes('idea')" @click="toggleStatus('idea')">
+        {{ $t('bigWorld.show.ideas') }}<v-chip size="x-small" class="ml-2">{{ ideaCount }}</v-chip>
+      </v-btn>
+      <v-btn :variant="focus ? 'tonal' : 'text'" :color="focus ? 'error' : undefined" prepend-icon="mdi-fire" :aria-pressed="focus" :title="$t('story.focus.hint')" @click="focus = !focus">{{ $t('story.focus.label') }}</v-btn>
+      <v-menu v-model="filterOpen" :close-on-content-click="false" location="bottom">
+        <template #activator="{ props: menu }">
+          <v-btn v-bind="menu" :variant="filterCount ? 'tonal' : 'text'" :color="filterCount ? 'primary' : undefined" prepend-icon="mdi-filter-variant">
+            {{ $t('bigWorld.show.filter') }}<v-chip v-if="filterCount" size="x-small" class="ml-2" color="primary" variant="flat">{{ filterCount }}</v-chip>
+          </v-btn>
+        </template>
+        <v-card width="640" max-width="94vw" border elevation="8" class="pa-4 d-flex flex-column ga-3">
+          <div class="d-flex align-center ga-2">
+            <span class="text-body-small text-medium-emphasis">{{ $t('story.groupBy.label') }}</span>
+            <v-btn-toggle :model-value="store.settings.group_by" mandatory density="compact" variant="outlined" divided @update:model-value="store.saveSettings({ group_by: $event })">
+              <v-btn v-for="g in GROUP_BY" :key="g" :value="g" size="small">{{ $t(`story.groupBy.${g}`) }}</v-btn>
+            </v-btn-toggle>
+          </div>
+          <div class="d-flex align-center ga-2">
+            <span class="text-body-small text-medium-emphasis">{{ $t('story.colorBy.label') }}</span>
+            <v-btn-toggle :model-value="store.settings.color_by" mandatory density="compact" variant="outlined" divided @update:model-value="store.saveSettings({ color_by: $event })">
+              <v-btn v-for="c in COLOR_BY" :key="c" :value="c" size="small">{{ $t(`story.colorBy.${c}`) }}</v-btn>
+            </v-btn-toggle>
+          </div>
+          <div class="d-flex flex-wrap align-center ga-3">
+            <v-autocomplete
+              :model-value="store.settings.party_location_id"
+              :items="store.locations"
+              item-title="name"
+              item-value="id"
+              :label="$t('story.party.label')"
+              prepend-inner-icon="mdi-account-group"
+              variant="outlined"
+              density="compact"
+              clearable
+              hide-details
+              class="party-field"
+              @update:model-value="store.saveSettings({ party_location_id: $event ?? null })"
+            />
+            <v-switch v-model="onlyNear" :disabled="!store.settings.party_location_id" :label="$t('story.party.onlyNear')" color="primary" density="compact" hide-details />
+            <v-switch v-model="onlyArmed" :disabled="!store.settings.party_location_id" color="warning" density="compact" hide-details>
+              <template #label>{{ $t('story.trigger.onlyArmed') }}<v-chip v-if="armedCount" size="x-small" color="warning" variant="flat" class="ml-1">{{ armedCount }}</v-chip></template>
+            </v-switch>
+            <v-switch
+              :model-value="store.settings.compact"
+              :label="$t('story.compact')"
+              color="primary"
+              density="compact"
+              hide-details
+              @update:model-value="store.saveSettings({ compact: !!$event })"
+            />
+          </div>
+          <div class="d-flex flex-wrap align-center ga-1">
+            <span class="text-body-small text-medium-emphasis mr-1">{{ $t('story.filter.statuses') }}</span>
+            <v-chip v-for="st in BEAT_STATUSES" :key="st" size="small" :variant="shownStatuses.includes(st) ? 'flat' : 'outlined'" :color="shownStatuses.includes(st) ? 'primary' : undefined" @click="toggleStatus(st)">{{ $t(`story.beatStatus.${st}`) }}</v-chip>
+          </div>
+          <div v-if="store.players.length" class="d-flex flex-wrap align-center ga-1">
+            <span class="text-body-small text-medium-emphasis mr-1">{{ $t('story.players.label') }}</span>
+            <v-chip
+              v-for="p in store.players"
+              :key="p.id"
+              size="small"
+              :variant="playerFilter === p.id ? 'flat' : 'outlined'"
+              :color="playerFilter === p.id ? 'primary' : undefined"
+              prepend-icon="mdi-account-star"
+              @click="playerFilter = playerFilter === p.id ? null : p.id"
+            >
+              {{ p.name }}
+            </v-chip>
+          </div>
+          <div v-if="store.storylines.length" class="d-flex flex-wrap align-center ga-1">
+            <v-chip
+              v-for="l in storylineFilterOptions"
+              :key="l.key"
+              size="small"
+              :color="l.color"
+              :variant="storylineFilter.includes(l.key) ? 'flat' : 'outlined'"
+              @click="toggleStorylineFilter(l.key)"
+            >
+              {{ l.label }}
+            </v-chip>
+          </div>
+          <div v-if="legend.length" class="d-flex flex-wrap ga-3">
+            <span v-for="l in legend" :key="l.key" class="d-flex align-center text-body-small"><span class="legend-dot mr-1" :style="{ background: colorCss(l.color) }" />{{ l.label }}</span>
+          </div>
+          <div class="d-flex"><v-spacer /><v-btn size="small" variant="text" :disabled="!filterCount" @click="clearFilters">{{ $t('bigWorld.show.clear') }}</v-btn></div>
+        </v-card>
+      </v-menu>
+      <v-btn v-if="filterCount" icon="mdi-filter-remove-outline" size="small" variant="text" :title="$t('bigWorld.show.clear')" @click="clearFilters" />
+      <v-spacer />
+      <v-menu>
+        <template #activator="{ props: menu }"><v-btn v-bind="menu" icon="mdi-dots-vertical" size="small" variant="text" :aria-label="$t('common.moreActions')" /></template>
+        <v-list density="compact">
+          <v-list-item prepend-icon="mdi-palette" :title="$t('story.storyline.manage')" @click="storylinesOpen = true" />
+          <v-list-item prepend-icon="mdi-archive-outline" :title="`${$t('story.archive.title')} (${archiveCount})`" @click="archiveOpen = true" />
+        </v-list>
+      </v-menu>
+      <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="editCluster(null)">{{ $t('story.cluster.new') }}</v-btn>
+    </div>
 
     <div class="board-layout">
       <!-- Lanes of clusters -->
@@ -311,6 +290,7 @@ import {
   BEAT_KIND_ICONS, isArmed, CLUSTER_HEATS, CLUSTER_STATUSES, COLOR_BY, GROUP_BY, NO_COLOR, clusterColor, heatColor, statusColor,
   type BeatKind, type StoryBeat, type StoryCluster,
 } from '~~/types/story'
+import { clusterInBook } from '~~/types/bigWorld'
 
 /**
  * The board: clusters in lanes (one per storyline / heat / region / status),
@@ -337,10 +317,11 @@ const foldedLanes = remember<string[]>('foldedLanes', [])
 const focus = remember<boolean>('focus', false)
 const playerFilter = remember<number | null>('playerFilter', null)
 const storylineFilter = remember<string[]>('storylineFilter', [])
-const shownStatuses = remember<string[]>('statuses', [...BEAT_STATUSES])
+// Calm by default: only what's ready. Ideas, played and cut come when asked for
+const shownStatuses = remember<string[]>('shownStatuses', ['ready'])
 function toggleStatus(st: string) {
   const next = shownStatuses.value.includes(st) ? shownStatuses.value.filter(x => x !== st) : [...shownStatuses.value, st]
-  shownStatuses.value = next.length ? next : [...BEAT_STATUSES]
+  shownStatuses.value = next.length ? next : ['ready']
 }
 
 function toggleLane(key: string) {
@@ -353,10 +334,37 @@ const storylineFilterOptions = computed(() => [
   ...store.storylines.map(s => ({ key: String(s.id), label: s.name, color: storylineColor(s) })),
   { key: 'none', label: t('story.storyline.noneShort'), color: undefined },
 ])
-// Folded: only the storylines you've picked stay visible
-const linesExpanded = remember<boolean>('linesExpanded', false)
-const legendExpanded = remember<boolean>('legendExpanded', false)
-const shownLineChips = computed(() => linesExpanded.value ? storylineFilterOptions.value : storylineFilterOptions.value.filter(l => storylineFilter.value.includes(l.key)))
+
+// --- one book or storyline at a time ------------------------------------
+const world = useWorldStore()
+onMounted(() => world.load(store.campaignId))
+/** all, book-3 or line-7 */
+const show = remember<string>('show', 'all')
+const showOptions = computed(() => [
+  { title: t('bigWorld.show.all'), value: 'all', icon: 'mdi-infinity', color: undefined, header: false },
+  ...(world.books.length > 1 ? [{ title: t('bigWorld.books.title'), value: 'h-books', icon: '', color: undefined, header: true }] : []),
+  ...(world.books.length > 1 ? world.books.map(b => ({ title: b.name, value: `book-${b.id}`, icon: 'mdi-book-open-variant', color: b.color ?? undefined, header: false })) : []),
+  ...(store.storylines.length ? [{ title: t('story.filter.storylines'), value: 'h-lines', icon: '', color: undefined, header: true }] : []),
+  ...store.storylines.map(l => ({ title: l.name, value: `line-${l.id}`, icon: 'mdi-circle', color: storylineColor(l), header: false })),
+])
+// "See its scenes" on the Books page
+const fromBook = useRoute().query.book
+if (fromBook) show.value = `book-${Number(fromBook)}`
+const shownBook = computed(() => world.books.find(b => show.value === `book-${b.id}`) ?? null)
+const inShown = (c: StoryCluster) => {
+  if (shownBook.value) return clusterInBook(c, store.beatsOf(c.id), shownBook.value)
+  return !show.value.startsWith('line-') || !store.storylines.some(l => show.value === `line-${l.id}`) || `line-${c.storyline_id}` === show.value
+}
+const ideaCount = computed(() => visibleClusters.value.reduce((n, c) => n + store.beatsOf(c.id).filter(b => b.status === 'idea').length, 0))
+const filterOpen = ref(false)
+const filterCount = computed(() => [onlyNear.value, onlyArmed.value, !!playerFilter.value, storylineFilter.value.length > 0, shownStatuses.value.includes('played'), shownStatuses.value.includes('cut')].filter(Boolean).length)
+function clearFilters() {
+  onlyNear.value = false
+  onlyArmed.value = false
+  playerFilter.value = null
+  storylineFilter.value = []
+  shownStatuses.value = shownStatuses.value.filter(st => st === 'ready' || st === 'idea')
+}
 
 // --- colors ------------------------------------------------------------
 const regionIds = computed(() => [...new Set(store.clusters.map(c => c.location_id).filter((x): x is number => !!x))])
@@ -390,7 +398,8 @@ function involvesPlayer(c: StoryCluster, id: number) {
   return store.beatsOf(c.id).some(b => b.entities.some(e => e.id === id))
 }
 const visibleClusters = computed(() => store.clusters.filter(c =>
-  (!focus.value || c.heat === 'hot')
+  inShown(c)
+  && (!focus.value || c.heat === 'hot')
   && (!playerFilter.value || involvesPlayer(c, playerFilter.value))
   && (!(onlyArmed.value && store.settings.party_location_id) || hasArmed(c))
   && (!(onlyNear.value && store.settings.party_location_id) || isNear(c))
@@ -454,7 +463,8 @@ function laneValueOf(c: StoryCluster): LaneValue {
 // Drag lists per lane, rebuilt from the store when not dragging
 const laneLists = ref<Array<Lane & { items: StoryCluster[] }>>([])
 function rebuildLanes() {
-  laneLists.value = lanes.value.map(l => ({ ...l, items: visibleClusters.value.filter(c => laneValueOf(c) === l.value) }))
+  const picked = show.value !== 'all' || filterCount.value > 0 || focus.value
+  laneLists.value = lanes.value.map(l => ({ ...l, items: visibleClusters.value.filter(c => laneValueOf(c) === l.value) })).filter(l => !picked || l.items.length)
 }
 watch([lanes, visibleClusters], () => {
   if (!dragging.value) rebuildLanes()
@@ -493,7 +503,7 @@ const beatColor = (b: StoryBeat) => {
   return c ? colorOf(c) : NO_COLOR
 }
 
-const sparks = computed(() => store.sparks.filter(b => shownStatuses.value.includes(b.status)))
+const sparks = computed(() => store.sparks.filter(b => b.status === 'idea' || shownStatuses.value.includes(b.status)))
 
 async function addSpark() {
   const title = newSpark.value.trim()
@@ -551,6 +561,16 @@ async function confirmDelete(withBeats: boolean) {
   }
 }
 
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tools__show {
+  flex: 0 0 260px;
+}
+
 /* Next-session strip: one line of chips */
 .strip {
   border: 1px solid rgba(var(--v-theme-primary), 0.45);
@@ -568,7 +588,6 @@ async function confirmDelete(withBeats: boolean) {
   flex: 1;
   min-width: 0;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .strip__list {
   display: flex;

@@ -57,12 +57,14 @@ const campaign = useCampaignStore()
 const story = useStoryBoardStore()
 const store = useTonightStore()
 const cards = useCardsStore()
+const world = useWorldStore()
 const campaignId = computed(() => campaign.activeCampaignIdNumber)
 
 function load() {
   story.load(campaignId.value)
   store.load(campaignId.value)
   cards.load(campaignId.value)
+  world.load(campaignId.value)
 }
 onMounted(load)
 watch(campaignId, load)

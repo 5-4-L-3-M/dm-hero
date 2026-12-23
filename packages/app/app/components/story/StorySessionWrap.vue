@@ -53,6 +53,9 @@
           hide-details
           class="mt-3"
         />
+        <!-- What was made up tonight: keep it, change it or toss it while it's fresh -->
+        <h3 class="d-flex align-center ga-2 mt-5 mb-2"><v-icon color="#3fa777">mdi-sprout</v-icon>{{ $t('tonight.boxes.harvest') }}</h3>
+        <WorldHarvest />
       </v-card-text>
 
       <v-card-actions>
@@ -81,6 +84,7 @@ type SessionRow = Record<string, unknown> & { id: number, session_number: number
 
 const { t } = useI18n()
 const store = useStoryBoardStore()
+const world = useWorldStore()
 
 const beats = ref<StoryBeat[]>([])
 const choice = ref<Record<number, Choice>>({})
@@ -108,6 +112,7 @@ async function loadSessions() {
 // Start fresh each time it opens: every beat defaults to "next time", so nothing changes by accident
 watch(() => props.modelValue, async (open) => {
   if (!open) return
+  world.load(store.campaignId)
   beats.value = [...store.tray]
   choice.value = Object.fromEntries(beats.value.map(b => [b.id, 'next' as Choice]))
   what.value = {}

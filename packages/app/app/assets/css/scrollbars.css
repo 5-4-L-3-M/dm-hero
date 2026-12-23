@@ -1,0 +1,38 @@
+/*
+ * Scroll bars: thin, in the theme's text colour, and invisible until you scroll
+ * or point at the area (plugins/scrollbars.client.ts fades --scrollbar in and out).
+ */
+@property --scrollbar {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Each area shows its own bar only, not the ones around it */
+* {
+  --scrollbar: 0;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar,
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  min-width: 36px;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background: rgba(var(--v-theme-on-surface), calc(var(--scrollbar) * 0.28)) content-box;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background: rgba(var(--v-theme-primary), 0.75) content-box;
+}

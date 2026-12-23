@@ -2,33 +2,15 @@
   <v-sheet v-if="pc" border rounded="lg" class="champ">
     <!-- HP -->
     <section class="champ__part champ__part--hp">
-      <div class="d-flex align-baseline mb-1">
-        <span class="champ__hp">{{ pc.max_hp ? pc.current_hp ?? pc.max_hp : '–' }}</span>
-        <span v-if="pc.max_hp" class="text-medium-emphasis ml-1">/ {{ pc.max_hp }}</span>
-        <v-chip v-if="pc.temp_hp" size="small" color="info" variant="tonal" class="ml-2">+{{ pc.temp_hp }} {{ $t('party.tempShort') }}</v-chip>
-        <v-spacer />
-        <v-chip v-if="pc.fight" size="small" color="error" variant="tonal" prepend-icon="mdi-sword-cross">{{ $t('party.inFight') }}</v-chip>
-      </div>
-      <v-progress-linear :model-value="pc.max_hp ? ((pc.current_hp ?? pc.max_hp) / pc.max_hp) * 100 : 0" :color="hpColor(pc)" height="8" rounded class="mb-3" />
       <PlayersHpEditor :id="id" />
     </section>
 
-    <!-- Conditions: only the ones they have, all of them behind the button -->
+    <!-- Conditions -->
     <section class="champ__part champ__part--cond">
       <div class="champ__head">
         <span>{{ $t('party.conditions') }}</span>
-        <v-btn size="x-small" variant="text" :append-icon="pickConditions ? 'mdi-chevron-up' : 'mdi-chevron-down'" @click="pickConditions = !pickConditions">
-          {{ pickConditions ? $t('common.close') : $t('party.change') }}
-        </v-btn>
       </div>
-      <PlayersConditionPicker v-if="pickConditions" :id="id" />
-      <div v-else-if="conditions.length" class="d-flex flex-wrap ga-1">
-        <v-chip v-for="c in conditions" :key="c.key" size="small" variant="flat" :color="c.color" :prepend-icon="c.icon" closable @click:close="party.toggleCondition(id, c.key)">
-          {{ c.name }}
-          <v-tooltip activator="parent" location="top" max-width="280">{{ c.rule }}</v-tooltip>
-        </v-chip>
-      </div>
-      <div v-else class="text-body-small text-medium-emphasis">{{ $t('party.noConditions') }}</div>
+      <PlayersConditionPicker :id="id" />
     </section>
 
     <!-- Spell slots and limited uses: click a dot to spend it or get it back -->
@@ -85,8 +67,6 @@
 
 <script setup lang="ts">
 import type { CombatResources } from '~~/types/encounter'
-import { CONDITIONS } from '~~/types/combat-conditions'
-import { hpColor } from '~/utils/party'
 
 /** Everything about a champion that changes during play, in one place. */
 const props = defineProps<{ id: number }>()
@@ -97,9 +77,6 @@ const pc = computed(() => party.byId(props.id))
 onMounted(() => {
   if (!pc.value) party.load(campaign.activeCampaignIdNumber)
 })
-
-const pickConditions = ref(false)
-const conditions = computed(() => CONDITIONS.filter(c => pc.value?.conditions.includes(c.key)))
 
 const editing = ref(false)
 const newName = ref('')
@@ -170,12 +147,6 @@ function addSlot() {
 }
 .champ__part--res {
   --part: #9575cd;
-}
-.champ__hp {
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 .champ__head {
   display: flex;

@@ -289,8 +289,9 @@ export interface WorldTurn {
 /**
  * Advance the world between sessions: each active faction plan has a 50%
  * chance to tick (a full clock comes to a head), notoriety cools by 1.
+ * With coolOnly the plans stay as they are: the DM picks those moves by hand.
  */
-export function advanceWorld(db: Database.Database, campaignId: number, roll: () => number = Math.random): WorldTurn {
+export function advanceWorld(db: Database.Database, campaignId: number, roll: () => number = Math.random, coolOnly = false): WorldTurn {
   const cfg = settings(db, campaignId)
   const turn: WorldTurn = { agendas: [], cooled: [], sparks: 0 }
   db.transaction(() => {
@@ -299,7 +300,7 @@ export function advanceWorld(db: Database.Database, campaignId: number, roll: ()
       FROM faction_agendas a JOIN entities f ON f.id = a.faction_id AND f.deleted_at IS NULL
       WHERE a.campaign_id = ? AND a.status = 'active' AND a.clock_filled < a.clock_size
     `).all(campaignId) as Array<{ id: number, goal: string, next_step: string | null, clock_size: number, clock_filled: number, faction: string }>
-    for (const a of agendas) {
+    for (const a of coolOnly ? [] : agendas) {
       if (roll() < 0.5) continue
       const filled = a.clock_filled + 1
       db.prepare('UPDATE faction_agendas SET clock_filled = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(filled, a.id)

@@ -14,6 +14,7 @@
         </v-tab>
       </v-tabs>
 
+      <WorldOnEntry v-if="entityId && previewTab !== 'shop'" :entity-id="entityId" can-mark />
       <LocationShopTab v-if="showShopTab && previewTab === 'shop'" :location-id="entityId!" />
 
       <div v-else>

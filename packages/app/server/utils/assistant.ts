@@ -45,7 +45,8 @@ const MAX_RESULT = 14000
 async function api<T = unknown>(path: string, opts?: { method?: string, body?: unknown }): Promise<T> {
   // Plain-typed fetch: Nitro's typed route inference goes infinitely deep on a dynamic path
   const f = $fetch as unknown as (url: string, o: Record<string, unknown>) => Promise<T>
-  return await f(path, { method: opts?.method ?? 'GET', body: opts?.body })
+  // Same header as the connector: what the DM locked stays locked for the assistant too
+  return await f(path, { method: opts?.method ?? 'GET', body: opts?.body, headers: { 'x-dm-hero-client': 'connector' } })
 }
 
 async function giveItem(holderId: number, itemId: number, quantity: number) {

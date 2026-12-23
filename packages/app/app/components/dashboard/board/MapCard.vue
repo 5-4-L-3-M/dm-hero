@@ -14,7 +14,7 @@
     </div>
     <div class="flex-grow-1 position-relative map-card__view">
       <ClientOnly>
-        <MapsMapViewer v-if="details" :key="details.id" :map="details" :markers="markers" :areas="details.areas" @marker-click="open" />
+        <MapsMapViewer v-if="details" :key="details.id" :map="details" scroll-spot="dashboard" :markers="markers" :areas="details.areas" @marker-click="open" />
       </ClientOnly>
       <div v-if="!maps.length" class="pa-3 text-body-medium text-medium-emphasis">{{ $t('dashboardBoards.cards.map.empty') }}</div>
     </div>

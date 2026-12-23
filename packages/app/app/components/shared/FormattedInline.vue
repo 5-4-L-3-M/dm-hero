@@ -2,8 +2,8 @@
   <template v-for="(p, i) in parts" :key="i">
     <SharedEntityLink
       v-if="p.link"
-      :type="p.link.type"
       :id="p.link.id"
+      :type="p.link.type"
       :name="nameOf(p.link.type, p.link.id)"
       :class="{ 'font-weight-bold': p.bold }"
     />
