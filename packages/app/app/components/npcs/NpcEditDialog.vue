@@ -109,7 +109,7 @@
                 :label="$t('npcs.name')"
                 :rules="[(v: string) => !!v || $t('npcs.nameRequired')]"
                 variant="outlined"
-                class="mb-4"
+                class="mb-1"
               >
                 <template #append-inner>
                   <v-btn
@@ -122,6 +122,8 @@
                   />
                 </template>
               </v-text-field>
+
+              <NpcsNameHelp :name="form.name" :own="npc?.id" class="mb-4" @pick="form.name = $event" />
 
               <SharedTextArea
                 v-model="form.description"
@@ -405,7 +407,7 @@
               :label="$t('npcs.name')"
               :rules="[(v: string) => !!v || $t('npcs.nameRequired')]"
               variant="outlined"
-              class="mb-4"
+              class="mb-1"
             >
               <template #append-inner>
                 <v-btn
@@ -418,6 +420,7 @@
                 />
               </template>
             </v-text-field>
+            <NpcsNameHelp :name="form.name" class="mb-4" @pick="form.name = $event" />
 
             <SharedTextArea
               v-model="form.description"

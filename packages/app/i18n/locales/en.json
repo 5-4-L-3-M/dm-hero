@@ -69,7 +69,9 @@
     },
     "tonight": "Tonight",
     "rules": "Rules",
-    "books": "Books"
+    "books": "Books",
+    "champions": "Champions & gods",
+    "songs": "Songs"
   },
   "themes": {
     "dark": "Dark (Midnight Tavern)",
@@ -4961,5 +4963,121 @@
       "bloodMoon": "Blood moon",
       "eclipse": "Eclipse"
     }
+  },
+  "champions": {
+    "tabs": {
+      "champions": "Champions",
+      "gods": "Gods"
+    },
+    "noGod": "Pick their god",
+    "none": "No god",
+    "covered": "They don't know who it is yet",
+    "known": "They know",
+    "start": "Start the track",
+    "startHint": "You name every step. The last one is being a champion again.",
+    "last": "Champion again",
+    "step": "Step {n}",
+    "nameStep": "Name this step",
+    "addStep": "Step",
+    "removeStep": "Remove step {n}",
+    "editSteps": "Name the steps",
+    "done": "Done",
+    "loudNow": "{god} can reach them with",
+    "thin": "one louder: the veil is thin here",
+    "loud": {
+      "quiet": "Silence",
+      "sign": "A sign",
+      "dream": "A dream",
+      "voice": "A voice"
+    },
+    "goals": "Ways in",
+    "addGoal": "Goal",
+    "goalHint": "What are they after?",
+    "reached": "Reached",
+    "notReached": "Not reached yet",
+    "removeGoal": "Remove this goal",
+    "wayHint": "Who, what or where? Names link themselves",
+    "only": "Only what's here",
+    "hidden": "{n} elsewhere",
+    "toNext": "Put in next session",
+    "inNext": "Added to next session",
+    "removeWay": "Remove",
+    "kinds": {
+      "person": "Person",
+      "place": "Place",
+      "record": "Record",
+      "sign": "Sign",
+      "dream": "Dream",
+      "roll": "Roll"
+    },
+    "states": {
+      "open": "Open",
+      "hinted": "Hinted",
+      "used": "Used",
+      "closed": "Closed"
+    },
+    "path": "Their god",
+    "openPage": "Open the full page",
+    "empty": "Add your players first. Each one gets a page here.",
+    "saveFailed": "That didn't save. Try again."
+  },
+  "gods": {
+    "add": "God",
+    "name": "Name",
+    "empty": "Add your first god: a name, a color and a symbol.",
+    "symbol": "Change the symbol",
+    "ownSymbol": "Upload my own",
+    "pickSymbol": "Pick a drawing",
+    "dropSymbol": "Back to the drawing",
+    "entry": "Their page",
+    "remove": "Remove {name}",
+    "removeAsk": "Their holds go too. Champions keep their steps.",
+    "follows": "Champions",
+    "holds": "Has a hold on",
+    "noHolds": "Nobody yet. Open a place or a person and click a symbol.",
+    "hold": "Gods here",
+    "strength": {
+      "0": "No hold",
+      "1": "A touch",
+      "2": "Firm",
+      "3": "Theirs"
+    },
+    "secret": "Secret",
+    "open": "In the open",
+    "veil": "The veil",
+    "veils": {
+      "0": "Whole",
+      "1": "Worn",
+      "2": "Thin",
+      "3": "Torn"
+    },
+    "veilAround": "as the place around it",
+    "veilLouder": "Gods are one step louder here",
+    "map": "Gods on the map",
+    "mapAll": "All, strongest first",
+    "mapOff": "Off",
+    "sway": "Who holds sway",
+    "failed": "That image didn't work. Use a PNG, WebP, JPG or GIF."
+  },
+  "songs": {
+    "add": "Song",
+    "title": "Title",
+    "words": "Words",
+    "wordsHint": "Put a chord in front of the word it goes on: [G]Down by the [Em]water",
+    "link": "Recording (web address)",
+    "linked": "Who sings it, where it's heard",
+    "listen": "Listen",
+    "chords": "Chords",
+    "empty": "No songs yet. Add one and tie it to a tavern or a person.",
+    "remove": "Remove this song",
+    "removeAsk": "The words are gone for good.",
+    "edit": "Edit song",
+    "noWords": "No words yet"
+  },
+  "names": {
+    "bank": "Names nobody has yet",
+    "more": "Show others",
+    "echo": "Sounds like {names}",
+    "taken": "Echoes nobody"
   }
 }

@@ -69,7 +69,9 @@
     },
     "tonight": "Heute Abend",
     "rules": "Regeln",
-    "books": "Bücher"
+    "books": "Bücher",
+    "champions": "Champions & Götter",
+    "songs": "Lieder"
   },
   "themes": {
     "dark": "Dunkel (Mitternachts-Taverne)",
@@ -4961,5 +4963,121 @@
       "bloodMoon": "Blutmond",
       "eclipse": "Finsternis"
     }
+  },
+  "champions": {
+    "tabs": {
+      "champions": "Champions",
+      "gods": "Götter"
+    },
+    "noGod": "Gottheit wählen",
+    "none": "Keine Gottheit",
+    "covered": "Weiß noch nicht, wer es ist",
+    "known": "Weiß es",
+    "start": "Pfad beginnen",
+    "startHint": "Du benennst jeden Schritt. Der letzte: wieder Champion sein.",
+    "last": "Wieder Champion",
+    "step": "Schritt {n}",
+    "nameStep": "Schritt benennen",
+    "addStep": "Schritt",
+    "removeStep": "Schritt {n} entfernen",
+    "editSteps": "Schritte benennen",
+    "done": "Fertig",
+    "loudNow": "{god} erreicht sie durch",
+    "thin": "eins lauter: der Schleier ist hier dünn",
+    "loud": {
+      "quiet": "Stille",
+      "sign": "Ein Zeichen",
+      "dream": "Ein Traum",
+      "voice": "Eine Stimme"
+    },
+    "goals": "Wege hinein",
+    "addGoal": "Ziel",
+    "goalHint": "Was suchen sie?",
+    "reached": "Erreicht",
+    "notReached": "Noch nicht erreicht",
+    "removeGoal": "Ziel entfernen",
+    "wayHint": "Wer, was, wo? Namen verlinken sich selbst",
+    "only": "Nur was hier ist",
+    "hidden": "{n} anderswo",
+    "toNext": "In die nächste Sitzung",
+    "inNext": "Zur nächsten Sitzung hinzugefügt",
+    "removeWay": "Entfernen",
+    "kinds": {
+      "person": "Person",
+      "place": "Ort",
+      "record": "Aufzeichnung",
+      "sign": "Zeichen",
+      "dream": "Traum",
+      "roll": "Wurf"
+    },
+    "states": {
+      "open": "Offen",
+      "hinted": "Angedeutet",
+      "used": "Benutzt",
+      "closed": "Zu"
+    },
+    "path": "Ihre Gottheit",
+    "openPage": "Ganze Seite öffnen",
+    "empty": "Füge zuerst Spieler hinzu. Jeder bekommt hier eine Seite.",
+    "saveFailed": "Nicht gespeichert. Versuch es noch einmal."
+  },
+  "gods": {
+    "add": "Gottheit",
+    "name": "Name",
+    "empty": "Füge die erste Gottheit hinzu: Name, Farbe und Symbol.",
+    "symbol": "Symbol ändern",
+    "ownSymbol": "Eigenes hochladen",
+    "pickSymbol": "Zeichnung wählen",
+    "dropSymbol": "Zurück zur Zeichnung",
+    "entry": "Ihre Seite",
+    "remove": "{name} entfernen",
+    "removeAsk": "Ihr Einfluss geht mit. Champions behalten ihre Schritte.",
+    "follows": "Champions",
+    "holds": "Hat Einfluss auf",
+    "noHolds": "Noch niemanden. Öffne einen Ort oder eine Person und klicke ein Symbol.",
+    "hold": "Götter hier",
+    "strength": {
+      "0": "Kein Einfluss",
+      "1": "Ein Hauch",
+      "2": "Fest",
+      "3": "Ganz"
+    },
+    "secret": "Geheim",
+    "open": "Offen",
+    "veil": "Der Schleier",
+    "veils": {
+      "0": "Ganz",
+      "1": "Abgenutzt",
+      "2": "Dünn",
+      "3": "Zerrissen"
+    },
+    "veilAround": "wie der Ort ringsum",
+    "veilLouder": "Götter sind hier einen Schritt lauter",
+    "map": "Götter auf der Karte",
+    "mapAll": "Alle, stärkste zuerst",
+    "mapOff": "Aus",
+    "sway": "Wer das Sagen hat",
+    "failed": "Das Bild ging nicht. Nimm PNG, WebP, JPG oder GIF."
+  },
+  "songs": {
+    "add": "Lied",
+    "title": "Titel",
+    "words": "Text",
+    "wordsHint": "Akkord vor das Wort: [G]Down by the [Em]water",
+    "link": "Aufnahme (Webadresse)",
+    "linked": "Wer singt es, wo hört man es",
+    "listen": "Anhören",
+    "chords": "Akkorde",
+    "empty": "Noch keine Lieder. Füge eins hinzu und verknüpfe es mit einer Taverne oder Person.",
+    "remove": "Lied entfernen",
+    "removeAsk": "Der Text ist dann weg.",
+    "edit": "Lied bearbeiten",
+    "noWords": "Noch kein Text"
+  },
+  "names": {
+    "bank": "Freie Namen",
+    "more": "Andere zeigen",
+    "echo": "Klingt wie {names}",
+    "taken": "Klingt wie niemand"
   }
 }

@@ -65,6 +65,14 @@
           <button v-else type="button" class="bare page__none" @click="write">{{ $t('bigWorld.books.rulesHint') }}</button>
         </section>
 
+        <section v-if="sway.length" class="page">
+          <header><v-icon size="20">mdi-creation</v-icon><h2>{{ $t('gods.sway') }}</h2></header>
+          <div v-for="s in sway" :key="s.god.id" class="sway" :style="{ '--god': tone(s.god.color) }">
+            <GodsSymbol :god="s.god" :size="30" lit />
+            <span class="flex-grow-1">{{ s.god.name }}<span class="sway__bar"><i :style="{ width: `${s.share}%` }" /></span></span>
+          </div>
+        </section>
+
         <section class="page">
           <header>
             <v-icon size="20">mdi-vector-square</v-icon><h2>{{ $t('bigWorld.books.threads') }}</h2>
@@ -139,6 +147,15 @@ onMounted(() => watch(campaignId, async (id) => {
 const open = computed(() => world.books.find(b => b.id === Number(route.query.book)) ?? world.books.find(partyIn) ?? world.books[0] ?? null)
 const pick = (id: number) => router.replace({ query: { book: id } })
 const tint = (b: WorldBook) => b.color ?? BOX_COLORS[world.books.indexOf(b) % BOX_COLORS.length]!
+const tone = useThemeTone()
+/** Everyone and everywhere of this book a god has a hold on, weighed by how strong it is */
+const sway = computed(() => {
+  const b = open.value
+  if (!b) return []
+  const sums = world.gods.map(god => ({ god, sum: world.holds.filter(h => h.god_id === god.id && (b.location_ids.includes(h.entity_id) || b.npc_ids.includes(h.entity_id))).reduce((n, h) => n + h.strength, 0) }))
+  const top = Math.max(1, ...sums.map(s => s.sum))
+  return sums.filter(s => s.sum).sort((x, y) => y.sum - x.sum).map(s => ({ ...s, share: (s.sum / top) * 100 }))
+})
 function partyIn(b: WorldBook) {
   const at = story.settings.party_location_id
   return !!at && b.location_ids.includes(at)
@@ -196,6 +213,26 @@ async function saveRules() {
 </script>
 
 <style scoped>
+.sway {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-weight: 700;
+}
+.sway__bar {
+  display: block;
+  height: 7px;
+  margin-top: 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--god) 18%, transparent);
+}
+.sway__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--god);
+}
 .shelf {
   display: flex;
   flex-wrap: wrap;

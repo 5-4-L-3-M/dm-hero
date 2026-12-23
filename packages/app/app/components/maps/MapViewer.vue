@@ -36,6 +36,7 @@ const props = defineProps<{
   measurePoints?: { x: number, y: number }[] // Points for measurement tool
   fog?: MapFog | null // Fog of war (shown when set)
   fogTool?: { mode: FogMode, radius: number } | null // Painting fog (map can't be dragged meanwhile)
+  glows?: Array<{ x: number, y: number, color: string, strength: number, secret: boolean }> // Where gods have a hold: soft colour under the pins
   scrollSpot?: string // Where this map is shown: each spot remembers its own scroll lock
   pingEnabled?: boolean // Long press = ping, right-click = note (only while players see this map)
 }>()
@@ -70,6 +71,7 @@ const areaLayer = shallowRef<LayerGroup | null>(null)
 // Climate zones paint the background — kept on their own layer below location
 // areas and markers.
 const climateLayer = shallowRef<LayerGroup | null>(null)
+const glowLayer = shallowRef<LayerGroup | null>(null)
 
 // Store circle references for drag handling
 const circleRefs = new Map<number, Circle>()
@@ -212,6 +214,7 @@ function initMap() {
     areaLayer.value = L.layerGroup().addTo(leafletMap)
 
     // Create marker layer (above areas)
+    glowLayer.value = L.layerGroup().addTo(leafletMap)
     markerLayer.value = L.layerGroup().addTo(leafletMap)
 
     // Create measurement line layer (top)
@@ -229,6 +232,7 @@ function initMap() {
     // Add areas and markers
     updateClimateAreas()
     updateAreas()
+    updateGlows()
     updateMarkers()
     updateMeasureLine()
 
@@ -787,6 +791,19 @@ function cleanupClimateDrag() {
   draggingClimateArea.value = null
   climateDragStartPos.value = null
   climateStartCenter.value = null
+}
+
+watch(() => props.glows, updateGlows, { deep: true })
+function updateGlows() {
+  if (!glowLayer.value || !imageOverlay || !L) return
+  glowLayer.value.clearLayers()
+  const bounds = imageOverlay.getBounds()
+  for (const g of props.glows ?? []) {
+    const lng = bounds.getWest() + (g.x / 100) * (bounds.getEast() - bounds.getWest())
+    const lat = bounds.getNorth() - (g.y / 100) * (bounds.getNorth() - bounds.getSouth())
+    // Secret faith has a dashed edge
+    L.circleMarker([lat, lng], { radius: 24 + g.strength * 12, interactive: false, color: g.color, weight: g.secret ? 2 : 0, dashArray: '6 6', fillColor: g.color, fillOpacity: 0.22 + g.strength * 0.08 }).addTo(glowLayer.value)
+  }
 }
 
 function updateMarkers() {

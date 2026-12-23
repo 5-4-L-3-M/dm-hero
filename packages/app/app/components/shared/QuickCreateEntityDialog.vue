@@ -14,9 +14,10 @@
           variant="outlined"
           required
           autofocus
-          class="mb-3"
+          class="mb-1"
           @keyup.enter="create"
         />
+        <NpcsNameHelp v-if="entityType === 'NPC'" :name="form.name" class="mb-3" @pick="form.name = $event" />
         <v-textarea
           v-model="form.description"
           :label="$t('common.description')"

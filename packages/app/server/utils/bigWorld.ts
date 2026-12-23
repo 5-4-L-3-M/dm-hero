@@ -1,16 +1,21 @@
 import type Database from 'better-sqlite3'
 import { entityInCampaign, requireCampaign } from './storyBoard'
 import { getWorldBooks } from './worldBooks'
+import { getChampionData, requirePlayer } from './champions'
 import { cleanHex, oneOf } from '../../types/story'
 import {
   CARD_STATES, DECISION_STATES, HARVEST_KINDS, HARVEST_STATES, MARKS, MARK_TARGETS,
   cleanClues, cleanIds, cleanKnows, cleanNear,
   type BigWorld, type Board, type BoardCard, type Decision, type HarvestItem, type MarkRow, type MarkTarget, type Truth,
 } from '../../types/bigWorld'
+import { cleanLink, cleanWays } from '../../types/champions'
 
 type Body = Record<string, unknown>
 type Row = Record<string, unknown> & { id: number, campaign_id: number }
-export type WorldTable = 'boards' | 'board_cards' | 'truths' | 'decisions' | 'harvest'
+export type WorldTable = 'boards' | 'board_cards' | 'truths' | 'decisions' | 'harvest' | 'gods' | 'champion_goals' | 'songs'
+/** The column a row can't do without */
+const NAME: Record<WorldTable, string> = { boards: 'name', board_cards: 'title', truths: 'title', decisions: 'question', harvest: 'text', gods: 'name', champion_goals: 'title', songs: 'title' }
+const ORDERED: WorldTable[] = ['boards', 'board_cards', 'truths', 'gods', 'champion_goals', 'songs']
 
 function parse(raw: unknown): unknown {
   try {
@@ -44,7 +49,7 @@ export function getBigWorld(db: Database.Database, campaignId: number): BigWorld
     FROM harvest x ${JOIN} LEFT JOIN sessions s ON s.id = x.session_id
     WHERE x.campaign_id = ? ORDER BY x.id DESC
   `).all(campaignId) as HarvestItem[]
-  return { boards, books: getWorldBooks(db, campaignId), truths, marks, decisions, harvest }
+  return { boards, books: getWorldBooks(db, campaignId), truths, marks, decisions, harvest, ...getChampionData(db, campaignId) }
 }
 
 function readTruth(r: Row): Truth {
@@ -125,8 +130,30 @@ function fields(db: Database.Database, table: WorldTable, campaignId: number, b:
       set('state', v => oneOf(HARVEST_STATES, v, 'new'))
       set('entity_id', entity)
       set('session_id', v => (db.prepare('SELECT id FROM sessions WHERE id = ? AND campaign_id = ?').get(Number(v), campaignId) as { id: number } | undefined)?.id ?? null)
+      break
+    case 'gods':
+      set('name', v => str(v, 80))
+      set('color', v => cleanHex(v) ?? '#d19a2a')
+      set('icon', v => (/^[a-z0-9-]{1,60}$/.test(String(v)) ? v : 'sparkles'))
+      if (b.image_url === null) out.image_url = null
+      set('entity_id', entity)
+      set('sort_order', order)
+      break
+    case 'champion_goals':
+      if (b.player_id !== undefined) out.player_id = requirePlayer(db, campaignId, b.player_id)
+      set('title', v => str(v, 200))
+      set('done', v => (v ? 1 : 0))
+      set('ways', v => JSON.stringify(cleanWays(v).map(w => ({ ...w, entity_id: entity(w.entity_id) }))))
+      set('sort_order', order)
+      break
+    case 'songs':
+      set('title', v => str(v, 200))
+      set('words', v => String(v ?? '').slice(0, 20000))
+      set('link', cleanLink)
+      set('entity_ids', v => JSON.stringify(cleanIds(v).filter(entity)))
+      set('sort_order', order)
   }
-  const name = { boards: 'name', board_cards: 'title', truths: 'title', decisions: 'question', harvest: 'text' }[table]
+  const name = NAME[table]
   if (out[name] === '') throw createError({ statusCode: 400, message: `${name} is required` })
   return out
 }
@@ -134,10 +161,11 @@ function fields(db: Database.Database, table: WorldTable, campaignId: number, b:
 export function addWorldRow(db: Database.Database, table: WorldTable, body: Body): number {
   const campaignId = table === 'board_cards' ? requireWorldRow(db, 'boards', body.board_id).campaign_id : requireCampaign(db, body.campaignId)
   const row = fields(db, table, campaignId, body)
-  const name = { boards: 'name', board_cards: 'title', truths: 'title', decisions: 'question', harvest: 'text' }[table]
+  const name = NAME[table]
   if (!row[name]) throw createError({ statusCode: 400, message: `${name} is required` })
+  if (table === 'champion_goals' && !row.player_id) throw createError({ statusCode: 400, message: 'player_id is required' })
   if (table !== 'board_cards') row.campaign_id = campaignId
-  if ((table === 'boards' || table === 'board_cards' || table === 'truths') && row.sort_order === undefined) {
+  if (ORDERED.includes(table) && row.sort_order === undefined) {
     const [col, of] = table === 'board_cards' ? ['board_id', row.board_id] : ['campaign_id', campaignId]
     row.sort_order = (db.prepare(`SELECT COALESCE(MAX(sort_order), -1) + 1 AS n FROM ${table} WHERE ${col} = ?`).get(of) as { n: number }).n
   }
