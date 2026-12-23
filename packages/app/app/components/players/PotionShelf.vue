@@ -11,7 +11,7 @@
       :aria-pressed="picked === p.key"
       @click="emit('pick', p.key)"
     >
-      <span class="bottle__pill">{{ $t(`party.potions.${p.key}`) }} <small>{{ p.dice }}</small></span>
+      <span class="bottle__pill">{{ $t(`party.potions.${p.key}`) }}</span>
       <svg :viewBox="`0 0 ${p.w} ${p.h}`" :width="p.w * 1.15" :height="p.h * 1.15" aria-hidden="true">
         <clipPath :id="`${uid}-${p.key}`"><path :d="p.body" /></clipPath>
         <g :clip-path="`url(#${uid}-${p.key})`">
@@ -137,32 +137,11 @@ const BOTTLES = HEALING_POTIONS.map(p => ({ ...p, ...DRAWN[p.key] }))
   transform: translate(-50%, 5px);
   transition: opacity 0.15s, transform 0.2s;
 }
-.bottle:first-child .bottle__pill {
-  left: 0;
-  transform: translate(0, 5px);
-}
-.bottle:last-child .bottle__pill {
-  right: 0;
-  left: auto;
-  transform: translate(0, 5px);
-}
 .bottle:hover .bottle__pill,
 .bottle:focus-visible .bottle__pill,
 .shelf:not(:hover) .bottle--on .bottle__pill {
   opacity: 1;
   transform: translate(-50%, 0);
-}
-.bottle:first-child:hover .bottle__pill,
-.bottle:last-child:hover .bottle__pill,
-.bottle:first-child:focus-visible .bottle__pill,
-.bottle:last-child:focus-visible .bottle__pill,
-.shelf:not(:hover) .bottle--on:first-child .bottle__pill,
-.shelf:not(:hover) .bottle--on:last-child .bottle__pill {
-  transform: none;
-}
-.bottle__pill small {
-  font-weight: 500;
-  opacity: 0.8;
 }
 .bottle__count {
   position: absolute;

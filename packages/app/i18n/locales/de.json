@@ -4538,7 +4538,7 @@
       "inBag": "{count} im Gepäck",
       "again": "Neu würfeln",
       "rolled": "Geheilt um",
-      "take": "1 aus dem Gepäck von {name}",
+      "take": "1 aus dem Gepäck",
       "stillThere": "Geheilt, aber der Trank ist noch im Gepäck. Bitte von Hand herausnehmen."
     }
   },

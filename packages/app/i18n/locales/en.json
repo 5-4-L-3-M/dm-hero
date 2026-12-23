@@ -4538,7 +4538,7 @@
       "inBag": "{count} in their bag",
       "again": "Roll again",
       "rolled": "Healed by",
-      "take": "Take 1 from {name}'s bag",
+      "take": "Take 1 from bag",
       "stillThere": "Healed, but the potion is still in the bag. Take it out by hand."
     }
   },

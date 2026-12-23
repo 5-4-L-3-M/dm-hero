@@ -35,11 +35,10 @@
       <PlayersPotionShelf :picked="picked" :counts="counts" class="mt-3" @pick="pick" />
       <div v-if="picked" class="sip">
         <button type="button" class="bare sip__dice" :aria-label="$t('party.potions.again')" @click="rollPotion">
-          <v-icon size="20">mdi-dice-multiple</v-icon><v-tooltip activator="parent" location="top">{{ $t('party.potions.again') }}</v-tooltip>
+          <v-icon size="20">mdi-dice-multiple</v-icon>{{ diceOf(picked) }}<v-tooltip activator="parent" location="top">{{ $t('party.potions.again') }}</v-tooltip>
         </button>
-        <span class="sip__plus">+</span>
         <input ref="sipBox" v-model="sip" class="bare hp__box sip__box" inputmode="numeric" :aria-label="$t('party.potions.rolled')" @keydown.enter.prevent.stop="drink" />
-        <label v-if="counts[picked]" class="sip__take"><input v-model="takeOne" type="checkbox" /> {{ $t('party.potions.take', { name: pc.name.split(' ')[0] }) }}</label>
+        <label v-if="counts[picked]" class="sip__take"><input v-model="takeOne" type="checkbox" /> {{ $t('party.potions.take') }}</label>
         <button type="button" class="bare hp__act hp__act--heal ml-auto" :disabled="busy" @click="drink"><v-icon size="18">mdi-heart-plus</v-icon>{{ $t('party.plus') }}</button>
       </div>
     </template>
@@ -121,8 +120,9 @@ async function heal() {
   // Without the bag the bottles still work, only the counts are missing
   if (potions.value) await loadBag().catch(() => {})
 }
+const diceOf = (key: PotionKey) => HEALING_POTIONS.find(p => p.key === key)!.dice
 function rollPotion() {
-  sip.value = String(rollDice(HEALING_POTIONS.find(p => p.key === picked.value)!.dice).total)
+  sip.value = String(rollDice(diceOf(picked.value!)).total)
 }
 async function pick(key: PotionKey) {
   picked.value = key
@@ -175,9 +175,10 @@ async function setTemp() {
 <style scoped>
 .hp__top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
-  margin-bottom: 4px;
+  height: 36px;
+  margin-bottom: 6px;
 }
 .hp__now {
   font-size: 30px;
@@ -249,22 +250,23 @@ async function setTemp() {
   margin-top: 10px;
 }
 .sip__dice {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 8px;
+  margin-left: -8px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   border-radius: 8px;
 }
 .sip__dice:hover {
   background: rgba(var(--v-theme-on-surface), 0.12);
 }
-.sip__plus {
-  font-size: 18px;
-  font-weight: 800;
-}
 .sip__box {
-  width: 58px;
+  width: 54px;
   text-align: center;
 }
 .sip__take {
@@ -272,6 +274,7 @@ async function setTemp() {
   align-items: center;
   gap: 6px;
   font-size: 13.5px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .sip__take input {
