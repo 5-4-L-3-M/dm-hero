@@ -1,5 +1,21 @@
 # @dm-hero/app
 
+## 1.43.0
+
+### Minor Changes
+
+- **New cards on every list** (NPCs, items, factions, lore, players, places, encounters, groups, maps): picture, name, and facts as colored pills. Each card keeps its own height, and the buttons show up when you point at it.
+- **Filter pills** above the lists: one click shows only weapons, only villains, only one type of lore.
+- **Players at a glance**: HP and carried weight as bars on the card.
+- **The side panel** for places, items, factions, lore and quests looks like the one for people: facts as pills, long text in colored sections that fold, names as links.
+- **One slim top row on every page**: name, count, search and the "New" button in the same spot. It stays there while you scroll. The floating plus buttons are gone.
+- **Pinboard** on Encounters and Sessions is one row instead of a block.
+
+### Patch Changes
+
+- Outlined cards have a quiet frame instead of a bright one.
+- Sessions use the full width, and clicking one opens it to read.
+
 ## 1.42.0
 
 ### Minor Changes

@@ -1,11 +1,10 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('campaigns.title')" :subtitle="$t('campaigns.subtitle')">
+    <UiPageHeader :title="$t('campaigns.title')" icon="mdi-sword-cross">
       <template #actions>
         <v-btn
           color="primary"
           prepend-icon="mdi-plus"
-          size="large"
           @click="showCreateDialog = true"
         >
           {{ $t('campaigns.create') }}

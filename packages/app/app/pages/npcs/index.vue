@@ -1,40 +1,38 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('npcs.title')" :subtitle="$t('npcs.subtitle')">
+    <UiPageHeader :title="$t('npcs.title')" icon="mdi-account" :color="ENTITY_COLORS.npc" :count="shownNpcs.length">
+      <template v-if="!openedFolder">
+        <SharedTagSearchField
+          v-model="searchQuery"
+          :placeholder="$t('common.search')"
+          prepend-inner-icon="mdi-magnify"
+          variant="outlined"
+          density="compact"
+          clearable
+          hide-details
+        />
+        <v-btn
+          :icon="entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off'"
+          :color="entitiesStore.showArchived ? 'warning' : undefined"
+          variant="text"
+          @click="entitiesStore.toggleShowArchived()"
+        >
+          <v-icon>{{ entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off' }}</v-icon>
+          <v-tooltip activator="parent" location="bottom">
+            {{ $t('common.showArchived') }}
+          </v-tooltip>
+        </v-btn>
+      </template>
       <template #actions>
         <v-btn
           color="primary"
           prepend-icon="mdi-plus"
-          size="large"
           @click="openCreateDialog"
         >
           {{ $t('npcs.create') }}
         </v-btn>
       </template>
     </UiPageHeader>
-
-    <!-- Search Bar (hidden while a folder is open — close via X to search again) -->
-    <div v-if="!openedFolder" class="d-flex align-center ga-3 mb-4">
-      <SharedTagSearchField
-        v-model="searchQuery"
-        :placeholder="$t('common.search')"
-        prepend-inner-icon="mdi-magnify"
-        variant="outlined"
-        clearable
-        hide-details
-      />
-      <v-btn
-        :icon="entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off'"
-        :color="entitiesStore.showArchived ? 'warning' : undefined"
-        variant="text"
-        @click="entitiesStore.toggleShowArchived()"
-      >
-        <v-icon>{{ entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off' }}</v-icon>
-        <v-tooltip activator="parent" location="bottom">
-          {{ $t('common.showArchived') }}
-        </v-tooltip>
-      </v-btn>
-    </div>
 
     <!-- Folders row (hidden while a folder is open) -->
     <SharedFolderRow
@@ -43,7 +41,9 @@
       entity-type="npc"
       @open="onFolderOpen"
       @folder-deleted="onFolderDeleted"
-    />
+    >
+      <SharedKindFilter v-model="pickedKind" :options="kindOptions" />
+    </SharedFolderRow>
 
     <!-- Folder-open view: contents above + pool below -->
     <SharedFolderOpenView
@@ -52,25 +52,22 @@
       @close="closeFolder"
     >
       <template #contents>
-        <v-row v-if="npcsInOpenFolder.length > 0">
-          <v-col v-for="npc in npcsInOpenFolder" :key="npc.id" cols="12" md="6" lg="4">
-            <NpcCard
-              :npc="npc"
-              :races="races"
-              :classes="classes"
-              @view="openInTab"
-              @edit="editNpc"
-              @download="(npc: NPC) => downloadImage(`/uploads/${npc.image_url}`, npc.name)"
-              @archive="archiveNpc"
-              @delete="deleteNpc"
-              @open-group="openGroupPreview"
-              @open-tab="openNpcTab"
-              @create-group="groupCreate.open"
-              @moved="onNpcMoved"
-              @move-error="onNpcMoveError"
-            />
-          </v-col>
-        </v-row>
+        <SharedCardGrid v-if="npcsInOpenFolder.length > 0">
+          <NpcCard
+            v-for="npc in npcsInOpenFolder" :key="npc.id"
+            :npc="npc"
+            @view="openInTab"
+            @edit="editNpc"
+            @download="(npc: NPC) => downloadImage(`/uploads/${npc.image_url}`, npc.name)"
+            @archive="archiveNpc"
+            @delete="deleteNpc"
+            @open-group="openGroupPreview"
+            @open-tab="openNpcTab"
+            @create-group="groupCreate.open"
+            @moved="onNpcMoved"
+            @move-error="onNpcMoveError"
+          />
+        </SharedCardGrid>
         <div v-else class="text-center text-medium-emphasis py-6">
           {{ $t('folders.emptyContents') }}
         </div>
@@ -134,31 +131,23 @@
         </div>
       </v-overlay>
 
-      <!-- NPC Cards (TransitionGroup animates the leave when an NPC is moved
-           into a folder and disappears from this list. tag="div" + display:contents
-           keeps Vuetify's row/col grid layout intact). -->
-      <v-row>
-        <TransitionGroup tag="div" name="card-move-out" class="card-grid-contents">
-          <v-col v-for="npc in filteredNpcs" :key="npc.id" cols="12" md="6" lg="4">
-            <NpcCard
-              :npc="npc"
-              :is-highlighted="highlightedId === npc.id"
-              :races="races"
-              :classes="classes"
-              @view="openInTab"
-              @edit="editNpc"
-              @download="(npc: NPC) => downloadImage(`/uploads/${npc.image_url}`, npc.name)"
-              @archive="archiveNpc"
-              @delete="deleteNpc"
-              @open-group="openGroupPreview"
-              @open-tab="openNpcTab"
-              @create-group="groupCreate.open"
-              @moved="onNpcMoved"
-              @move-error="onNpcMoveError"
-            />
-          </v-col>
-        </TransitionGroup>
-      </v-row>
+      <SharedCardGrid>
+        <NpcCard
+          v-for="npc in shownNpcs" :key="npc.id"
+          :npc="npc"
+          :is-highlighted="highlightedId === npc.id"
+          @view="openInTab"
+          @edit="editNpc"
+          @download="(npc: NPC) => downloadImage(`/uploads/${npc.image_url}`, npc.name)"
+          @archive="archiveNpc"
+          @delete="deleteNpc"
+          @open-group="openGroupPreview"
+          @open-tab="openNpcTab"
+          @create-group="groupCreate.open"
+          @moved="onNpcMoved"
+          @move-error="onNpcMoveError"
+        />
+      </SharedCardGrid>
     </div>
 
     <div v-else-if="!openedFolder">
@@ -254,18 +243,13 @@
       />
     </ClientOnly>
 
-    <!-- Floating Action Button -->
-    <v-btn
-      color="primary"
-      icon="mdi-plus"
-      size="large"
-      class="fab-create"
-      @click="openCreateDialog"
-    />
   </v-container>
 </template>
 
 <script setup lang="ts">
+import { getNpcTypeIcon } from '~/utils/npc-icons'
+import { toArray } from '~/utils/array'
+import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { NPC } from '../../../types/npc'
 import NpcCard from '../../components/npcs/NpcCard.vue'
 import NpcViewDialog from '../../components/npcs/NpcViewDialog.vue'
@@ -273,7 +257,7 @@ import NpcEditDialog from '../../components/npcs/NpcEditDialog.vue'
 import ImagePreviewDialog from '../../components/shared/ImagePreviewDialog.vue'
 import GroupPreviewDialog from '../../components/groups/GroupPreviewDialog.vue'
 
-const { locale } = useI18n()
+const { locale, t, te } = useI18n()
 const router = useRouter()
 
 // Use image download composable
@@ -311,9 +295,11 @@ const { loadNpcCountsBatch } = useNpcCounts()
 
 // Get active campaign from campaign store
 const activeCampaignId = computed(() => campaignStore.activeCampaignId)
+const cards = useCardsStore()
 const activeCampaignIdNumber = computed(() => campaignStore.activeCampaignIdNumber)
 
 // Check if campaign is selected
+onMounted(() => cards.load(activeCampaignIdNumber.value))
 onMounted(async () => {
   // Load NPCs, races, and classes in PARALLEL for faster page load
   // These are independent requests that don't depend on each other
@@ -836,22 +822,11 @@ async function confirmDelete() {
 }
 
 // All relation/membership/item/lore management now handled by NpcEditDialog internally!
+// Colored pills above the list: one click shows only that kind
+const { picked: pickedKind, options: kindOptions, shown: shownNpcs } = useKindFilter(() => filteredNpcs.value, e => toArray(e.metadata?.type), key => ({ label: te(`npcs.types.${key}`) ? t(`npcs.types.${key}`) : key, icon: getNpcTypeIcon(key), color: '#9575cd' }))
 </script>
 
 <style scoped>
-/* TransitionGroup wrapper is invisible to layout; v-col stays the direct
-   grid child of v-row. */
-.card-grid-contents {
-  display: contents;
-}
-.card-move-out-leave-active {
-  transition: opacity 280ms ease, transform 280ms ease;
-}
-.card-move-out-leave-to {
-  opacity: 0;
-  transform: scale(0.85);
-}
-
 .image-download-btn {
   position: absolute;
   bottom: 8px;
@@ -874,54 +849,5 @@ async function confirmDelete() {
   transition:
     filter 0.3s ease,
     opacity 0.3s ease;
-}
-
-/* Highlighted card animation */
-.highlighted-card {
-  animation: highlight-pulse 2s ease-in-out;
-  box-shadow: 0 0 0 3px rgb(var(--v-theme-primary)) !important;
-}
-
-/* NPC Card Hover Effect */
-.npc-card {
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.npc-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15) !important;
-}
-
-/* NPC Description - Fixed 3 lines */
-.npc-description {
-  display: -webkit-box;
-  line-clamp: 3;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.5;
-  min-height: calc(1.5em * 3); /* 3 lines */
-  max-height: calc(1.5em * 3);
-}
-
-@keyframes highlight-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 3px rgb(var(--v-theme-primary));
-  }
-  50% {
-    box-shadow: 0 0 20px 5px rgb(var(--v-theme-primary));
-  }
-}
-
-/* Floating Action Button */
-.fab-create {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 100;
 }
 </style>

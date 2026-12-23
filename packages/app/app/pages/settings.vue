@@ -1,14 +1,6 @@
 <template>
   <v-container>
-    <!-- Page Header -->
-    <div class="mb-6">
-      <h1 class="text-headline-large mb-2">
-        {{ $t('settings.title') }}
-      </h1>
-      <p class="text-medium-emphasis">
-        {{ $t('settings.subtitle') }}
-      </p>
-    </div>
+    <UiPageHeader :title="$t('settings.title')" icon="mdi-cog" />
 
     <!-- Settings Form -->
     <v-card>

@@ -4,7 +4,7 @@
     tabindex="0"
     role="button"
     :aria-label="folder.name"
-    class="d-flex flex-column h-100"
+    class="d-flex flex-column"
     :class="{ 'folder-card-flash': isFlashing }"
     style="cursor: pointer"
     @click="$emit('open', folder)"
@@ -13,12 +13,12 @@
     @keydown.enter.prevent="$emit('open', folder)"
     @keydown.space.prevent="$emit('open', folder)"
   >
-    <div class="d-flex align-center pa-4 ga-3 flex-grow-1">
+    <div class="d-flex align-center pa-2 ga-2 flex-grow-1">
       <div class="folder-icon-wrap flex-shrink-0">
         <v-icon
           :icon="folder.icon || 'mdi-folder'"
           :color="folder.color || 'primary'"
-          size="48"
+          size="32"
         />
         <!-- easter-egg overlay -->
         <span
@@ -110,8 +110,8 @@ const EGG_EMOJI: Record<FolderEasterEgg, string> = {
    overlay and the keyframes themselves. v-card[hover] provides elevation. */
 .folder-icon-wrap {
   position: relative;
-  width: 48px;
-  height: 48px;
+  width: 32px;
+  height: 32px;
 }
 .folder-egg {
   position: absolute;

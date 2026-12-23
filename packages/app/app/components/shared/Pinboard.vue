@@ -2,8 +2,12 @@
 import type { PinboardItem } from '~~/types/pinboard'
 import type { EntityPreviewType } from '~~/app/components/shared/EntityPreviewDialog.vue'
 import draggable from 'vuedraggable'
+import { ENTITY_COLORS } from '~/utils/entityColors'
+import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
+import { toPreviewType } from '~/stores/entityTabs'
 
 const { t } = useI18n()
+const tone = useThemeTone()
 const campaignStore = useCampaignStore()
 const pinboardStore = usePinboardStore()
 
@@ -93,32 +97,11 @@ function showEntityPreview(pin: PinboardItem) {
 // Note: member-click handling is now done internally by GroupPreviewDialog
 // The dialog opens an EntityPreviewDialog on top without closing the group dialog
 
-// Get icon for entity type
-function getTypeIcon(type: string): string {
-  const icons: Record<string, string> = {
-    npc: 'mdi-account',
-    location: 'mdi-map-marker',
-    item: 'mdi-sword',
-    faction: 'mdi-shield-account',
-    lore: 'mdi-book-open-page-variant',
-    player: 'mdi-account-star',
-    group: 'mdi-folder-multiple',
-  }
-  return icons[type.toLowerCase()] || 'mdi-help-circle'
-}
-
-// Get color for entity type
-function getTypeColor(type: string): string {
-  const colors: Record<string, string> = {
-    npc: 'blue',
-    location: 'green',
-    item: 'amber',
-    faction: 'purple',
-    lore: 'deep-orange',
-    player: 'teal',
-    group: 'deep-purple',
-  }
-  return colors[type.toLowerCase()] || 'grey'
+// Same icon and color as everywhere else; a group brings its own
+function look(pin: PinboardItem): { icon: string, color: string } {
+  const kind = toPreviewType(pin.type)
+  if (kind) return { icon: ENTITY_PREVIEW_CONFIG[kind].icon, color: tone(ENTITY_COLORS[kind]) }
+  return { icon: pin.icon || 'mdi-folder-multiple', color: /^#[0-9a-f]{6}$/i.test(pin.color ?? '') ? tone(pin.color!) : 'rgb(var(--v-theme-on-surface))' }
 }
 
 // Watch campaign ID
@@ -152,19 +135,17 @@ defineExpose({
       <v-chip size="x-small" class="ml-2" color="primary" variant="tonal">
         {{ localPins.length }}
       </v-chip>
-      <v-spacer />
-      <v-icon>{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
+      <v-icon size="small" class="ml-1">{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
     </v-card-title>
 
     <v-expand-transition>
-      <div v-show="expanded">
+      <div v-show="expanded" class="pinboard-body">
         <v-card-text class="pinboard-content pa-2">
           <div v-if="loading" class="text-center py-4">
             <v-progress-circular indeterminate color="primary" size="24" />
           </div>
 
-          <div v-else-if="localPins.length === 0" class="text-center py-4 text-medium-emphasis">
-            <v-icon size="48" class="mb-2" color="grey">mdi-pin-off</v-icon>
+          <div v-else-if="localPins.length === 0" class="text-medium-emphasis">
             <div class="text-body-medium">{{ t('pinboard.empty') }}</div>
             <div class="text-body-small">{{ t('pinboard.emptyHint') }}</div>
           </div>
@@ -184,8 +165,8 @@ defineExpose({
             <template #item="{ element: pin }">
               <v-chip
                 size="small"
-                :color="pin.type?.toLowerCase() === 'group' ? (pin.color || 'deep-purple') : getTypeColor(pin.type)"
-                variant="tonal"
+                :style="{ '--pin': look(pin).color }"
+                variant="text"
                 class="pinboard-chip"
                 :class="{ 'is-dragging': isDragging }"
                 closable
@@ -204,12 +185,7 @@ defineExpose({
                 <v-avatar v-if="pin.image_url" start size="20" class="ml-n1">
                   <v-img :src="`/uploads/${pin.image_url}`" cover />
                 </v-avatar>
-                <v-icon
-                  v-else
-                  :icon="pin.type?.toLowerCase() === 'group' ? (pin.icon || 'mdi-folder-multiple') : getTypeIcon(pin.type)"
-                  size="x-small"
-                  class="mr-1"
-                />
+                <v-icon v-else size="15" class="mr-1 pinboard-chip__icon">{{ look(pin).icon }}</v-icon>
                 <span class="chip-text">{{ pin.name }}</span>
               </v-chip>
             </template>
@@ -234,20 +210,23 @@ defineExpose({
 </template>
 
 <style scoped>
+/* One row: the pin and its count, then the names */
 .pinboard-card {
+  display: flex;
+  align-items: flex-start;
   border: 1px solid rgba(var(--v-theme-primary), 0.2);
-  background: rgba(var(--v-theme-surface), 0.95);
+  border-radius: 10px;
 }
 
 .pinboard-header {
-  padding: 8px 12px;
+  flex: 0 0 auto;
+  padding: 6px 4px 6px 12px;
   font-size: 0.9rem;
-  background: rgba(var(--v-theme-primary), 0.05);
-  border-bottom: 1px solid rgba(var(--v-theme-primary), 0.1);
 }
 
-.pinboard-collapsed .pinboard-header {
-  border-bottom: none;
+.pinboard-body {
+  flex: 1;
+  min-width: 0;
 }
 
 .pinboard-content {
@@ -257,11 +236,16 @@ defineExpose({
 
 .pinboard-chip {
   cursor: pointer;
+  background: color-mix(in srgb, var(--pin) 16%, transparent);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .pinboard-chip:hover {
-  transform: scale(1.02);
+  background: color-mix(in srgb, var(--pin) 30%, transparent);
+}
+
+.pinboard-chip__icon {
+  color: var(--pin);
 }
 
 .pinboard-chip.is-dragging {
@@ -283,7 +267,7 @@ defineExpose({
 }
 
 .chip-text {
-  max-width: 100px;
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

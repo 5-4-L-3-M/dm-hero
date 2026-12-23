@@ -1,36 +1,35 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('items.title')" :subtitle="$t('items.subtitle')">
+    <UiPageHeader :title="$t('items.title')" icon="mdi-sword" :color="ENTITY_COLORS.item" :count="shownItems.length">
+      <template v-if="!openedFolder">
+        <SharedTagSearchField
+          v-model="searchQuery"
+          :placeholder="$t('common.search')"
+          prepend-inner-icon="mdi-magnify"
+          :loading="searching"
+          variant="outlined"
+          density="compact"
+          clearable
+          hide-details
+        />
+        <v-btn
+          :icon="entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off'"
+          :color="entitiesStore.showArchived ? 'warning' : undefined"
+          variant="text"
+          @click="entitiesStore.toggleShowArchived()"
+        >
+          <v-icon>{{ entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off' }}</v-icon>
+          <v-tooltip activator="parent" location="bottom">
+            {{ $t('common.showArchived') }}
+          </v-tooltip>
+        </v-btn>
+      </template>
       <template #actions>
-        <v-btn color="primary" prepend-icon="mdi-plus" size="large" @click="openCreateDialog">
+        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreateDialog">
           {{ $t('items.create') }}
         </v-btn>
       </template>
     </UiPageHeader>
-
-    <!-- Search Bar (hidden while a folder is open) -->
-    <div v-if="!openedFolder" class="d-flex align-center ga-3 mb-4">
-      <SharedTagSearchField
-        v-model="searchQuery"
-        :placeholder="$t('common.search')"
-        prepend-inner-icon="mdi-magnify"
-        :loading="searching"
-        variant="outlined"
-        clearable
-        hide-details
-      />
-      <v-btn
-        :icon="entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off'"
-        :color="entitiesStore.showArchived ? 'warning' : undefined"
-        variant="text"
-        @click="entitiesStore.toggleShowArchived()"
-      >
-        <v-icon>{{ entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off' }}</v-icon>
-        <v-tooltip activator="parent" location="bottom">
-          {{ $t('common.showArchived') }}
-        </v-tooltip>
-      </v-btn>
-    </div>
 
     <!-- Folders -->
     <SharedFolderRow
@@ -39,7 +38,9 @@
       entity-type="item"
       @open="onFolderOpen"
       @folder-deleted="onFolderDeleted"
-    />
+    >
+      <SharedKindFilter v-model="pickedKind" :options="kindOptions" />
+    </SharedFolderRow>
 
     <!-- Folder open view -->
     <SharedFolderOpenView
@@ -48,24 +49,22 @@
       @close="closeFolder"
     >
       <template #contents>
-        <v-row v-if="itemsInOpenFolder.length > 0">
-          <v-col v-for="item in itemsInOpenFolder" :key="item.id" cols="12" md="6" lg="4">
-            <ItemCard
-              :item="item"
-              @view="openInTab"
-              @edit="editItem"
-              @download="(item: Item) => downloadImage(`/uploads/${item.image_url}`, item.name)"
-              @archive="archiveEntity"
-              @delete="deleteItem"
-              @chaos="openChaosGraph"
-              @open-group="openGroupPreview"
-              @open-tab="openItemTab"
-              @create-group="groupCreate.open"
-              @moved="onItemMoved"
-              @move-error="onItemMoveError"
-            />
-          </v-col>
-        </v-row>
+        <SharedCardGrid v-if="itemsInOpenFolder.length > 0">
+          <ItemCard
+            v-for="item in itemsInOpenFolder" :key="item.id"
+            :item="item"
+            @view="openInTab"
+            @edit="editItem"
+            @download="(item: Item) => downloadImage(`/uploads/${item.image_url}`, item.name)"
+            @archive="archiveEntity"
+            @delete="deleteItem"
+            @open-group="openGroupPreview"
+            @open-tab="openItemTab"
+            @create-group="groupCreate.open"
+            @moved="onItemMoved"
+            @move-error="onItemMoveError"
+          />
+        </SharedCardGrid>
         <div v-else class="text-center text-medium-emphasis py-6">
           {{ $t('folders.emptyContents') }}
         </div>
@@ -121,28 +120,23 @@
         </div>
       </v-overlay>
 
-      <!-- Item Cards -->
-      <v-row>
-        <TransitionGroup tag="div" name="card-move-out" class="card-grid-contents">
-          <v-col v-for="item in filteredItems" :key="item.id" cols="12" md="6" lg="4">
-            <ItemCard
-              :item="item"
-              :is-highlighted="highlightedId === item.id"
-              @view="openInTab"
-              @edit="editItem"
-              @download="(item) => downloadImage(`/uploads/${item.image_url}`, item.name)"
-              @archive="archiveEntity"
-              @delete="deleteItem"
-              @chaos="openChaosGraph"
-              @open-group="openGroupPreview"
-              @open-tab="openItemTab"
-              @create-group="groupCreate.open"
-              @moved="onItemMoved"
-              @move-error="onItemMoveError"
-            />
-          </v-col>
-        </TransitionGroup>
-      </v-row>
+      <SharedCardGrid>
+        <ItemCard
+          v-for="item in shownItems" :key="item.id"
+          :item="item"
+          :is-highlighted="highlightedId === item.id"
+          @view="openInTab"
+          @edit="editItem"
+          @download="(item: Item) => downloadImage(`/uploads/${item.image_url}`, item.name)"
+          @archive="archiveEntity"
+          @delete="deleteItem"
+          @open-group="openGroupPreview"
+          @open-tab="openItemTab"
+          @create-group="groupCreate.open"
+          @moved="onItemMoved"
+          @move-error="onItemMoveError"
+        />
+      </SharedCardGrid>
     </div>
 
     <ClientOnly v-else-if="!openedFolder">
@@ -240,18 +234,12 @@
       />
     </ClientOnly>
 
-    <!-- Floating Action Button -->
-    <v-btn
-      color="primary"
-      icon="mdi-plus"
-      size="large"
-      class="fab-create"
-      @click="openCreateDialog"
-    />
   </v-container>
 </template>
 
 <script setup lang="ts">
+import { ITEM_KIND_LOOKS, itemKind, type ItemKind } from '~~/types/item-kinds'
+import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { Item } from '../../../types/item'
 import ImagePreviewDialog from '~/components/shared/ImagePreviewDialog.vue'
 import ItemCard from '~/components/items/ItemCard.vue'
@@ -259,7 +247,7 @@ import ItemViewDialog from '~/components/items/ItemViewDialog.vue'
 import ItemEditDialog from '~/components/items/ItemEditDialog.vue'
 import GroupPreviewDialog from '~/components/groups/GroupPreviewDialog.vue'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const campaignStore = useCampaignStore()
@@ -433,10 +421,6 @@ function openItemTab(item: Item, tab: string) {
   editingItemId.value = item.id
   editDialogInitialTab.value = tab
   showEditDialog.value = true
-}
-
-function openChaosGraph(item: Item) {
-  router.push(`/chaos/${item.id}`)
 }
 
 function editItemAndCloseView(item: Item | { id: number }) {
@@ -725,26 +709,6 @@ async function handleGroupCreated() {
     await entitiesStore.loadAllItemCounts(activeCampaignId.value)
   }
 }
+// Colored pills above the list: one click shows only that kind
+const { picked: pickedKind, options: kindOptions, shown: shownItems } = useKindFilter(() => filteredItems.value, e => [itemKind(e.metadata?.type, e.name)], key => ({ label: t(`inventory.kinds.${key}`), ...ITEM_KIND_LOOKS[key as ItemKind] }))
 </script>
-
-<style scoped>
-/* Floating Action Button */
-.fab-create {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 100;
-}
-
-/* Card move-out fade — TransitionGroup wrapper is invisible to layout. */
-.card-grid-contents {
-  display: contents;
-}
-.card-move-out-leave-active {
-  transition: opacity 280ms ease, transform 280ms ease;
-}
-.card-move-out-leave-to {
-  opacity: 0;
-  transform: scale(0.85);
-}
-</style>

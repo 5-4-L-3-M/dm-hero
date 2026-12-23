@@ -1,12 +1,11 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('encounters.title')" :subtitle="$t('encounters.subtitle')">
+    <UiPageHeader :title="$t('encounters.title')" icon="mdi-sword-cross" color="#d9534f" :count="encounterStore.encounters.length">
       <template #actions>
         <v-btn
           v-show="!encounterStore.isEncounterOpen"
           color="primary"
           prepend-icon="mdi-plus"
-          size="large"
           @click="showCreateDialog = true"
         >
           {{ $t('encounters.create') }}
@@ -30,55 +29,28 @@
     </v-row>
 
     <!-- Encounter Cards -->
-    <v-row v-if="!encounterStore.isEncounterOpen && !encounterStore.loading && encounterStore.encounters.length > 0">
-      <v-col v-for="encounter in encounterStore.encounters" :key="encounter.id" cols="12" md="6" lg="4">
-        <v-card hover @click="encounterStore.openEncounter(encounter.id)">
-          <v-card-title class="d-flex align-center pb-1">
-            <v-icon icon="mdi-sword-cross" class="mr-2" color="primary" />
-            {{ encounter.name }}
-          </v-card-title>
-
-          <v-card-text class="pt-2">
-            <div class="d-flex flex-wrap ga-2">
-              <v-chip
-                size="small"
-                :color="statusColor(encounter.status)"
-                variant="tonal"
-              >
-                {{ $t(`encounters.statuses.${encounter.status}`) }}
-              </v-chip>
-
-              <v-chip
-                v-if="encounter._participantCount"
-                size="small"
-                variant="tonal"
-                prepend-icon="mdi-account-group"
-              >
-                {{ encounter._participantCount }} {{ $t('encounters.participants') }}
-              </v-chip>
-
-              <v-chip
-                v-if="encounter.status === 'active'"
-                size="small"
-                variant="tonal"
-                prepend-icon="mdi-refresh"
-              >
-                {{ $t('encounters.round') }} {{ encounter.round }}
-              </v-chip>
-            </div>
-
-            <div class="text-body-small text-medium-emphasis mt-2">
-              {{ formatDate(encounter.created_at) }}
-            </div>
-          </v-card-text>
-
-          <v-card-actions>
-            <v-spacer />
-            <v-btn icon="mdi-delete" size="small" @click.stop="startDelete(encounter)" />
-          </v-card-actions>
-        </v-card>
-      </v-col>
-    </v-row>
+    <SharedCardGrid v-if="!encounterStore.isEncounterOpen && !encounterStore.loading && encounterStore.encounters.length > 0">
+      <SharedListCard
+        v-for="encounter in encounterStore.encounters"
+        :key="encounter.id"
+        :name="encounter.name"
+        icon="mdi-sword-cross"
+        :color="STATUS_LOOKS[encounter.status].color"
+        :facts="formatDate(encounter.created_at)"
+        :faded="encounter.status === 'finished'"
+        @open="encounterStore.openEncounter(encounter.id)"
+      >
+        <template #pills>
+          <SharedFact :icon="STATUS_LOOKS[encounter.status].icon" :color="STATUS_LOOKS[encounter.status].color">
+            {{ $t(`encounters.statuses.${encounter.status}`) }}<template v-if="encounter.status === 'active'"> · {{ $t('encounters.round') }} {{ encounter.round }}</template>
+          </SharedFact>
+          <SharedFact v-if="encounter._participantCount" icon="mdi-account-group" :label="$t('encounters.participants')">{{ encounter._participantCount }}</SharedFact>
+        </template>
+        <template #tools>
+          <v-btn icon="mdi-delete" size="x-small" variant="text" :title="$t('common.delete')" :aria-label="$t('common.delete')" @click="startDelete(encounter)" />
+        </template>
+      </SharedListCard>
+    </SharedCardGrid>
 
     <!-- Empty State -->
     <ClientOnly v-if="!encounterStore.isEncounterOpen && !encounterStore.loading && encounterStore.encounters.length === 0 && encounterStore.loaded">
@@ -140,16 +112,6 @@
         @cancel="showDeleteDialog = false"
       />
     </ClientOnly>
-
-    <!-- FAB -->
-    <v-btn
-      v-show="!encounterStore.isEncounterOpen"
-      color="primary"
-      icon="mdi-plus"
-      size="large"
-      class="fab-create"
-      @click="showCreateDialog = true"
-    />
   </v-container>
 </template>
 
@@ -224,14 +186,11 @@ async function confirmDelete() {
 }
 
 // Helpers
-function statusColor(status: string) {
-  switch (status) {
-    case 'setup': return 'grey'
-    case 'initiative': return 'info'
-    case 'active': return 'success'
-    case 'finished': return 'default'
-    default: return 'grey'
-  }
+const STATUS_LOOKS: Record<Encounter['status'], { icon: string, color: string }> = {
+  setup: { icon: 'mdi-pencil-ruler', color: '#4f8fe0' },
+  initiative: { icon: 'mdi-lightning-bolt', color: '#d19a2a' },
+  active: { icon: 'mdi-sword-cross', color: '#d9534f' },
+  finished: { icon: 'mdi-flag-checkered', color: '#8a94a0' },
 }
 
 function formatDate(dateStr: string) {
@@ -240,11 +199,4 @@ function formatDate(dateStr: string) {
 </script>
 
 <style scoped>
-/* Floating Action Button */
-.fab-create {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 100;
-}
 </style>

@@ -7,14 +7,11 @@
     </div>
 
     <template v-else>
-      <div class="d-flex align-center flex-wrap ga-3 mb-3">
-        <div>
-          <div class="text-headline-large"><v-icon icon="mdi-paw" size="36" class="mr-2" />{{ $t('monsters.title') }}</div>
-          <p class="text-body-large text-medium-emphasis">{{ $t('monsters.subtitle') }}</p>
-        </div>
-        <v-spacer />
-        <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="openNew">{{ $t('monsters.new') }}</v-btn>
-      </div>
+      <UiPageHeader :title="$t('monsters.title')" icon="mdi-paw" color="#d9534f" :count="shown.length">
+        <template #actions>
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="openNew">{{ $t('monsters.new') }}</v-btn>
+        </template>
+      </UiPageHeader>
 
       <div class="layout">
         <!-- The list -->

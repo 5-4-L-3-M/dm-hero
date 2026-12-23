@@ -1,23 +1,22 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('groups.title')" :subtitle="$t('groups.subtitle')">
+    <UiPageHeader :title="$t('groups.title')" icon="mdi-folder-multiple" color="#6f7fae" :count="filteredGroups?.length">
+      <v-text-field
+        v-model="searchQuery"
+        :placeholder="$t('groups.searchPlaceholder')"
+        prepend-inner-icon="mdi-magnify"
+        :loading="searching"
+        variant="outlined"
+        clearable
+        density="compact"
+        hide-details
+      />
       <template #actions>
-        <v-btn color="primary" prepend-icon="mdi-plus" size="large" @click="openCreateDialog">
+        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreateDialog">
           {{ $t('groups.create') }}
         </v-btn>
       </template>
     </UiPageHeader>
-
-    <!-- Search Bar -->
-    <v-text-field
-      v-model="searchQuery"
-      :placeholder="$t('groups.searchPlaceholder')"
-      prepend-inner-icon="mdi-magnify"
-      :loading="searching"
-      variant="outlined"
-      clearable
-      class="mb-4"
-    />
 
     <!-- Loading State -->
     <v-row v-if="loading">
@@ -44,20 +43,19 @@
       </v-overlay>
 
       <!-- Group Cards -->
-      <v-row>
-        <v-col v-for="group in filteredGroups" :key="group.id" cols="12" md="6" lg="4">
-          <GroupCard
-            :group="group"
-            :counts="groupCounts[group.id]"
-            :is-highlighted="highlightedId === group.id"
-            @view="viewGroup"
-            @edit="editGroup"
-            @delete="deleteGroup"
-            @add-member="handleContextMenuAddMember"
-            @open-tab="openGroupTab"
-          />
-        </v-col>
-      </v-row>
+      <SharedCardGrid>
+        <GroupCard
+          v-for="group in filteredGroups" :key="group.id"
+          :group="group"
+          :counts="groupCounts[group.id]"
+          :is-highlighted="highlightedId === group.id"
+          @view="viewGroup"
+          @edit="editGroup"
+          @delete="deleteGroup"
+          @add-member="handleContextMenuAddMember"
+          @open-tab="openGroupTab"
+        />
+      </SharedCardGrid>
     </div>
 
     <!-- Empty State -->
@@ -142,8 +140,6 @@
       />
     </ClientOnly>
 
-    <!-- Floating Action Button -->
-    <v-btn color="primary" icon="mdi-plus" size="large" class="fab-create" @click="openCreateDialog" />
   </v-container>
 </template>
 
@@ -452,10 +448,4 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.fab-create {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 100;
-}
 </style>

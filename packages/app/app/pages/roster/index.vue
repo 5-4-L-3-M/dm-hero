@@ -7,16 +7,12 @@
     </div>
 
     <template v-else>
-      <div class="d-flex align-center flex-wrap ga-3 mb-3">
-        <div>
-          <div class="text-headline-large">
-            <v-icon icon="mdi-account-box-multiple" size="36" class="mr-2" />{{ $t('roster.title') }}
-          </div>
-          <p class="text-body-large text-medium-emphasis">{{ $t('roster.subtitle') }}</p>
-        </div>
-        <v-spacer />
-        <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="addPlaceOpen = true">{{ $t('roster.addPlace') }}</v-btn>
-      </div>
+      <UiPageHeader :title="$t('roster.title')" icon="mdi-account-box-multiple" :color="ENTITY_COLORS.npc">
+        <v-text-field v-model="search" :placeholder="$t('roster.search')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable />
+        <template #actions>
+          <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="addPlaceOpen = true">{{ $t('roster.addPlace') }}</v-btn>
+        </template>
+      </UiPageHeader>
 
       <!-- One roster per city / region -->
       <div v-if="data" class="d-flex align-center flex-wrap ga-1 mb-3 book-tabs">
@@ -38,24 +34,18 @@
         <v-btn variant="text" prepend-icon="mdi-plus" class="text-none" @click="openBookDialog(null)">{{ $t('roster.newBook') }}</v-btn>
       </div>
 
-      <v-card variant="tonal" class="pa-3 mb-4">
-        <div class="d-flex flex-wrap align-center ga-3">
-          <v-btn-toggle v-if="settlements.length > 1" v-model="settlement" mandatory density="compact" variant="outlined" divided color="primary">
-            <v-btn value="" size="small">{{ $t('roster.allPlaces') }}</v-btn>
-            <v-btn v-for="s in settlements" :key="s" :value="s" size="small">{{ s }}</v-btn>
-          </v-btn-toggle>
-          <v-text-field v-model="search" :placeholder="$t('roster.search')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable class="search-field" />
-          <v-switch v-model="onlyOpen" :label="$t('roster.onlyOpen')" color="primary" density="compact" hide-details />
-          <v-spacer />
-          <span class="text-body-small text-medium-emphasis">{{ $t('roster.summary', { filled: filledCount, open: openCount }) }}</span>
-        </div>
-        <div class="d-flex flex-wrap align-center ga-3 mt-2 text-body-small">
-          <span class="text-medium-emphasis">{{ $t('npcs.loyalty.label') }}:</span>
-          <span v-for="l in NPC_LOYALTIES" :key="l" class="d-flex align-center">
-            <v-icon size="x-small" :color="NPC_LOYALTY_COLORS[l]" class="mr-1">mdi-circle</v-icon>{{ $t(`npcs.loyalty.${l}`) }}
-          </span>
-        </div>
-      </v-card>
+      <div class="d-flex flex-wrap align-center ga-3 mb-3">
+        <v-btn-toggle v-if="settlements.length > 1" v-model="settlement" mandatory density="compact" variant="outlined" divided color="primary">
+          <v-btn value="" size="small">{{ $t('roster.allPlaces') }}</v-btn>
+          <v-btn v-for="s in settlements" :key="s" :value="s" size="small">{{ s }}</v-btn>
+        </v-btn-toggle>
+        <v-switch v-model="onlyOpen" :label="$t('roster.onlyOpen')" color="primary" density="compact" hide-details class="flex-grow-0" />
+        <span class="text-body-small text-medium-emphasis">{{ $t('roster.summary', { filled: filledCount, open: openCount }) }}</span>
+        <v-spacer />
+        <span v-for="l in NPC_LOYALTIES" :key="l" class="d-flex align-center text-body-small">
+          <v-icon size="x-small" :color="NPC_LOYALTY_COLORS[l]" class="mr-1">mdi-circle</v-icon>{{ $t(`npcs.loyalty.${l}`) }}
+        </span>
+      </div>
 
       <v-progress-linear v-if="loading && !data" indeterminate class="mb-3" />
 
@@ -325,6 +315,7 @@
 </template>
 
 <script setup lang="ts">
+import { ENTITY_COLORS } from '~/utils/entityColors'
 import draggable from 'vuedraggable'
 import { NPC_LOYALTIES, NPC_LOYALTY_COLORS } from '~~/types/npc'
 import { DEFAULT_ROLES, ROLE_TEMPLATES, type Roster, type RosterBook, type RosterPlace, type RosterRole } from '~~/types/roster'
@@ -572,10 +563,6 @@ async function saveCategory() {
 <style scoped>
 .book-tabs {
   border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-}
-.search-field {
-  max-width: 280px;
-  min-width: 200px;
 }
 .cat-head {
   display: flex;

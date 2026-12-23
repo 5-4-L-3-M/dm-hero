@@ -2,9 +2,9 @@
   <div class="maps-page">
     <!-- Map Selection View (no map selected) -->
     <v-container v-if="!selectedMap">
-      <UiPageHeader :title="$t('maps.title')" :subtitle="$t('maps.subtitle')">
+      <UiPageHeader :title="$t('maps.title')" icon="mdi-map" color="#3fa777" :count="maps.length">
         <template #actions>
-          <v-btn color="primary" prepend-icon="mdi-plus" size="large" @click="showUploadDialog = true">
+          <v-btn color="primary" prepend-icon="mdi-plus" @click="showUploadDialog = true">
             {{ $t('maps.upload') }}
           </v-btn>
         </template>
@@ -17,41 +17,20 @@
         </v-col>
       </v-row>
 
-      <v-row v-else-if="maps.length > 0">
-        <v-col v-for="map in maps" :key="map.id" cols="12" md="4">
-          <v-card hover class="map-card" @click="selectMap(map)">
-            <v-img
-              :src="`/uploads/${map.image_url}`"
-              height="200"
-              cover
-              class="bg-grey-darken-3"
-            >
-              <template #placeholder>
-                <div class="d-flex align-center justify-center fill-height">
-                  <v-progress-circular indeterminate />
-                </div>
-              </template>
-            </v-img>
-            <div class="map-card-content">
-              <v-card-title class="map-card-title">{{ map.name }}</v-card-title>
-              <v-card-subtitle class="map-card-subtitle">
-                {{ map.version_name || '&nbsp;' }}
-              </v-card-subtitle>
-              <v-card-text class="map-card-description">
-                {{ map.description || '&nbsp;' }}
-              </v-card-text>
-            </div>
-            <v-card-actions>
-              <v-chip size="small" prepend-icon="mdi-map-marker">
-                {{ map._markerCount || 0 }} {{ $t('maps.markers') }}
-              </v-chip>
-              <v-spacer />
-              <v-btn icon="mdi-pencil" variant="text" size="small" @click.stop="editMap(map)" />
-              <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click.stop="deleteMap(map)" />
-            </v-card-actions>
-          </v-card>
-        </v-col>
-      </v-row>
+      <SharedCardGrid v-else-if="maps.length > 0">
+        <article v-for="map in maps" :key="map.id" class="map-card" role="button" tabindex="0" @click="selectMap(map)" @keydown.enter.self="selectMap(map)">
+          <img :src="`/uploads/${map.image_url}`" alt="" class="map-card__pic" loading="lazy" />
+          <div class="map-card__row">
+            <strong class="map-card__name">{{ map.name }}</strong>
+            <SharedFact v-if="map.version_name" icon="mdi-layers">{{ map.version_name }}</SharedFact>
+            <SharedFact v-if="map._markerCount" icon="mdi-map-marker" icon-color="#3fa777" :label="$t('maps.markers')">{{ map._markerCount }}</SharedFact>
+            <v-spacer />
+            <v-btn icon="mdi-pencil" variant="text" size="x-small" :title="$t('common.edit')" :aria-label="$t('common.edit')" @click.stop="editMap(map)" />
+            <v-btn icon="mdi-delete" variant="text" size="x-small" :title="$t('common.delete')" :aria-label="$t('common.delete')" @click.stop="deleteMap(map)" />
+          </div>
+          <p v-if="map.description" class="map-card__text">{{ map.description }}</p>
+        </article>
+      </SharedCardGrid>
 
       <v-empty-state
         v-else
@@ -1875,34 +1854,37 @@ watch(activeCampaignId, () => {
 
 /* Map selection cards - equal height */
 .map-card {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.map-card-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-.map-card-title {
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  cursor: pointer;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+  border-radius: 12px;
+  transition: border-color 0.15s;
 }
-
-.map-card-subtitle {
-  min-height: 20px;
+.map-card:hover,
+.map-card:focus-visible {
+  border-color: rgb(var(--v-theme-primary));
+  outline: none;
 }
-
-.map-card-description {
-  flex: 1;
-  display: -webkit-box;
-  line-clamp: 2;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 48px;
+.map-card__pic {
+  display: block;
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+.map-card__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 8px 8px 12px;
+}
+.map-card__name {
+  font-size: 16px;
+}
+.map-card__text {
+  padding: 0 12px 10px;
+  margin: 0;
+  font-size: 13.5px;
 }
 </style>

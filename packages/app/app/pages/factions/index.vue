@@ -1,36 +1,35 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('factions.title')" :subtitle="$t('factions.subtitle')">
+    <UiPageHeader :title="$t('factions.title')" icon="mdi-shield" :color="ENTITY_COLORS.faction" :count="shownFactions.length">
+      <template v-if="!openedFolder">
+        <SharedTagSearchField
+          v-model="searchQuery"
+          :placeholder="$t('common.search')"
+          prepend-inner-icon="mdi-magnify"
+          :loading="searching"
+          variant="outlined"
+          density="compact"
+          clearable
+          hide-details
+        />
+        <v-btn
+          :icon="entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off'"
+          :color="entitiesStore.showArchived ? 'warning' : undefined"
+          variant="text"
+          @click="entitiesStore.toggleShowArchived()"
+        >
+          <v-icon>{{ entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off' }}</v-icon>
+          <v-tooltip activator="parent" location="bottom">
+            {{ $t('common.showArchived') }}
+          </v-tooltip>
+        </v-btn>
+      </template>
       <template #actions>
-        <v-btn color="primary" prepend-icon="mdi-plus" size="large" @click="openCreateDialog">
+        <v-btn color="primary" prepend-icon="mdi-plus" @click="openCreateDialog">
           {{ $t('factions.create') }}
         </v-btn>
       </template>
     </UiPageHeader>
-
-    <!-- Search Bar (hidden while a folder is open) -->
-    <div v-if="!openedFolder" class="d-flex align-center ga-3 mb-4">
-      <SharedTagSearchField
-        v-model="searchQuery"
-        :placeholder="$t('common.search')"
-        prepend-inner-icon="mdi-magnify"
-        :loading="searching"
-        variant="outlined"
-        clearable
-        hide-details
-      />
-      <v-btn
-        :icon="entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off'"
-        :color="entitiesStore.showArchived ? 'warning' : undefined"
-        variant="text"
-        @click="entitiesStore.toggleShowArchived()"
-      >
-        <v-icon>{{ entitiesStore.showArchived ? 'mdi-archive-check' : 'mdi-archive-off' }}</v-icon>
-        <v-tooltip activator="parent" location="bottom">
-          {{ $t('common.showArchived') }}
-        </v-tooltip>
-      </v-btn>
-    </div>
 
     <!-- Folders -->
     <SharedFolderRow
@@ -39,7 +38,9 @@
       entity-type="faction"
       @open="onFolderOpen"
       @folder-deleted="onFolderDeleted"
-    />
+    >
+      <SharedKindFilter v-model="pickedKind" :options="kindOptions" />
+    </SharedFolderRow>
 
     <!-- Folder open view -->
     <SharedFolderOpenView
@@ -48,24 +49,22 @@
       @close="closeFolder"
     >
       <template #contents>
-        <v-row v-if="factionsInOpenFolder.length > 0">
-          <v-col v-for="faction in factionsInOpenFolder" :key="faction.id" cols="12" md="6" lg="4">
-            <FactionCard
-              :faction="faction"
-              @view="openInTab"
-              @edit="editFaction"
-              @download="(f: Faction) => downloadImage(`/uploads/${f.image_url}`, f.name)"
-              @archive="archiveEntity"
-              @delete="deleteFaction"
-              @chaos="openChaosGraph"
-              @open-group="openGroupPreview"
-              @open-tab="openFactionTab"
-              @create-group="groupCreate.open"
-              @moved="onFactionMoved"
-              @move-error="onFactionMoveError"
-            />
-          </v-col>
-        </v-row>
+        <SharedCardGrid v-if="factionsInOpenFolder.length > 0">
+          <FactionCard
+            v-for="faction in factionsInOpenFolder" :key="faction.id"
+            :faction="faction"
+            @view="openInTab"
+            @edit="editFaction"
+            @download="(f: Faction) => downloadImage(`/uploads/${f.image_url}`, f.name)"
+            @archive="archiveEntity"
+            @delete="deleteFaction"
+            @open-group="openGroupPreview"
+            @open-tab="openFactionTab"
+            @create-group="groupCreate.open"
+            @moved="onFactionMoved"
+            @move-error="onFactionMoveError"
+          />
+        </SharedCardGrid>
         <div v-else class="text-center text-medium-emphasis py-6">
           {{ $t('folders.emptyContents') }}
         </div>
@@ -121,28 +120,23 @@
         </div>
       </v-overlay>
 
-      <!-- Faction Cards -->
-      <v-row>
-        <TransitionGroup tag="div" name="card-move-out" class="card-grid-contents">
-          <v-col v-for="faction in filteredFactions" :key="faction.id" cols="12" md="6" lg="4">
-            <FactionCard
-              :faction="faction"
-              :is-highlighted="highlightedId === faction.id"
-              @view="openInTab"
-              @edit="editFaction"
-              @download="(f) => downloadImage(`/uploads/${f.image_url}`, f.name)"
-              @archive="archiveEntity"
-              @delete="deleteFaction"
-              @chaos="openChaosGraph"
-              @open-group="openGroupPreview"
-              @open-tab="openFactionTab"
-              @create-group="groupCreate.open"
-              @moved="onFactionMoved"
-              @move-error="onFactionMoveError"
-            />
-          </v-col>
-        </TransitionGroup>
-      </v-row>
+      <SharedCardGrid>
+        <FactionCard
+          v-for="faction in shownFactions" :key="faction.id"
+          :faction="faction"
+          :is-highlighted="highlightedId === faction.id"
+          @view="openInTab"
+          @edit="editFaction"
+          @download="(f: Faction) => downloadImage(`/uploads/${f.image_url}`, f.name)"
+          @archive="archiveEntity"
+          @delete="deleteFaction"
+          @open-group="openGroupPreview"
+          @open-tab="openFactionTab"
+          @create-group="groupCreate.open"
+          @moved="onFactionMoved"
+          @move-error="onFactionMoveError"
+        />
+      </SharedCardGrid>
     </div>
 
     <ClientOnly v-else-if="!openedFolder">
@@ -226,18 +220,12 @@
       />
     </ClientOnly>
 
-    <!-- Floating Action Button -->
-    <v-btn
-      color="primary"
-      icon="mdi-plus"
-      size="large"
-      class="fab-create"
-      @click="openCreateDialog"
-    />
   </v-container>
 </template>
 
 <script setup lang="ts">
+import { factionTypeLook } from '~/utils/entityLooks'
+import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { Faction } from '~~/types/faction'
 import ImagePreviewDialog from '~/components/shared/ImagePreviewDialog.vue'
 import FactionCard from '~/components/factions/FactionCard.vue'
@@ -245,7 +233,7 @@ import FactionViewDialog from '~/components/factions/FactionViewDialog.vue'
 import FactionEditDialog from '~/components/factions/FactionEditDialog.vue'
 import GroupPreviewDialog from '~/components/groups/GroupPreviewDialog.vue'
 
-const { locale } = useI18n()
+const { locale, t, te } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const campaignStore = useCampaignStore()
@@ -503,10 +491,6 @@ function openFactionTab(faction: Faction, tab: string) {
   showEditDialog.value = true
 }
 
-function openChaosGraph(faction: Faction) {
-  router.push(`/chaos/${faction.id}`)
-}
-
 function editFactionAndCloseView(faction: Faction) {
   editFaction(faction)
   showViewDialog.value = false
@@ -648,26 +632,6 @@ async function handleGroupCreated() {
     await loadAllCountsForCampaign(activeCampaignId.value)
   }
 }
+// Colored pills above the list: one click shows only that kind
+const { picked: pickedKind, options: kindOptions, shown: shownFactions } = useKindFilter(() => filteredFactions.value, e => (e.metadata?.type ? [e.metadata.type] : []), key => ({ label: te(`factions.types.${key}`) ? t(`factions.types.${key}`) : key, ...factionTypeLook(key) }))
 </script>
-
-<style scoped>
-/* Floating Action Button */
-.fab-create {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 100;
-}
-
-/* Card move-out fade for folder moves. */
-.card-grid-contents {
-  display: contents;
-}
-.card-move-out-leave-active {
-  transition: opacity 280ms ease, transform 280ms ease;
-}
-.card-move-out-leave-to {
-  opacity: 0;
-  transform: scale(0.85);
-}
-</style>

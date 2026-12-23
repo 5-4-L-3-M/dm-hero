@@ -25,13 +25,13 @@
             <a v-if="entity.image_url" :href="`/uploads/${entity.image_url}`" target="_blank" rel="noopener" class="who__pic"><img :src="`/uploads/${entity.image_url}`" :alt="entity.name" /></a>
             <div class="who__facts">
               <!-- Alive is the green icon by the name; anything else is worth a word -->
-              <span v-if="npcStatus && npcStatus !== 'alive'" class="fact fact--strong" :style="{ '--fact': tone(npcStatusLook(npcStatus).color) }"><v-icon size="15">{{ npcStatusLook(npcStatus).icon }}</v-icon>{{ $te(`npcs.statuses.${npcStatus}`) ? $t(`npcs.statuses.${npcStatus}`) : npcStatus }}</span>
-              <span v-if="npcLoyalty" class="fact fact--strong" :style="{ '--fact': tone(LOYALTY_TONES[npcLoyalty] ?? '#8a8f98') }"><v-icon size="15">mdi-scale-balance</v-icon>{{ $t(`npcs.loyalty.${npcLoyalty}`) }}</span>
-              <span v-if="shipRole" class="fact fact--strong" :style="{ '--fact': tone('#4f8fe0') }"><v-icon size="15">{{ SHIP_ROLE_ICONS[shipRole.role] }}</v-icon>{{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}</span>
-              <span v-for="nt in npcTypes" :key="nt" class="fact fact--strong" :style="{ '--fact': tone('#9575cd') }"><v-icon size="15">mdi-tag</v-icon>{{ $te(`npcs.types.${nt}`) ? $t(`npcs.types.${nt}`) : nt }}</span>
-              <span v-for="f in npcFacts" :key="f.key" class="fact"><v-icon size="15">{{ f.icon }}</v-icon>{{ f.value }}<small v-if="f.key === 'age' && npcHumanAge">{{ $t('npcs.humanWord') }} {{ npcHumanAge }}</small><v-tooltip activator="parent" location="top">{{ f.label }}</v-tooltip></span>
-              <span v-if="npcLocation" class="fact"><v-icon size="15" :style="{ color: tone(ENTITY_COLORS.location) }">mdi-map-marker</v-icon><SharedEntityLink :id="npcLocation.id" type="Location" :name="npcLocation.name" /></span>
-              <span v-for="fc in npcFactions" :key="fc.relationId" class="fact"><v-icon size="15" :style="{ color: tone(ENTITY_COLORS.faction) }">mdi-shield</v-icon><SharedEntityLink :id="fc.entityId" type="Faction" :name="fc.entityName" /><small v-if="fc.relationType">{{ relationLabel(fc.relationType) }}</small></span>
+              <SharedFact v-if="npcStatus && npcStatus !== 'alive'" :color="npcStatusLook(npcStatus).color" :icon="npcStatusLook(npcStatus).icon">{{ $te(`npcs.statuses.${npcStatus}`) ? $t(`npcs.statuses.${npcStatus}`) : npcStatus }}</SharedFact>
+              <SharedFact v-if="npcLoyalty" :color="LOYALTY_TONES[npcLoyalty] ?? '#8a8f98'" icon="mdi-scale-balance">{{ $t(`npcs.loyalty.${npcLoyalty}`) }}</SharedFact>
+              <SharedFact v-if="shipRole" :color="'#4f8fe0'" :icon="SHIP_ROLE_ICONS[shipRole.role]">{{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}</SharedFact>
+              <SharedFact v-for="nt in npcTypes" :key="nt" :color="'#9575cd'" icon="mdi-tag">{{ $te(`npcs.types.${nt}`) ? $t(`npcs.types.${nt}`) : nt }}</SharedFact>
+              <SharedFact v-for="f in npcFacts" :key="f.key" :label="f.label" :icon="f.icon">{{ f.value }}<small v-if="f.key === 'age' && npcHumanAge">{{ $t('npcs.humanWord') }} {{ npcHumanAge }}</small></SharedFact>
+              <SharedFact v-if="npcLocation" :icon-color="ENTITY_COLORS.location" icon="mdi-map-marker"><SharedEntityLink :id="npcLocation.id" type="Location" :name="npcLocation.name" /></SharedFact>
+              <SharedFact v-for="fc in npcFactions" :key="fc.relationId" :icon-color="ENTITY_COLORS.faction" icon="mdi-shield"><SharedEntityLink :id="fc.entityId" type="Faction" :name="fc.entityName" /><small v-if="fc.relationType">{{ relationLabel(fc.relationType) }}</small></SharedFact>
             </div>
           </div>
 
@@ -43,145 +43,39 @@
           <SharedFormattedText v-if="entity.notes" :text="entity.notes" fold class="text-body-medium mt-3" />
         </template>
 
-        <!-- Location Details -->
-        <template v-if="type === 'location'">
-          <v-img
-            v-if="entity.image_url"
-            :src="`/uploads/${entity.image_url}`"
-            :alt="entity.name"
-            max-height="420"
-            class="mb-4 rounded preview-image"
-          />
-          <SharedNotYet v-if="entityId" :entity-id="entityId" can-add class="mb-3" />
-          <SharedFormattedText v-if="entity.description" :text="entity.description" class="text-body-large mb-4" />
-          <v-divider class="my-4" />
-          <div class="text-body-medium">
-            <div v-if="locationType" class="mb-2">
-              <strong>{{ $t('locations.type') }}:</strong> {{ $t(`locations.types.${locationType}`, locationType) }}
-            </div>
-            <div v-if="entity.region" class="mb-2">
-              <strong>{{ $t('locations.region') }}:</strong> {{ entity.region }}
+        <!-- Places, items, factions and lore: picture, facts as pills, then the text in folds -->
+        <template v-if="type === 'location' || type === 'item' || type === 'faction' || type === 'lore'">
+          <a v-if="entity.image_url && type === 'location'" :href="`/uploads/${entity.image_url}`" target="_blank" rel="noopener" class="view-pic"><img :src="`/uploads/${entity.image_url}`" :alt="entity.name" /></a>
+          <div v-if="thingFacts.length || (entity.image_url && type !== 'location')" class="who">
+            <a v-if="entity.image_url && type !== 'location'" :href="`/uploads/${entity.image_url}`" target="_blank" rel="noopener" class="who__pic"><img :src="`/uploads/${entity.image_url}`" :alt="entity.name" /></a>
+            <div class="who__facts">
+              <SharedFact v-for="f in thingFacts" :key="f.key" :icon="f.icon" :color="f.color" :icon-color="f.iconColor" :label="f.label">
+                <SharedEntityLink v-if="f.link" :id="f.link.id" :type="f.link.type" :name="f.text" /><template v-else>{{ f.text }}</template>
+              </SharedFact>
             </div>
           </div>
-          <div v-if="entity.notes" class="mt-4">
-            <strong>{{ $t('common.notes') }}:</strong>
-            <SharedFormattedText :text="entity.notes" class="text-body-medium mt-2" />
-          </div>
-        </template>
-
-        <!-- Item Details -->
-        <template v-if="type === 'item'">
-          <div class="position-relative">
-            <v-img
-              v-if="entity.image_url"
-              :src="`/uploads/${entity.image_url}`"
-              :alt="entity.name"
-              max-height="420"
-              class="mb-4 rounded preview-image"
-            />
-            <v-chip
-              v-if="entity.rarity"
-              :color="getRarityColor(entity.rarity)"
-              class="position-absolute"
-              style="top: 8px; right: 8px"
-            >
-              {{ $t(`items.rarities.${entity.rarity}`) }}
-            </v-chip>
-          </div>
-          <SharedFormattedText v-if="entity.description" :text="entity.description" class="text-body-large mb-4" />
-          <v-divider class="my-4" />
-          <div class="d-flex flex-wrap ga-2 mb-3">
-            <v-chip v-if="entity.type" variant="tonal">
-              <v-icon start>mdi-tag</v-icon>
-              {{ $t(`items.types.${entity.type}`) }}
-            </v-chip>
-            <v-chip v-if="entity.attunement" color="purple" variant="tonal">
-              <v-icon start>mdi-auto-fix</v-icon>
-              {{ $t('items.requiresAttunement') }}
-            </v-chip>
-          </div>
-          <div v-if="entity.notes" class="mt-4">
-            <strong>{{ $t('common.notes') }}:</strong>
-            <SharedFormattedText :text="entity.notes" class="text-body-medium mt-2" />
-          </div>
-        </template>
-
-        <!-- Faction Details -->
-        <template v-if="type === 'faction'">
-          <v-img
-            v-if="entity.image_url"
-            :src="`/uploads/${entity.image_url}`"
-            :alt="entity.name"
-            max-height="420"
-            class="mb-4 rounded preview-image"
-          />
-          <SharedFormattedText v-if="entity.description" :text="entity.description" class="text-body-large mb-4" />
-          <v-divider class="my-4" />
-          <div class="text-body-medium">
-            <div v-if="entity.leader" class="mb-2">
-              <strong>{{ $t('factions.leader') }}:</strong> {{ entity.leader }}
-            </div>
-            <div v-if="entity.alignment" class="mb-2">
-              <strong>{{ $t('factions.alignment') }}:</strong> {{ entity.alignment }}
-            </div>
-          </div>
-          <div v-if="entity.goals" class="mt-4">
-            <strong>{{ $t('factions.goals') }}:</strong>
-            <SharedFormattedText :text="String(entity.goals)" class="text-body-medium mt-2" />
-          </div>
-          <div v-if="entity.notes" class="mt-4">
-            <strong>{{ $t('common.notes') }}:</strong>
-            <SharedFormattedText :text="entity.notes" class="text-body-medium mt-2" />
-          </div>
-          <template v-if="campaignId && entityId">
-            <v-divider class="my-4" />
-            <FactionAgendaList :campaign-id="campaignId" :faction-id="entityId" />
-          </template>
+          <SharedNotYet v-if="entityId && type === 'location'" :entity-id="entityId" can-add class="mb-3" />
+          <SharedFormattedText v-if="entity.description" :text="entity.description" fold class="text-body-medium mb-3" />
+          <SharedPreviewSection v-if="thingValue('goals')" id="goals" :title="$t('factions.goals')" icon="mdi-target">
+            <SharedFormattedText :text="thingValue('goals')" class="text-body-medium" />
+          </SharedPreviewSection>
+          <SharedFormattedText v-if="entity.notes" :text="entity.notes" fold class="text-body-medium mt-3" />
+          <FactionAgendaList v-if="type === 'faction' && campaignId && entityId" :campaign-id="campaignId" :faction-id="entityId" class="mt-4" />
         </template>
 
         <!-- Quest Details: everything at a glance, objectives tickable -->
         <template v-if="type === 'quest'">
-          <div class="d-flex flex-wrap ga-1 mb-3">
-            <v-chip size="small" :color="QUEST_COLORS[quest.status]" variant="flat">
-              <v-icon start size="small">{{ QUEST_STATUS_ICONS[quest.status] }}</v-icon>{{ $t(`quests.statuses.${quest.status}`) }}
-            </v-chip>
-            <v-chip v-if="questStoryline" size="small" :color="storylineColor(questStoryline)" variant="flat">{{ questStoryline.name }}</v-chip>
+          <div class="who__facts mb-3">
+            <SharedFact :color="QUEST_COLORS[quest.status]" :icon="QUEST_STATUS_ICONS[quest.status]">{{ $t(`quests.statuses.${quest.status}`) }}</SharedFact>
+            <SharedFact v-if="questStoryline" :color="storylineColor(questStoryline)" icon="mdi-timeline-text">{{ questStoryline.name }}</SharedFact>
+            <SharedFact v-for="g in questGivers" :key="g.id" icon="mdi-account-voice" :icon-color="ENTITY_COLORS.npc" :label="$t('quests.giver')"><SharedEntityLink :id="g.id" :type="g.type" :name="g.name" /></SharedFact>
+            <SharedFact v-if="entity.giver_hidden" icon="mdi-eye-off">{{ $t('quests.giverHiddenShort') }}</SharedFact>
+            <SharedFact v-if="entity.location_name" icon="mdi-map-marker" :icon-color="ENTITY_COLORS.location" :label="$t('quests.location')"><SharedEntityLink :id="Number(entity.location_id)" type="Location" :name="String(entity.location_name)" /></SharedFact>
+            <SharedFact v-if="entity.reward" icon="mdi-treasure-chest" color="#d19a2a" :label="$t('quests.reward')">{{ entity.reward }}</SharedFact>
+            <span v-for="e in questInvolved" :key="e.id" class="d-inline-flex align-center ga-1"><SharedEntityIcon :id="e.id" :type="e.type" size="16" /><SharedEntityLink :id="e.id" :type="e.type" :name="e.name" /></span>
           </div>
 
-          <div class="quest-facts text-body-medium mb-3">
-            <template v-if="questGivers.length || entity.giver_hidden">
-              <v-icon size="small" class="text-medium-emphasis">{{ entity.giver_hidden ? 'mdi-eye-off' : 'mdi-account-voice' }}</v-icon>
-              <span class="text-medium-emphasis">{{ questGivers.length > 1 ? $t('quests.givers') : $t('quests.giver') }}</span>
-              <span>
-                <span v-if="entity.giver_hidden" class="text-medium-emphasis">{{ $t('quests.giverHiddenShort') }}{{ questGivers.length ? ': ' : '' }}</span>
-                <template v-for="(g, i) in questGivers" :key="g.id">
-                  <SharedEntityLink :id="g.id" :type="g.type" :name="g.name" /><span v-if="i < questGivers.length - 1">, </span>
-                </template>
-              </span>
-            </template>
-            <template v-if="entity.location_name">
-              <v-icon size="small" class="text-medium-emphasis">mdi-map-marker</v-icon>
-              <span class="text-medium-emphasis">{{ $t('quests.location') }}</span>
-              <SharedEntityLink :id="Number(entity.location_id)" type="Location" :name="String(entity.location_name)" />
-            </template>
-            <template v-if="entity.reward">
-              <v-icon size="small" class="text-medium-emphasis">mdi-treasure-chest</v-icon>
-              <span class="text-medium-emphasis">{{ $t('quests.reward') }}</span>
-              <span>{{ entity.reward }}</span>
-            </template>
-          </div>
-
-          <div v-if="questInvolved.length" class="mb-3">
-            <div class="text-body-small text-medium-emphasis mb-1">{{ $t('quests.involved') }}</div>
-            <div class="d-flex flex-wrap ga-1">
-              <v-chip v-for="e in questInvolved" :key="e.id" size="small" variant="tonal">
-                <SharedEntityIcon :id="e.id" :type="e.type" size="small" class="mr-1" />
-                <SharedEntityLink :id="e.id" :type="e.type" :name="e.name" />
-              </v-chip>
-            </div>
-          </div>
-
-          <SharedFormattedText v-if="entity.description" :text="entity.description" class="text-body-large mb-4" />
+          <SharedFormattedText v-if="entity.description" :text="entity.description" fold class="text-body-medium mb-3" />
 
           <template v-if="quest.objectives.length">
             <div class="d-flex align-center mb-1">
@@ -189,7 +83,7 @@
               <v-spacer />
               <span class="text-body-small text-medium-emphasis">{{ $t('quests.objectivesDone', { done: questDone, total: quest.objectives.length }) }}</span>
             </div>
-            <v-progress-linear :model-value="(questDone / quest.objectives.length) * 100" :color="QUEST_COLORS[quest.status]" height="6" rounded class="mb-2" />
+            <v-progress-linear :model-value="(questDone / quest.objectives.length) * 100" :color="undefined" :style="{ color: tone(QUEST_COLORS[quest.status]) }" height="6" rounded class="mb-2" />
             <div v-for="(o, i) in quest.objectives" :key="i" class="d-flex align-center">
               <v-checkbox-btn :model-value="o.done" density="compact" class="flex-grow-0" @update:model-value="toggleObjective(i, !!$event)" />
               <span :class="{ 'text-decoration-line-through text-medium-emphasis': o.done }">{{ o.text }}</span>
@@ -228,9 +122,9 @@
           <div class="who">
             <a v-if="entity.image_url" :href="`/uploads/${entity.image_url}`" target="_blank" rel="noopener" class="who__pic"><img :src="`/uploads/${entity.image_url}`" :alt="entity.name" /></a>
             <div class="who__facts">
-              <span v-for="n in pcNumbers" :key="n.key" class="fact fact--strong" :style="{ '--fact': tone(n.color) }"><v-icon size="15">{{ n.icon }}</v-icon>{{ n.label }} {{ n.value }}</span>
-              <span v-if="shipRole" class="fact fact--strong" :style="{ '--fact': tone('#4f8fe0') }"><v-icon size="15">{{ SHIP_ROLE_ICONS[shipRole.role] }}</v-icon>{{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}</span>
-              <span v-for="f in pcFacts" :key="f.key" class="fact"><v-icon size="15">{{ f.icon }}</v-icon>{{ f.value }}<v-tooltip activator="parent" location="top">{{ f.label }}</v-tooltip></span>
+              <SharedFact v-for="n in pcNumbers" :key="n.key" :color="n.color" :icon="n.icon">{{ n.label }} {{ n.value }}</SharedFact>
+              <SharedFact v-if="shipRole" :color="'#4f8fe0'" :icon="SHIP_ROLE_ICONS[shipRole.role]">{{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}</SharedFact>
+              <SharedFact v-for="f in pcFacts" :key="f.key" :label="f.label" :icon="f.icon">{{ f.value }}</SharedFact>
             </div>
           </div>
           <PlayersChampionPanel v-if="entityId" :id="entityId" class="mb-2" />
@@ -259,7 +153,7 @@
           <span class="text-body-small text-medium-emphasis">{{ $t('places.category') }}:</span>
           <v-menu>
             <template #activator="{ props: menu }">
-              <v-chip v-bind="menu" size="small" :color="placeCategory?.color" :variant="placeCategory ? 'flat' : 'outlined'" :prepend-icon="placeCategory?.icon ?? 'mdi-shape-outline'" append-icon="mdi-menu-down">
+              <v-chip v-bind="menu" size="small" :style="placeCategory ? { background: `color-mix(in srgb, ${placeCategory.color} 24%, transparent)` } : undefined" variant="outlined" :prepend-icon="placeCategory?.icon ?? 'mdi-shape-outline'" append-icon="mdi-menu-down">
                 {{ placeCategory?.name ?? $t('places.uncategorized') }}
               </v-chip>
             </template>
@@ -317,9 +211,9 @@
               @click="openConnection(c)"
             >
               <template #prepend>
-                <v-avatar size="32" class="mr-1" :color="c.entityImageUrl ? undefined : c.entityColor" variant="tonal">
+                <v-avatar size="32" class="mr-1">
                   <v-img v-if="c.entityImageUrl" :src="`/uploads/${c.entityImageUrl}`" cover />
-                  <v-icon v-else size="small" :icon="c.entityIcon || 'mdi-link'" />
+                  <SharedEntityIcon v-else :id="c.entityId" :type="c.entityType" size="20" />
                 </v-avatar>
               </template>
               <v-list-item-title>{{ c.entityName }}</v-list-item-title>
@@ -364,12 +258,14 @@ import { cardFromDescription } from '~~/types/cards'
 import { isShopLocationType } from '~~/types/shop'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { ENTITY_COLORS } from '~/utils/entityColors'
+import { alignmentLook, factionTypeLook, loreTypeLook, rarityLook } from '~/utils/entityLooks'
+import { ITEM_KIND_LOOKS, itemKind } from '~~/types/item-kinds'
 import { npcStatusLook } from '~/utils/npc-icons'
 import { OWN_ENTRY } from '~/composables/useNameIndex'
 import { toPreviewType } from '~/stores/entityTabs'
 import FactionAgendaList from '~/components/story/FactionAgendaList.vue'
 import { ageText } from '~~/types/age'
-import { classLine, readCharacterInfo, totalLevel } from '~~/types/player'
+import { classLine, readCharacterInfo, totalLevel, withoutGoldLine } from '~~/types/player'
 import type { Roster, RosterRole } from '~~/types/roster'
 import RepSection from '~/components/reputation/RepSection.vue'
 import { readLoyalty } from '~~/types/npc'
@@ -468,6 +364,43 @@ const npcFacts = computed(() => {
     { key: 'age', icon: 'mdi-cake-variant', label: t('npcs.age'), value: npcAge.value },
   ].filter(f => f.value)
 })
+// Places, items, factions, lore: what sorts them stands out, the rest stays quiet
+const thingValue = (key: string) => {
+  const v = entity.value?.[key] ?? npcMeta.value[key]
+  return v === null || v === undefined || typeof v === 'object' ? '' : String(v).trim()
+}
+interface ThingFact { key: string, text: string, icon?: string, color?: string, iconColor?: string, label?: string, link?: { id: number, type: string } }
+const { getItemTypeIcon, getLocationTypeIcon, getLocationTypeColor } = useEntityIcons()
+const { formatWeight } = useUnits()
+const thingFacts = computed<ThingFact[]>(() => {
+  const word = (key: string, raw: string) => (te(key) ? t(key) : raw)
+  const kind = thingValue('type')
+  const out: ThingFact[] = []
+  if (type.value === 'location') {
+    if (kind) out.push({ key: 'type', text: word(`locations.types.${kind}`, kind), icon: getLocationTypeIcon(kind), color: getLocationTypeColor(kind) })
+    if (thingValue('region')) out.push({ key: 'region', text: thingValue('region'), icon: 'mdi-map', label: t('locations.region') })
+  }
+  if (type.value === 'item') {
+    const rarity = thingValue('rarity')
+    if (kind) out.push({ key: 'type', text: word(`items.types.${kind}`, kind), icon: getItemTypeIcon(kind), color: ITEM_KIND_LOOKS[itemKind(kind, entity.value?.name ?? '')].color })
+    if (rarity) out.push({ key: 'rarity', text: word(`items.rarities.${rarity}`, rarity), ...rarityLook(rarity) })
+    if (['true', '1'].includes(thingValue('attunement'))) out.push({ key: 'attunement', text: t('items.requiresAttunement'), icon: 'mdi-auto-fix', color: '#9575cd' })
+    if (thingValue('value')) out.push({ key: 'value', text: thingValue('value'), icon: 'mdi-circle-multiple', iconColor: '#d19a2a' })
+    if (Number(thingValue('weight'))) out.push({ key: 'weight', text: formatWeight(Number(thingValue('weight'))), icon: 'mdi-weight' })
+  }
+  if (type.value === 'faction') {
+    const alignment = thingValue('alignment')
+    const leader = thingValue('leader_name') || thingValue('leader')
+    if (kind) out.push({ key: 'type', text: word(`factions.types.${kind}`, kind), ...factionTypeLook(kind) })
+    if (alignment) out.push({ key: 'alignment', text: word(`factions.alignments.${alignment}`, alignment), ...alignmentLook(alignment) })
+    if (leader) out.push({ key: 'leader', text: leader, icon: 'mdi-crown', iconColor: ENTITY_COLORS.npc, label: t('factions.leader'), link: Number(entity.value?.leader_id) ? { id: Number(entity.value?.leader_id), type: 'NPC' } : undefined })
+  }
+  if (type.value === 'lore') {
+    if (kind) out.push({ key: 'type', text: word(`lore.types.${kind}`, kind), ...loreTypeLook(kind) })
+    if (thingValue('date')) out.push({ key: 'date', text: thingValue('date'), icon: 'mdi-calendar', label: t('lore.date') })
+  }
+  return out
+})
 const npcLocation = ref<{ id: number, name: string } | null>(null)
 watch(() => (type.value === 'npc' ? Number(entity.value?.location_id) || null : null), async (id) => {
   npcLocation.value = null
@@ -520,13 +453,12 @@ const pcFacts = computed(() => {
 })
 /** HP lives in the panel above, and what's already a pill isn't said twice */
 const pcHide = computed(() => ['hp', ...pcNumbers.value.map(n => n.key)])
-/** Coins have one home, the purse: an old "Gold: 40 gp" line would only disagree with it */
-const pcStory = computed(() => (entity.value?.description ?? '').replace(/^\s*\**(?:gold|coins|money)\**\s*:\**\s*[\d,.]+\s*(?:gp|gold)?\.?\s*$/gim, '').replace(/\n{3,}/g, '\n\n').trim())
+const pcStory = computed(() => withoutGoldLine(entity.value?.description))
 const hasStats = ref(false)
 const npcHumanAge = computed(() => (npcAgeParts.value.own ? npcAgeParts.value.human : ''))
 
 // Quests: status + objectives (tick them off right here)
-const QUEST_COLORS: Record<QuestStatus, string> = { rumor: 'warning', active: 'primary', completed: 'success', failed: 'error' }
+const QUEST_COLORS: Record<QuestStatus, string> = { rumor: '#d19a2a', active: '#4f8fe0', completed: '#3fa777', failed: '#d9534f' }
 const quest = computed(() => readQuestMetadata(entity.value ?? {}))
 const questDone = computed(() => quest.value.objectives.filter(o => o.done).length)
 const questInvolved = computed(() => (Array.isArray(entity.value?.involved) ? entity.value.involved as LinkedEntity[] : []))
@@ -656,18 +588,6 @@ function openConnection(c: Connection) {
   if (t) emit('open', t, c.entityId, c.entityName)
 }
 
-function getRarityColor(rarity: unknown): string {
-  const colors: Record<string, string> = {
-    common: 'grey',
-    uncommon: 'green',
-    rare: 'blue',
-    very_rare: 'purple',
-    legendary: 'orange',
-    artifact: 'red',
-  }
-  return (typeof rarity === 'string' && colors[rarity]) || 'grey'
-}
-
 defineExpose({ reload: load })
 </script>
 
@@ -702,32 +622,16 @@ defineExpose({ reload: load })
 .who__facts {
   display: flex;
   flex: 1;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px;
 }
-.fact {
-  --fact: rgb(var(--v-theme-on-surface));
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  font-size: 13.5px;
-  line-height: 1.35;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--fact) 9%, transparent);
-}
-.fact--strong {
-  font-weight: 700;
-  color: color-mix(in srgb, var(--fact) 72%, rgb(var(--v-theme-on-surface)));
-  background: color-mix(in srgb, var(--fact) 20%, transparent);
-}
-.fact small {
-  opacity: 0.65;
-}
-.quest-facts {
-  display: grid;
-  grid-template-columns: auto auto 1fr;
-  gap: 6px 8px;
-  align-items: center;
+.view-pic img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  margin-bottom: 12px;
+  object-fit: cover;
+  border-radius: 10px;
 }
 </style>
