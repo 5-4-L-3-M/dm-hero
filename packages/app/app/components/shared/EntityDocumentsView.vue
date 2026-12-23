@@ -92,21 +92,14 @@
       </v-card>
     </v-dialog>
 
-    <!-- Entity Preview Dialog -->
-    <EntityPreviewDialog
-      v-if="previewEntityType !== 'session'"
-      v-model="showEntityPreviewDialog"
-      :entity-id="previewEntityId"
-      :entity-type="previewEntityTypeForDialog"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import { MdPreview } from 'md-editor-v3'
 import 'md-editor-v3/lib/preview.css'
 import { useTheme } from 'vuetify'
-import EntityPreviewDialog from './EntityPreviewDialog.vue'
 
 // Lazy import VuePdfEmbed to avoid SSR issues
 const VuePdfEmbed = defineAsyncComponent(() => import('vue-pdf-embed'))
@@ -141,16 +134,8 @@ const editorTheme = computed<'light' | 'dark'>(() =>
   theme.global.current.value.dark ? 'dark' : 'light',
 )
 
-// Entity Preview
-const showEntityPreviewDialog = ref(false)
-const previewEntityId = ref<number | null>(null)
-const previewEntityType = ref<EntityType>('npc')
-
-// Cast for EntityPreviewDialog (excludes 'session')
-type PreviewableEntityType = 'npc' | 'location' | 'item' | 'faction' | 'lore' | 'player'
-const previewEntityTypeForDialog = computed<PreviewableEntityType>(
-  () => (previewEntityType.value === 'session' ? 'npc' : previewEntityType.value) as PreviewableEntityType,
-)
+const openEntry = useOpenEntry()
+const tone = useThemeTone()
 
 // PDF Preview state
 const showPdfPreview = ref(false)
@@ -224,16 +209,7 @@ function sanitizeHtml(html: string): string {
   const buildBadge = (type: string, id: string, entityId: number) => {
     const name = resolveEntityName(type, entityId)
     const icon = getEntityIcon(type)
-    const colorMap: Record<string, string> = {
-      npc: '#D4A574',
-      location: '#8B7355',
-      item: '#CC8844',
-      faction: '#7B92AB',
-      lore: '#9C6B98',
-      player: '#4CAF50',
-      session: '#1976D2',
-    }
-    const color = colorMap[type] || '#888888'
+    const color = tone(kindColor(type))
 
     let displayHtml = name
     if (type === 'player') {
@@ -276,9 +252,7 @@ function handleClick(event: MouseEvent) {
     const id = badge.getAttribute('data-id')
 
     if (type && id) {
-      previewEntityId.value = Number.parseInt(id)
-      previewEntityType.value = type
-      showEntityPreviewDialog.value = true
+      openEntry(type, Number.parseInt(id), badge.textContent?.trim(), target)
     }
   }
 }

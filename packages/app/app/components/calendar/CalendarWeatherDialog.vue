@@ -65,8 +65,6 @@ interface WeatherData {
   notes: string | null
 }
 
-const { t } = useI18n()
-
 const props = defineProps<{
   show: boolean
   campaignId: number | string

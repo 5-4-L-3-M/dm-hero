@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { PinboardItem } from '~~/types/pinboard'
-import type { EntityPreviewType } from '~~/app/components/shared/EntityPreviewDialog.vue'
 import draggable from 'vuedraggable'
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
@@ -14,9 +13,7 @@ const pinboardStore = usePinboardStore()
 const campaignId = computed(() => campaignStore.activeCampaignId)
 
 // State
-const previewEntityId = ref<number | null>(null)
-const previewType = ref<EntityPreviewType>('npc')
-const showPreview = ref(false)
+const openEntry = useOpenEntry()
 const previewGroupId = ref<number | null>(null)
 const showGroupPreview = ref(false)
 const expanded = ref(true)
@@ -89,13 +86,8 @@ function showEntityPreview(pin: PinboardItem) {
     return
   }
 
-  previewEntityId.value = pin.id
-  previewType.value = pin.type.toLowerCase() as EntityPreviewType
-  showPreview.value = true
+  openEntry(pin.type, pin.id, pin.name)
 }
-
-// Note: member-click handling is now done internally by GroupPreviewDialog
-// The dialog opens an EntityPreviewDialog on top without closing the group dialog
 
 // Same icon and color as everywhere else; a group brings its own
 function look(pin: PinboardItem): { icon: string, color: string } {
@@ -193,13 +185,6 @@ defineExpose({
         </v-card-text>
       </div>
     </v-expand-transition>
-
-    <!-- Entity Preview Dialog -->
-    <SharedEntityPreviewDialog
-      v-model="showPreview"
-      :entity-id="previewEntityId"
-      :entity-type="previewType"
-    />
 
     <!-- Group Preview Dialog (handles member previews internally) -->
     <GroupsGroupPreviewDialog

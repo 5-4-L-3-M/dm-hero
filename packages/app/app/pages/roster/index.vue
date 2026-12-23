@@ -324,7 +324,6 @@ import { DEFAULT_ROLES, ROLE_TEMPLATES, type Roster, type RosterBook, type Roste
  * NPC roster: places grouped under your own category headings, each with
  * roles that are filled by an NPC or still open, plus a hook / note per role.
  */
-const { t } = useI18n()
 const campaignStore = useCampaignStore()
 const store = useStoryBoardStore()
 const { raceName } = useReferenceNames()

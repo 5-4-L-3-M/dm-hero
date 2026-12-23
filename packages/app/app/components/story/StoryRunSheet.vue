@@ -126,7 +126,7 @@
             <SharedPersonCard v-for="e in beat.entities.filter(e => e.type === 'NPC')" :id="e.id" :key="e.id" :name="e.name" :image="store.entities.find(x => x.id === e.id)?.image_url" />
           </div>
           <div v-if="beat.location_name || beat.entities.length" class="d-flex flex-wrap ga-1">
-            <v-chip v-if="beat.location_name" size="small" variant="tonal" color="green">
+            <v-chip v-if="beat.location_name" size="small" variant="tonal" :color="kindColor('location')">
               <v-icon start size="small">mdi-map-marker</v-icon>
               <SharedEntityLink :id="beat.location_id" type="Location" :name="beat.location_name" />
             </v-chip>
@@ -167,6 +167,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import RepLogDialog from '~/components/reputation/RepLogDialog.vue'
 import ClockDial from './ClockDial.vue'
 import StoryClocks from './StoryClocks.vue'

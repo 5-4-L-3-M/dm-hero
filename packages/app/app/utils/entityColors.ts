@@ -31,3 +31,9 @@ export const COUNT_LOOKS: Record<string, { icon: string, color: string }> = {
   'documents': { icon: 'mdi-file-document', color: '#8a94a0' },
   'images': { icon: 'mdi-image', color: '#8a94a0' },
 }
+
+/** The same colors by the database's type name ("NPC", "Location" …) or the short one; grey for anything else */
+export function kindColor(type: string | null | undefined): string {
+  if (type === 'session') return '#4f8fe0'
+  return ENTITY_COLORS[type?.toLowerCase() as EntityPreviewType] ?? '#888888'
+}

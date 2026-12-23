@@ -3,8 +3,6 @@
 </template>
 
 <script setup lang="ts">
-import { PAGE_KEY } from '~/stores/entityTabs'
-
 /** Something from the page you're on, shown as a tab in the side panel next to the open entries. */
 const props = defineProps<{ title: string, icon: string, color?: string }>()
 const open = defineModel<boolean>({ default: false })

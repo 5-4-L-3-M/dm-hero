@@ -35,8 +35,7 @@ const props = defineProps<{
   name?: string | null
 }>()
 
-const tabs = useEntityTabsStore()
-const peek = useEntityPeekStore()
+const open = useOpenEntry()
 const hover = useHoverCardStore()
 const tone = useThemeTone()
 
@@ -45,11 +44,7 @@ const previewType = computed(() => toPreviewType(props.type))
 function openEntity(event: Event) {
   if (!previewType.value || !props.id) return
   hover.out()
-  const el = event.currentTarget as HTMLElement | null
-  // Docked dialogs sit beside the side panel, so open there instead of a popup
-  const insideDialog = !!el?.closest('.v-overlay__content') && !el?.closest('.docked-dialog')
-  if (insideDialog) peek.show(previewType.value, props.id)
-  else tabs.open(previewType.value, props.id, props.name ?? '', event instanceof MouseEvent && (event.ctrlKey || event.metaKey || event.button === 1))
+  open(previewType.value, props.id, props.name ?? '', event.currentTarget as HTMLElement | null, event instanceof MouseEvent && (event.ctrlKey || event.metaKey || event.button === 1))
 }
 </script>
 

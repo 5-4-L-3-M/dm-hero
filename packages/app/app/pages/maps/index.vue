@@ -499,13 +499,6 @@
       @confirm="confirmDelete"
     />
 
-    <!-- Entity Preview Dialog -->
-    <SharedEntityPreviewDialog
-      v-model="showEntityPreview"
-      :entity-type="previewEntityType"
-      :entity-id="previewEntityId"
-    />
-
     <!-- Location Assignment Dialog (when marker dragged into area) -->
     <v-dialog v-model="showLocationAssignDialog" max-width="450">
       <v-card>
@@ -606,7 +599,6 @@
 <script setup lang="ts">
 import type { CampaignMap, MapMarker, MapArea, MapClimateArea } from '~~/types/map'
 import { ENTITY_TYPE_ICONS, ENTITY_TYPE_COLORS } from '~~/types/map'
-import type { EntityPreviewType } from '~/components/shared/EntityPreviewDialog.vue'
 import { useSnackbarStore } from '~/stores/snackbar'
 import PlaceCategoryManager from '~/components/places/PlaceCategoryManager.vue'
 import { FOG_BRUSH_SIZES, NOTE_MS, PING_MS, pingColor, type FogBrushSize, type FogMode } from '~~/types/fog'
@@ -631,7 +623,7 @@ const showEditClimateDialog = ref(false)
 const editingClimateArea = ref<MapClimateArea | null>(null)
 const climateAreaRadius = ref(8)
 const showDeleteDialog = ref(false)
-const showEntityPreview = ref(false)
+const openEntry = useOpenEntry()
 
 // Climate-area placement: clicked position + the campaign's zones to pick from.
 const climatePosition = ref<{ x: number, y: number } | null>(null)
@@ -705,7 +697,6 @@ const activeFilters = ref<Set<string>>(new Set())
 
 // Place categories colour location pins and drive the filters
 const places = usePlacesStore()
-const entityTabs = useEntityTabsStore()
 watch(() => campaignStore.activeCampaignIdNumber, id => places.load(id), { immediate: true })
 const categoriesOpen = ref(false)
 
@@ -754,8 +745,7 @@ const listGroups = computed(() => {
 })
 function focusFromList(m: MapMarker) {
   ;(viewerRef.value as { focusMarker?: (m: MapMarker) => void } | null)?.focusMarker?.(m)
-  const type = (m.entity_type ?? '').toLowerCase()
-  if (['npc', 'location', 'item', 'faction', 'lore', 'player'].includes(type)) entityTabs.open(type as EntityPreviewType, m.entity_id, m.entity_name ?? '')
+  openEntry(m.entity_type, m.entity_id, m.entity_name ?? '')
 }
 
 // Toggle filter for an entity type
@@ -937,8 +927,6 @@ const editingArea = ref<MapArea | null>(null)
 const areaPosition = ref<{ x: number, y: number } | null>(null)
 
 // Entity preview state
-const previewEntityType = ref<EntityPreviewType>('npc')
-const previewEntityId = ref<number | null>(null)
 
 // Location assignment dialog state (when marker dragged into area)
 const showLocationAssignDialog = ref(false)
@@ -1098,11 +1086,8 @@ async function uploadMap() {
 }
 
 function onMarkerClick(marker: MapMarker) {
-  // Open entity preview dialog
   if (marker.entity_type && marker.entity_id) {
-    previewEntityType.value = marker.entity_type.toLowerCase() as EntityPreviewType
-    previewEntityId.value = marker.entity_id
-    showEntityPreview.value = true
+    openEntry(marker.entity_type, marker.entity_id, marker.entity_name)
   }
 }
 
@@ -1525,10 +1510,7 @@ async function confirmAreaChange() {
 
 // Area event handlers
 function onAreaClick(area: MapArea) {
-  // Open location preview dialog
-  previewEntityType.value = 'location'
-  previewEntityId.value = area.location_id
-  showEntityPreview.value = true
+  openEntry('location', area.location_id, area.location_name)
 }
 
 function onAreaRightClick(area: MapArea) {

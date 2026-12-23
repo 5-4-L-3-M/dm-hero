@@ -242,28 +242,6 @@
       />
     </ClientOnly>
 
-    <!-- View Location Dialog -->
-    <LocationViewDialog
-      v-model="showViewDialog"
-      :location="viewingLocation"
-      :npcs="connectedNpcs"
-      :items="locationItems"
-      :lore="locationLore"
-      :players="locationPlayers"
-      :factions="locationFactions"
-      :documents="locationDocuments"
-      :images="locationImages"
-      :counts="viewDialogCounts"
-      :loading="loadingViewData"
-      :loading-npcs="loadingNpcs"
-      :loading-items="loadingItems"
-      :loading-lore="loadingLore"
-      :loading-players="loadingPlayers"
-      :loading-factions="loadingFactions"
-      @edit="editLocationAndCloseView"
-      @preview-image="(image: { image_url: string }) => openImagePreview(`/uploads/${image.image_url}`, viewingLocation?.name || '')"
-    />
-
     <!-- Delete Confirmation -->
     <UiDeleteConfirmDialog
       v-model="showDeleteDialog"
@@ -272,14 +250,6 @@
       :loading="deleting"
       @confirm="confirmDelete"
       @cancel="showDeleteDialog = false"
-    />
-
-    <!-- Image Preview Dialog -->
-    <ImagePreviewDialog
-      v-model="showImagePreview"
-      :image-url="previewImageUrl"
-      :title="previewImageTitle"
-      :download-file-name="previewImageTitle"
     />
 
     <!-- Quick Link Context Menu -->
@@ -306,11 +276,9 @@
 
 <script setup lang="ts">
 import { ENTITY_COLORS } from '~/utils/entityColors'
-import LocationViewDialog from '~/components/locations/LocationViewDialog.vue'
 import LocationEditDialog from '~/components/locations/LocationEditDialog.vue'
 import LocationActionsMenu from '~/components/locations/LocationActionsMenu.vue'
 import LocationCardsView from '~/components/locations/LocationCardsView.vue'
-import ImagePreviewDialog from '~/components/shared/ImagePreviewDialog.vue'
 import QuickLinkContextMenu from '~/components/shared/QuickLinkContextMenu.vue'
 import QuickLinkEntitySelectDialog from '~/components/shared/QuickLinkEntitySelectDialog.vue'
 
@@ -328,23 +296,6 @@ interface Location {
   created_at: string
   updated_at: string
   archived_at?: string | null
-}
-
-interface ConnectedNPC {
-  id: number
-  name: string
-  relation_type: string
-  relation_notes: string | null
-}
-
-interface LocationCounts {
-  npcs: number
-  items: number
-  lore: number
-  players: number
-  factions: number
-  documents: number
-  images: number
 }
 
 // Debounced FTS5 + Levenshtein Search with AbortController (must be declared early for template)
@@ -827,143 +778,19 @@ function getNodeColor(item: TreeNode) {
 
 // Form state
 const showCreateDialog = ref(false)
-const showViewDialog = ref(false)
 const showDeleteDialog = ref(false)
 const editingLocationId = ref<number | null>(null)
-const viewingLocation = ref<Location | null>(null)
 const deletingLocation = ref<Location | null>(null)
-const viewDialogCounts = ref<LocationCounts | null>(null)
 const deleting = ref(false)
-
-// Image preview state
-const showImagePreview = ref(false)
-const previewImageUrl = ref('')
-const previewImageTitle = ref('')
 
 // API key state for image generation
 const hasApiKey = ref(false)
-
-// Image functions removed - now handled by EntityImageGallery component in LocationViewDialog
-
-// Open image preview dialog
-function openImagePreview(imageUrl: string, title: string) {
-  previewImageUrl.value = imageUrl
-  previewImageTitle.value = title
-  showImagePreview.value = true
-}
-
-// View Dialog State (removed - now in LocationViewDialog component)
-
-// Connected NPCs
-const connectedNpcs = ref<ConnectedNPC[]>([])
-const loadingNpcs = ref(false)
-
-// Location Items (compatible with EntityRelationsList)
-const locationItems = ref<
-  Array<{
-    id: number
-    name: string
-    description?: string | null
-    relation_type?: string
-    image_url?: string | null
-    metadata?: Record<string, unknown> | null
-  }>
->([])
-const loadingItems = ref(false)
-
-// Location Lore
-const locationLore = ref<
-  Array<{ id: number, name: string, description: string | null, image_url: string | null }>
->([])
-const loadingLore = ref(false)
-
-// Location Players
-const locationPlayers = ref<
-  Array<{
-    id: number
-    name: string
-    description?: string | null
-    relation_type?: string
-    image_url?: string | null
-  }>
->([])
-const loadingPlayers = ref(false)
-
-// Location Factions
-const locationFactions = ref<
-  Array<{
-    id: number
-    name: string
-    description?: string | null
-    relation_type?: string
-    image_url?: string | null
-  }>
->([])
-const loadingFactions = ref(false)
-
-// Location Documents & Images
-const locationDocuments = ref<Array<{ id: number, title: string, content: string }>>([])
-const locationImages = ref<Array<{ id: number, image_url: string, is_primary: boolean }>>([])
-const loadingViewData = ref(false)
-
-async function viewLocation(location: Location) {
-  viewingLocation.value = location
-  showViewDialog.value = true
-
-  // Load all view data in parallel
-  loadingViewData.value = true
-  loadingNpcs.value = true
-  loadingItems.value = true
-  loadingLore.value = true
-  loadingPlayers.value = true
-  loadingFactions.value = true
-
-  try {
-    const [npcs, items, lore, players, factions, documents, images, counts] = await Promise.all([
-      $fetch<ConnectedNPC[]>(`/api/entities/${location.id}/related/npcs`).catch(() => []),
-      $fetch<typeof locationItems.value>(`/api/entities/${location.id}/related/items`).catch(() => []),
-      $fetch<typeof locationLore.value>(`/api/entities/${location.id}/related/lore`).catch(() => []),
-      $fetch<typeof locationPlayers.value>(`/api/entities/${location.id}/related/players`).catch(() => []),
-      $fetch<typeof locationFactions.value>(`/api/entities/${location.id}/related/factions`).catch(() => []),
-      $fetch<typeof locationDocuments.value>(`/api/entities/${location.id}/documents`).catch(() => []),
-      $fetch<typeof locationImages.value>(`/api/entity-images/${location.id}`).catch(() => []),
-      $fetch<LocationCounts>(`/api/locations/${location.id}/counts`).catch(() => null),
-    ])
-
-    connectedNpcs.value = npcs
-    locationItems.value = items
-    locationLore.value = lore
-    locationPlayers.value = players
-    locationFactions.value = factions
-    locationDocuments.value = documents
-    locationImages.value = images
-    viewDialogCounts.value = counts
-  }
-  finally {
-    loadingViewData.value = false
-    loadingNpcs.value = false
-    loadingItems.value = false
-    loadingLore.value = false
-    loadingPlayers.value = false
-    loadingFactions.value = false
-  }
-
-  // Load items for the form if not already loaded
-  if (!entitiesStore.itemsLoaded && activeCampaignId.value!) {
-    await entitiesStore.fetchItems(activeCampaignId.value!)
-  }
-}
 
 // loadLocationItems removed - now loaded in viewLocation() via Promise.all()
 
 function editLocation(location: Location) {
   editingLocationId.value = location.id
   showCreateDialog.value = true
-}
-
-function editLocationAndCloseView(location: Location) {
-  editLocation(location)
-  showViewDialog.value = false
 }
 
 async function archiveLocation(location: Location) {

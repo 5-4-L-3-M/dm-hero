@@ -434,7 +434,7 @@
                   v-for="mention in extractedMentions"
                   :key="`${mention.type}-${mention.id}`"
                   class="ma-1"
-                  :color="getEntityColor(mention.type)"
+                  :color="kindColor(mention.type)"
                   closable
                   @click="navigateToEntity(mention)"
                   @click:close="removeMention(mention)"
@@ -721,13 +721,6 @@
       </v-card>
     </v-dialog>
 
-    <!-- Entity Quick View Dialog -->
-    <SharedEntityPreviewDialog
-      v-model="showEntityDialog"
-      :entity-type="viewingEntityType"
-      :entity-id="previewEntityId"
-    />
-
     <!-- Image Preview Dialog -->
     <SharedImagePreviewDialog
       v-model="showImagePreview"
@@ -739,6 +732,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import { MdPreview } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
 import { useTheme } from 'vuetify'
@@ -881,14 +875,12 @@ const pinboardRef = ref<{ refresh: () => void, addPin: (entityId: number) => Pro
 const showCreateDialog = ref(false)
 const showViewDialog = ref(false)
 const showDeleteDialog = ref(false)
-const showEntityDialog = ref(false)
+const openEntry = useOpenEntry()
 const showImageGallery = ref(false)
 const galleryImages = ref<string[]>([])
 const editingSession = ref<Session | null>(null)
 const viewingSession = ref<Session | null>(null)
 const deletingSession = ref<Session | null>(null)
-const viewingEntityType = ref<'npc' | 'location' | 'item' | 'faction' | 'lore' | 'player'>('npc')
-const previewEntityId = ref<number | null>(null)
 const saving = ref(false)
 const deleting = ref(false)
 const uploadingImage = ref(false)
@@ -1149,7 +1141,7 @@ function sanitizeHtml(html: string): string {
   const buildBadge = (type: string, id: string, entityId: number) => {
     const name = resolveEntityName(type, entityId)
     const icon = getEntityIcon(type)
-    const color = getEntityColor(type)
+    const color = kindColor(type)
 
     // For players: Show Spielername (human name) big, character name small
     // If no Spielername set, show character name in italics
@@ -1205,18 +1197,6 @@ function getEntityIcon(type: string): string {
   return icons[type] || 'mdi-link'
 }
 
-function getEntityColor(type: string): string {
-  const colors: Record<string, string> = {
-    npc: '#D4A574',
-    location: '#8B7355',
-    item: '#CC8844',
-    faction: '#7B92AB',
-    lore: '#9C6B98',
-    player: '#4CAF50',
-  }
-  return colors[type] || '#888888'
-}
-
 function removeMention(mention: EntityMention) {
   // Try new format first {{type:id}}
   const newFormatLink = `{{${mention.type}:${mention.id}}}`
@@ -1251,19 +1231,11 @@ async function handleEditorClick(event: MouseEvent) {
     event.preventDefault()
     event.stopPropagation()
 
-    const type = badge.getAttribute('data-type') as
-      | 'npc'
-      | 'location'
-      | 'item'
-      | 'faction'
-      | 'lore'
-      | 'player'
+    const type = badge.getAttribute('data-type')
     const id = badge.getAttribute('data-id')
 
     if (type && id) {
-      previewEntityId.value = Number.parseInt(id)
-      viewingEntityType.value = type
-      showEntityDialog.value = true
+      openEntry(type, Number.parseInt(id), badge.textContent?.trim(), target)
     }
   }
 }

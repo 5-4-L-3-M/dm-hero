@@ -1,5 +1,13 @@
 # @dm-hero/app
 
+## 1.45.0
+
+### Minor Changes
+
+- **New Overview**: your map across the top, then today, pins as portraits and your to-do list, then one colored tile for each part of the wiki. It fits on one screen.
+- **Clicking a name always opens the side panel**, on maps, the connection graph, the pinboard and in notes. The old pop-up windows are gone. Inside an edit window you still get a quick preview on top.
+- **One color per kind of thing**: names in notes, map pins, quests, story cards and the graph all use the colors from Customize.
+
 ## 1.44.0
 
 ### Minor Changes

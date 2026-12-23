@@ -88,15 +88,6 @@
       </ClientOnly>
     </div>
 
-    <!-- View Dialog -->
-    <PlayerViewDialog
-      :show="showViewDialog"
-      :player="viewingPlayer"
-      :initial-tab="viewInitialTab"
-      @update:show="handleViewDialogClose"
-      @edit="handleEditFromView"
-    />
-
     <!-- Self-contained Edit Dialog -->
     <PlayerEditDialog
       :show="showEditDialog"
@@ -137,13 +128,11 @@
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { Player } from '../../../types/player'
 import PlayerEditDialog from '~/components/players/PlayerEditDialog.vue'
-import PlayerViewDialog from '~/components/players/PlayerViewDialog.vue'
 import PlayerCard from '~/components/players/PlayerCard.vue'
 import GroupPreviewDialog from '~/components/groups/GroupPreviewDialog.vue'
 import { useImageDownload } from '~/composables/useImageDownload'
 
 const route = useRoute()
-const router = useRouter()
 const campaignStore = useCampaignStore()
 const entitiesStore = useEntitiesStore()
 const snackbarStore = useSnackbarStore()
@@ -165,12 +154,9 @@ onTagFilter((tag) => {
 const searchResults = ref<Player[]>([])
 const searching = ref(false)
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
-const showViewDialog = ref(false)
 const showEditDialog = ref(false)
 const showDeleteDialog = ref(false)
 const deleting = ref(false)
-const viewingPlayer = ref<Player | null>(null)
-const viewInitialTab = ref<string | undefined>(undefined)
 const editingPlayerId = ref<number | null>(null)
 const editDialogInitialTab = ref<string | undefined>(undefined)
 const deletingPlayer = ref<Player | null>(null)
@@ -247,12 +233,6 @@ function openInTab(entry: Player) {
   entityTabs.open('player', entry.id, entry.name)
 }
 
-function viewPlayer(player: Player) {
-  viewInitialTab.value = undefined
-  viewingPlayer.value = player
-  showViewDialog.value = true
-}
-
 function editPlayer(player: Player) {
   editingPlayerId.value = player.id
   editDialogInitialTab.value = undefined
@@ -262,21 +242,6 @@ function editPlayer(player: Player) {
 function openPlayerTab(player: Player, tab: string) {
   editingPlayerId.value = player.id
   editDialogInitialTab.value = tab
-  showEditDialog.value = true
-}
-
-function handleViewDialogClose(value: boolean) {
-  showViewDialog.value = value
-  if (!value) {
-    viewingPlayer.value = null
-    viewInitialTab.value = undefined
-  }
-}
-
-function handleEditFromView(player: Player) {
-  showViewDialog.value = false
-  viewingPlayer.value = null
-  editingPlayerId.value = player.id
   showEditDialog.value = true
 }
 

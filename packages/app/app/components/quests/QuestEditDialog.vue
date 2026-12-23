@@ -2,7 +2,7 @@
   <v-dialog :model-value="show" v-bind="dockAttrs" scrollable @click:outside="dockOutside" @update:model-value="v => dockAccept(v) && $emit('update:show', v)">
     <v-card>
       <v-card-title class="d-flex align-center">
-        <v-icon class="mr-2" color="brown">mdi-script-text</v-icon>
+        <v-icon class="mr-2" :color="kindColor('quest')">mdi-script-text</v-icon>
         {{ questId ? $t('quests.edit') : $t('quests.new') }}
       </v-card-title>
       <v-card-text>
@@ -155,6 +155,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import { QUEST_STATUSES, QUEST_STATUS_ICONS, type Quest, type QuestImportance, type QuestObjective, type QuestStatus } from '~~/types/story'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { toPreviewType } from '~/stores/entityTabs'

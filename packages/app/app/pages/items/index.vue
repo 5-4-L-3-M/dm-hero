@@ -159,30 +159,6 @@
       </template>
     </ClientOnly>
 
-    <!-- View Item Dialog -->
-    <ClientOnly>
-      <ItemViewDialog
-        v-model="showViewDialog"
-        :item="viewingItem"
-        :owners="itemOwners"
-        :locations="itemLocations"
-        :factions="itemFactions"
-        :lore="itemLore"
-        :players="itemPlayers"
-        :documents="itemDocuments"
-        :images="itemImages"
-        :counts="viewDialogCounts"
-        :loading="loadingViewData"
-        :loading-owners="loadingOwners"
-        :loading-locations="loadingLocations"
-        :loading-factions="loadingFactions"
-        :loading-lore="loadingLore"
-        :loading-players="loadingPlayers"
-        @edit="editItemAndCloseView"
-        @preview-image="(image: { image_url: string }) => openImagePreview(`/uploads/${image.image_url}`, viewingItem?.name || '')"
-      />
-    </ClientOnly>
-
     <!-- Create/Edit Item Dialog - Now self-contained! -->
     <ClientOnly>
       <ItemEditDialog
@@ -192,16 +168,6 @@
         @update:show="handleDialogClose"
         @saved="handleItemSaved"
         @created="handleItemCreated"
-      />
-    </ClientOnly>
-
-    <!-- Image Preview Dialog -->
-    <ClientOnly>
-      <ImagePreviewDialog
-        v-model="showImagePreview"
-        :image-url="previewImageUrl"
-        :title="previewImageTitle"
-        :download-file-name="previewImageTitle"
       />
     </ClientOnly>
 
@@ -241,9 +207,7 @@
 import { ITEM_KIND_LOOKS, itemKind, type ItemKind } from '~~/types/item-kinds'
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { Item } from '../../../types/item'
-import ImagePreviewDialog from '~/components/shared/ImagePreviewDialog.vue'
 import ItemCard from '~/components/items/ItemCard.vue'
-import ItemViewDialog from '~/components/items/ItemViewDialog.vue'
 import ItemEditDialog from '~/components/items/ItemEditDialog.vue'
 import GroupPreviewDialog from '~/components/groups/GroupPreviewDialog.vue'
 
@@ -423,11 +387,6 @@ function openItemTab(item: Item, tab: string) {
   showEditDialog.value = true
 }
 
-function editItemAndCloseView(item: Item | { id: number }) {
-  editItem(item as Item)
-  showViewDialog.value = false
-}
-
 function handleDialogClose(open: boolean) {
   showEditDialog.value = open
   if (!open) {
@@ -471,82 +430,10 @@ async function handleItemCreated(item: Item) {
   }, 100)
 }
 
-// ============================================================================
-// View Dialog
-// ============================================================================
-const showViewDialog = ref(false)
-const viewingItem = ref<Item | null>(null)
-const loadingViewData = ref(false)
-const loadingOwners = ref(false)
-const loadingLocations = ref(false)
-const loadingFactions = ref(false)
-const loadingLore = ref(false)
-const loadingPlayers = ref(false)
-
-const viewDialogCounts = ref<{
-  owners: number
-  locations: number
-  factions: number
-  lore: number
-  players: number
-  documents: number
-  images: number
-} | null>(null)
-
-const itemDocuments = ref<Array<{ id: number, title: string, content: string }>>([])
-const itemImages = ref<Array<{ id: number, image_url: string, is_primary: boolean }>>([])
-const itemOwners = ref<Array<{ id: number, name: string, description?: string | null, image_url?: string | null, relation_type?: string }>>([])
-const itemLocations = ref<Array<{ id: number, name: string, description?: string | null, image_url?: string | null, relation_type?: string }>>([])
-const itemFactions = ref<Array<{ id: number, name: string, description?: string | null, image_url?: string | null, relation_type?: string }>>([])
-const itemLore = ref<Array<{ id: number, name: string, description?: string | null, image_url?: string | null }>>([])
-const itemPlayers = ref<Array<{ id: number, name: string, description?: string | null, image_url?: string | null, relation_type?: string }>>([])
-
 // Eye button: open the entry as a tab in the side panel (stays open across pages)
 const entityTabs = useEntityTabsStore()
 function openInTab(entry: Item) {
   entityTabs.open('item', entry.id, entry.name)
-}
-
-async function viewItem(item: Item) {
-  viewingItem.value = item
-  showViewDialog.value = true
-
-  loadingViewData.value = true
-  loadingOwners.value = true
-  loadingLocations.value = true
-  loadingFactions.value = true
-  loadingLore.value = true
-  loadingPlayers.value = true
-
-  try {
-    const [owners, locations, factions, lore, players, documents, images, counts] = await Promise.all([
-      $fetch<typeof itemOwners.value>(`/api/entities/${item.id}/related/npcs`).catch(() => []),
-      $fetch<typeof itemLocations.value>(`/api/entities/${item.id}/related/locations`).catch(() => []),
-      $fetch<typeof itemFactions.value>(`/api/entities/${item.id}/related/factions`).catch(() => []),
-      $fetch<typeof itemLore.value>(`/api/entities/${item.id}/related/lore`).catch(() => []),
-      $fetch<typeof itemPlayers.value>(`/api/entities/${item.id}/related/players`).catch(() => []),
-      $fetch<typeof itemDocuments.value>(`/api/entities/${item.id}/documents`).catch(() => []),
-      $fetch<typeof itemImages.value>(`/api/entity-images/${item.id}`).catch(() => []),
-      $fetch<typeof viewDialogCounts.value>(`/api/items/${item.id}/counts`).catch(() => null),
-    ])
-
-    itemOwners.value = owners
-    itemLocations.value = locations
-    itemFactions.value = factions
-    itemLore.value = lore
-    itemPlayers.value = players
-    itemDocuments.value = documents
-    itemImages.value = images
-    viewDialogCounts.value = counts
-  }
-  finally {
-    loadingViewData.value = false
-    loadingOwners.value = false
-    loadingLocations.value = false
-    loadingFactions.value = false
-    loadingLore.value = false
-    loadingPlayers.value = false
-  }
 }
 
 // ============================================================================
@@ -673,19 +560,6 @@ async function confirmDelete() {
   finally {
     deleting.value = false
   }
-}
-
-// ============================================================================
-// Image Preview
-// ============================================================================
-const showImagePreview = ref(false)
-const previewImageUrl = ref('')
-const previewImageTitle = ref('')
-
-function openImagePreview(imageUrl: string, title: string) {
-  previewImageUrl.value = imageUrl
-  previewImageTitle.value = title
-  showImagePreview.value = true
 }
 
 // ============================================================================

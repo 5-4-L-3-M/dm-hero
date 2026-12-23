@@ -23,7 +23,6 @@ import { cardFromDescription } from '~~/types/cards'
 import type { NPC } from '~~/types/npc'
 import { toArray } from '~/utils/array'
 import { ENTITY_COLORS } from '~/utils/entityColors'
-import { getNpcTypeIcon, npcStatusLook } from '~/utils/npc-icons'
 import type { ListPill } from '~/components/shared/EntityListCard.vue'
 
 const props = defineProps<{ npc: NPC }>()

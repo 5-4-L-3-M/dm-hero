@@ -66,7 +66,7 @@
         <v-icon v-if="cluster.heat_pinned" end size="x-small" :title="$t('story.drift.pinned')">mdi-pin</v-icon>
       </v-chip>
       <v-chip v-if="cluster.status !== 'active'" size="x-small" variant="tonal">{{ $t(`story.clusterStatus.${cluster.status}`) }}</v-chip>
-      <v-chip v-if="cluster.location_name" size="x-small" variant="tonal" color="green">
+      <v-chip v-if="cluster.location_name" size="x-small" variant="tonal" :color="kindColor('location')">
         <v-icon start size="x-small">mdi-map-marker</v-icon>
         <SharedEntityLink :id="cluster.location_id" type="Location" :name="cluster.location_name" />
       </v-chip>
@@ -136,6 +136,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import StoryBeatList from './StoryBeatList.vue'
 import ClockDial from './ClockDial.vue'
 import { colorCss, heatColor, storylineColor, type ClusterHeat, type StoryBeat, type StoryCluster } from '~~/types/story'

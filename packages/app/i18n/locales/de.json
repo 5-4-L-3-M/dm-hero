@@ -219,7 +219,7 @@
       "daysSinceStart": "Tag {days} der Kampagne"
     },
     "notes": {
-      "title": "Notizen",
+      "title": "Zu erledigen",
       "allDone": "Alle Notizen erledigt!",
       "more": "+{count} weitere"
     },
@@ -235,7 +235,9 @@
       "count": "Karten",
       "markers": "Marker",
       "totalMarkers": "Marker gesamt"
-    }
+    },
+    "switch": "Kampagne wechseln",
+    "sessionCount": "{n} Sitzung | {n} Sitzungen"
   },
   "campaigns": {
     "title": "Kampagnen",
