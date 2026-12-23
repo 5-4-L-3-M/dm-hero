@@ -14,6 +14,8 @@
             <div class="font-weight-bold">{{ pc.name }}</div>
             <div v-for="c in conditionsOf(pc)" :key="c.key">{{ c.name }}</div>
           </v-tooltip>
+          <!-- Only when the bag gets too heavy -->
+          <span v-if="pc.load.warning" class="party-bar__load" :class="`party-bar__load--${pc.load.warning}`"><v-icon size="12">mdi-weight</v-icon><v-tooltip activator="parent" location="bottom">{{ $t(`inventory.warning.${pc.load.warning}`) }}: {{ formatWeight(pc.load.carried) }} / {{ formatWeight(pc.load.capacity) }}</v-tooltip></span>
         </button>
         <v-menu v-model="open[pc.id]" :close-on-content-click="false" location="bottom">
           <template #activator="{ props: menu }">
@@ -62,6 +64,7 @@ const party = usePartyStore()
 const campaign = useCampaignStore()
 const tabs = useEntityTabsStore()
 const { shown } = usePartyBar()
+const { formatWeight } = useUnits()
 const open = ref<Record<number, boolean>>({})
 const opinions = ref(false)
 
@@ -124,6 +127,24 @@ watch(() => encounters.activeEncounter?.participants.map(p => [p.current_hp, p.t
   margin-left: -4px;
   border-radius: 50%;
   border: 2px solid rgb(var(--v-theme-surface));
+}
+.party-bar__load {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: rgb(var(--v-theme-on-warning));
+  background: rgb(var(--v-theme-warning));
+  border: 2px solid rgb(var(--v-theme-surface));
+}
+.party-bar__load--heavy,
+.party-bar__load--over {
+  color: rgb(var(--v-theme-on-error));
+  background: rgb(var(--v-theme-error));
 }
 .party-bar__hp {
   min-width: 82px;

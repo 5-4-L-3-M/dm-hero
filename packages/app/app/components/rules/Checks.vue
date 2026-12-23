@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { ABILITY_ICONS, CHECK_ICONS } from '~/utils/checkIcons'
 import { ABILITIES, ABILITY_COLORS, DEFAULT_CHECKS, checkScore, type Ability, type CheckEdits, type CheckGuide } from '~~/types/checks'
 
 /** Which roll is this? Pictures by ability; the search takes what a player is doing ("climb the wall"). */
@@ -86,13 +87,6 @@ const props = defineProps<{ search: string }>()
 const campaign = useCampaignStore()
 const tone = useThemeTone()
 
-const ABILITY_ICONS: Record<Ability, string> = { str: 'mdi-arm-flex', dex: 'mdi-run-fast', con: 'mdi-heart-flash', int: 'mdi-brain', wis: 'mdi-owl', cha: 'mdi-drama-masks' }
-const CHECK_ICONS: Record<string, string> = {
-  'athletics': 'mdi-hiking', 'strength': 'mdi-weight-lifter', 'acrobatics': 'mdi-gymnastics', 'sleight-of-hand': 'mdi-cards-playing-outline', 'stealth': 'mdi-ninja',
-  'tools': 'mdi-hammer-wrench', 'constitution': 'mdi-heart-pulse', 'arcana': 'mdi-magic-staff', 'history': 'mdi-script-text-outline', 'investigation': 'mdi-magnify',
-  'nature': 'mdi-leaf', 'religion': 'mdi-hands-pray', 'animal-handling': 'mdi-horse-variant', 'insight': 'mdi-head-heart-outline', 'medicine': 'mdi-medical-bag',
-  'perception': 'mdi-ear-hearing', 'survival': 'mdi-campfire', 'deception': 'mdi-incognito', 'intimidation': 'mdi-emoticon-angry-outline', 'performance': 'mdi-music', 'persuasion': 'mdi-handshake-outline',
-}
 const DCS = [
   { dc: 5, key: 'veryEasy', color: '#3fa777' }, { dc: 10, key: 'easy', color: '#8aa83f' }, { dc: 15, key: 'medium', color: '#d19a2a' },
   { dc: 20, key: 'hard', color: '#e5704b' }, { dc: 25, key: 'veryHard', color: '#d9534f' }, { dc: 30, key: 'impossible', color: '#a8324a' },

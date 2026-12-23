@@ -135,6 +135,17 @@ export function loadStatus(carried: number, strength: number | null, bonus = 0):
   return 'normal'
 }
 
+/** Worth a warning: over a line, or within a tenth of the first one */
+export type LoadWarning = 'near' | 'encumbered' | 'heavy' | 'over'
+
+export function loadWarning(carried: number, thresholds: CarryThresholds | null): LoadWarning | null {
+  if (!thresholds) return null
+  if (carried > thresholds.capacity) return 'over'
+  if (carried > thresholds.heavy) return 'heavy'
+  if (carried > thresholds.encumbered) return 'encumbered'
+  return carried >= thresholds.encumbered * 0.9 ? 'near' : null
+}
+
 export interface InventoryEntry {
   relation_id: number
   relation_type: string
@@ -142,6 +153,8 @@ export interface InventoryEntry {
   name: string
   image_url: string | null
   item_type: string | null
+  description: string | null
+  rarity: string | null
   /** Weight of ONE item in lb, or null when not set on the item */
   weight: number | null
   quantity: number

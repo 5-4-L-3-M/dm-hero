@@ -1,5 +1,21 @@
 # @dm-hero/app
 
+## 1.42.0
+
+### Minor Changes
+
+- **A new champion panel**: the numbers people ask for as colored pills, then HP, conditions, slots, bag and skills. The inventory is there once, not twice.
+- **Purse**: a pouch with colored coins. Click a coin, type an amount, "Got it" or "Spent it" (typing +5, -3 or 12 and Enter works too). Short on gold? It breaks platinum and gives change. An old "Gold: 40 gp" line in the description is no longer shown, because the purse is the one place for coins.
+- **Bag**: small cards colored by kind (weapons, armor, clothes, potions and food, tools, treasure), with a filter for each. Click a card to open it in place: what it does, how many, weight, a note, equipped, give it to someone, lost or stolen, drop it. Items without a type are sorted by their name; pick another kind on the card if it guessed wrong.
+- **Weight**: a backpack that fills up, next to a bar with the limits. The party bar shows a small weight sign only when someone is close to or over a limit.
+- **Saves and skills** sit in six colored ability blocks. What they're trained in is filled in.
+- **Spell slots are gems** that go dark when spent. **Resting** is a campfire (short) or a bedroll (long): a short rest shows what comes back before you confirm.
+- **Conditions in full**: icon and whole name in combat and on the OBS overlays, worst first. In combat all of them show under the HP. On stream three show at a time: the worst two stay, the others take turns. The party bar keeps its dots.
+
+### Patch Changes
+
+- The OBS initiative panel shrinks to fit when a fight has many people.
+
 ## 1.41.0
 
 ### Minor Changes

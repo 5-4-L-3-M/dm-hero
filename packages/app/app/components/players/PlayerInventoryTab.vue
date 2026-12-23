@@ -1,195 +1,22 @@
 <template>
-  <div class="pa-2">
+  <div>
     <v-progress-linear v-if="loading && !inventory" indeterminate class="mb-3" />
 
     <template v-else-if="inventory">
-      <PlayerPurse ref="purseRef" :player-id="playerId" />
+      <div class="top">
+        <PlayerPurse ref="purseRef" :player-id="playerId" />
+        <BagWeight :carried="carried" :strength="inventory.strength" :thresholds="inventory.thresholds" class="top__load" />
+      </div>
 
-      <!-- Load summary -->
-      <v-card variant="tonal" class="pa-4 mb-4">
-        <div class="d-flex align-center flex-wrap ga-3 mb-3">
-          <div>
-            <div class="text-body-small text-medium-emphasis">{{ $t('inventory.carrying') }}</div>
-            <div class="text-headline-small font-weight-bold">
-              {{ formatWeight(carried) || `0 ${weightUnit}` }}
-              <span v-if="inventory.thresholds" class="text-title-medium text-medium-emphasis font-weight-regular">
-                / {{ formatWeight(inventory.thresholds.capacity) }}
-              </span>
-            </div>
-          </div>
-          <v-spacer />
-          <v-chip :color="loadStatusColor(status)" variant="flat" :prepend-icon="loadStatusIcon(status)">
-            {{ $t(`inventory.status.${status}`) }}
-          </v-chip>
-        </div>
+      <!-- What sort of thing? Only the kinds they have -->
+      <div class="filters">
+        <button v-for="k in kinds" :key="k.kind" type="button" class="bare kind" :class="{ 'kind--on': only === k.kind }" :style="{ '--kind': tone(ITEM_KIND_LOOKS[k.kind].color) }" :aria-pressed="only === k.kind" @click="only = only === k.kind ? null : k.kind">
+          <v-icon size="17">{{ ITEM_KIND_LOOKS[k.kind].icon }}</v-icon>{{ $t(`inventory.kinds.${k.kind}`) }}<small>{{ k.count }}</small>
+        </button>
+        <button type="button" class="bare kind kind--add" :aria-expanded="showAdd" @click="showAdd = !showAdd"><v-icon size="17">{{ showAdd ? 'mdi-chevron-up' : 'mdi-plus' }}</v-icon>{{ $t('inventory.addItem') }}</button>
+      </div>
 
-        <CarryLoadBar :carried="carried" :thresholds="inventory.thresholds" :status="status" />
-
-        <div v-if="status === 'encumbered' || status === 'heavy' || status === 'over'" class="text-body-medium mt-3">
-          <v-icon size="small" class="mr-1" :color="loadStatusColor(status)">mdi-information</v-icon>
-          {{ $t(`inventory.effect.${status}`) }}
-        </div>
-
-        <v-alert
-          v-if="!inventory.thresholds"
-          type="info"
-          variant="tonal"
-          density="compact"
-          class="mt-3"
-          :text="$t('inventory.noStrength')"
-        />
-        <div v-else class="text-body-small text-medium-emphasis mt-2">
-          {{ $t('inventory.basedOnStrength', { str: inventory.strength }) }}
-          <div v-if="capacityBreakdown" class="mt-1">
-            <v-icon size="x-small" class="mr-1">mdi-weight</v-icon>
-            {{ $t('inventory.capacityWithBonus', { breakdown: capacityBreakdown }) }}
-          </div>
-        </div>
-      </v-card>
-
-      <!-- Item table -->
-      <v-table v-if="inventory.items.length > 0" density="comfortable" class="inventory-table">
-        <thead>
-          <tr>
-            <th>{{ $t('inventory.columns.item') }}</th>
-            <th class="text-center">{{ $t('inventory.columns.qty') }}</th>
-            <th class="text-right">{{ $t('inventory.columns.weightEach') }}</th>
-            <th class="text-right">{{ $t('inventory.columns.total') }}</th>
-            <th class="text-center">{{ $t('inventory.columns.equipped') }}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in inventory.items" :key="row.relation_id" :class="{ 'inv-missing': row.missing }">
-            <td>
-              <div class="d-flex align-center py-1">
-                <v-avatar size="36" rounded="lg" class="mr-3" :color="row.image_url ? undefined : 'surface-variant'">
-                  <v-img v-if="row.image_url" :src="`/uploads/${row.image_url}`" />
-                  <v-icon v-else :icon="getItemTypeIcon(row.item_type)" size="20" />
-                </v-avatar>
-                <div class="min-width-0">
-                  <div class="font-weight-medium d-flex align-center flex-wrap ga-1">
-                    <SharedEntityLink :id="row.item_id" type="item" :name="row.name" class="inv-name" />
-                    <v-chip v-if="row.missing" size="x-small" color="error" variant="tonal">
-                      <v-icon start size="x-small">{{ MISSING_ICONS[row.missing] }}</v-icon>{{ $t(`inventory.missing.${row.missing}`) }}
-                    </v-chip>
-                  </div>
-                  <div v-if="row.text" class="text-body-small text-medium-emphasis text-truncate" style="max-width: 220px">
-                    {{ row.text }}
-                  </div>
-                </div>
-              </div>
-            </td>
-            <td class="text-center text-no-wrap">
-              <v-btn
-                icon="mdi-minus"
-                size="x-small"
-                variant="text"
-                :disabled="row.quantity <= 1"
-                :aria-label="$t('inventory.decrease')"
-                @click="setQuantity(row, row.quantity - 1)"
-              />
-              <span class="qty-value">{{ row.quantity }}</span>
-              <v-btn
-                icon="mdi-plus"
-                size="x-small"
-                variant="text"
-                :aria-label="$t('inventory.increase')"
-                @click="setQuantity(row, row.quantity + 1)"
-              />
-            </td>
-            <td class="text-right">
-              <v-text-field
-                :model-value="weightInputs[row.relation_id]"
-                type="number"
-                min="0"
-                step="0.1"
-                :suffix="weightUnit"
-                :placeholder="$t('inventory.noWeight')"
-                density="compact"
-                variant="outlined"
-                hide-details
-                class="weight-input ml-auto"
-                @update:model-value="weightInputs[row.relation_id] = $event"
-                @change="saveWeight(row)"
-                @keyup.enter="saveWeight(row)"
-              />
-            </td>
-            <td class="text-right text-no-wrap font-weight-medium">
-              {{ row.weight === null ? '—' : formatWeight(row.weight * row.quantity) }}
-            </td>
-            <td class="text-center">
-              <v-checkbox-btn
-                :model-value="row.equipped"
-                :disabled="!!row.missing"
-                class="d-inline-flex"
-                @update:model-value="setEquipped(row, !!$event)"
-              />
-            </td>
-            <td class="text-right text-no-wrap">
-              <!-- Stolen / lost / taken: stays on the list so you know it was theirs -->
-              <v-menu>
-                <template #activator="{ props: menu }">
-                  <v-btn
-                    v-bind="menu"
-                    :icon="row.missing ? 'mdi-hand-back-left' : 'mdi-account-question-outline'"
-                    size="small"
-                    variant="text"
-                    :color="row.missing ? 'error' : undefined"
-                    :title="$t('inventory.missing.mark')"
-                    :aria-label="$t('inventory.missing.mark')"
-                  />
-                </template>
-                <v-list density="compact">
-                  <v-list-item
-                    v-for="r in MISSING_REASONS"
-                    :key="r"
-                    :prepend-icon="MISSING_ICONS[r]"
-                    :title="$t(`inventory.missing.${r}`)"
-                    :active="row.missing === r"
-                    @click="setMissing(row, r)"
-                  />
-                  <v-list-item v-if="row.missing" prepend-icon="mdi-check" :title="$t('inventory.missing.back')" @click="setMissing(row, null)" />
-                </v-list>
-              </v-menu>
-              <v-btn
-                icon="mdi-close"
-                size="small"
-                variant="text"
-                color="error"
-                :aria-label="$t('inventory.removeItem')"
-                @click="removeRow(row)"
-              />
-            </td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="3" class="font-weight-bold">{{ $t('inventory.columns.total') }}</td>
-            <td class="text-right font-weight-bold text-no-wrap">{{ formatWeight(carried) || `0 ${weightUnit}` }}</td>
-            <td colspan="2" />
-          </tr>
-        </tfoot>
-      </v-table>
-
-      <v-empty-state
-        v-else
-        icon="mdi-bag-personal-outline"
-        :title="$t('inventory.empty')"
-        :text="$t('inventory.emptyText')"
-      />
-
-      <v-alert
-        v-if="missingWeights > 0"
-        type="warning"
-        variant="tonal"
-        density="compact"
-        class="mt-3"
-        :text="$t('inventory.missingWeights', { count: missingWeights }, missingWeights)"
-      />
-
-      <!-- Add item -->
-      <div class="d-flex align-center flex-wrap ga-2 mt-4">
+      <div v-if="showAdd" class="d-flex align-center ga-2 mb-3">
         <v-autocomplete
           v-model:search="quickItemSearch"
           v-model="addItemId"
@@ -200,44 +27,44 @@
           density="compact"
           variant="outlined"
           hide-details
+          autofocus
           clearable
           class="flex-grow-1"
-          style="min-width: 220px"
         >
           <template #no-data>
             <SharedCreateFromSearch :search="quickItemSearch" type="Item" @created="quickItemCreated" />
           </template>
         </v-autocomplete>
-        <v-text-field
-          v-model.number="addQuantity"
-          type="number"
-          min="1"
-          :label="$t('inventory.columns.qty')"
-          density="compact"
-          variant="outlined"
-          hide-details
-          style="max-width: 96px"
-        />
-        <v-btn color="primary" prepend-icon="mdi-plus" :disabled="!addItemId" :loading="adding" @click="addItem">
-          {{ $t('common.add') }}
-        </v-btn>
+        <v-text-field v-model.number="addQuantity" type="number" min="1" :label="$t('inventory.columns.qty')" density="compact" variant="outlined" hide-details max-width="80" />
+        <v-btn color="primary" :disabled="!addItemId" :loading="adding" @click="addItem">{{ $t('common.add') }}</v-btn>
       </div>
+
+      <div v-if="shown.length" class="bag">
+        <BagItem
+          v-for="row in shown"
+          :key="row.relation_id"
+          :row="row"
+          :open="openId === row.relation_id"
+          :others="others"
+          @toggle="openId = openId === row.relation_id ? null : row.relation_id"
+          @save="save(row, $event)"
+          @weight="saveWeight(row, $event)"
+          @kind="saveKind(row, $event)"
+          @give="(to, n) => give(row, to, n)"
+          @drop="removeRow(row)"
+        />
+      </div>
+      <div v-else class="text-medium-emphasis py-2">{{ $t('inventory.empty') }}</div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import CarryLoadBar from '~/components/players/CarryLoadBar.vue'
+import BagItem from '~/components/players/BagItem.vue'
+import BagWeight from '~/components/players/BagWeight.vue'
 import PlayerPurse from '~/components/players/PlayerPurse.vue'
-import {
-  loadStatus,
-  serializeInventoryNotes,
-  MISSING_REASONS,
-  type MissingReason,
-  totalCarried,
-  type InventoryEntry,
-  type PlayerInventory,
-} from '~~/types/inventory'
+import { serializeInventoryNotes, totalCarried, type InventoryEntry, type PlayerInventory } from '~~/types/inventory'
+import { ITEM_KINDS, ITEM_KIND_LOOKS, itemKind, type ItemKind } from '~~/types/item-kinds'
 
 const props = defineProps<{ playerId: number }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -245,32 +72,35 @@ const emit = defineEmits<{ changed: [] }>()
 const entitiesStore = useEntitiesStore()
 const campaignStore = useCampaignStore()
 const snackbarStore = useSnackbarStore()
+const party = usePartyStore()
+const tone = useThemeTone()
 const { t } = useI18n()
-const { getItemTypeIcon } = useEntityIcons()
-const { weightUnit, formatWeight, weightToDisplay, weightFromDisplay } = useUnits()
+const { weightToDisplay, weightFromDisplay } = useUnits()
 
 const inventory = ref<PlayerInventory | null>(null)
 const purseRef = ref<{ reload: () => Promise<void> } | null>(null)
 const loading = ref(false)
+const only = ref<ItemKind | null>(null)
+const openId = ref<number | null>(null)
+const showAdd = ref(false)
 const adding = ref(false)
 const addItemId = ref<number | null>(null)
 const addQuantity = ref(1)
-/** What is shown in each weight box (display unit), keyed by relation id */
-const weightInputs = ref<Record<number, number | string | null>>({})
 
 const carried = computed(() => totalCarried(inventory.value?.items ?? []))
-const status = computed(() => loadStatus(carried.value, inventory.value?.strength ?? null, inventory.value?.thresholds?.bonus ?? 0))
-
-/** "165 + 15 lb" when a carry bonus is set, empty otherwise */
-const capacityBreakdown = computed(() => {
-  const th = inventory.value?.thresholds
-  if (!th || !th.bonus) return ''
-  const base = weightToDisplay(th.capacity - th.bonus) ?? 0
-  const bonus = weightToDisplay(Math.abs(th.bonus)) ?? 0
-  const fmt = (n: number) => Number(n.toFixed(2))
-  return `${fmt(base)} ${th.bonus > 0 ? '+' : '−'} ${fmt(bonus)} ${weightUnit.value}`
+const others = computed(() => party.party.filter(p => p.id !== props.playerId))
+const kindOf = (i: InventoryEntry) => itemKind(i.item_type, i.name)
+const kinds = computed(() => ITEM_KINDS
+  .map(kind => ({ kind, count: inventory.value?.items.filter(i => kindOf(i) === kind).length ?? 0 }))
+  .filter(k => k.count))
+/** Same kinds together, in the order of the filters */
+const shown = computed(() => (inventory.value?.items ?? [])
+  .filter(i => !only.value || kindOf(i) === only.value)
+  .sort((a, b) => ITEM_KINDS.indexOf(kindOf(a)) - ITEM_KINDS.indexOf(kindOf(b)) || a.name.localeCompare(b.name)))
+// The last one of a kind left the bag: back to everything
+watch(kinds, (list) => {
+  if (only.value && !list.some(k => k.kind === only.value)) only.value = null
 })
-const missingWeights = computed(() => inventory.value?.items.filter(i => i.weight === null).length ?? 0)
 
 const availableItems = computed(() =>
   (entitiesStore.items ?? [])
@@ -279,18 +109,13 @@ const availableItems = computed(() =>
     .sort((a, b) => a.name.localeCompare(b.name)),
 )
 
-function syncWeightInputs() {
-  const next: Record<number, number | null> = {}
-  for (const row of inventory.value?.items ?? []) next[row.relation_id] = weightToDisplay(row.weight)
-  weightInputs.value = next
-}
-
 async function load() {
   if (!props.playerId) return
+  const id = props.playerId
   loading.value = true
   try {
-    inventory.value = await $fetch<PlayerInventory>(`/api/players/${props.playerId}/inventory`)
-    syncWeightInputs()
+    const bag = await $fetch<PlayerInventory>(`/api/players/${id}/inventory`)
+    if (id === props.playerId) inventory.value = bag
   }
   catch (error) {
     console.error('Failed to load inventory:', error)
@@ -300,8 +125,18 @@ async function load() {
     loading.value = false
   }
 }
-
-watch(() => props.playerId, load, { immediate: true })
+watch(() => props.playerId, () => {
+  inventory.value = null
+  only.value = null
+  openId.value = null
+  load()
+}, { immediate: true })
+// Changed somewhere else (Claude, a potion from the party bar): refresh in place
+const { version: liveVersion } = useLiveRefresh()
+watch(liveVersion, () => {
+  load()
+  purseRef.value?.reload()
+})
 
 onMounted(async () => {
   const campaignId = campaignStore.activeCampaignId
@@ -310,95 +145,86 @@ onMounted(async () => {
   }
 })
 
-async function saveNotes(row: InventoryEntry) {
-  await $fetch(`/api/entity-relations/${row.relation_id}`, {
-    method: 'PATCH',
-    body: {
-      relationType: row.relation_type,
-      notes: serializeInventoryNotes({ quantity: row.quantity, equipped: row.equipped, text: row.text, missing: row.missing }),
-    },
-  })
+/** Tell the page, and let the party bar see the new weight right away */
+function changed() {
   emit('changed')
+  party.load(campaignStore.activeCampaignIdNumber)
+}
+function failed(error: unknown) {
+  console.error('Failed to save the bag:', error)
+  snackbarStore.error(t('inventory.saveError'))
 }
 
-async function setQuantity(row: InventoryEntry, quantity: number) {
-  if (quantity < 1) return
-  const previous = row.quantity
-  row.quantity = quantity
+async function save(row: InventoryEntry, change: Partial<InventoryEntry>) {
+  if (change.quantity !== undefined && change.quantity < 1) return
+  const before = { quantity: row.quantity, equipped: row.equipped, text: row.text, missing: row.missing }
+  Object.assign(row, change)
   try {
-    await saveNotes(row)
-  }
-  catch (error) {
-    row.quantity = previous
-    console.error('Failed to update quantity:', error)
-    snackbarStore.error(t('inventory.saveError'))
-  }
-}
-
-async function setEquipped(row: InventoryEntry, equipped: boolean) {
-  const previous = row.equipped
-  row.equipped = equipped
-  try {
-    await saveNotes(row)
-  }
-  catch (error) {
-    row.equipped = previous
-    console.error('Failed to update equipped:', error)
-    snackbarStore.error(t('inventory.saveError'))
-  }
-}
-
-const MISSING_ICONS: Record<MissingReason, string> = { stolen: 'mdi-incognito', lost: 'mdi-map-marker-question-outline', taken: 'mdi-shield-lock-outline' }
-
-async function setMissing(row: InventoryEntry, missing: MissingReason | null) {
-  const before = { missing: row.missing, equipped: row.equipped }
-  row.missing = missing
-  if (missing) row.equipped = false
-  try {
-    await saveNotes(row)
+    await $fetch<unknown>(`/api/entity-relations/${row.relation_id}` as string, {
+      method: 'PATCH',
+      body: { relationType: row.relation_type, notes: serializeInventoryNotes(row) },
+    })
+    changed()
   }
   catch (error) {
     Object.assign(row, before)
-    console.error('Failed to update missing:', error)
-    snackbarStore.error(t('inventory.saveError'))
+    failed(error)
   }
 }
 
-async function saveWeight(row: InventoryEntry) {
-  const shown = weightInputs.value[row.relation_id]
-  const shownNumber = shown === '' || shown === null || shown === undefined ? null : Number(shown)
+async function saveWeight(row: InventoryEntry, value: string) {
+  const typed = value === '' ? null : Number(value)
   // Unchanged → nothing to do (avoids rounding drift between lb and kg)
-  if (shownNumber === weightToDisplay(row.weight)) return
-  const pounds = weightFromDisplay(shownNumber)
-  if (shownNumber !== null && pounds === null) return // not a valid number — leave it
+  if (typed === weightToDisplay(row.weight)) return
+  const pounds = weightFromDisplay(typed)
+  if (typed !== null && pounds === null) return // not a valid number: leave it
   try {
-    await $fetch(`/api/items/${row.item_id}/weight`, { method: 'PATCH', body: { weight: pounds } })
+    await $fetch<unknown>(`/api/items/${row.item_id}/weight` as string, { method: 'PATCH', body: { weight: pounds } })
     // Weight belongs to the item, so every row of the same item changes
-    for (const r of inventory.value?.items ?? []) {
-      if (r.item_id === row.item_id) {
-        r.weight = pounds
-        weightInputs.value[r.relation_id] = weightToDisplay(pounds)
-      }
-    }
+    for (const r of inventory.value?.items ?? []) if (r.item_id === row.item_id) r.weight = pounds
     const stored = entitiesStore.items?.find(i => i.id === row.item_id)
     if (stored) stored.metadata = { ...(stored.metadata ?? {}), weight: pounds }
+    changed()
+  }
+  catch (error) {
+    failed(error)
+  }
+}
+
+async function saveKind(row: InventoryEntry, kind: ItemKind) {
+  const before = row.item_type
+  row.item_type = ITEM_KIND_LOOKS[kind].type
+  try {
+    await $fetch<unknown>(`/api/items/${row.item_id}/kind` as string, { method: 'PATCH', body: { kind } })
     emit('changed')
   }
   catch (error) {
-    console.error('Failed to save weight:', error)
-    snackbarStore.error(t('inventory.saveError'))
+    row.item_type = before
+    failed(error)
+  }
+}
+
+async function give(row: InventoryEntry, to: number, quantity: number) {
+  try {
+    await $fetch<unknown>(`/api/players/${props.playerId}/give` as string, { method: 'POST', body: { relationId: row.relation_id, to, quantity } })
+    snackbarStore.success(t('inventory.given', { item: row.name, name: party.byId(to)?.name ?? '' }))
+    openId.value = null
+    await load()
+    changed()
+  }
+  catch (error) {
+    failed(error)
   }
 }
 
 async function removeRow(row: InventoryEntry) {
   try {
-    await $fetch(`/api/entity-relations/${row.relation_id}`, { method: 'DELETE' })
+    await $fetch<unknown>(`/api/entity-relations/${row.relation_id}` as string, { method: 'DELETE' })
     if (inventory.value) inventory.value.items = inventory.value.items.filter(r => r.relation_id !== row.relation_id)
-    emit('changed')
+    changed()
   }
   catch (error) {
-    console.error('Failed to remove item:', error)
-    snackbarStore.error(t('inventory.saveError'))
+    failed(error)
   }
 }
 
@@ -407,31 +233,22 @@ async function addItem() {
   const quantity = Math.max(1, Math.floor(Number(addQuantity.value) || 1))
   // Already carrying it → just raise the quantity
   const existing = inventory.value?.items.find(r => r.item_id === addItemId.value)
-  if (existing) {
-    await setQuantity(existing, existing.quantity + quantity)
-    addItemId.value = null
-    addQuantity.value = 1
-    return
-  }
   adding.value = true
   try {
-    await $fetch('/api/entity-relations', {
-      method: 'POST',
-      body: {
-        fromEntityId: props.playerId,
-        toEntityId: addItemId.value,
-        relationType: 'carries',
-        notes: { quantity, equipped: false },
-      },
-    })
+    if (existing) await save(existing, { quantity: existing.quantity + quantity })
+    else {
+      await $fetch<unknown>('/api/entity-relations' as string, {
+        method: 'POST',
+        body: { fromEntityId: props.playerId, toEntityId: addItemId.value, relationType: 'carries', notes: { quantity, equipped: false } },
+      })
+      await load()
+      changed()
+    }
     addItemId.value = null
     addQuantity.value = 1
-    await load()
-    emit('changed')
   }
   catch (error) {
-    console.error('Failed to add item:', error)
-    snackbarStore.error(t('inventory.saveError'))
+    failed(error)
   }
   finally {
     adding.value = false
@@ -448,26 +265,60 @@ function quickItemCreated(e: { id: number, name: string }) {
 </script>
 
 <style scoped>
-.weight-input {
-  max-width: 120px;
-  min-width: 96px;
+.top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-bottom: 14px;
 }
-.qty-value {
-  display: inline-block;
-  min-width: 2ch;
-  text-align: center;
-  font-weight: 500;
+.top__load {
+  flex: 1;
+  min-width: 240px;
 }
-.min-width-0 {
-  min-width: 0;
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
 }
-.inventory-table :deep(td) {
-  vertical-align: middle;
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--kind) 14%, transparent);
 }
-.inv-missing td {
-  opacity: 0.6;
+.kind .v-icon {
+  color: var(--kind);
 }
-.inv-missing .inv-name {
-  text-decoration: line-through;
+.kind small {
+  opacity: 0.65;
+}
+.kind:hover {
+  background: color-mix(in srgb, var(--kind) 28%, transparent);
+}
+.kind--on,
+.kind--on:hover {
+  background: color-mix(in srgb, var(--kind) 48%, transparent);
+}
+.kind--on .v-icon {
+  color: inherit;
+}
+.kind--add {
+  --kind: rgb(var(--v-theme-on-surface));
+}
+/* An open card takes the whole row; the ones after it fill the gap, nobody changes size */
+.bag {
+  display: grid;
+  grid-auto-flow: dense;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  align-items: start;
+  gap: 6px;
 }
 </style>

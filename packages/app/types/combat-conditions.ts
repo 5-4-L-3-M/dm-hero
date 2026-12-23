@@ -29,6 +29,16 @@ export const CONDITIONS: ConditionDef[] = [
   { key: 'unconscious', name: 'Unconscious', icon: 'mdi-bed', color: '#E53935', rule: 'Incapacitated and prone, drops what it holds. Fails Str and Dex saves. Hits within 5 ft are crits.' },
 ]
 
+/** Several at once: the one that changes the fight most comes first, wherever they show */
+const WORST_FIRST = ['unconscious', 'petrified', 'paralyzed', 'stunned', 'incapacitated', 'restrained', 'grappled', 'blinded', 'frightened', 'poisoned', 'charmed', 'prone', 'exhaustion', 'deafened', 'invisible']
+export const conditionRank = (key: string) => (WORST_FIRST.indexOf(key) + 1) || 99
+
+/** Black or white, whichever reads on this color */
+export function inkOn(color: string): string {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255) as [number, number, number]
+  return 0.299 * r + 0.587 * g + 0.114 * b > 0.55 ? '#111' : '#fff'
+}
+
 /** Concentration has its own look (a dashed ring), not a condition color */
 export const CONCENTRATION_COLOR = '#B39DDB'
 /** Effects that aren't a condition */

@@ -112,3 +112,20 @@ export function payFromPurse(purse: Purse, price: number, denoms: Denomination[]
   }
   return next
 }
+
+/**
+ * What was typed on one coin: "+5" adds, "-3" spends, "12" sets it.
+ * Spending more of a coin than there is breaks bigger ones and gives change.
+ * null = not a number, or they can't afford it.
+ */
+export function purseAfter(purse: Purse, code: string, text: string, denoms: Denomination[]): Purse | null {
+  const t = text.trim().replace(/\s+/g, '').replace(/[–−]/g, '-')
+  if (!/^[+-]?\d{1,7}$/.test(t)) return null
+  const now = cleanPurse(purse, denoms)
+  const coin = denoms.find(d => d.code === code)
+  if (!coin) return null
+  const n = Number(t)
+  const next = /^[+-]/.test(t) ? now[code]! + n : n
+  if (next >= 0) return { ...now, [code]: next }
+  return payFromPurse(now, -n * coin.rate, denoms)
+}
