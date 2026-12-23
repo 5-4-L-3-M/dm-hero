@@ -14,14 +14,42 @@ function toLch(hex: string): [number, number, number] {
   return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(x, y), (Math.atan2(y, x) * 180) / Math.PI]
 }
 
-/** A fixed colour in the theme's own tone: keeps its hue, takes the lightness and strength of the theme's main colour */
-export function themed(color: string, primary: string): string {
+/** OKLCH → "#rrggbb", clipped to what a screen can show */
+function toHex(L: number, C: number, H: number): string {
+  const a = C * Math.cos((H * Math.PI) / 180)
+  const b = C * Math.sin((H * Math.PI) / 180)
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3
+  return '#' + [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ].map((v) => {
+    const x = Math.min(1, Math.max(0, v))
+    const g = x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055
+    return Math.round(g * 255).toString(16).padStart(2, '0')
+  }).join('')
+}
+
+function toneOf(color: string, primary: string): [number, number, number] {
   const [l, c, h] = toLch(color)
   const [tl, tc] = toLch(primary)
   // Its own lightness still counts a little, so rain and heavy rain stay apart
   const light = Math.min(0.92, Math.max(0.35, tl + (l - 0.7) * 0.35))
   const strength = Math.min(1.25, Math.max(0.45, tc / 0.13))
-  return `oklch(${light.toFixed(3)} ${(c * strength).toFixed(3)} ${h.toFixed(1)})`
+  return [light, c * strength, h]
+}
+
+/** A fixed colour in the theme's own tone: keeps its hue, takes the lightness and strength of the theme's main colour */
+export function themed(color: string, primary: string): string {
+  const [l, c, h] = toneOf(color, primary)
+  return `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)})`
+}
+
+/** The same as hex, for Vuetify's theme colours, which can't be oklch() */
+export function themedHex(color: string, primary: string): string {
+  return toHex(...toneOf(color, primary))
 }
 
 export function useThemeTone() {

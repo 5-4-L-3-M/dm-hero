@@ -5,7 +5,21 @@ import { de, en, es, fr, it, zhHans } from 'vuetify/locale'
 import '@mdi/font/css/materialdesignicons.css'
 import 'vuetify/styles'
 import { themes, DEFAULT_THEME, THEME_NAMES, type ThemeName } from '~/composables/themes'
+import { themedHex } from '~/composables/useThemeTone'
+import { inkOn } from '~~/types/combat-conditions'
 import { THEME_COOKIE } from '~/composables/useThemePreference'
+
+// What a fight needs beyond the theme's own colors. Use as color="magic".
+const FIGHT_COLORS = { strike: '#e53935', swift: '#f57c00', react: '#42a5f5', magic: '#ba68c8', gold: '#ffb300', fire: '#ff7043', charge: '#26a69a' }
+
+/** Every theme gets the fight colors in its own tone */
+const toned = Object.fromEntries(Object.entries(themes).map(([name, t]) => [name, {
+  ...t,
+  colors: { ...t.colors, ...Object.fromEntries(Object.entries(FIGHT_COLORS).flatMap(([k, c]) => {
+    const own = themedHex(c, String(t.colors?.primary))
+    return [[k, own], [`on-${k}`, inkOn(own)]]
+  })) },
+}]))
 
 export default defineNuxtPlugin((nuxtApp) => {
   // Read the saved theme cookie so SSR renders with the correct theme from
@@ -29,7 +43,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     },
     theme: {
       defaultTheme: initialTheme,
-      themes,
+      themes: toned,
     },
     // Pin the v3 breakpoint thresholds so layouts written against v3 still match v4.
     // v4 default breakpoints are smaller and shift everything down — see #301.

@@ -73,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import { QUICK_LINK_CONFIG } from '~~/types/quick-link'
 
 const { t } = useI18n()
@@ -134,17 +135,7 @@ const targetIcon = computed(() => {
   return icons[props.targetType] || 'mdi-help'
 })
 
-const avatarColor = computed(() => {
-  const colors: Record<string, string> = {
-    NPC: 'blue-lighten-4',
-    Location: 'green-lighten-4',
-    Item: 'orange-lighten-4',
-    Faction: 'purple-lighten-4',
-    Lore: 'brown-lighten-4',
-    Player: 'cyan-lighten-4',
-  }
-  return colors[props.targetType] || 'grey-lighten-3'
-})
+const avatarColor = computed(() => kindColor(props.targetType))
 
 const translatedRelationType = computed(() => {
   if (!targetConfig.value) return props.relationType

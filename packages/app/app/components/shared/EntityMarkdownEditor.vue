@@ -184,7 +184,7 @@
               {{ entity.subtitle }}
             </v-list-item-subtitle>
             <template #append>
-              <v-chip size="x-small" :color="getEntityColor(entity.type)" variant="flat">
+              <v-chip size="x-small" :color="kindColor(entity.type)" variant="flat">
                 {{ entity.typeLabel }}
               </v-chip>
             </template>
@@ -533,19 +533,6 @@ function getEntityIcon(type: EntityType | string): string {
     session: 'mdi-calendar',
   }
   return icons[type] || 'mdi-link'
-}
-
-function getEntityColor(type: EntityType | string): string {
-  const colors: Record<string, string> = {
-    npc: 'warning',
-    location: 'brown',
-    item: 'orange',
-    faction: 'info',
-    lore: 'purple',
-    player: 'success',
-    session: 'primary',
-  }
-  return colors[type] || 'grey'
 }
 
 function resolveEntityName(type: string, id: number): string {

@@ -9,7 +9,7 @@
             <v-avatar
               size="160"
               rounded="lg"
-              :color="imageUrl ? undefined : 'grey-lighten-2'"
+              :color="imageUrl ? undefined : 'surface-variant'"
               :style="imageUrl ? 'cursor: pointer;' : ''"
               @click="imageUrl ? $emit('preview-image', imageUrl) : null"
             >

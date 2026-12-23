@@ -106,12 +106,12 @@
         <div class="d-flex align-center mt-3 mb-1">
           <span class="text-label-large">{{ $t('naval.fires') }}</span>
           <v-spacer />
-          <v-btn v-for="s in fireSizes" :key="s" size="x-small" variant="tonal" color="deep-orange" class="ml-1" @click="addFire(s)">
+          <v-btn v-for="s in fireSizes" :key="s" size="x-small" variant="tonal" color="fire" class="ml-1" @click="addFire(s)">
             + {{ $t(`naval.fireSizes.${s}`) }}
           </v-btn>
         </div>
         <div v-for="f in d.fires" :key="f.id" class="weapon-row">
-          <v-icon color="deep-orange" size="small">mdi-fire</v-icon>
+          <v-icon color="fire" size="small">mdi-fire</v-icon>
           <span class="flex-grow-1">
             {{ $t(`naval.fireSizes.${f.size}`) }} · {{ FIRE_TABLE[f.size].dice }}/{{ $t('naval.roundShort') }}
             <span class="text-medium-emphasis">· {{ f.roundsLeft == null ? $t('naval.burning') : $t('naval.roundsLeft', { n: f.roundsLeft }) }}</span>
@@ -185,7 +185,7 @@ const chips = computed(() => {
   if (cond.value.sinking) out.push({ text: t('naval.sinking'), color: 'error' })
   if (props.detailed && cond.value.disabled) out.push({ text: t('naval.disabled'), color: 'error' })
   else if (props.detailed && cond.value.halfMast) out.push({ text: t('naval.halfMast'), color: 'warning' })
-  if (props.detailed && d.value.fires.length) out.push({ text: t('naval.onFire'), color: 'deep-orange' })
+  if (props.detailed && d.value.fires.length) out.push({ text: t('naval.onFire'), color: 'fire' })
   return out
 })
 

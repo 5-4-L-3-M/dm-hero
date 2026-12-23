@@ -23,7 +23,7 @@
           {{ $t(`encounters.guided.${pill.key}`) }}
           <v-tooltip activator="parent" location="top" max-width="280">{{ $t(`encounters.guided.tip.${pill.key}`) }}</v-tooltip>
         </v-chip>
-        <v-chip v-if="state.attacks_left > 0" color="red-darken-1" variant="flat" prepend-icon="mdi-sword">
+        <v-chip v-if="state.attacks_left > 0" color="strike" variant="flat" prepend-icon="mdi-sword">
           {{ $t('encounters.guided.attacksLeft', { n: state.attacks_left }) }}
           <v-tooltip activator="parent" location="top" max-width="280">{{ $t('encounters.guided.tip.attacksLeft') }}</v-tooltip>
         </v-chip>
@@ -59,7 +59,7 @@
             :key="n"
             size="18"
             class="pip"
-            :color="n <= res.slots[lvl]!.max - res.slots[lvl]!.used ? 'purple-lighten-2' : 'grey'"
+            :color="n <= res.slots[lvl]!.max - res.slots[lvl]!.used ? 'magic' : 'grey'"
             @click="spendSlot(lvl, n <= res.slots[lvl]!.max - res.slots[lvl]!.used ? 1 : -1)"
           >
             {{ n <= res.slots[lvl]!.max - res.slots[lvl]!.used ? 'mdi-circle' : 'mdi-circle-outline' }}
@@ -72,7 +72,7 @@
             :key="n"
             size="16"
             class="pip"
-            :color="n <= res.uses[k]!.max - res.uses[k]!.used ? 'teal' : 'grey'"
+            :color="n <= res.uses[k]!.max - res.uses[k]!.used ? 'charge' : 'grey'"
             @click="spendUse(k, n <= res.uses[k]!.max - res.uses[k]!.used ? 1 : -1)"
           >
             {{ n <= res.uses[k]!.max - res.uses[k]!.used ? 'mdi-square-rounded' : 'mdi-square-rounded-outline' }}
@@ -137,7 +137,7 @@
         <div class="d-flex align-center ga-2 mb-1 flex-wrap">
           <span class="text-headline-small">{{ plan.name }}</span>
           <v-chip size="x-small" variant="tonal">{{ $t(`encounters.guided.${plan.cost}`) }}</v-chip>
-          <v-chip v-if="plan.concentration" size="x-small" color="purple-lighten-2" variant="flat" prepend-icon="mdi-head-flash">{{ $t('encounters.guided.conc') }}</v-chip>
+          <v-chip v-if="plan.concentration" size="x-small" color="magic" variant="flat" prepend-icon="mdi-head-flash">{{ $t('encounters.guided.conc') }}</v-chip>
         </div>
 
         <!-- One-line summary; Edit opens the details -->
@@ -252,7 +252,7 @@
           <template v-if="phase === 'attack'">
             <v-btn color="error" variant="tonal" prepend-icon="mdi-close" @click="attackResult('miss')">{{ $t('encounters.guided.miss') }}</v-btn>
             <v-btn color="success" variant="flat" prepend-icon="mdi-check" @click="attackResult('hit')">{{ $t('encounters.guided.hit') }}</v-btn>
-            <v-btn color="amber-darken-2" variant="flat" prepend-icon="mdi-star" @click="attackResult('crit')">
+            <v-btn color="gold" variant="flat" prepend-icon="mdi-star" @click="attackResult('crit')">
               {{ $t('encounters.guided.crit') }}
               <v-tooltip activator="parent" location="top">{{ $t('encounters.guided.tip.crit') }}</v-tooltip>
             </v-btn>
@@ -274,7 +274,7 @@
           </template>
 
           <template v-else-if="phase === 'conditions'">
-            <v-btn v-for="c in conditionSteps" :key="c.condition" color="deep-orange" variant="tonal" prepend-icon="mdi-tag" @click="applyCondition(c)">
+            <v-btn v-for="c in conditionSteps" :key="c.condition" color="fire" variant="tonal" prepend-icon="mdi-tag" @click="applyCondition(c)">
               {{ c.condition }}<span v-if="c.rounds">&nbsp;({{ c.rounds }})</span>
             </v-btn>
             <v-btn variant="flat" color="primary" append-icon="mdi-arrow-right" @click="finishTarget">{{ $t('encounters.guided.next') }}</v-btn>
@@ -337,9 +337,9 @@ function saveState(u: Partial<TurnState>) {
   emit('update', { turn_state: { ...state.value, ...u } })
 }
 const pills = computed(() => [
-  { key: 'action' as const, icon: 'mdi-sword', color: 'red-darken-1', used: state.value.action },
-  { key: 'bonus' as const, icon: 'mdi-flash', color: 'orange-darken-2', used: state.value.bonus },
-  { key: 'reaction' as const, icon: 'mdi-reply', color: 'blue', used: state.value.reaction },
+  { key: 'action' as const, icon: 'mdi-sword', color: 'strike', used: state.value.action },
+  { key: 'bonus' as const, icon: 'mdi-flash', color: 'swift', used: state.value.bonus },
+  { key: 'reaction' as const, icon: 'mdi-reply', color: 'react', used: state.value.reaction },
 ])
 function togglePill(k: 'action' | 'bonus' | 'reaction') {
   saveState({ [k]: !state.value[k] })
@@ -392,11 +392,11 @@ const groups = computed(() => {
   const spellTexts = [...(b?.actions ?? []), ...(b?.traits ?? [])].filter(f => isSpellList(f.name) || /spellcasting/i.test(f.name))
   const spells = [...new Map(spellTexts.flatMap(f => spellsIn(f.text, isSpellList(f.name))).map(x => [x.name.toLowerCase(), x])).values()]
   return [
-    { key: 'actions', color: 'red-darken-1', items: feats(b?.actions, 'action') },
-    { key: 'bonus', color: 'orange-darken-2', items: feats(b?.bonus_actions, 'bonus') },
-    { key: 'reactions', color: 'blue', items: [...feats(b?.reactions, 'reaction'), { name: t('encounters.guided.opportunity'), text: t('encounters.guided.tip.opportunity'), cost: 'reaction' as ActionCost }] },
-    { key: 'legendary', color: 'amber-darken-2', items: feats(b?.legendary, 'legendary') },
-    { key: 'spells', color: 'purple-lighten-2', items: spells },
+    { key: 'actions', color: 'strike', items: feats(b?.actions, 'action') },
+    { key: 'bonus', color: 'swift', items: feats(b?.bonus_actions, 'bonus') },
+    { key: 'reactions', color: 'react', items: [...feats(b?.reactions, 'reaction'), { name: t('encounters.guided.opportunity'), text: t('encounters.guided.tip.opportunity'), cost: 'reaction' as ActionCost }] },
+    { key: 'legendary', color: 'gold', items: feats(b?.legendary, 'legendary') },
+    { key: 'spells', color: 'magic', items: spells },
   ].filter(g => g.items.length)
 })
 
