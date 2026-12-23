@@ -122,12 +122,15 @@
             <StoryClockTile v-for="c in store.clocksOfBeat(beat.id)" :key="c.id" :clock="c" dense :show-beat="false" @edit="clocksRef?.openEdit($event)" />
           </div>
           <SharedFormattedText v-if="beat.body" :text="beat.body" class="text-body-medium run-body mb-2" />
+          <div v-if="beat.entities.some(e => e.type === 'NPC')" class="run-people mb-2">
+            <SharedPersonCard v-for="e in beat.entities.filter(e => e.type === 'NPC')" :id="e.id" :key="e.id" :name="e.name" :image="store.entities.find(x => x.id === e.id)?.image_url" />
+          </div>
           <div v-if="beat.location_name || beat.entities.length" class="d-flex flex-wrap ga-1">
             <v-chip v-if="beat.location_name" size="small" variant="tonal" color="green">
               <v-icon start size="small">mdi-map-marker</v-icon>
               <SharedEntityLink :id="beat.location_id" type="Location" :name="beat.location_name" />
             </v-chip>
-            <v-chip v-for="e in beat.entities" :key="e.id" size="small" variant="tonal">
+            <v-chip v-for="e in beat.entities.filter(e => e.type !== 'NPC')" :key="e.id" size="small" variant="tonal">
               <v-icon start size="small">{{ iconFor(e.type) }}</v-icon>
               <SharedEntityLink :id="e.id" :type="e.type" :name="e.name" />
             </v-chip>
@@ -290,6 +293,12 @@ async function restore(beat: StoryBeat) {
 </script>
 
 <style scoped>
+.run-people {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  align-items: start;
+  gap: 8px;
+}
 .run-sheet {
   max-width: 900px;
 }

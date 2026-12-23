@@ -60,14 +60,14 @@ describe('navigation layout', () => {
       const to = layout.findIndex((e, i) => i >= from && isNavSection(e))
       return layout.slice(from, to < 0 ? undefined : to)
     }
-    expect(part('play').slice(0, 3)).toEqual(['maps', 'players', 'encounters'])
+    expect(part('play').slice(0, 4)).toEqual(['tonight', 'maps', 'players', 'encounters'])
     expect(part('prep').slice(0, 2)).toEqual(['quests', 'story'])
     expect(part('wiki')[0]).toBe('npcs')
     expect(layout.filter(e => !isNavSection(e)).sort()).toEqual([...NAV_KEYS].sort())
 
     // What's stored from then on isn't sorted again: a page moved to another section stays there
     const moved = await call<string[]>('index.put.ts', { layout: ['section:play', 'npcs', 'section:own1:  My   ship ', 'maps'] })
-    expect(moved.slice(0, 2)).toEqual(['section:play', 'npcs'])
+    expect(moved.slice(0, 3)).toEqual(['section:play', 'tonight', 'npcs'])
     expect(moved).toContain('section:own1:My ship')
     expect(await call('index.get.ts')).toEqual(moved)
   })

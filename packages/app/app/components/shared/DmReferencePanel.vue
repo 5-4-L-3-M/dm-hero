@@ -42,7 +42,7 @@
             <!-- Edit in place -->
             <template v-if="editingId === s.id">
               <v-text-field :ref="setTitleField" v-model="draft.title" :label="$t('dmReference.sectionTitle')" variant="outlined" density="compact" class="mb-2" hide-details @keydown.space.stop @keydown.enter.stop="save(s)" />
-              <v-textarea v-model="draft.body" variant="outlined" density="compact" auto-grow rows="8" hide-details class="dm-ref__editor" />
+              <SharedTextArea v-model="draft.body" variant="outlined" density="compact" auto-grow rows="8" hide-details class="dm-ref__editor" />
               <div class="text-body-small text-medium-emphasis mt-1">{{ $t('dmReference.formatHint') }}</div>
               <div class="d-flex flex-wrap align-center ga-2 mt-3">
                 <v-btn size="small" color="primary" variant="flat" :loading="saving" @click="save(s)">{{ $t('common.save') }}</v-btn>

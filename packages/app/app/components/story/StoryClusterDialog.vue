@@ -108,7 +108,7 @@
             <SharedCreateFromSearch :search="quickEntitiesSearch" type="NPC" @created="quickEntitiesCreated" />
           </template>
         </v-autocomplete>
-        <v-textarea v-model="form.notes" :label="$t('story.cluster.notes')" variant="outlined" rows="2" auto-grow />
+        <SharedTextArea v-model="form.notes" :label="$t('story.cluster.notes')" variant="outlined" rows="2" auto-grow />
       </v-card-text>
       <v-card-actions>
         <v-spacer />

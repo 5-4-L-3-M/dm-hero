@@ -20,7 +20,7 @@
           <v-btn v-for="s in BEAT_STATUSES" :key="s" :value="s" size="small">{{ $t(`story.beatStatus.${s}`) }}</v-btn>
         </v-btn-toggle>
 
-        <v-textarea
+        <SharedTextArea
           v-model="form.body"
           :label="$t('story.beat.body')"
           :hint="$t('story.beat.bodyHint')"

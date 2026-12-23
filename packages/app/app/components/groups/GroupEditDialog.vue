@@ -17,7 +17,7 @@
         />
 
         <!-- Description -->
-        <v-textarea
+        <SharedTextArea
           v-model="form.description"
           :label="$t('groups.description')"
           variant="outlined"

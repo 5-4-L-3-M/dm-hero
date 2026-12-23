@@ -78,7 +78,7 @@
                 class="mt-2 mb-4"
               />
 
-              <v-textarea
+              <SharedTextArea
                 v-model="form.description"
                 :label="$t('locations.description')"
                 variant="outlined"
@@ -120,7 +120,7 @@
                 </v-col>
               </v-row>
 
-              <v-textarea
+              <SharedTextArea
                 v-model="form.metadata.notes"
                 :label="$t('locations.notes')"
                 variant="outlined"
@@ -225,7 +225,7 @@
               class="mb-4"
             />
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.description"
               :label="$t('locations.description')"
               variant="outlined"
@@ -267,7 +267,7 @@
               </v-col>
             </v-row>
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.metadata.notes"
               :label="$t('locations.notes')"
               variant="outlined"

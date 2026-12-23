@@ -4,7 +4,7 @@
 
 export const NAV_KEYS = [
   'search', 'story', 'quests', 'npcs', 'roster', 'locations', 'items', 'factions', 'lore', 'players', 'sessions',
-  'gameTable', 'encounters', 'monsters', 'rollTables', 'calendar', 'maps', 'music', 'groups', 'notes',
+  'gameTable', 'encounters', 'monsters', 'rollTables', 'calendar', 'maps', 'music', 'groups', 'notes', 'tonight', 'rules',
 ] as const
 export type NavKey = typeof NAV_KEYS[number]
 
@@ -15,7 +15,7 @@ export type NavLayoutEntry = NavKey | `divider:${string}` | `section:${string}`
 export const NAV_SECTIONS = ['play', 'prep', 'wiki'] as const
 export type NavSectionKey = typeof NAV_SECTIONS[number]
 export const NAV_SECTION_ITEMS: Record<NavSectionKey, NavKey[]> = {
-  play: ['encounters', 'players', 'maps', 'calendar', 'rollTables', 'gameTable', 'music'],
+  play: ['tonight', 'encounters', 'players', 'maps', 'calendar', 'rollTables', 'rules', 'gameTable', 'music'],
   prep: ['story', 'quests', 'sessions', 'roster', 'notes'],
   wiki: ['npcs', 'locations', 'factions', 'items', 'monsters', 'lore', 'groups'],
 }
@@ -77,8 +77,12 @@ export function normalizeNavLayout(value: unknown): NavLayoutEntry[] {
     const at = home ? result.findIndex(e => parseNavSection(e)?.id === home) : -1
     if (at < 0) result.push(key)
     else {
-      // The end of its section
+      // The end of its section, or the top when that's its place
       let end = at + 1
+      if (NAV_SECTION_ITEMS[home!][0] === key) {
+        result.splice(end, 0, key)
+        continue
+      }
       while (end < result.length && !isNavSection(result[end]!)) end++
       result.splice(end, 0, key)
     }

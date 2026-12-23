@@ -49,8 +49,9 @@
             <v-icon size="x-small">mdi-flash</v-icon>
             {{ [b.trigger_location_name, b.trigger_npc_name, b.trigger_note].filter(Boolean).join(' · ') }}
           </div>
+          <SharedPersonCard v-for="e in b.entities.filter(e => e.type === 'NPC')" :id="e.id" :key="e.id" :name="e.name" :image="story.entities.find(x => x.id === e.id)?.image_url" class="mb-2" />
           <div v-if="b.entities.length" class="d-flex flex-wrap ga-1">
-            <SharedEntityLink v-for="e in b.entities" :id="e.id" :key="`${e.type}${e.id}`" :type="e.type" :name="e.name" class="text-body-small" />
+            <SharedEntityLink v-for="e in b.entities.filter(e => e.type !== 'NPC')" :id="e.id" :key="`${e.type}${e.id}`" :type="e.type" :name="e.name" class="text-body-small" />
           </div>
         </div>
       </div>
@@ -58,7 +59,8 @@
     <div v-else class="text-body-medium text-medium-emphasis">{{ $t('dashboardBoards.cards.nextSession.empty') }}</div>
 
     <div class="d-flex ga-2 flex-wrap mt-auto">
-      <v-btn size="small" variant="flat" color="primary" prepend-icon="mdi-format-list-numbered" to="/story?tab=run">{{ $t('dashboardBoards.cards.nextSession.runSheet') }}</v-btn>
+      <v-btn size="small" variant="flat" color="primary" prepend-icon="mdi-weather-night" to="/tonight">{{ $t('nav.tonight') }}</v-btn>
+      <v-btn size="small" variant="tonal" prepend-icon="mdi-format-list-numbered" to="/story?tab=run">{{ $t('dashboardBoards.cards.nextSession.runSheet') }}</v-btn>
       <v-btn size="small" variant="tonal" prepend-icon="mdi-notebook" to="/sessions">{{ $t('dashboardBoards.cards.nextSession.sessions') }}</v-btn>
     </div>
   </div>

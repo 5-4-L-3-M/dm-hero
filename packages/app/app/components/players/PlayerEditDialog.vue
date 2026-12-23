@@ -153,7 +153,7 @@
               </div>
             </v-card>
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.description"
               :label="$t('players.description')"
               :placeholder="$t('players.descriptionPlaceholder')"
@@ -223,7 +223,7 @@
               class="mb-3"
             />
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.notes"
               :label="$t('players.notes')"
               :placeholder="$t('players.notesPlaceholder')"
@@ -343,7 +343,7 @@
             class="mb-3"
           />
 
-          <v-textarea
+          <SharedTextArea
             v-model="form.description"
             :label="$t('players.description')"
             :placeholder="$t('players.descriptionPlaceholder')"
@@ -399,7 +399,7 @@
             class="mb-3"
           />
 
-          <v-textarea
+          <SharedTextArea
             v-model="form.notes"
             :label="$t('players.notes')"
             :placeholder="$t('players.notesPlaceholder')"

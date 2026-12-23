@@ -66,7 +66,9 @@
       "play": "Play",
       "prep": "Prep",
       "wiki": "Wiki"
-    }
+    },
+    "tonight": "Tonight",
+    "rules": "Rules"
   },
   "themes": {
     "dark": "Dark (Midnight Tavern)",
@@ -4522,6 +4524,134 @@
       "afternoon": "Afternoon",
       "dusk": "Dusk",
       "night": "Night"
+    }
+  },
+  "ladder": {
+    "title": "Roll ladder",
+    "roll": "Roll",
+    "typeRoll": "What did they roll? {name}"
+  },
+  "textTools": {
+    "bold": "Bold",
+    "bullet": "Bullet list",
+    "heading": "Heading",
+    "ladderText": "ROLL: Insight\nfail: \n10: \n15: \n20: ",
+    "blocks": {
+      "read": "Read aloud",
+      "see": "What they see",
+      "who": "Who's here",
+      "hidden": "Hidden",
+      "hooks": "Hooks",
+      "if": "If they say no",
+      "dont": "Don't",
+      "ending": "Ending"
+    }
+  },
+  "cards": {
+    "clickToEdit": "Click to change",
+    "saveFailed": "That line didn't save. Try again.",
+    "slotsButton": "Change the lines",
+    "slotsTitle": "Lines on every card",
+    "slotsHint": "Same lines for every person",
+    "color": "Color",
+    "up": "Move up",
+    "down": "Move down",
+    "addSlot": "Add a line",
+    "slotsSafe": "Removing a line only hides it. Add it again under the same name and the words are back."
+  },
+  "notYet": {
+    "title": "Not yet",
+    "add": "Not yet… (what they must not give away)",
+    "remove": "Remove this note",
+    "who": "Add a note to someone or somewhere",
+    "showAll": "Show {n} more",
+    "onlyTonight": "Only tonight"
+  },
+  "tonight": {
+    "left": "{n} scene left | {n} scenes left",
+    "addBox": "Add a box",
+    "addNote": "Write a note in it",
+    "rename": "Rename",
+    "toMain": "Move to the wide side",
+    "toSide": "Move to the narrow side",
+    "removeBox": "Remove box",
+    "removeTitle": "Remove this box?",
+    "removeText": "What you wrote in it goes too.",
+    "removeAuto": "Nothing else is deleted. You can add it again any time.",
+    "drag": "Drag to move",
+    "boxMenu": "Options for {name}",
+    "open": "Open",
+    "fold": "Fold",
+    "clickToWrite": "Click to write",
+    "boxes": {
+      "text": "Notes",
+      "champions": "Who has something tonight",
+      "scenes": "Scenes",
+      "order": "Scene order",
+      "maybe": "If they go",
+      "ideas": "Loose ideas",
+      "people": "Who's here",
+      "places": "Places",
+      "notyet": "Don't",
+      "ready": "Ready board",
+      "clocks": "Clocks",
+      "rulings": "Table rulings",
+      "before": "Before you start",
+      "town": "Town rules"
+    },
+    "champions": {
+      "has": "{n} scene tonight | {n} scenes tonight",
+      "nothing": "Nothing planned tonight",
+      "never": "No scene logged yet",
+      "since": "{n} session since their last scene | {n} sessions since their last scene",
+      "lastTime": "Had a scene last session"
+    },
+    "scenes": {
+      "empty": "Drag a scene here",
+      "add": "+ Add a scene",
+      "found": "This scene spells out {names}. Put those lines on their cards?",
+      "move": "Move to cards",
+      "putBack": "Put the old text back",
+      "takeOff": "Not this session",
+      "off": "\"{title}\" is off the list"
+    },
+    "people": {
+      "find": "Find someone",
+      "empty": "No one is linked to tonight's scenes yet",
+      "page": "Open full page"
+    },
+    "places": {
+      "empty": "No places linked yet"
+    },
+    "ready": {
+      "picture": "Picture",
+      "pin": "Map pin",
+      "prices": "Prices",
+      "addColumn": "+ Add your own column",
+      "removeColumn": "Remove {name}"
+    }
+  },
+  "rules": {
+    "search": "Search",
+    "checks": "Which roll?",
+    "rulings": "Table rulings",
+    "book": "DM Screen",
+    "when": "Use it when",
+    "examples": "Examples",
+    "original": "Back to original",
+    "noMatch": "Nothing matches",
+    "noRulings": "No rulings yet",
+    "newRuling": "What did you rule?",
+    "save": "Save",
+    "rulingName": "Name",
+    "rulingText": "How it works at your table (optional)",
+    "dc": {
+      "veryEasy": "Very easy",
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard",
+      "veryHard": "Very hard",
+      "impossible": "Nearly impossible"
     }
   }
 }

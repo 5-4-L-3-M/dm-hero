@@ -89,7 +89,7 @@
                 class="mb-4"
               />
 
-              <v-textarea
+              <SharedTextArea
                 v-model="form.description"
                 :label="$t('lore.description')"
                 variant="outlined"
@@ -414,7 +414,7 @@
               class="mb-4"
             />
 
-            <v-textarea
+            <SharedTextArea
               v-model="form.description"
               :label="$t('lore.description')"
               variant="outlined"

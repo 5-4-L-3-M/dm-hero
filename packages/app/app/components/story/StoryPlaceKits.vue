@@ -32,7 +32,7 @@
         </div>
 
         <template v-if="editing === kit.id">
-          <v-textarea v-model="draft" auto-grow rows="3" variant="outlined" density="compact" hide-details class="mt-2" :placeholder="$t('story.places.notePlaceholder')" />
+          <SharedTextArea v-model="draft" auto-grow rows="3" variant="outlined" density="compact" hide-details class="mt-2" :placeholder="$t('story.places.notePlaceholder')" />
           <div class="d-flex justify-end ga-1 mt-1">
             <v-btn size="small" variant="text" @click="editing = null">{{ $t('common.cancel') }}</v-btn>
             <v-btn size="small" color="primary" variant="flat" @click="saveNote(kit)">{{ $t('common.save') }}</v-btn>
