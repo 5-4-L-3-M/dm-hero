@@ -64,3 +64,13 @@ export function cleanResources(value: unknown): CombatResources | null {
   const v = value as { slots?: unknown, uses?: unknown }
   return { slots: read(v.slots, k => /^[1-9]$/.test(k)), uses: read(v.uses, k => k.trim().length > 0 && k.length <= 60) }
 }
+
+/**
+ * What a short rest gives back by the book (2024): some all at once, some one at
+ * a time. Uses with a name of their own can still be picked by hand.
+ */
+export function shortRestBack(name: string, r: { max: number, used: number }): number {
+  if (/pact|\bki\b|focus points|action surge/i.test(name)) return r.used
+  if (/wild shape|\brage|second wind|channel divinity/i.test(name)) return Math.min(1, r.used)
+  return 0
+}

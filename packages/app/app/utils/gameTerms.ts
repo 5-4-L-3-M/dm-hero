@@ -22,7 +22,7 @@ export const DAMAGE: Record<string, { color: string, icon: string }> = {
 }
 const DICE_COLOR = '#d19a2a'
 const CHECK_COLOR = '#4f8fe0'
-const COINS: Record<string, string> = { gp: '#e0b43a', sp: '#a9b4bf', cp: '#c0764a', pp: '#c9c3dd', ep: '#b8c08a' }
+export const COINS: Record<string, string> = { gp: '#e0b43a', sp: '#a9b4bf', cp: '#c0764a', pp: '#c9c3dd', ep: '#b8c08a' }
 
 const ABILITY = '(?:Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)'
 const SHORT = '(?:STR|DEX|CON|INT|WIS|CHA)'

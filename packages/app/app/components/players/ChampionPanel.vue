@@ -1,5 +1,5 @@
 <template>
-  <v-sheet v-if="pc" border rounded="lg" class="champ">
+  <v-sheet v-if="pc" border rounded="lg" class="champ" :style="{ '--res': tone('#9575cd') }">
     <!-- HP -->
     <section class="champ__part champ__part--hp">
       <PlayersHpEditor :id="id" />
@@ -35,10 +35,15 @@
             :key="n"
             type="button"
             class="bare champ__dot"
-            :class="[`champ__dot--${row.kind}`, { 'champ__dot--used': n > row.max - row.used }]"
+            :style="{ '--dot': tone(row.kind === 'slots' ? '#9575cd' : '#26a69a') }"
+            :class="{ 'champ__dot--used': n > row.max - row.used }"
             :aria-label="n > row.max - row.used ? $t('party.getBack', { name: row.label }) : $t('party.spend', { name: row.label })"
             @click="spend(row, n > row.max - row.used ? -1 : 1)"
-          />
+          >
+            <!-- A slot is a cut gem, a use is a rune stone. Spent ones go dark -->
+            <svg v-if="row.kind === 'slots'" viewBox="0 0 24 26" width="22" height="24" aria-hidden="true"><path d="M12 1 L22 8 V18 L12 25 L2 18 V8 Z" class="gem" /><path d="M12 1 L16.5 9.5 V16.5 L12 25 L7.5 16.5 V9.5 Z M2 8 L7.5 9.5 H16.5 L22 8 M2 18 L7.5 16.5 H16.5 L22 18" class="gem__cut" /></svg>
+            <svg v-else viewBox="0 0 24 26" width="22" height="24" aria-hidden="true"><path d="M7 3 C12 0 18 2 21 8 C23 14 21 21 16 24 C10 26 4 23 2 17 C1 11 3 5 7 3 Z" class="gem" /><path d="M12 7 V19 M12 7 L16 11 L12 14 M12 19 L8 16" class="gem__cut" /></svg>
+          </button>
           <span class="champ__left">{{ row.max - row.used }}/{{ row.max }}</span>
         </template>
         <template v-else>
@@ -57,10 +62,7 @@
         <v-btn size="small" variant="text" prepend-icon="mdi-plus" :disabled="slotCount >= 9" @click="addSlot">{{ $t('party.addSlotLevel', { level: slotCount + 1 }) }}</v-btn>
         <v-btn size="small" variant="text" prepend-icon="mdi-restore" @click="party.change(id, { resources: null })">{{ $t('party.classDefaults') }}</v-btn>
       </div>
-      <v-btn v-else size="small" variant="tonal" prepend-icon="mdi-campfire" class="mt-2" @click="party.longRest(id)">
-        {{ $t('party.longRest') }}
-        <v-tooltip activator="parent" location="top" max-width="260">{{ $t('party.longRestHint') }}</v-tooltip>
-      </v-btn>
+      <PlayersRestShelf v-else :id="id" class="mt-2" />
     </section>
   </v-sheet>
 </template>
@@ -72,6 +74,7 @@ import type { CombatResources } from '~~/types/encounter'
 const props = defineProps<{ id: number }>()
 const party = usePartyStore()
 const campaign = useCampaignStore()
+const tone = useThemeTone()
 const { t } = useI18n()
 const pc = computed(() => party.byId(props.id))
 onMounted(() => {
@@ -146,7 +149,7 @@ function addSlot() {
   --part: rgb(var(--v-theme-warning));
 }
 .champ__part--res {
-  --part: #9575cd;
+  --part: var(--res);
 }
 .champ__head {
   display: flex;
@@ -167,27 +170,43 @@ function addSlot() {
   font-size: 14px;
 }
 .champ__dot {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid var(--dot);
-  background: var(--dot);
-  cursor: pointer;
-}
-.champ__dot--slots {
-  --dot: #9575cd;
-}
-.champ__dot--uses {
-  --dot: #26a69a;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 28px;
   border-radius: 6px;
+  cursor: pointer;
+  transition: transform 0.15s;
 }
-.champ__dot--used {
-  background: transparent;
-  opacity: 0.55;
+.champ__dot:hover {
+  transform: translateY(-2px);
+}
+.gem {
+  fill: var(--dot);
+  stroke: color-mix(in oklch, var(--dot) 70%, #000);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transition: fill 0.25s;
+}
+.gem__cut {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.champ__dot--used .gem {
+  fill: transparent;
+  stroke: rgba(var(--v-theme-on-surface), 0.45);
+}
+.champ__dot--used .gem__cut {
+  stroke: rgba(var(--v-theme-on-surface), 0.22);
+}
+.champ__dot--used:hover .gem {
+  fill: color-mix(in srgb, var(--dot) 35%, transparent);
 }
 .champ__dot:focus-visible {
   outline: 2px solid rgb(var(--v-theme-primary));
-  outline-offset: 2px;
 }
 .champ__left,
 .champ__max {

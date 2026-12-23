@@ -1,6 +1,7 @@
 import { getDb } from '../utils/db'
 import { loadParticipants } from '../utils/encounterParticipants'
-import { CONDITIONS, CONCENTRATION_COLOR, conditionFor } from '../../types/combat-conditions'
+import { CONDITIONS, CONCENTRATION_COLOR, conditionFor, conditionRank, inkOn } from '../../types/combat-conditions'
+import { CONDITION_PATHS } from '../utils/conditionPaths'
 import { SIDE_COLORS, sideOf, type CombatSide } from '../../types/encounter'
 import { displayWorld } from '../utils/displayWorld'
 import { getPartyStatus } from '../utils/partyStatus'
@@ -99,15 +100,17 @@ export default defineEventHandler((event) => {
   return { active: true, name: enc.name, round: enc.round, order, colors: Object.fromEntries(CONDITIONS.map(c => [c.key, c.color])) }
 })
 
-/** Concentration and known conditions, as coloured chips (round count on timed ones) */
-function conditionTags(p: Pick<DisplayRow, 'concentration' | 'effects'>): Array<{ label: string, color: string }> {
-  const tags: Array<{ label: string, color: string }> = []
-  if (p.concentration) tags.push({ label: 'Concentrating', color: CONCENTRATION_COLOR })
-  for (const e of p.effects ?? []) {
-    const c = conditionFor(e.name)
-    if (!c) continue
-    tags.push({ label: e.duration_type === 'rounds' && e.remaining_rounds != null ? `${c.name} ${e.remaining_rounds}` : c.name, color: c.color })
-  }
+interface StreamTag { label: string, color: string, ink: string, icon: string }
+const streamTag = (key: string, label: string, color: string): StreamTag => ({ label, color, ink: inkOn(color), icon: CONDITION_PATHS[key] ?? '' })
+
+/** Known conditions, worst first (round count on timed ones), then concentration */
+function conditionTags(p: Pick<DisplayRow, 'concentration' | 'effects'>): StreamTag[] {
+  const tags = (p.effects ?? [])
+    .map(e => ({ e, c: conditionFor(e.name) }))
+    .filter((x): x is { e: typeof x.e, c: NonNullable<typeof x.c> } => !!x.c)
+    .sort((a, b) => conditionRank(a.c.key) - conditionRank(b.c.key))
+    .map(({ e, c }) => streamTag(c.key, e.duration_type === 'rounds' && e.remaining_rounds != null ? `${c.name} ${e.remaining_rounds}` : c.name, c.color))
+  if (p.concentration) tags.push(streamTag('concentrating', 'Concentrating', CONCENTRATION_COLOR))
   return tags
 }
 
@@ -126,7 +129,7 @@ function partyStrip(db: ReturnType<typeof getDb>, askedCampaign: number | null, 
   const pcs = getPartyStatus(db, campaign)
   const between = (pc: typeof pcs[number]) => ({
     hp: pc.max_hp && pc.current_hp != null ? { current: pc.current_hp, max: pc.max_hp, temp: pc.temp_hp } : null,
-    tags: pc.conditions.map(k => CONDITIONS.find(c => c.key === k)).filter(c => !!c).map(c => ({ label: c!.name, color: c!.color })),
+    tags: conditionTags({ concentration: null, effects: pc.conditions.map(name => ({ name, duration_type: 'infinite', remaining_rounds: null })) }),
   })
 
   const fighters = enc ? loadParticipants(db, enc.id) as unknown as Array<DisplayRow & { entity_id: number | null }> : []
@@ -174,15 +177,36 @@ interface DisplayRow {
   effects: Array<{ name: string, duration_type: string, remaining_rounds: number | null }>
 }
 
+/** Condition labels, shared by the initiative and party pages: icon and full name. More than three: the worst two stay, the others take turns */
+const TAG_CSS = `
+  .tags { display: flex; flex-direction: column; gap: 3px; }
+  .tag { display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: 20px; padding: 0 7px 0 4px; font-size: 12px; font-weight: 700; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  .tag svg { width: 14px; height: 14px; flex-shrink: 0; fill: currentColor; }
+  .tag.turn { animation: turn .4s ease-out; }
+  .tag.long { font-size: 10.5px; letter-spacing: -.3px; }
+  .tag small { margin-left: auto; padding-left: 3px; font-size: 10px; opacity: .8; }
+  @keyframes turn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+`
+const TAG_JS = `
+  const beat = () => Math.floor(Date.now() / 3000)
+  const rotates = list => list.some(p => p.tags.length > 3) ? '#' + beat() : ''
+  function tagsHtml(tags) {
+    const more = tags.length > 3
+    const n = tags.length - 2, at = more ? beat() % n : 0
+    const shown = more ? [tags[0], tags[1], tags[2 + at]] : tags
+    return shown.map((t, i) => '<span class="tag' + (more && i === 2 ? ' turn' : '') + (t.label.length > 12 ? ' long' : '') + '" style="background:' + t.color + ';color:' + t.ink + '"><svg viewBox="0 0 24 24"><path d="' + t.icon + '"/></svg>' + esc(t.label) + (more && i === 2 ? '<small>' + (at + 1) + '/' + n + '</small>' : '') + '</span>').join('')
+  }
+`
+
 const PAGE = /* html */ `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Initiative</title>
 <style>
-  :root { --size: 84px; --gap: 12px; --accent: #FFC107; --bg: 0.6; }
+  :root { --size: 96px; --gap: 12px; --accent: #FFC107; --bg: 0.6; }
   html, body { margin: 0; background: transparent; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; overflow: hidden; }
-  #wrap { display: inline-flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; background: rgba(12, 12, 20, var(--bg)); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  #wrap { transform-origin: top left; display: inline-flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; background: rgba(12, 12, 20, var(--bg)); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
   #head { display: flex; justify-content: center; }
   #head .round { font-weight: 800; font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase; color: #111; background: var(--accent); padding: 2px 12px; border-radius: 999px; }
   #order { display: flex; gap: var(--gap); align-items: flex-start; }
@@ -191,8 +215,9 @@ const PAGE = /* html */ `<!DOCTYPE html>
   .c { width: var(--size); flex-shrink: 0; display: flex; flex-direction: column; align-items: center; opacity: .8; transition: opacity .3s; }
   .c.cur { opacity: 1; }
   .c.out { opacity: .4; filter: grayscale(1); }
-  .tags { display: flex; flex-wrap: nowrap; gap: 2px; justify-content: center; height: 15px; overflow: hidden; margin-bottom: 4px; width: 100%; }
-  .tag { font-size: 10px; font-weight: 800; padding: 0 5px; line-height: 15px; border-radius: 8px; text-shadow: 0 1px 1px rgba(0,0,0,.5); white-space: nowrap; }
+${TAG_CSS}
+  .c .tags { width: calc(100% + 10px); margin-top: 4px; }
+  .c .tag {  padding: 0 4px 0 3px; gap: 3px; letter-spacing: -.2px; }
   .frame { position: relative; width: 100%; aspect-ratio: 1; padding: 3px; box-sizing: border-box; border-radius: 14px; background: rgba(255,255,255,.12); }
   .frame.conc { outline: 2px dashed ${CONCENTRATION_COLOR}; outline-offset: 2px; }
   .c.cur .frame { box-shadow: 0 0 0 2px var(--accent), 0 0 18px var(--accent); }
@@ -222,6 +247,7 @@ const PAGE = /* html */ `<!DOCTYPE html>
   // No fight running: hide the whole panel unless ?idle=show
   if (params.get('idle') !== 'show') document.body.classList.add('idle-hide')
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+${TAG_JS}
   const ICON = { world: '🌍', lair: '🏰' }
   const MARK = { downed: '💔', stable: '🛌', dead: '💀' }
   let last = ''
@@ -229,7 +255,7 @@ const PAGE = /* html */ `<!DOCTYPE html>
     try {
       const r = await fetch('/display/initiative.json?' + q.toString(), { cache: 'no-store' })
       const d = await r.json()
-      const key = JSON.stringify(d)
+      const key = JSON.stringify(d) + rotates(d.order || [])
       if (key === last) return
       last = key
       const head = document.getElementById('head'), order = document.getElementById('order')
@@ -240,7 +266,7 @@ const PAGE = /* html */ `<!DOCTYPE html>
         const out = p.status !== 'active'
         const pic = p.image ? 'style="background-image:url(' + esc(p.image) + ')"' : ''
         const inner = p.image ? '' : (ICON[p.kind] || esc(p.name.charAt(0)))
-        const tags = p.tags.map(t => '<span class="tag" style="background:' + t.color + '">' + esc(t.label) + '</span>').join('')
+        const tags = tagsHtml(p.tags)
         const frameBg = (() => {
           if (p.status === 'downed') return 'background:#E53935'
           const cols = p.tags.filter(t => t.label.indexOf('Concentrating') !== 0).map(t => t.color)
@@ -253,12 +279,16 @@ const PAGE = /* html */ `<!DOCTYPE html>
         const hp = !hideHealth && p.hp ? '<div class="hp"><i style="width:' + Math.max(0, Math.min(100, p.hp.current / p.hp.max * 100)) + '%;background:' + (p.hp.current / p.hp.max > .5 ? '#66BB6A' : p.hp.current / p.hp.max > .25 ? '#FFA726' : '#EF5350') + '"></i></div>' : ''
         const health = !hideHealth && p.health ? '<div class="health">' + p.health + '</div>' : ''
         return '<div class="c' + (p.current ? ' cur' : '') + (out ? ' out' : '') + '">'
-          + '<div class="tags">' + tags + '</div>'
           + '<div class="frame' + (conc ? ' conc' : '') + '" style="' + frameBg + '"><div class="pic" ' + pic + '>' + inner + '</div>'
           + (p.initiative != null && p.kind === 'normal' ? '<div class="ini">' + p.initiative + '</div>' : '')
           + (MARK[p.status] ? '<div class="mark">' + MARK[p.status] + '</div>' : '')
-          + '</div>' + (p.side ? '<div class="side" style="background:' + p.side + '"></div>' : '<div class="side none"></div>') + '<div class="name">' + esc(p.name) + '</div>' + hp + health + '</div>'
+          + '</div>' + (p.side ? '<div class="side" style="background:' + p.side + '"></div>' : '<div class="side none"></div>') + '<div class="name">' + esc(p.name) + '</div>' + hp + health + '<div class="tags">' + tags + '</div></div>'
       }).join('')
+      // Too many for the OBS source: shrink the whole panel to fit
+      const wrap = document.getElementById('wrap')
+      wrap.style.transform = ''
+      const k = Math.min(1, (innerWidth - 2) / wrap.offsetWidth, (innerHeight - 2) / wrap.offsetHeight)
+      if (k < 1) wrap.style.transform = 'scale(' + k + ')'
     } catch (e) { /* app closed or restarting: keep the last view */ }
   }
   tick()
@@ -456,8 +486,7 @@ const PARTY_PAGE = /* html */ `<!DOCTYPE html>
   .hp { position: relative; width: calc(var(--size) * 1.2); height: 7px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
   .hp i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; transition: width .4s; }
   .hpn { font-size: 12px; font-weight: 700; opacity: .8; text-shadow: 0 1px 2px #000; }
-  .tags { display: flex; flex-wrap: wrap; gap: 3px; max-width: calc(var(--size) * 1.5); }
-  .tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; color: #111; white-space: nowrap; }
+${TAG_CSS}
 </style>
 </head>
 <body>
@@ -472,11 +501,12 @@ const PARTY_PAGE = /* html */ `<!DOCTYPE html>
   const health = params.get('health') || 'numbers'
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   const MARK = { downed: '💔', stable: '🛌', dead: '💀' }
+${TAG_JS}
   let last = ''
   async function tick() {
     try {
       const d = await (await fetch('/display/party.json?' + q.toString(), { cache: 'no-store' })).json()
-      const key = JSON.stringify(d)
+      const key = JSON.stringify(d) + rotates(d.party || [])
       if (key === last) return
       last = key
       document.getElementById('wrap').innerHTML = d.party.map(p => {
@@ -488,7 +518,7 @@ const PARTY_PAGE = /* html */ `<!DOCTYPE html>
           hp = '<div class="hp"><i style="width:' + Math.max(0, Math.min(100, f * 100)) + '%;background:' + (f > .5 ? '#66BB6A' : f > .25 ? '#FFA726' : '#EF5350') + '"></i></div>'
           if (health !== 'bar') hp += '<div class="hpn">' + p.hp.current + ' / ' + p.hp.max + (p.hp.temp ? ' <span style="color:#4FC3F7">+' + p.hp.temp + '</span>' : '') + '</div>'
         }
-        const tags = p.tags.length ? '<div class="tags">' + p.tags.map(t => '<span class="tag" style="background:' + t.color + '">' + esc(t.label) + '</span>').join('') + '</div>' : ''
+        const tags = p.tags.length ? '<div class="tags">' + tagsHtml(p.tags) + '</div>' : ''
         return '<div class="pc' + (p.current ? ' cur' : '') + (out ? ' out' : '') + '"><div class="pic"' + pic + '>' + (p.image ? '' : esc(p.name.charAt(0)))
           + (out && MARK[p.status] ? '<div class="mark">' + MARK[p.status] + '</div>' : '') + '</div>'
           + '<div class="info"><div class="name">' + esc(p.name.split(' ')[0]) + '</div>' + hp + tags + '</div></div>'

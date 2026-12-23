@@ -1,4 +1,5 @@
 import type { CombatResources, CombatStatus } from './encounter'
+import type { LoadWarning } from './inventory'
 
 /** A PC's HP, conditions and resources right now: from the running fight, or between fights */
 export interface PartyStatusEntry {
@@ -13,6 +14,8 @@ export interface PartyStatusEntry {
   conditions: string[]
   /** Spell slots and limited uses */
   resources: CombatResources
+  /** What they carry; `warning` is set when it is close to or over a limit */
+  load: { carried: number, capacity: number | null, warning: LoadWarning | null }
   /** Set while they're in the running fight: changes go to both places */
   fight: { encounter_id: number, participant_id: number, combat_status: CombatStatus } | null
 }

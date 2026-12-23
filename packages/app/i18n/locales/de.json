@@ -3263,7 +3263,29 @@
       "lost": "Verloren",
       "taken": "Abgenommen (beschlagnahmt)",
       "back": "Zurückbekommen"
-    }
+    },
+    "kinds": {
+      "weapon": "Waffen",
+      "armor": "Rüstung",
+      "clothes": "Kleidung",
+      "potion": "Tränke und Essen",
+      "tool": "Werkzeug",
+      "treasure": "Schätze",
+      "other": "Sonstiges"
+    },
+    "warning": {
+      "near": "Fast belastet",
+      "encumbered": "Belastet",
+      "heavy": "Stark belastet",
+      "over": "Zu schwer"
+    },
+    "note": "Notiz: zerrissen, geliehen, verflucht…",
+    "give": "Geben",
+    "gone": "Verloren?",
+    "drop": "Ablegen",
+    "dropSure": "Wirklich ablegen?",
+    "openPage": "Seite öffnen",
+    "given": "{name} hat jetzt {item}"
   },
   "units": {
     "title": "Einheiten",
@@ -3348,7 +3370,10 @@
   },
   "purse": {
     "title": "Geldbeutel",
-    "total": "Gesamt"
+    "total": "Gesamt",
+    "change": "{coin}: {count}. Ändern",
+    "get": "Bekommen",
+    "spend": "Ausgegeben"
   },
   "preview": {
     "openFull": "Ganz öffnen",
@@ -4195,7 +4220,9 @@
       "perception": "Wahrnehmung",
       "insight": "Motiv erkennen",
       "investigation": "Nachforschungen"
-    }
+    },
+    "save": "Rettung",
+    "sheet": "Attribute, Rettungswürfe und Fertigkeiten"
   },
   "rollTables": {
     "title": "Würfeltabellen",
@@ -4543,6 +4570,14 @@
       "rolled": "Geheilt um",
       "take": "1 aus dem Gepäck",
       "stillThere": "Geheilt, aber der Trank ist noch im Gepäck. Bitte von Hand herausnehmen."
+    },
+    "rest": {
+      "short": "Kurze Rast",
+      "long": "Lange Rast",
+      "comesBack": "Kommt zurück",
+      "nothing": "Nichts zurückzubekommen. Heilung durch Trefferwürfel kommt oben ins TP-Feld.",
+      "hitDice": "Heilung durch Trefferwürfel kommt oben ins TP-Feld.",
+      "go": "Rasten"
     }
   },
   "ladder": {

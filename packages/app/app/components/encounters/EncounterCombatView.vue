@@ -14,20 +14,6 @@
           }"
           @click="onTileClick(index)"
         >
-          <!-- Condition tags above the picture -->
-          <div class="tile-tags">
-            <span
-              v-for="tag in tileTags(participant).slice(0, 3)"
-              :key="tag.label"
-              class="tile-tag"
-              :style="{ background: tag.color }"
-              :title="tag.title"
-            >{{ tag.label }}</span>
-            <span v-if="tileTags(participant).length > 3" class="tile-tag tile-tag--more" :title="tileTags(participant).slice(3).map(t => t.label).join(', ')">
-              +{{ tileTags(participant).length - 3 }}
-            </span>
-          </div>
-
           <!-- Frame: one color segment per condition; dashed ring while concentrating -->
           <div class="combat-tile__frame" :class="{ 'combat-tile__frame--conc': !!participant.concentration }" :style="frameStyle(participant)">
             <div class="combat-tile__image">
@@ -79,6 +65,13 @@
               {{ participant.current_hp }}/{{ participant.max_hp }}
               <span v-if="participant.temp_hp > 0" class="text-info">(+{{ participant.temp_hp }})</span>
             </div>
+          </div>
+          <!-- What's on them: icon and full name, worst first. Under the HP, so the pictures stay in line -->
+          <div v-if="tileTags(participant).length" class="tile-tags">
+            <span v-for="tag in tileTags(participant)" :key="tag.label" class="tile-tag" :style="{ '--tag': tone(tag.color) }">
+              <v-icon size="14">{{ tag.icon }}</v-icon><span>{{ tag.label }}</span><b v-if="tag.timer">{{ tag.timer }}</b>
+              <v-tooltip activator="parent" location="bottom" max-width="280">{{ tag.title }}</v-tooltip>
+            </span>
           </div>
         </div>
       </template>
@@ -557,9 +550,10 @@
 
 <script setup lang="ts">
 import { COMBAT_STATUSES, SIDE_COLORS, sideOf, type CombatSide, type BossState, type CombatStatus, type DeathSaves, type EncounterEffect, type EncounterParticipant } from '~~/types/encounter'
-import { CONDITIONS, CONCENTRATION_COLOR, EFFECT_COLOR, conditionFor, isConcentrationEffect, type ConditionDef } from '~~/types/combat-conditions'
+import { CONDITIONS, CONCENTRATION_COLOR, EFFECT_COLOR, conditionFor, conditionRank, isConcentrationEffect, type ConditionDef } from '~~/types/combat-conditions'
 
 const { t } = useI18n()
+const tone = useThemeTone()
 const encounterStore = useEncounterStore()
 
 const props = withDefaults(defineProps<{
@@ -699,26 +693,22 @@ function hpColor(p: EncounterParticipant): string {
 
 // ---- Conditions, frames, tags ----
 
-interface Tag { label: string, color: string, title: string }
+interface Tag { label: string, icon: string, color: string, timer: string, title: string }
 
+/** Worst first */
 function participantConditions(p: EncounterParticipant): Array<{ def: ConditionDef, effect: EncounterEffect }> {
   return (p.effects ?? []).flatMap((e) => {
     const def = conditionFor(e.name)
     return def ? [{ def, effect: e }] : []
-  })
+  }).sort((a, b) => conditionRank(a.def.key) - conditionRank(b.def.key))
 }
 
 function tileTags(p: EncounterParticipant): Tag[] {
-  const tags: Tag[] = []
-  if (p.concentration) tags.push({ label: t('encounters.combat.concShort'), color: CONCENTRATION_COLOR, title: t('encounters.combat.concentratingOn', { spell: p.concentration }) })
-  for (const { def, effect } of participantConditions(p)) {
-    const timer = timerText(effect)
-    tags.push({ label: timer ? `${def.name} ${timer}` : def.name, color: def.color, title: `${def.name}${timer ? ` (${timer})` : ''}: ${def.rule}` })
-  }
+  const tags: Tag[] = participantConditions(p).map(({ def, effect }) => ({ label: def.name, icon: def.icon, color: def.color, timer: timerText(effect), title: def.rule }))
   for (const e of (p.effects ?? []).filter(e => !conditionFor(e.name) && !isConcentrationEffect(e.name))) {
-    const timer = timerText(e)
-    tags.push({ label: timer ? `${e.name} ${timer}` : e.name, color: e.source_participant_id ? CONCENTRATION_COLOR : EFFECT_COLOR, title: e.note || e.name })
+    tags.push({ label: e.name, icon: e.icon || effectIcon(e), color: e.source_participant_id ? CONCENTRATION_COLOR : EFFECT_COLOR, timer: timerText(e), title: e.note || e.name })
   }
+  if (p.concentration) tags.push({ label: p.concentration, icon: 'mdi-head-cog-outline', color: CONCENTRATION_COLOR, timer: '', title: t('encounters.combat.concentratingOn', { spell: p.concentration }) })
   return tags
 }
 
@@ -1113,7 +1103,7 @@ function getAvatarColor(p: EncounterParticipant): string {
 
 .combat-tile {
   flex-shrink: 0;
-  width: 104px;
+  width: 120px;
   cursor: pointer;
   transition: all 0.3s ease;
   opacity: 0.75;
@@ -1139,29 +1129,29 @@ function getAvatarColor(p: EncounterParticipant): string {
 
 /* Condition tags above the picture */
 .tile-tags {
-  display: flex;
-  flex-wrap: nowrap;
-  justify-content: center;
-  gap: 2px;
-  height: 16px;
-  overflow: hidden;
-  margin-bottom: 3px;
+  display: grid;
+  gap: 3px;
+  margin-top: 4px;
 }
 .tile-tag {
-  font-size: 9px;
-  line-height: 14px;
-  padding: 0 4px;
-  border-radius: 7px;
-  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 22px;
+  padding: 2px 6px;
+  font-size: 11.5px;
   font-weight: 700;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.1;
+  border-radius: 6px;
+  color: rgb(var(--v-theme-on-surface));
+  background: color-mix(in srgb, var(--tag) 45%, rgb(var(--v-theme-surface)));
 }
-.tile-tag--more {
-  background: rgba(var(--v-theme-on-surface), 0.5);
+.tile-tag span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tile-tag b {
+  margin-left: auto;
 }
 
 /* Frame: colored ring behind the picture */

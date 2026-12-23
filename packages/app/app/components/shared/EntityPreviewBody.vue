@@ -225,46 +225,24 @@
 
         <!-- Player Details -->
         <template v-if="type === 'player'">
-          <v-img
-            v-if="entity.image_url"
-            :src="`/uploads/${entity.image_url}`"
-            :alt="entity.name"
-            max-height="420"
-            class="mb-4 rounded preview-image"
-          />
-          <PlayersChampionPanel v-if="entityId" :id="entityId" class="mb-4" />
-          <PlayerCharacterSummary :metadata="entity.metadata" class="mb-4" />
-          <v-chip v-if="shipRole" size="small" color="info" variant="tonal" class="mb-4" :prepend-icon="SHIP_ROLE_ICONS[shipRole.role]">
-            {{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}
-          </v-chip>
-          <!-- Inventory right here: purse, load, items (add, equip, mark stolen/missing …) -->
-          <v-expansion-panels v-model="inventoryOpen" variant="accordion" class="mb-4 panel-inventory">
-            <v-expansion-panel value="inv">
-              <v-expansion-panel-title>
-                <v-icon class="mr-2" size="small">mdi-bag-personal</v-icon>{{ $t('inventory.tab') }}
-              </v-expansion-panel-title>
-              <v-expansion-panel-text>
-                <PlayerInventoryTab v-if="inventoryOpen === 'inv' && entityId" :player-id="entityId" />
-              </v-expansion-panel-text>
-            </v-expansion-panel>
-          </v-expansion-panels>
-          <SharedFormattedText v-if="entity.description" :text="entity.description" class="text-body-large mb-4" />
-          <v-divider class="my-4" />
-          <div class="text-body-medium">
-            <div v-if="entity.player_name" class="mb-2">
-              <strong>{{ $t('players.playerName') }}:</strong> {{ entity.player_name }}
-            </div>
-            <div v-if="entity.email" class="mb-2">
-              <strong>{{ $t('players.email') }}:</strong> {{ entity.email }}
-            </div>
-            <div v-if="entity.discord" class="mb-2">
-              <strong>{{ $t('players.discord') }}:</strong> {{ entity.discord }}
+          <div class="who">
+            <a v-if="entity.image_url" :href="`/uploads/${entity.image_url}`" target="_blank" rel="noopener" class="who__pic"><img :src="`/uploads/${entity.image_url}`" :alt="entity.name" /></a>
+            <div class="who__facts">
+              <span v-for="n in pcNumbers" :key="n.key" class="fact fact--strong" :style="{ '--fact': tone(n.color) }"><v-icon size="15">{{ n.icon }}</v-icon>{{ n.label }} {{ n.value }}</span>
+              <span v-if="shipRole" class="fact fact--strong" :style="{ '--fact': tone('#4f8fe0') }"><v-icon size="15">{{ SHIP_ROLE_ICONS[shipRole.role] }}</v-icon>{{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}</span>
+              <span v-for="f in pcFacts" :key="f.key" class="fact"><v-icon size="15">{{ f.icon }}</v-icon>{{ f.value }}<v-tooltip activator="parent" location="top">{{ f.label }}</v-tooltip></span>
             </div>
           </div>
-          <div v-if="entity.notes" class="mt-4">
-            <strong>{{ $t('common.notes') }}:</strong>
-            <SharedFormattedText :text="entity.notes" class="text-body-medium mt-2" />
-          </div>
+          <PlayersChampionPanel v-if="entityId" :id="entityId" class="mb-2" />
+          <!-- Purse, weight and everything they carry -->
+          <SharedPreviewSection id="inventory" :title="$t('inventory.tab')" icon="mdi-bag-personal">
+            <PlayerInventoryTab v-if="entityId" :player-id="entityId" />
+          </SharedPreviewSection>
+          <SharedPreviewSection v-if="hasStats" id="stats" :title="$t('stats.sheet')" icon="mdi-arm-flex">
+            <SharedEntityPreviewStats :entity-id="entityId!" :hide="pcHide" />
+          </SharedPreviewSection>
+          <SharedFormattedText v-if="pcStory" :text="pcStory" fold class="text-body-medium mt-3" />
+          <SharedFormattedText v-if="entity.notes" :text="entity.notes" fold class="text-body-medium mt-3" />
         </template>
 
         <!-- Images beyond the main one -->
@@ -320,17 +298,6 @@
           </div>
         </SharedPreviewSection>
 
-        <!-- Player inventory: what they carry, with quantities -->
-        <SharedPreviewSection v-if="inventory && inventory.items.length" id="inventory" :title="$t('inventory.tab')" icon="mdi-bag-personal" :count="inventory.items.length">
-          <div class="text-body-small text-medium-emphasis mb-1">{{ $t('inventory.carrying') }}: {{ Math.round(inventory.carried * 10) / 10 }} lb</div>
-          <div v-for="it in inventory.items" :key="it.relation_id" class="d-flex align-center py-1 inv-row">
-            <span class="inv-qty text-medium-emphasis">{{ it.quantity }}×</span>
-            <SharedEntityLink :id="it.item_id" type="Item" :name="it.name" class="flex-grow-1" />
-            <v-chip v-if="it.equipped" size="x-small" color="primary" variant="tonal" class="ml-1">{{ $t('inventory.columns.equipped') }}</v-chip>
-            <v-chip v-if="it.missing" size="x-small" color="error" variant="tonal" class="ml-1">{{ $t(`inventory.missing.${it.missing}`) }}</v-chip>
-          </div>
-        </SharedPreviewSection>
-
         <!-- Connections grouped like the editor's tabs: NPCs, Items, Locations … -->
         <SharedPreviewSection
           v-for="g in connectionGroups"
@@ -377,7 +344,7 @@
         </SharedPreviewSection>
 
         <!-- Stats -->
-        <SharedEntityPreviewStats v-if="entityId && (type === 'npc' || type === 'player')" :entity-id="entityId" />
+        <SharedEntityPreviewStats v-if="entityId && type === 'npc'" :entity-id="entityId" class="mt-4" />
         <!-- Roll tables tagged here (rumors at this place, encounters on this quest …) -->
         <RollTablesSection v-if="entityId && type !== 'player'" :entity-id="entityId" class="mt-4" />
       </div>
@@ -392,7 +359,6 @@
 
 <script setup lang="ts">
 import LocationShopTab from '~/components/locations/LocationShopTab.vue'
-import PlayerCharacterSummary from '~/components/players/PlayerCharacterSummary.vue'
 import PlayerInventoryTab from '~/components/players/PlayerInventoryTab.vue'
 import { cardFromDescription } from '~~/types/cards'
 import { isShopLocationType } from '~~/types/shop'
@@ -403,7 +369,7 @@ import { OWN_ENTRY } from '~/composables/useNameIndex'
 import { toPreviewType } from '~/stores/entityTabs'
 import FactionAgendaList from '~/components/story/FactionAgendaList.vue'
 import { ageText } from '~~/types/age'
-import type { PlayerInventory } from '~~/types/inventory'
+import { classLine, readCharacterInfo, totalLevel } from '~~/types/player'
 import type { Roster, RosterRole } from '~~/types/roster'
 import RepSection from '~/components/reputation/RepSection.vue'
 import { readLoyalty } from '~~/types/npc'
@@ -520,8 +486,43 @@ const npcAgeParts = computed(() => {
   return { own: clean(own), human: clean(human) }
 })
 const npcAge = computed(() => npcAgeParts.value.own || ageText(null, npcAgeParts.value.human, t('npcs.humanWord')))
-// Player inventory in the panel (opened on demand, remembered per visit)
-const inventoryOpen = ref<string | null>(null)
+// Champion: the numbers people ask for as colored pills, the rest quiet
+const pc = computed(() => readCharacterInfo(entity.value?.metadata))
+const pcNumbers = computed(() => {
+  const i = pc.value
+  return [
+    { key: 'ac', icon: 'mdi-shield', color: '#4f8fe0', label: t('players.character.acShort'), value: i.ac },
+    { key: 'speed', icon: 'mdi-run-fast', color: '#3fa777', label: t('players.character.speedShort'), value: i.speed },
+    { key: 'initiative', icon: 'mdi-flash', color: '#d19a2a', label: t('players.character.initiativeShort'), value: i.initiative },
+    { key: 'prof', icon: 'mdi-school', color: '#b07cd8', label: t('players.character.proficiencyShort'), value: i.proficiency },
+  ].filter(n => n.value !== null && n.value !== '')
+})
+const pcFacts = computed(() => {
+  const i = pc.value
+  const m = (entity.value?.metadata ?? {}) as Record<string, unknown>
+  const level = totalLevel(i)
+  return [
+    { key: 'player', icon: 'mdi-account-star', label: t('players.playerName'), value: entity.value?.player_name ?? m.player_name },
+    { key: 'race', icon: 'mdi-account-details', label: t('npcs.race'), value: i.race },
+    { key: 'class', icon: 'mdi-sword-cross', label: t('npcs.class'), value: [classLine(i), level && i.classes.length > 1 ? t('players.character.levelShort', { level }) : ''].filter(Boolean).join(' · ') },
+    { key: 'subclass', icon: 'mdi-star-outline', label: t('players.character.subclass'), value: i.classes.map(c => c.subclass).filter(Boolean).join(' / ') },
+    { key: 'background', icon: 'mdi-book-account', label: t('players.character.background'), value: i.background },
+    { key: 'alignment', icon: 'mdi-compass-outline', label: t('players.character.alignment'), value: i.alignment },
+    { key: 'patron', icon: 'mdi-star-four-points-outline', label: t('players.character.patron'), value: i.patron },
+    { key: 'homeland', icon: 'mdi-home-map-marker', label: t('players.character.homeland'), value: i.homeland },
+    { key: 'phobia', icon: 'mdi-alert-octagon-outline', label: t('players.character.phobia'), value: i.phobia },
+    { key: 'age', icon: 'mdi-cake-variant', label: t('players.character.age'), value: ageText(i.age, i.age_human, t('npcs.humanWord')) },
+    { key: 'height', icon: 'mdi-human-male-height', label: t('players.character.height'), value: i.height },
+    { key: 'weight', icon: 'mdi-weight', label: t('players.character.weight'), value: i.weight },
+    { key: 'discord', icon: 'mdi-message-outline', label: t('players.discord'), value: entity.value?.discord ?? m.discord },
+    { key: 'email', icon: 'mdi-email-outline', label: t('players.email'), value: entity.value?.email ?? m.email },
+  ].filter(f => f.value)
+})
+/** HP lives in the panel above, and what's already a pill isn't said twice */
+const pcHide = computed(() => ['hp', ...pcNumbers.value.map(n => n.key)])
+/** Coins have one home, the purse: an old "Gold: 40 gp" line would only disagree with it */
+const pcStory = computed(() => (entity.value?.description ?? '').replace(/^\s*\**(?:gold|coins|money)\**\s*:\**\s*[\d,.]+\s*(?:gp|gold)?\.?\s*$/gim, '').replace(/\n{3,}/g, '\n\n').trim())
+const hasStats = ref(false)
 const npcHumanAge = computed(() => (npcAgeParts.value.own ? npcAgeParts.value.human : ''))
 
 // Quests: status + objectives (tick them off right here)
@@ -595,7 +596,6 @@ watch(liveVersion, () => {
 // --- the editor's tabs as sections -------------------------------------
 interface GalleryImage { id: number, image_url: string, caption: string | null }
 const gallery = ref<GalleryImage[]>([])
-const inventory = ref<PlayerInventory | null>(null)
 const npcNotes = ref<{ id: number, content: string }[]>([])
 const rosterRoles = ref<RosterRole[]>([])
 const placesStore = usePlacesStore()
@@ -609,15 +609,15 @@ const repSubject = computed(() => {
 
 async function loadExtras(id: number, t: EntityPreviewType) {
   const rosterQuery = t === 'npc' ? { npcId: id } : t === 'location' ? { locationId: id } : null
-  const [imgs, inv, notes, roster] = await Promise.all([
+  const [imgs, stats, notes, roster] = await Promise.all([
     $fetch<GalleryImage[]>(`/api/entities/${id}/images`).catch(() => []),
-    t === 'player' ? $fetch<PlayerInventory>(`/api/players/${id}/inventory`).catch(() => null) : Promise.resolve(null),
+    t === 'player' ? $fetch<unknown>(`/api/entity-stats/${id}` as string).catch(() => null) : Promise.resolve(null),
     t === 'npc' ? $fetch<Array<{ id: number, title: string | null, summary: string | null, notes: string | null }>>(`/api/npcs/${id}/notes`).catch(() => []) : Promise.resolve([]),
     rosterQuery && campaignId.value ? $fetch<Roster>('/api/roster', { query: { campaignId: campaignId.value, ...rosterQuery } }).catch(() => null) : Promise.resolve(null),
   ])
   if (props.entityId !== id) return
   gallery.value = Array.isArray(imgs) ? imgs : []
-  inventory.value = inv
+  hasStats.value = !!stats
   rosterRoles.value = roster?.roles ?? []
   npcNotes.value = (Array.isArray(notes) ? notes : [])
     .map(n => ({ id: n.id, content: [n.title ? `${n.title}:` : null, n.summary, n.notes].filter(Boolean).join('\n') }))
@@ -625,7 +625,7 @@ async function loadExtras(id: number, t: EntityPreviewType) {
 }
 watch(() => [props.entityId, props.entityType] as const, ([id, t]) => {
   gallery.value = []
-  inventory.value = null
+  hasStats.value = false
   npcNotes.value = []
   rosterRoles.value = []
   if (id) loadExtras(id, String(t).toLowerCase() as EntityPreviewType)
@@ -644,7 +644,7 @@ const connectionGroups = computed(() => {
   const known = new Set(GROUPS.map(g => g.type))
   const groups = GROUPS
     // A player's items are shown as the inventory above
-    .filter(g => !(g.type === 'Item' && inventory.value && inventory.value.items.length))
+    .filter(g => !(g.type === 'Item' && type.value === 'player'))
     .map(g => ({ type: g.type, title: t(g.title), icon: g.icon, items: connections.value.filter(c => c.entityType === g.type) }))
   const other = connections.value.filter(c => !known.has(c.entityType))
   if (other.length) groups.push({ type: 'other', title: t('preview.connections'), icon: 'mdi-link', items: other })
@@ -676,9 +676,6 @@ defineExpose({ reload: load })
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 6px;
-}
-.inv-qty {
-  min-width: 32px;
 }
 .human-age {
   opacity: 0.75;

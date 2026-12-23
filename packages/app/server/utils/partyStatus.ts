@@ -4,6 +4,8 @@ import type { CombatResources, CombatStatus } from '../../types/encounter'
 import type { PartyStatusEntry, PartyStatusPatch } from '../../types/party-status'
 import { classResources, cleanResources } from '../../types/class-resources'
 import { resourcesFromBlock } from '../../types/action-steps'
+import { loadWarning, readCarryBonus } from '../../types/inventory'
+import { getPlayerInventory } from './inventory'
 import { getNpcBlock } from './monsters'
 import { readCharacterInfo } from '../../types/player'
 
@@ -110,6 +112,8 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
     const hp = Number(meta.hp)
     const max = Number.isFinite(hp) && hp > 0 ? hp : null
     const own = parseResources(r.resources) ?? defaultResources(db, r.id, meta)
+    const bag = getPlayerInventory(db, r.id, readCarryBonus(meta))
+    const load = { carried: bag.carried, capacity: bag.thresholds?.capacity ?? null, warning: loadWarning(bag.carried, bag.thresholds) }
     const f = fighters.get(r.id)
     if (f && f.max_hp > 0) {
       return {
@@ -121,6 +125,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
         temp_hp: f.temp_hp ?? 0,
         conditions: conditionsOf(db, f.id),
         resources: parseResources(f.resources) ?? own,
+        load,
         fight: { encounter_id: f.encounter_id, participant_id: f.id, combat_status: f.combat_status },
       }
     }
@@ -134,6 +139,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
       temp_hp: r.temp_hp ?? 0,
       conditions: parseConditions(r.conditions),
       resources: own,
+      load,
       fight: null,
     }
   })

@@ -4,6 +4,7 @@ import {
   isCarriedRelation,
   loadStatus,
   parseInventoryNotes,
+  serializeInventoryNotes,
   readCarryBonus,
   readItemWeight,
   readStrength,
@@ -20,6 +21,7 @@ interface InventoryRow {
   item_id: number
   name: string
   image_url: string | null
+  description: string | null
   metadata: string | null
 }
 
@@ -48,7 +50,7 @@ export function getInventoryEntries(db: Database.Database, entityId: number): In
     .prepare(
       `
       SELECT er.id AS relation_id, er.relation_type, er.notes,
-             e.id AS item_id, e.name, e.image_url, e.metadata
+             e.id AS item_id, e.name, e.image_url, e.description, e.metadata
       FROM entity_relations er
       JOIN entities e
         ON e.id = CASE WHEN er.from_entity_id = ? THEN er.to_entity_id ELSE er.from_entity_id END
@@ -72,6 +74,8 @@ export function getInventoryEntries(db: Database.Database, entityId: number): In
         name: r.name,
         image_url: r.image_url,
         item_type: typeof meta?.type === 'string' ? meta.type : null,
+        description: r.description,
+        rarity: typeof meta?.rarity === 'string' ? meta.rarity : null,
         weight: readItemWeight(meta),
         quantity: notes.quantity,
         equipped: notes.equipped,
@@ -135,4 +139,26 @@ export function getPartyLoad(db: Database.Database, campaignId: number): PartyLo
       missing_weights: inv.missing_weights,
     }
   })
+}
+
+/**
+ * Hands an item to another champion, all of it or a few. Someone who already
+ * has one just gets a higher count. false = it isn't theirs to give.
+ */
+export function giveItem(db: Database.Database, fromId: number, relationId: number, toId: number, quantity?: number): boolean {
+  const item = getInventoryEntries(db, fromId).find(i => i.relation_id === relationId)
+  if (!item || fromId === toId) return false
+  const n = Math.min(item.quantity, Math.max(1, Math.floor(quantity ?? item.quantity)))
+  db.transaction(() => {
+    const theirs = getInventoryEntries(db, toId).find(i => i.item_id === item.item_id && !i.missing)
+    const save = db.prepare('UPDATE entity_relations SET notes = ? WHERE id = ?')
+    if (theirs) save.run(serializeInventoryNotes({ ...theirs, quantity: theirs.quantity + n }), theirs.relation_id)
+    else {
+      db.prepare('INSERT INTO entity_relations (from_entity_id, to_entity_id, relation_type, notes) VALUES (?, ?, ?, ?)')
+        .run(toId, item.item_id, 'carries', serializeInventoryNotes({ quantity: n, equipped: false, text: item.text }))
+    }
+    if (n < item.quantity) save.run(serializeInventoryNotes({ ...item, quantity: item.quantity - n }), relationId)
+    else db.prepare('DELETE FROM entity_relations WHERE id = ?').run(relationId)
+  })()
+  return true
 }

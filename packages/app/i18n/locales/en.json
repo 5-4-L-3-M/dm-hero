@@ -3263,7 +3263,29 @@
       "lost": "Lost",
       "taken": "Taken (confiscated)",
       "back": "Got it back"
-    }
+    },
+    "kinds": {
+      "weapon": "Weapons",
+      "armor": "Armor",
+      "clothes": "Clothes",
+      "potion": "Potions and food",
+      "tool": "Tools",
+      "treasure": "Treasure",
+      "other": "Other"
+    },
+    "warning": {
+      "near": "Nearly encumbered",
+      "encumbered": "Encumbered",
+      "heavy": "Heavily encumbered",
+      "over": "Too much to carry"
+    },
+    "note": "Note: ripped, borrowed, cursed…",
+    "give": "Give",
+    "gone": "Lost?",
+    "drop": "Drop",
+    "dropSure": "Drop it?",
+    "openPage": "Open page",
+    "given": "{name} has {item} now"
   },
   "units": {
     "title": "Units",
@@ -3348,7 +3370,10 @@
   },
   "purse": {
     "title": "Purse",
-    "total": "Total"
+    "total": "Total",
+    "change": "{coin}: {count}. Change it",
+    "get": "Got it",
+    "spend": "Spent it"
   },
   "preview": {
     "openFull": "Open full",
@@ -4195,7 +4220,9 @@
       "perception": "Perception",
       "insight": "Insight",
       "investigation": "Investigation"
-    }
+    },
+    "save": "Save",
+    "sheet": "Abilities, saves and skills"
   },
   "rollTables": {
     "title": "Roll tables",
@@ -4543,6 +4570,14 @@
       "rolled": "Healed by",
       "take": "Take 1 from bag",
       "stillThere": "Healed, but the potion is still in the bag. Take it out by hand."
+    },
+    "rest": {
+      "short": "Short rest",
+      "long": "Long rest",
+      "comesBack": "Comes back",
+      "nothing": "Nothing to get back. Hit dice healing goes in the HP box above.",
+      "hitDice": "Hit dice healing goes in the HP box above.",
+      "go": "Rest"
     }
   },
   "ladder": {
