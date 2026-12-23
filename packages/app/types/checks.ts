@@ -41,6 +41,46 @@ export const DEFAULT_CHECKS: CheckGuide[] = [
   { key: 'persuasion', name: 'Persuasion', ability: 'cha', when: 'Honest words: asking, bargaining, comforting', examples: 'Haggle a price. Ask a favor. Talk someone down.' },
 ]
 
+/** Other words players use for it; only the search reads these */
+const ALSO: Record<string, string> = {
+  'athletics': 'grapple shove run tackle throw drag pull chase leap',
+  'strength': 'bash smash force bend carry kick',
+  'acrobatics': 'jump tumble roll flip dodge swing land balance fall dance',
+  'sleight-of-hand': 'steal pickpocket swipe juggle trick swap hide object',
+  'stealth': 'hide quiet creep follow ambush shadow',
+  'tools': 'unlock thieves craft repair forge brew disguise kit',
+  'constitution': 'drink endure poison resist stay awake cold heat run',
+  'arcana': 'magic spell identify wizard enchantment portal ward scroll',
+  'history': 'remember legend king war old noble family',
+  'investigation': 'look clue search deduce examine figure out loot read trap secret door',
+  'nature': 'plant animal herb weather forage',
+  'religion': 'god pray temple holy undead cult symbol',
+  'animal-handling': 'pet ride dog horse tame calm',
+  'insight': 'lying truth trust feeling motive mood read',
+  'medicine': 'heal bandage stabilize sick wound body corpse poison',
+  'perception': 'see look listen hear notice spot watch smell',
+  'survival': 'track hunt camp forage navigate weather food',
+  'deception': 'lie bluff disguise trick fake pretend',
+  'intimidation': 'threaten scare bully interrogate yell',
+  'performance': 'sing play dance act music joke entertain',
+  'persuasion': 'convince ask beg haggle charm flirt negotiate friend talk calm',
+}
+
+const FILLER = new Set(['a', 'an', 'the', 'to', 'at', 'on', 'in', 'of', 'it', 'if', 'is', 'my', 'i', 'he', 'she', 'they', 'them', 'him', 'her', 'their', 'and', 'or', 'with', 'for', 'some', 'someone', 'something', 'want', 'wants', 'try', 'tries'])
+const stem = (w: string) => (w.length > 4 ? w.replace(/(?:ing|ed|es|s)$/, '') : w).replace(/(.)\1$/, '$1').replace(/e$/, '')
+const words = (text: string) => text.toLowerCase().split(/[^\p{L}]+/u).filter(w => w && !FILLER.has(w)).map(stem)
+
+/** How well a check fits what someone is doing ("climb the wall"): 0 = not at all */
+export function checkScore(query: string, c: CheckGuide): number {
+  const asked = words(query)
+  const name = words(`${c.name} ${c.ability}`)
+  const said = words(`${c.when} ${c.examples}`)
+  const also = words(ALSO[c.key] ?? '')
+  // While typing, the last word may be half done
+  const has = (list: string[], w: string) => list.some(x => x === w || (w.length >= 3 && x.startsWith(w)))
+  return asked.reduce((n, w) => n + (has(name, w) ? 4 : has(said, w) ? 2 : has(also, w) ? 2 : 0), 0)
+}
+
 export type CheckEdits = Record<string, { when?: string, examples?: string }>
 
 export function cleanCheckEdits(value: unknown): CheckEdits {

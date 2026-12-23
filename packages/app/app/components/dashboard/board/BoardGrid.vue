@@ -49,27 +49,35 @@
           :min-h="3"
           drag-allow-from=".drag-handle"
         >
-          <CardFrame :title="$t(`dashboardBoards.cards.${c.type}.title`)" :icon="CARD_ICONS[c.type]" :color="CARD_COLORS[c.type]" :arranging="arranging" :flush="c.type === 'map' || c.type === 'reference'" :bare="c.type === 'pinned' || c.type === 'search'" @remove="removeCard(c.i)">
-            <SearchCard v-if="c.type === 'search'" />
-            <PartyCard v-else-if="c.type === 'party'" :campaign-id="campaignId" />
-            <SessionNpcsCard v-else-if="c.type === 'sessionNpcs'" />
-            <SessionQuestsCard v-else-if="c.type === 'sessionQuests'" />
-            <NextSessionCard v-else-if="c.type === 'nextSession'" :sessions="sessions" />
-            <ReputationCard v-else-if="c.type === 'reputation'" />
-            <MapCard v-else-if="c.type === 'map'" :campaign-id="campaignId" :map-id="Number(c.config?.mapId) || null" @pick="setConfig(c.i, { mapId: $event })" />
-            <DashboardPinboardWidget v-else-if="c.type === 'pinned'" :pins="pinboard.pins" variant="flat" @open-entity="openPin" />
-            <ClocksCard v-else-if="c.type === 'clocks'" :campaign-id="campaignId" />
-            <OpenRolesCard v-else-if="c.type === 'openRoles'" :campaign-id="campaignId" />
-            <ScratchpadCard v-else-if="c.type === 'scratchpad'" :text="String(c.config?.text ?? '')" @change="setConfig(c.i, { text: $event })" />
-            <RecapCard v-else-if="c.type === 'recap'" :sessions="sessions" />
-            <MusicCard v-else-if="c.type === 'music'" />
-            <TodosCard v-else-if="c.type === 'todos'" :campaign-id="campaignId" />
-            <DiceTablesCard v-else-if="c.type === 'rollTables'" :campaign-id="campaignId" :sessions="sessions" />
-            <CalendarCard v-else-if="c.type === 'calendar'" />
-            <SharedDmReferencePanel v-else-if="c.type === 'reference'" />
+          <CardFrame
+            :title="$t(`dashboardBoards.cards.${c.type}.title`)"
+            :icon="CARD_ICONS[c.type]"
+            :color="CARD_COLORS[c.type]"
+            :arranging="arranging"
+            :flush="c.type === 'map' || c.type === 'reference'"
+            :bare="c.type === 'search'"
+            :paper="c.type === 'scratchpad'"
+            :expandable="CARDS_WITH_MORE.includes(c.type)"
+            @remove="removeCard(c.i)"
+            @show-all="showAll(c.i, $event)"
+          >
+            <CardBody :card="c" :campaign-id="campaignId" :sessions="sessions" @config="setConfig(c.i, $event)" />
           </CardFrame>
         </GridItem>
       </GridLayout>
+      <!-- "Show all": the same card, with everything on it -->
+      <SharedSidePage v-if="opened" :key="opened.i" :model-value="true" :title="$t(`dashboardBoards.cards.${opened.type}.title`)" :icon="CARD_ICONS[opened.type]" :color="CARD_COLORS[opened.type]" @update:model-value="v => { if (!v) openedId = null }">
+        <CardFrame
+          :key="`${opened.i}-${openedAt}`"
+          full
+          :focus="openedAt"
+          :title="$t(`dashboardBoards.cards.${opened.type}.title`)"
+          :icon="CARD_ICONS[opened.type]"
+          :color="CARD_COLORS[opened.type]"
+        >
+          <CardBody :card="opened" :campaign-id="campaignId" :sessions="sessions" @config="setConfig(opened.i, $event)" />
+        </CardFrame>
+      </SharedSidePage>
     </ClientOnly>
   </div>
 </template>
@@ -77,25 +85,9 @@
 <script setup lang="ts">
 import { GridItem, GridLayout } from 'grid-layout-plus'
 import CardFrame from './CardFrame.vue'
-import CalendarCard from './CalendarCard.vue'
-import SearchCard from './SearchCard.vue'
-import PartyCard from './PartyCard.vue'
-import SessionNpcsCard from './SessionNpcsCard.vue'
-import SessionQuestsCard from './SessionQuestsCard.vue'
-import NextSessionCard from './NextSessionCard.vue'
-import ReputationCard from './ReputationCard.vue'
-import MapCard from './MapCard.vue'
-import ClocksCard from './ClocksCard.vue'
-import OpenRolesCard from './OpenRolesCard.vue'
-import ScratchpadCard from './ScratchpadCard.vue'
-import RecapCard from './RecapCard.vue'
-import MusicCard from './MusicCard.vue'
-import TodosCard from './TodosCard.vue'
-import DiceTablesCard from './DiceTablesCard.vue'
-import { toPreviewType } from '~/stores/entityTabs'
+import CardBody from './CardBody.vue'
 import type { SessionRow } from '~/composables/useSessionPlan'
-import type { PinboardItem } from '~~/types/pinboard'
-import { CARD_COLORS, CARD_ICONS, CARD_SIZES, CARD_TYPES, GRID_COLS, GRID_ROW, type CardType, type DashboardCard } from '~~/types/dashboard'
+import { CARD_COLORS, CARD_ICONS, CARD_SIZES, CARD_TYPES, CARDS_WITH_MORE, GRID_COLS, GRID_ROW, type CardType, type DashboardCard } from '~~/types/dashboard'
 
 /** One arrangeable dashboard: cards on a fine grid, saved per campaign. */
 const props = defineProps<{
@@ -107,8 +99,6 @@ const props = defineProps<{
 const dash = useDashboardStore()
 const story = useStoryBoardStore()
 const rep = useReputationStore()
-const pinboard = usePinboardStore()
-const tabs = useEntityTabsStore()
 
 const arranging = defineModel<boolean>('arranging', { default: false })
 const loaded = ref(false)
@@ -183,9 +173,13 @@ async function resetBoard() {
   await dash.reset(props.board)
   layout.value = (dash.layouts[props.board] ?? []).map(c => ({ ...c }))
 }
-function openPin(pin: PinboardItem) {
-  const p = toPreviewType(pin.type)
-  if (p) tabs.open(p, pin.id, pin.name)
+
+const openedId = ref<string | null>(null)
+const openedAt = ref<string | number | null>(null)
+const opened = computed(() => layout.value.find(c => c.i === openedId.value) ?? null)
+function showAll(i: string, focus: string | number | null) {
+  openedAt.value = focus
+  openedId.value = i
 }
 </script>
 

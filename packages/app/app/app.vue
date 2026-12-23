@@ -44,6 +44,11 @@
       />
     </ClientOnly>
 
+    <!-- Rest on a name anywhere: a small card -->
+    <ClientOnly>
+      <SharedHoverCard />
+    </ClientOnly>
+
     <!-- Share dialog: can be opened from anywhere (share buttons on entity cards) -->
     <ClientOnly>
       <GameTableShareDialog />

@@ -50,6 +50,10 @@ export const useStoryBoardStore = defineStore('storyBoard', {
     liveClocks: (s): StoryClock[] => s.clocks.filter(c => !c.cleared),
     /** Clocks put away after play (bring back or delete) */
     clearedClocks: (s): StoryClock[] => s.clocks.filter(c => c.cleared),
+    entityById: (s) => {
+      const byId = new Map(s.entities.map(e => [e.id, e]))
+      return (id: number | null | undefined) => id ? byId.get(id) : undefined
+    },
     players: (s): LinkedEntity[] => s.entities.filter(e => e.type === 'Player'),
     nearby(): Set<number> {
       return nearbyLocationIds(this.settings.party_location_id, this.locations)

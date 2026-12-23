@@ -2533,7 +2533,8 @@
       "success": "Calendar has been reset",
       "error": "Failed to reset calendar"
     },
-    "yearZeroDefault": "Year 0"
+    "yearZeroDefault": "Year 0",
+    "deleteSure": "Really delete?"
   },
   "pinboard": {
     "title": "Pinboard",
@@ -4107,7 +4108,8 @@
       "rollTables": {
         "title": "Roll tables",
         "pick": "Roll any table…",
-        "hint": "Tables tagged to the next session show up here."
+        "hint": "Tables tagged to the next session show up here.",
+        "clickDie": "Click a die to roll."
       },
       "reference": {
         "title": "DM Screen"
@@ -4135,7 +4137,8 @@
       "maps": "Maps",
       "reference": "Reference"
     },
-    "empty": "Add your first card"
+    "empty": "Add your first card",
+    "showAll": "Show all"
   },
   "spotify": {
     "nothing": "Nothing playing",
@@ -4670,6 +4673,15 @@
       "hard": "Hard",
       "veryHard": "Very hard",
       "impossible": "Nearly impossible"
+    },
+    "doing": "What are they trying to do?",
+    "abilities": {
+      "str": "Strength",
+      "dex": "Dexterity",
+      "con": "Constitution",
+      "int": "Intelligence",
+      "wis": "Wisdom",
+      "cha": "Charisma"
     }
   },
   "bigWorld": {
@@ -4851,5 +4863,8 @@
       "people": "People",
       "more": "{n} more"
     }
+  },
+  "formattedText": {
+    "about": "About"
   }
 }

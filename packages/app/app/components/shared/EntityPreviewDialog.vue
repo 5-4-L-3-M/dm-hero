@@ -2,7 +2,7 @@
   <v-dialog v-model="dialogOpen" :max-width="isShop ? 900 : 700" scrollable>
     <v-card v-if="entityId">
       <v-card-title class="d-flex align-center">
-        <v-icon :icon="entityIcon" :color="entityColor" class="mr-2" />
+        <SharedEntityIcon :id="entityId" :type="entityType" :icon="entityIcon" class="mr-2" />
         {{ entity?.name }}
         <template v-if="normalizedEntityType === 'player' && entity?.player_name">
           <span class="text-body-medium text-medium-emphasis ml-2">
@@ -99,7 +99,6 @@ const entityIcon = computed(() => {
   if (normalizedEntityType.value === 'location' && entity.value) return getLocationTypeIcon(entityMetaType.value)
   return ENTITY_PREVIEW_CONFIG[normalizedEntityType.value]?.icon || 'mdi-help'
 })
-const entityColor = computed(() => ENTITY_PREVIEW_CONFIG[normalizedEntityType.value]?.color || 'grey')
 
 function openAsTab(type: EntityPreviewType, id: number | null, name: string) {
   if (!id) return

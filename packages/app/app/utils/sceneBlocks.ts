@@ -16,6 +16,19 @@ export const SCENE_TONES: SceneTone[] = [
 ]
 export const sceneTone = (heading: string): SceneTone | null => SCENE_TONES.find(t => t.match.test(heading.trim())) ?? null
 
+/** Headings in entries (people, places, things): folded sections use these on top of the ones above */
+export const ENTRY_TONES: SceneTone[] = [
+  { key: 'look', color: '#2fa8b5', icon: 'mdi-account-eye-outline', match: /^(?:appearance|looks?|description|aussehen|beschreibung)/i },
+  { key: 'self', color: '#c05f8e', icon: 'mdi-emoticon-outline', match: /^(?:personality|manner|behaviou?r|traits?|ideals?|bonds?|flaws?|voice|persönlichkeit|verhalten)/i },
+  { key: 'want', color: '#e5704b', icon: 'mdi-target', match: /^(?:motivations?|goals?|wants?|the endgame|agenda|motiv|ziele?)/i },
+  { key: 'know', color: '#4f8fe0', icon: 'mdi-head-lightbulb-outline', match: /^(?:what (?:they|he|she|it) (?:knows?|can)|knows|knowledge|was (?:sie|er) w)/i },
+  { key: 'past', color: '#b98a5e', icon: 'mdi-book-clock-outline', match: /^(?:background|history|backstory|past|origin|hintergrund|geschichte)/i },
+  { key: 'plot', color: '#d19a2a', icon: 'mdi-map-marker-path', match: /^(?:plot|role|relevance|story|to the party|hooks?|rolle)/i },
+  { key: 'open', color: '#9575cd', icon: 'mdi-help-rhombus-outline', match: /^(?:open|questions?|offen)/i },
+  { key: 'fight', color: '#d9534f', icon: 'mdi-sword-cross', match: /^(?:stats?|combat|abilities|actions?|attacks?|tactics|kampf)/i },
+]
+export const entryTone = (heading: string): SceneTone | null => sceneTone(heading) ?? ENTRY_TONES.find(t => t.match.test(heading.trim())) ?? null
+
 /** One step of a roll ladder: what they learn or what happens at that number */
 export interface LadderStep { label: string, min: number | null, max: number | null, text: string }
 

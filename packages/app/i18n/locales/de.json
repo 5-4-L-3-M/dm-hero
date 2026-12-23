@@ -2533,7 +2533,8 @@
       "success": "Kalender wurde zurückgesetzt",
       "error": "Fehler beim Zurücksetzen des Kalenders"
     },
-    "yearZeroDefault": "Jahr 0"
+    "yearZeroDefault": "Jahr 0",
+    "deleteSure": "Wirklich löschen?"
   },
   "pinboard": {
     "title": "Pinboard",
@@ -4107,7 +4108,8 @@
       "rollTables": {
         "title": "Würfeltabellen",
         "pick": "Beliebige Tabelle würfeln…",
-        "hint": "Tabellen, die der nächsten Sitzung zugeordnet sind, erscheinen hier."
+        "hint": "Tabellen, die der nächsten Sitzung zugeordnet sind, erscheinen hier.",
+        "clickDie": "Klick auf einen Würfel, um zu würfeln."
       },
       "reference": {
         "title": "SL-Schirm"
@@ -4135,7 +4137,8 @@
       "maps": "Karten",
       "reference": "Nachschlagen"
     },
-    "empty": "Erste Karte hinzufügen"
+    "empty": "Erste Karte hinzufügen",
+    "showAll": "Alle zeigen"
   },
   "spotify": {
     "nothing": "Es läuft nichts",
@@ -4670,6 +4673,15 @@
       "hard": "Schwer",
       "veryHard": "Sehr schwer",
       "impossible": "Fast unmöglich"
+    },
+    "doing": "Was versuchen sie gerade?",
+    "abilities": {
+      "str": "Stärke",
+      "dex": "Geschicklichkeit",
+      "con": "Konstitution",
+      "int": "Intelligenz",
+      "wis": "Weisheit",
+      "cha": "Charisma"
     }
   },
   "bigWorld": {
@@ -4851,5 +4863,8 @@
       "people": "Leute",
       "more": "{n} weitere"
     }
+  },
+  "formattedText": {
+    "about": "Mehr dazu"
   }
 }

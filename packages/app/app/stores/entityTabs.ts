@@ -19,6 +19,9 @@ const MAX_TABS = 20
 const STORAGE_PREFIX = 'dmhero.entityTabs.'
 /** The pinned DM Screen tab (rules reference) always sits first in the strip */
 export const REFERENCE_KEY = 'reference'
+/** The tab a page can put next to the entries ("Show all", a calendar day …) */
+export const PAGE_KEY = 'page'
+export interface PageTab { title: string, icon: string, color?: string }
 const WIDTH_KEY = 'dmhero.entityTabs.width'
 export const PANEL_MIN_WIDTH = 320
 export const PANEL_DEFAULT_WIDTH = 460
@@ -57,6 +60,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
     /** Bumped to open the panel's quick search (Ctrl+O) */
     searchRequest: 0,
     campaignId: null as number | null,
+    page: null as PageTab | null,
   }),
 
   getters: {
@@ -98,7 +102,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
     save() {
       if (!this.campaignId) return
       try {
-        const data: Saved = { tabs: this.tabs, activeKey: this.activeKey, open: this.panelOpen, wide: this.wide }
+        const data: Saved = { tabs: this.tabs, activeKey: this.activeKey === PAGE_KEY ? null : this.activeKey, open: this.panelOpen, wide: this.wide }
         localStorage.setItem(STORAGE_PREFIX + this.campaignId, JSON.stringify(data))
       }
       catch {
@@ -106,8 +110,8 @@ export const useEntityTabsStore = defineStore('entityTabs', {
       }
     },
 
-    /** Open (or switch to) an entity's tab and show the panel. */
-    open(type: EntityPreviewType, id: number, name?: string) {
+    /** Open (or switch to) an entity's tab and show the panel. background = add the tab, stay where you are. */
+    open(type: EntityPreviewType, id: number, name?: string, background = false) {
       const key = entityTabKey({ type, id })
       const existing = this.tabs.find(t => entityTabKey(t) === key)
       if (existing) {
@@ -120,13 +124,27 @@ export const useEntityTabsStore = defineStore('entityTabs', {
           this.tabs.splice(dropAt, 1)
         }
       }
-      this.activeKey = key
+      if (!background || !this.panelOpen || !this.activeKey) this.activeKey = key
       this.panelOpen = true
       this.save()
     },
 
+    openPage(page: PageTab) {
+      this.page = page
+      this.activeKey = PAGE_KEY
+      this.panelOpen = true
+    },
+    /** Back to the entries; the panel closes when there are none */
+    closePage() {
+      this.page = null
+      if (this.activeKey !== PAGE_KEY) return
+      this.activeKey = this.tabs[0] ? entityTabKey(this.tabs[0]) : null
+      if (!this.activeKey) this.panelOpen = false
+      this.save()
+    },
+
     activate(key: string) {
-      if (key !== REFERENCE_KEY && !this.tabs.some(t => entityTabKey(t) === key)) return
+      if (key !== REFERENCE_KEY && !(key === PAGE_KEY && this.page) && !this.tabs.some(t => entityTabKey(t) === key)) return
       this.activeKey = key
       this.save()
     },
@@ -148,7 +166,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
         const next = this.tabs[i] ?? this.tabs[i - 1] ?? null
         this.activeKey = next ? entityTabKey(next) : null
       }
-      if (this.tabs.length === 0 && this.activeKey !== REFERENCE_KEY) this.panelOpen = false
+      if (!this.activeKey) this.panelOpen = false
       this.save()
     },
 
@@ -161,6 +179,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
 
     closeAll() {
       this.tabs = []
+      this.page = null
       this.activeKey = this.activeKey === REFERENCE_KEY ? REFERENCE_KEY : null
       this.panelOpen = this.activeKey === REFERENCE_KEY
       this.save()

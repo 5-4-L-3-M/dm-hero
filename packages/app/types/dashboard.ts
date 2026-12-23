@@ -73,6 +73,9 @@ export const CARD_ICONS: Record<CardType, string> = {
   reference: 'mdi-book-open-variant',
 }
 
+/** Cards that show what fits and open the rest in the side panel */
+export const CARDS_WITH_MORE: readonly CardType[] = ['party', 'sessionNpcs', 'sessionQuests', 'nextSession', 'reputation', 'pinned', 'clocks', 'openRoles', 'recap', 'todos', 'rollTables']
+
 /** One colour per kind of card: people, story, world, tools */
 const PEOPLE = '#e5704b'
 const STORY = '#4f8fe0'

@@ -2,7 +2,7 @@
   <v-dialog :model-value="modelValue" max-width="1000" scrollable @update:model-value="$emit('update:modelValue', $event)">
     <v-card v-if="entityId">
       <div class="d-flex align-center px-5 pt-4 pb-2">
-        <v-icon :icon="config.icon" :color="config.color" class="mr-2" />
+        <SharedEntityIcon :id="entityId" :type="entityType" class="mr-2" />
         <div class="text-headline-small font-weight-medium text-truncate flex-grow-1">{{ name }}</div>
         <v-btn icon="mdi-close" variant="text" :aria-label="$t('common.close')" @click="$emit('update:modelValue', false)" />
       </div>
@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import { ENTITY_FULL_DIALOGS, ENTITY_PREVIEW_CONFIG, entityPageLink } from '~/utils/entityPreview'
+import { ENTITY_FULL_DIALOGS, entityPageLink } from '~/utils/entityPreview'
 import type { EntityPreviewType } from './EntityPreviewDialog.vue'
 
 /** Read-only full page of an entry (every section, roomy); "Edit" opens the editor on top. */
@@ -44,7 +44,6 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 const tabs = useEntityTabsStore()
 const router = useRouter()
-const config = computed(() => ENTITY_PREVIEW_CONFIG[props.entityType])
 const name = ref(props.entityName ?? '')
 const editOpen = ref(false)
 const bodyRef = ref<{ reload: () => Promise<void> } | null>(null)

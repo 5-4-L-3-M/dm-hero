@@ -1,75 +1,56 @@
 <template>
   <div>
-    <!-- Header -->
-    <div class="d-flex justify-space-between align-center mb-4">
-      <div>
-        <h1 class="text-headline-large">{{ $t('calendar.title') }}</h1>
-        <p class="text-medium-emphasis">{{ $t('calendar.subtitle') }}</p>
-      </div>
-      <div class="d-flex ga-2 align-center">
-        <v-btn-toggle v-model="showSessions" mandatory density="compact" class="mr-2">
-          <v-btn :value="true" variant="tonal" size="small">
-            <v-icon start>mdi-book-open-page-variant</v-icon>
-            {{ $t('calendar.sessions') }}
-            <v-chip size="x-small" class="ml-1" :color="showSessions ? 'primary' : undefined">
-              {{ sessions.length }}
-            </v-chip>
-          </v-btn>
-        </v-btn-toggle>
-        <!-- Active climate zone quick-switch — sits next to the generate
-             button. Null means "no zone" → legacy generator. -->
-        <v-menu>
+    <!-- One bar: the month, today, and what you can do -->
+    <div class="cal-bar">
+      <template v-if="isConfigured">
+        <button type="button" class="bare cal-nav" :aria-label="$t('calendar.prevMonth')" @click="prevMonth"><v-icon>mdi-chevron-left</v-icon></button>
+        <h1 class="cal-month">{{ currentMonthName }}</h1>
+        <button type="button" class="bare cal-nav" :aria-label="$t('calendar.nextMonth')" @click="nextMonth"><v-icon>mdi-chevron-right</v-icon></button>
+        <span class="cal-year">
+          <button type="button" class="bare cal-nav cal-nav--small" :aria-label="$t('calendar.prevYear')" @click="prevYear"><v-icon size="16">mdi-chevron-left</v-icon></button>
+          {{ viewYear }} {{ calendarConfig.config.era_name }}
+          <button type="button" class="bare cal-nav cal-nav--small" :aria-label="$t('calendar.nextYear')" @click="nextYear"><v-icon size="16">mdi-chevron-right</v-icon></button>
+          <v-chip v-if="isLeapYear(viewYear)" size="x-small" color="info">{{ $t('calendar.isLeapYear') }}</v-chip>
+        </span>
+        <span class="cal-today">
+          <button type="button" class="bare cal-today__day" :title="$t('calendar.today')" @click="goToday"><v-icon size="16">mdi-calendar-today</v-icon>{{ currentDateFormatted }}</button>
+          <button type="button" class="bare cal-today__next" :disabled="advancingDay" :aria-label="$t('calendar.advanceDay')" @click="advanceDay">
+            <v-icon size="18">mdi-chevron-right</v-icon>
+            <v-tooltip activator="parent" location="bottom">{{ $t('calendar.advanceDay') }}</v-tooltip>
+          </button>
+        </span>
+        <span v-for="moonPhase in currentMoonPhases" :key="moonPhase.name" class="cal-moon">
+          <v-icon size="18" :style="{ color: tone(getMoonColor(moonPhase.name)) }">{{ getMoonIconForPhase(moonPhase.phaseIndex) }}</v-icon>
+          <v-tooltip activator="parent" location="bottom">{{ moonPhase.name }}: {{ moonPhase.phase }}</v-tooltip>
+        </span>
+      </template>
+      <h1 v-else class="cal-month">{{ $t('calendar.title') }}</h1>
+      <v-spacer />
+      <template v-if="isConfigured">
+        <button type="button" class="bare cal-toggle" :class="{ 'cal-toggle--on': showSessions }" :aria-pressed="showSessions" @click="showSessions = !showSessions">
+          <v-icon size="16">mdi-book-open-page-variant</v-icon>{{ $t('calendar.sessions') }}
+        </button>
+        <!-- Whose weather the days show -->
+        <v-menu v-if="climateZonesList.length">
           <template #activator="{ props: menuProps }">
-            <v-btn
-              v-bind="menuProps"
-              variant="tonal"
-              :prepend-icon="activeClimateZone?.icon || 'mdi-earth'"
-              :color="activeClimateZone?.color || undefined"
-            >
-              {{ activeClimateZone?.name || $t('calendar.noClimateZone') }}
-              <v-icon end>mdi-menu-down</v-icon>
-            </v-btn>
+            <button v-bind="menuProps" type="button" class="bare cal-toggle"><v-icon size="16" :color="activeClimateZone?.color || undefined">{{ activeClimateZone?.icon || 'mdi-earth' }}</v-icon>{{ activeClimateZone?.name || $t('calendar.noClimateZone') }}<v-icon size="16">mdi-menu-down</v-icon></button>
           </template>
           <v-list density="compact" min-width="220">
-            <v-list-item
-              :title="$t('calendar.noClimateZone')"
-              prepend-icon="mdi-cancel"
-              :active="!activeClimateZoneId"
-              @click="setActiveClimateZone(null)"
-            />
-            <v-divider v-if="climateZonesList.length > 0" />
-            <v-list-item
-              v-for="zone in climateZonesList"
-              :key="zone.id"
-              :title="zone.name"
-              :prepend-icon="zone.icon || 'mdi-earth'"
-              :active="activeClimateZoneId === zone.id"
-              @click="setActiveClimateZone(zone.id)"
-            />
+            <v-list-item :title="$t('calendar.noClimateZone')" prepend-icon="mdi-cancel" :active="!activeClimateZoneId" @click="setActiveClimateZone(null)" />
+            <v-divider />
+            <v-list-item v-for="zone in climateZonesList" :key="zone.id" :title="zone.name" :prepend-icon="zone.icon || 'mdi-earth'" :active="activeClimateZoneId === zone.id" @click="setActiveClimateZone(zone.id)" />
           </v-list>
         </v-menu>
-        <v-tooltip :text="weatherDisabledReason" :disabled="canGenerateWeather" location="bottom">
-          <template #activator="{ props: tooltipProps }">
-            <span v-bind="tooltipProps">
-              <v-btn
-                variant="tonal"
-                prepend-icon="mdi-weather-cloudy"
-                :loading="generatingWeather"
-                :disabled="!canGenerateWeather"
-                @click="generateWeatherForMonth"
-              >
-                {{ $t('calendar.weather.generate') }}
-              </v-btn>
-            </span>
-          </template>
-        </v-tooltip>
-        <v-btn variant="tonal" prepend-icon="mdi-cog" @click="openSettingsDialog">
-          {{ $t('calendar.settings') }}
+        <v-btn icon variant="text" size="small" :loading="generatingWeather" :disabled="!canGenerateWeather" :aria-label="$t('calendar.weather.generate')" @click="generateWeatherForMonth">
+          <v-icon>mdi-weather-partly-cloudy</v-icon>
+          <v-tooltip activator="parent" location="bottom">{{ weatherDisabledReason || $t('calendar.weather.generate') }}</v-tooltip>
         </v-btn>
-        <v-btn color="primary" prepend-icon="mdi-plus" @click="openNewEventDialog()">
-          {{ $t('calendar.newEvent') }}
-        </v-btn>
-      </div>
+      </template>
+      <v-btn icon variant="text" size="small" :aria-label="$t('calendar.settings')" @click="openSettingsDialog">
+        <v-icon>mdi-cog</v-icon>
+        <v-tooltip activator="parent" location="bottom">{{ $t('calendar.settings') }}</v-tooltip>
+      </v-btn>
+      <v-btn v-if="isConfigured" size="small" color="primary" variant="flat" prepend-icon="mdi-plus" @click="newEvent(selectedDay)">{{ $t('calendar.newEvent') }}</v-btn>
     </div>
 
     <!-- Calendar not configured -->
@@ -84,65 +65,21 @@
 
     <!-- Calendar View -->
     <template v-else>
-      <!-- Current Date Display -->
-      <v-card class="mb-4 pa-4">
-        <div class="d-flex align-center justify-space-between">
-          <div class="d-flex align-center ga-4">
-            <v-chip color="primary" size="large">
-              <v-icon start>mdi-calendar-today</v-icon>
-              {{ $t('calendar.today') }}: {{ currentDateFormatted }}
-            </v-chip>
-            <div v-for="moonPhase in currentMoonPhases" :key="moonPhase.name" class="d-flex align-center ga-2">
-              <v-icon :color="getMoonColor(moonPhase.name)">{{ getMoonIconForPhase(moonPhase.phaseIndex) }}</v-icon>
-              <span class="text-body-medium">{{ moonPhase.name }}: {{ moonPhase.phase }}</span>
-            </div>
-          </div>
-          <v-btn
-            variant="tonal"
-            color="primary"
-            prepend-icon="mdi-skip-next"
-            :loading="advancingDay"
-            @click="advanceDay"
-          >
-            {{ $t('calendar.advanceDay') }}
-          </v-btn>
-        </div>
-      </v-card>
-
       <!-- Month Navigation -->
-      <v-card class="mb-4 calendar-card">
+      <v-card class="calendar-card" border flat>
         <!-- Season Background Image -->
         <div
           v-if="seasonBackgroundUrl"
           class="season-background"
           :style="{ backgroundImage: `url(${seasonBackgroundUrl})` }"
         />
-        <v-card-title class="d-flex align-center justify-space-between">
-          <v-btn icon="mdi-chevron-left" variant="text" @click="prevMonth" />
-          <div class="text-center">
-            <span class="text-headline-medium">{{ currentMonthName }}</span>
-            <div class="d-flex align-center justify-center ga-2 mt-1">
-              <v-btn icon="mdi-chevron-left" size="x-small" variant="text" @click="prevYear" />
-              <span class="text-body-large">
-                {{ $t('calendar.year') }} {{ viewYear }}
-                <span v-if="calendarConfig.config.era_name">{{ calendarConfig.config.era_name }}</span>
-              </span>
-              <v-chip v-if="isLeapYear(viewYear)" size="x-small" color="info" class="ml-1">
-                {{ $t('calendar.isLeapYear') }}
-              </v-chip>
-              <v-btn icon="mdi-chevron-right" size="x-small" variant="text" @click="nextYear" />
-            </div>
-          </div>
-          <v-btn icon="mdi-chevron-right" variant="text" @click="nextMonth" />
-        </v-card-title>
-
         <!-- Weekday Headers -->
         <v-card-text class="pa-2">
           <div class="calendar-grid" :style="calendarGridStyle">
             <div
               v-for="weekday in calendarConfig.weekdays"
               :key="weekday.id"
-              class="calendar-header text-center text-body-small font-weight-bold py-2"
+              class="calendar-header"
             >
               {{ weekday.name }}
             </div>
@@ -194,7 +131,7 @@
                       v-for="moonPhase in getMoonPhasesForDay(day)"
                       :key="moonPhase.name"
                       size="14"
-                      :color="getMoonColor(moonPhase.name)"
+                      :style="{ color: tone(getMoonColor(moonPhase.name)) }"
                       :title="moonPhase.name + ': ' + moonPhase.phase"
                     >
                       {{ getMoonIconForPhase(moonPhase.phaseIndex) }}
@@ -203,278 +140,90 @@
                 </div>
               </div>
 
-              <!-- Sessions (shown before events) -->
-              <div v-if="getSessionsForDay(day).length > 0" class="day-sessions">
-                <v-tooltip
-                  v-for="session in getSessionsForDay(day).slice(0, 2)"
-                  :key="'session-' + session.id"
-                  location="top"
-                >
-                  <template #activator="{ props: tooltipProps }">
-                    <div
-                      v-bind="tooltipProps"
-                      class="session-item"
-                      :class="{
-                        'session-start': session.isStart,
-                        'session-end': session.isEnd,
-                        'session-continuation': session.isContinuation && !session.isEnd,
-                        'session-single': session.isStart && session.isEnd,
-                      }"
-                      @click.stop="goToSession(session)"
-                    >
-                      <v-icon v-if="session.isStart" size="10" class="mr-1">mdi-book-open-page-variant</v-icon>
-                      <v-icon v-else size="10" class="mr-1">mdi-arrow-right</v-icon>
-                      <span class="session-title">
-                        <template v-if="session.isStart">
-                          #{{ session.session_number }} {{ session.title }}
-                        </template>
-                        <template v-else>
-                          {{ $t('calendar.sessionContinues', { number: session.session_number }) }}
-                        </template>
-                      </span>
-                    </div>
-                  </template>
-                  <div style="max-width: 300px">
-                    <div class="d-flex align-center ga-2 mb-1">
-                      <v-chip size="x-small" color="blue">
-                        #{{ session.session_number }}
-                      </v-chip>
-                      <strong>{{ session.title }}</strong>
-                    </div>
-                    <div v-if="session.summary" class="text-body-small mb-1">
-                      {{ session.summary.slice(0, 150) }}{{ session.summary.length > 150 ? '...' : '' }}
-                    </div>
-                    <div class="d-flex ga-2 text-body-small">
-                      <span v-if="session.attendance_count > 0">
-                        <v-icon size="12">mdi-account-group</v-icon> {{ session.attendance_count }}
-                      </span>
-                      <span v-if="session.duration_minutes">
-                        <v-icon size="12">mdi-clock</v-icon> {{ Math.floor(session.duration_minutes / 60) }}h
-                      </span>
-                      <span v-if="session.date">
-                        <v-icon size="12">mdi-calendar</v-icon> {{ session.date }}
-                      </span>
-                    </div>
-                    <div v-if="!session.isStart && !session.isEnd" class="text-body-small mt-1 text-warning">
-                      {{ $t('calendar.multiDaySession') }}
-                    </div>
-                  </div>
-                </v-tooltip>
-                <div
-                  v-if="getSessionsForDay(day).length > 2"
-                  class="session-more text-body-small text-medium-emphasis"
-                >
-                  +{{ getSessionsForDay(day).length - 2 }} {{ $t('calendar.sessions').toLowerCase() }}
-                </div>
-              </div>
-
-              <!-- Events -->
-              <div v-if="getEventsForDay(day).length > 0" class="day-events">
-                <v-tooltip
-                  v-for="event in getEventsForDay(day).slice(0, 3)"
-                  :key="event.id"
-                  location="top"
-                >
-                  <template #activator="{ props }">
-                    <div
-                      v-bind="props"
-                      class="event-item"
-                      :style="{ borderLeftColor: event.color || getEventTypeColor(event.event_type) }"
-                    >
-                      <v-icon size="10" class="mr-1">{{ getEventTypeIcon(event.event_type) }}</v-icon>
-                      <span class="event-title">{{ event.title }}</span>
-                      <v-icon v-if="event.is_recurring" size="10" class="ml-1">mdi-sync</v-icon>
-                    </div>
-                  </template>
-                  <div>
-                    <strong>{{ event.title }}</strong>
-                    <div class="text-body-small">{{ $t('calendar.eventTypes.' + event.event_type) }}</div>
-                    <div v-if="event.entity_name" class="text-body-small">{{ event.entity_name }}</div>
-                  </div>
-                </v-tooltip>
-                <div
-                  v-if="getEventsForDay(day).length > 3"
-                  class="event-more text-body-small text-medium-emphasis"
-                >
-                  +{{ getEventsForDay(day).length - 3 }} {{ $t('calendar.events').toLowerCase() }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </v-card-text>
-      </v-card>
-
-      <!-- Details for selected day -->
-      <v-card v-if="selectedDay">
-        <v-card-title class="d-flex align-center justify-space-between">
-          <div class="d-flex align-center ga-2">
-            <span>{{ selectedDay }}. {{ currentMonthName }} {{ viewYear }}</span>
-            <v-chip v-if="isSelectedDayToday" color="primary" size="small">
-              {{ $t('calendar.today') }}
-            </v-chip>
-            <!-- Weather chip for selected day (clickable to edit) -->
-            <v-tooltip location="top">
-              <template #activator="{ props: weatherTooltipProps }">
-                <v-chip
-                  v-if="selectedDay && getWeatherForDay(selectedDay)"
-                  v-bind="weatherTooltipProps"
-                  size="small"
-                  :color="getWeatherForDay(selectedDay)?.weather_type === 'sunny' ? 'amber' : 'blue-grey'"
-                  variant="tonal"
-                  class="cursor-pointer"
-                  @click="openWeatherDialog(selectedDay)"
-                >
-                  <v-icon start size="16">{{ getWeatherIcon(getWeatherForDay(selectedDay)!.weather_type) }}</v-icon>
-                  {{ $t('calendar.weather.types.' + getWeatherForDay(selectedDay)!.weather_type) }}
-                  <span v-if="getWeatherForDay(selectedDay)!.temperature !== null" class="ml-1">
-                    ({{ formatTemp(getWeatherForDay(selectedDay)!.temperature) }})
-                  </span>
-                </v-chip>
-                <v-chip
-                  v-else-if="selectedDay"
-                  v-bind="weatherTooltipProps"
-                  size="small"
-                  variant="outlined"
-                  class="cursor-pointer"
-                  @click="openWeatherDialog(selectedDay)"
-                >
-                  <v-icon start size="16">mdi-weather-cloudy</v-icon>
-                  {{ $t('calendar.weather.noWeather') }}
-                </v-chip>
-              </template>
-              {{ $t('calendar.weather.editWeather') }}
-            </v-tooltip>
-          </div>
-          <div class="d-flex ga-2">
-            <v-btn
-              v-if="!isSelectedDayToday"
-              size="small"
-              variant="tonal"
-              color="warning"
-              prepend-icon="mdi-calendar-today"
-              @click="showSetTodayDialog = true"
-            >
-              {{ $t('calendar.setAsToday') }}
-            </v-btn>
-            <v-btn
-              size="small"
-              variant="tonal"
-              color="blue"
-              prepend-icon="mdi-book-plus"
-              @click="createSessionOnDay(selectedDay)"
-            >
-              {{ $t('calendar.newSession') }}
-            </v-btn>
-            <v-btn
-              size="small"
-              variant="tonal"
-              prepend-icon="mdi-plus"
-              @click="openNewEventDialog(selectedDay)"
-            >
-              {{ $t('calendar.newEvent') }}
-            </v-btn>
-          </div>
-        </v-card-title>
-        <v-card-text>
-          <!-- Sessions for selected day -->
-          <div v-if="selectedDaySessions.length > 0" class="mb-4">
-            <div class="text-label-small text-medium-emphasis mb-2">
-              <v-icon size="16" class="mr-1">mdi-book-open-page-variant</v-icon>
-              {{ $t('calendar.sessions') }} ({{ selectedDaySessions.length }})
-            </div>
-            <v-list density="compact">
-              <v-list-item
-                v-for="session in selectedDaySessions"
-                :key="'selected-session-' + session.id"
-                :class="{ 'session-continuation-item': session.isContinuation }"
-                @click="goToSession(session)"
+              <!-- What's on: icon and short title. Hover = a peek, click = the card -->
+              <button
+                v-for="session in getSessionsForDay(day).slice(0, 2)"
+                :key="`s${session.id}`"
+                type="button"
+                class="bare day-line"
+                :class="{ 'day-line--on': !session.isStart }"
+                :style="{ '--ev': tone(SESSION_COLOR) }"
+                @click.stop="goToSession(session)"
               >
-                <template #prepend>
-                  <v-avatar color="blue" size="40">
-                    <span class="text-white font-weight-bold">#{{ session.session_number }}</span>
-                  </v-avatar>
-                </template>
-                <v-list-item-title>
-                  {{ session.title }}
-                  <v-chip v-if="session.isContinuation && !session.isStart" size="x-small" class="ml-2" color="info">
-                    {{ $t('calendar.continues') }}
-                  </v-chip>
-                  <v-chip v-if="session.isEnd && !session.isStart" size="x-small" class="ml-1" color="success">
-                    {{ $t('calendar.ends') }}
-                  </v-chip>
-                </v-list-item-title>
-                <v-list-item-subtitle>
-                  <span v-if="session.summary">{{ session.summary.slice(0, 80) }}{{ session.summary.length > 80 ? '...' : '' }}</span>
-                  <span v-else class="text-disabled font-italic">{{ $t('common.noDescription') }}</span>
-                </v-list-item-subtitle>
-                <template #append>
-                  <div class="d-flex align-center ga-2">
-                    <v-chip v-if="session.attendance_count > 0" size="x-small" variant="tonal">
-                      <v-icon start size="12">mdi-account-group</v-icon>
-                      {{ session.attendance_count }}
-                    </v-chip>
-                    <v-chip v-if="session.duration_minutes" size="x-small" variant="tonal">
-                      <v-icon start size="12">mdi-clock</v-icon>
-                      {{ Math.floor(session.duration_minutes / 60) }}h
-                    </v-chip>
-                    <v-btn icon="mdi-chevron-right" variant="text" size="small" />
-                  </div>
-                </template>
-              </v-list-item>
-            </v-list>
-          </div>
-
-          <!-- Events for selected day -->
-          <div v-if="selectedDayEvents.length > 0">
-            <div class="text-label-small text-medium-emphasis mb-2">
-              <v-icon size="16" class="mr-1">mdi-calendar</v-icon>
-              {{ $t('calendar.events') }} ({{ selectedDayEvents.length }})
-            </div>
-            <v-list density="compact">
-              <v-list-item
-                v-for="event in selectedDayEvents"
+                <v-icon size="13">{{ session.isStart ? 'mdi-book-open-page-variant' : 'mdi-arrow-right' }}</v-icon>
+                <span>{{ session.isStart ? `#${session.session_number ?? ''} ${session.title}` : $t('calendar.sessionContinues', { number: session.session_number }) }}</span>
+                <v-tooltip activator="parent" location="top" content-class="cal-peek" max-width="300">
+                  <b>#{{ session.session_number }} {{ session.title }}</b>
+                  <p v-if="session.summary">{{ short(session.summary) }}</p>
+                </v-tooltip>
+              </button>
+              <button
+                v-for="event in getEventsForDay(day).slice(0, room(day))"
                 :key="event.id"
-                @click="editEvent(event)"
+                type="button"
+                class="bare day-line"
+                :class="{ 'day-line--open': opened?.id === event.id }"
+                :style="{ '--ev': tone(eventLook(event).color) }"
+                @click.stop="openEvent(event, $event)"
               >
-                <template #prepend>
-                  <v-avatar :color="event.color || getEventTypeColor(event.event_type)" size="40">
-                    <v-icon color="white">{{ getEventTypeIcon(event.event_type) }}</v-icon>
-                  </v-avatar>
-                </template>
-                <v-list-item-title>{{ event.title }}</v-list-item-title>
-                <v-list-item-subtitle>
-                  <span>{{ $t('calendar.eventTypes.' + event.event_type) }}</span>
-                  <v-chip v-if="event.is_recurring" size="x-small" class="ml-2">
-                    {{ $t('calendar.isRecurring') }}
-                  </v-chip>
-                </v-list-item-subtitle>
-                <!-- Linked entities as chips -->
-                <div v-if="event.linked_entities && event.linked_entities.length > 0" class="mt-1 d-flex flex-wrap ga-1">
-                  <v-chip
-                    v-for="le in event.linked_entities"
-                    :key="le.id"
-                    size="x-small"
-                    :color="getEntityColor(le.entity_type)"
-                    :class="{ 'text-decoration-line-through': le.entity_deleted }"
-                    @click.stop="navigateToEntity(le.entity_type, le.entity_id, le.entity_name)"
-                  >
-                    <v-icon start size="x-small">{{ getEntityIcon(le.entity_type) }}</v-icon>
-                    {{ le.entity_name }}
-                  </v-chip>
-                </div>
-                <template #append>
-                  <v-btn icon="mdi-delete" variant="text" color="error" @click.stop="deleteEvent(event)" />
-                </template>
-              </v-list-item>
-            </v-list>
-          </div>
-
-          <!-- Empty state -->
-          <div v-if="selectedDayEvents.length === 0 && selectedDaySessions.length === 0" class="text-center text-medium-emphasis py-4">
-            {{ $t('calendar.noEvents') }}
+                <v-icon size="13">{{ eventLook(event).icon }}</v-icon>
+                <span>{{ event.title }}</span>
+                <v-tooltip activator="parent" location="top" content-class="cal-peek" max-width="300" :disabled="opened?.id === event.id">
+                  <b :style="{ color: tone(eventLook(event).color) }"><v-icon size="15">{{ eventLook(event).icon }}</v-icon> {{ event.title }}</b>
+                  <p v-if="event.description">{{ short(event.description) }}</p>
+                  <CalendarEventPeople v-if="event.linked_entities?.length" :people="event.linked_entities.slice(0, 4)" plain />
+                </v-tooltip>
+              </button>
+              <span v-if="hiddenOn(day)" class="day-more">+{{ hiddenOn(day) }}</span>
+            </div>
           </div>
         </v-card-text>
       </v-card>
+
+      <!-- One event, right where it was clicked -->
+      <v-menu v-model="cardOpen" :target="cardAt" :close-on-content-click="false" :persistent="cardEditing" location="end center" offset="8" max-width="400">
+        <CalendarEventCard v-if="opened" :key="opened.id" :event="opened" :draft="{ year: viewYear, month: viewMonth, day: 1 }" :campaign-id="campaignId" :month-options="monthOptions" closable class="cal-card" @editing="cardEditing = $event" @saved="loadEvents" @close="closeCard" />
+      </v-menu>
+
+      <!-- Everything on one day -->
+      <SharedSidePage v-if="isConfigured" :model-value="!!selectedDay" :title="`${selectedDay ?? ''} ${currentMonthName}`" icon="mdi-calendar" @update:model-value="v => { if (!v) selectedDay = null }">
+        <div v-if="selectedDay" class="day-panel">
+          <header class="day-panel__head">
+            <span class="day-panel__n">{{ selectedDay }}</span>
+            <span class="day-panel__date">
+              <b>{{ currentMonthName }}</b>
+              <small>{{ weekdayOf(selectedDay) }} · {{ viewYear }}</small>
+            </span>
+          </header>
+          <div class="day-panel__row">
+            <button type="button" class="bare cal-toggle" @click="openWeatherDialog(selectedDay)">
+              <v-icon size="16">{{ getWeatherIcon(getWeatherForDay(selectedDay)?.weather_type ?? 'cloudy') }}</v-icon>
+              <template v-if="getWeatherForDay(selectedDay)">
+                {{ $t('calendar.weather.types.' + getWeatherForDay(selectedDay)!.weather_type) }}
+                <template v-if="getWeatherForDay(selectedDay)!.temperature !== null">{{ formatTemp(getWeatherForDay(selectedDay)!.temperature) }}</template>
+              </template>
+              <template v-else>{{ $t('calendar.weather.noWeather') }}</template>
+              <v-icon size="14">mdi-pencil</v-icon>
+            </button>
+            <span v-for="m in getMoonPhasesForDay(selectedDay)" :key="m.name" class="cal-moon"><v-icon size="16" :style="{ color: tone(getMoonColor(m.name)) }">{{ getMoonIconForPhase(m.phaseIndex) }}</v-icon><small>{{ m.phase }}</small></span>
+          </div>
+
+          <button v-for="session in selectedDaySessions" :key="`s${session.id}`" type="button" class="bare day-session" :style="{ '--ev': tone(SESSION_COLOR) }" @click="goToSession(session)">
+            <span class="day-session__n">#{{ session.session_number }}</span>
+            <span class="day-session__text"><b>{{ session.title }}</b><small v-if="session.summary">{{ short(session.summary) }}</small></span>
+            <v-icon size="18">mdi-chevron-right</v-icon>
+          </button>
+          <CalendarEventCard v-for="event in selectedDayEvents" :key="event.id" :event="event" :draft="{ year: viewYear, month: viewMonth, day: selectedDay }" :campaign-id="campaignId" :month-options="monthOptions" @saved="loadEvents" />
+          <CalendarEventCard v-if="adding" :key="`new${selectedDay}`" :draft="{ year: viewYear, month: viewMonth, day: selectedDay }" :campaign-id="campaignId" :month-options="monthOptions" @saved="loadEvents" @close="adding = false" />
+          <p v-else-if="!selectedDayEvents.length && !selectedDaySessions.length" class="text-body-small text-medium-emphasis mb-0">{{ $t('calendar.noEvents') }}</p>
+
+          <div v-if="!adding" class="day-panel__row">
+            <v-btn size="small" variant="flat" color="primary" prepend-icon="mdi-plus" @click="adding = true">{{ $t('calendar.newEvent') }}</v-btn>
+            <v-btn size="small" variant="tonal" prepend-icon="mdi-book-plus" @click="createSessionOnDay(selectedDay)">{{ $t('calendar.newSession') }}</v-btn>
+            <v-btn v-if="!isSelectedDayToday" size="small" variant="text" prepend-icon="mdi-calendar-today" @click="showSetTodayDialog = true">{{ $t('calendar.setAsToday') }}</v-btn>
+          </div>
+        </div>
+      </SharedSidePage>
     </template>
 
     <!-- Settings Dialog -->
@@ -486,54 +235,6 @@
       @save="saveSettings"
       @reset="handleCalendarReset"
     />
-
-    <!-- Event Dialog -->
-    <CalendarEventDialog
-      v-model="showEventDialog"
-      :form="eventForm"
-      :is-editing="!!editingEvent"
-      :saving="savingEvent"
-      :month-options="calendarConfig.months.map((m, i) => ({ title: m.name, value: i + 1 }))"
-      :entity-options="entityOptions"
-      @save="saveEvent"
-    />
-
-    <!-- Delete Confirmation Dialog -->
-    <v-dialog v-model="showDeleteDialog" max-width="400">
-      <v-card>
-        <v-card-title class="d-flex align-center ga-2">
-          <v-icon color="error">mdi-alert-circle</v-icon>
-          {{ $t('calendar.deleteEvent') }}
-        </v-card-title>
-        <v-card-text>
-          <p>{{ $t('calendar.deleteEventConfirm') }}</p>
-          <v-card v-if="eventToDelete" variant="tonal" class="mt-3 pa-3">
-            <div class="d-flex align-center ga-3">
-              <v-avatar :color="eventToDelete.color || getEventTypeColor(eventToDelete.event_type)" size="40">
-                <v-icon color="white">{{ getEventTypeIcon(eventToDelete.event_type) }}</v-icon>
-              </v-avatar>
-              <div>
-                <div class="font-weight-medium">{{ eventToDelete.title }}</div>
-                <div class="text-body-small text-medium-emphasis">
-                  {{ eventToDelete.day }}. {{ calendarConfig.months[eventToDelete.month - 1]?.name }}
-                  <span v-if="!eventToDelete.is_recurring"> {{ eventToDelete.year }}</span>
-                  <v-chip v-if="eventToDelete.is_recurring" size="x-small" class="ml-1">
-                    {{ $t('calendar.isRecurring') }}
-                  </v-chip>
-                </div>
-              </div>
-            </div>
-          </v-card>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn @click="showDeleteDialog = false">{{ $t('common.cancel') }}</v-btn>
-          <v-btn color="error" :loading="deleting" @click="confirmDeleteEvent">
-            {{ $t('common.delete') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
 
     <!-- Calendar Structure Change Warning Dialog -->
     <v-dialog v-model="showStructureWarning" max-width="600" persistent>
@@ -675,6 +376,8 @@
 
 <script setup lang="ts">
 import type { CalendarSeason } from '~~/types/calendar'
+import { SESSION_COLOR, eventLook, type CalendarEvent } from '~/utils/calendarEvents'
+import { summaryText } from '~/composables/useSessionPlan'
 import { useSnackbarStore } from '~/stores/snackbar'
 
 interface CalendarMonth {
@@ -697,32 +400,6 @@ interface CalendarMoon {
   full_moon_duration: number
   new_moon_duration: number
   phase_offset: number
-}
-
-interface LinkedEntity {
-  id: number
-  event_id: number
-  entity_id: number
-  entity_type: string | null
-  entity_name: string
-  entity_deleted: boolean
-}
-
-interface CalendarEvent {
-  id: number
-  campaign_id: number
-  title: string
-  description: string | null
-  event_type: string
-  year: number | null
-  month: number
-  day: number
-  is_recurring: number
-  entity_id: number | null
-  color: string | null
-  entity_name?: string
-  entity_type?: string
-  linked_entities?: LinkedEntity[]
 }
 
 interface CalendarSession {
@@ -860,14 +537,8 @@ const viewYear = ref(1)
 const viewMonth = ref(1)
 const selectedDay = ref<number | null>(null)
 const showSettingsDialog = ref(false)
-const showEventDialog = ref(false)
-const showDeleteDialog = ref(false)
 const saving = ref(false)
-const savingEvent = ref(false)
-const deleting = ref(false)
 const advancingDay = ref(false)
-const editingEvent = ref<CalendarEvent | null>(null)
-const eventToDelete = ref<CalendarEvent | null>(null)
 const showStructureWarning = ref(false)
 const showSetTodayDialog = ref(false)
 const settingToday = ref(false)
@@ -892,21 +563,65 @@ const settingsForm = ref({
   moons: [] as CalendarMoon[],
 })
 
-// Event form
-const eventForm = ref({
-  title: '',
-  description: '',
-  eventType: 'custom',
-  day: 1,
-  month: 1,
-  year: 1,
-  isRecurring: false,
-  entityId: null as number | null, // Legacy
-  entityIds: [] as number[], // New multi-entity
-})
+const tone = useThemeTone()
+const story = useStoryBoardStore()
+const campaignId = computed(() => campaignStore.activeCampaignIdNumber ?? 0)
+const monthOptions = computed(() => calendarConfig.value.months.map((m, i) => ({ title: m.name, value: i + 1 })))
 
-// Entity options for linking
-const entityOptions = ref<Array<{ id: number, name: string, type: string }>>([])
+// The event that was clicked, shown beside it
+const openedId = ref<number | null>(null)
+const opened = computed(() => events.value.find(e => e.id === openedId.value) ?? null)
+const cardOpen = ref(false)
+const cardAt = ref<HTMLElement>()
+const cardEditing = ref(false)
+function openEvent(event: CalendarEvent, click: Event) {
+  cardEditing.value = false
+  openedId.value = event.id
+  cardAt.value = click.currentTarget as HTMLElement
+  cardOpen.value = true
+}
+function closeCard() {
+  cardEditing.value = false
+  cardOpen.value = false
+}
+watch(cardOpen, (open) => {
+  if (!open) openedId.value = null
+})
+// A new event is written in the day's panel
+const adding = ref(false)
+function newEvent(day: number | null) {
+  const config = calendarConfig.value.config
+  const now = viewYear.value === config.current_year && viewMonth.value === config.current_month ? config.current_day : 1
+  selectedDay.value = day ?? now
+  nextTick(() => {
+    adding.value = true
+  })
+}
+
+/** Lines that fit in a day: sessions first, then events */
+const LINES = 3
+const room = (day: number) => {
+  const left = LINES - Math.min(2, getSessionsForDay(day).length)
+  return getEventsForDay(day).length > left ? left : LINES
+}
+const hiddenOn = (day: number) => Math.max(0, getSessionsForDay(day).length - 2) + Math.max(0, getEventsForDay(day).length - room(day))
+function short(text: string) {
+  const plain = summaryText(text)
+  return plain.length > 140 ? `${plain.slice(0, 140).trimEnd()}…` : plain
+}
+function weekdayOf(day: number) {
+  const days = calendarConfig.value.weekdays
+  return days[(getFirstDayOffset() + day - 1) % days.length]?.name ?? ''
+}
+async function goToday() {
+  const config = calendarConfig.value.config
+  if (viewYear.value !== config.current_year || viewMonth.value !== config.current_month) {
+    viewYear.value = config.current_year
+    viewMonth.value = config.current_month
+    await Promise.all([loadEvents(), loadWeather()])
+  }
+  selectedDay.value = config.current_day
+}
 
 // Computed
 const isConfigured = computed(() =>
@@ -948,7 +663,7 @@ const currentMonthDays = computed(() => {
 const currentDateFormatted = computed(() => {
   const config = calendarConfig.value.config
   const month = calendarConfig.value.months[config.current_month - 1]
-  return `${config.current_day}. ${month?.name || ''} ${config.current_year}`
+  return `${config.current_day} ${month?.name || ''}`
 })
 
 const selectedDayEvents = computed(() => {
@@ -1197,78 +912,6 @@ function createSessionOnDay(day: number) {
   router.push(`/sessions?newSession=true&inGameDay=${absoluteDay}`)
 }
 
-function getEventTypeIcon(type: string): string {
-  const icons: Record<string, string> = {
-    custom: 'mdi-calendar',
-    birthday: 'mdi-cake',
-    death: 'mdi-skull',
-    holiday: 'mdi-party-popper',
-    session: 'mdi-book-open-page-variant',
-    festival: 'mdi-firework',
-    war: 'mdi-sword-cross',
-    founding: 'mdi-castle',
-    world: 'mdi-earth',
-  }
-  return icons[type] || 'mdi-calendar'
-}
-
-function getEventTypeColor(type: string): string {
-  const colors: Record<string, string> = {
-    custom: 'grey',
-    birthday: 'pink',
-    death: 'red-darken-4',
-    holiday: 'green',
-    session: 'blue',
-    festival: 'orange',
-    war: 'red',
-    founding: 'purple',
-    world: 'teal',
-  }
-  return colors[type] || 'grey'
-}
-
-// Entity type helpers for linked entities display
-function getEntityColor(type: string | null): string {
-  const colors: Record<string, string> = {
-    NPC: 'blue',
-    Location: 'green',
-    Item: 'amber',
-    Faction: 'purple',
-    Lore: 'teal',
-    Player: 'orange',
-  }
-  return colors[type || ''] || 'grey'
-}
-
-function getEntityIcon(type: string | null): string {
-  const icons: Record<string, string> = {
-    NPC: 'mdi-account',
-    Location: 'mdi-map-marker',
-    Item: 'mdi-treasure-chest',
-    Faction: 'mdi-flag',
-    Lore: 'mdi-book-open-variant',
-    Player: 'mdi-account-group',
-  }
-  return icons[type || ''] || 'mdi-help-circle'
-}
-
-function navigateToEntity(type: string | null, entityId: number, entityName: string) {
-  if (!type) return
-  const routes: Record<string, string> = {
-    NPC: '/npcs',
-    Location: '/locations',
-    Item: '/items',
-    Faction: '/factions',
-    Lore: '/lore',
-    Player: '/players',
-  }
-  const basePath = routes[type]
-  if (basePath) {
-    // No detail routes exist – list pages open the entity via search + highlight
-    router.push(`${basePath}?search=${encodeURIComponent(entityName)}&highlight=${entityId}`)
-  }
-}
-
 // Check if year is leap year
 function isLeapYear(year: number): boolean {
   const interval = calendarConfig.value.config.leap_year_interval
@@ -1385,7 +1028,8 @@ function getDaysInMonth(month: number, year: number): number {
 }
 
 function selectDay(day: number) {
-  selectedDay.value = day
+  adding.value = false
+  selectedDay.value = selectedDay.value === day ? null : day
 }
 
 function prevMonth() {
@@ -1654,106 +1298,6 @@ async function saveSeasons() {
   }
 }
 
-// Event functions
-function openNewEventDialog(day?: number) {
-  editingEvent.value = null
-  eventForm.value = {
-    title: '',
-    description: '',
-    eventType: 'custom',
-    day: day || selectedDay.value || 1,
-    month: viewMonth.value,
-    year: viewYear.value,
-    isRecurring: false,
-    entityId: null,
-    entityIds: [],
-  }
-  showEventDialog.value = true
-}
-
-function editEvent(event: CalendarEvent) {
-  editingEvent.value = event
-  eventForm.value = {
-    title: event.title,
-    description: event.description || '',
-    eventType: event.event_type,
-    day: event.day,
-    month: event.month,
-    year: event.year || viewYear.value,
-    isRecurring: !!event.is_recurring,
-    entityId: event.entity_id,
-    entityIds: event.linked_entities?.map(le => le.entity_id) || [],
-  }
-  showEventDialog.value = true
-}
-
-async function saveEvent() {
-  savingEvent.value = true
-  try {
-    if (editingEvent.value) {
-      await $fetch(`/api/calendar/events/${editingEvent.value.id}`, {
-        method: 'PATCH',
-        body: {
-          title: eventForm.value.title,
-          description: eventForm.value.description,
-          eventType: eventForm.value.eventType,
-          day: eventForm.value.day,
-          month: eventForm.value.month,
-          year: eventForm.value.isRecurring ? null : eventForm.value.year,
-          isRecurring: eventForm.value.isRecurring,
-          entityIds: eventForm.value.entityIds, // New multi-entity
-        },
-      })
-    }
-    else {
-      await $fetch('/api/calendar/events', {
-        method: 'POST',
-        body: {
-          campaignId: campaignStore.activeCampaignId,
-          title: eventForm.value.title,
-          description: eventForm.value.description,
-          eventType: eventForm.value.eventType,
-          day: eventForm.value.day,
-          month: eventForm.value.month,
-          year: eventForm.value.isRecurring ? null : eventForm.value.year,
-          isRecurring: eventForm.value.isRecurring,
-          entityIds: eventForm.value.entityIds, // New multi-entity
-        },
-      })
-    }
-    await loadEvents()
-    showEventDialog.value = false
-  }
-  catch (error) {
-    console.error('Failed to save event:', error)
-  }
-  finally {
-    savingEvent.value = false
-  }
-}
-
-function deleteEvent(event: CalendarEvent) {
-  eventToDelete.value = event
-  showDeleteDialog.value = true
-}
-
-async function confirmDeleteEvent() {
-  if (!eventToDelete.value) return
-  deleting.value = true
-  try {
-    await $fetch(`/api/calendar/events/${eventToDelete.value.id}`, { method: 'DELETE' })
-    await loadEvents()
-    showDeleteDialog.value = false
-    eventToDelete.value = null
-  }
-  catch (error) {
-    console.error('Failed to delete event:', error)
-  }
-  finally {
-    deleting.value = false
-  }
-}
-
 // Handle calendar reset - reload everything
 async function handleCalendarReset() {
   // Reset to defaults
@@ -1811,44 +1355,6 @@ async function loadEvents() {
   }
   catch (error) {
     console.error('Failed to load events:', error)
-  }
-}
-
-async function loadEntities() {
-  if (!campaignStore.activeCampaignId) return
-  try {
-    // Load all entities for linking (NPCs, Locations, Items, Factions, Lore, Players)
-    const [npcs, locations, items, factions, lore, players] = await Promise.all([
-      $fetch<Array<{ id: number, name: string }>>('/api/npcs', {
-        query: { campaignId: campaignStore.activeCampaignId },
-      }),
-      $fetch<Array<{ id: number, name: string }>>('/api/locations', {
-        query: { campaignId: campaignStore.activeCampaignId },
-      }),
-      $fetch<Array<{ id: number, name: string }>>('/api/items', {
-        query: { campaignId: campaignStore.activeCampaignId },
-      }),
-      $fetch<Array<{ id: number, name: string }>>('/api/factions', {
-        query: { campaignId: campaignStore.activeCampaignId },
-      }),
-      $fetch<Array<{ id: number, name: string }>>('/api/lore', {
-        query: { campaignId: campaignStore.activeCampaignId },
-      }),
-      $fetch<Array<{ id: number, name: string }>>('/api/players', {
-        query: { campaignId: campaignStore.activeCampaignId },
-      }),
-    ])
-    entityOptions.value = [
-      ...npcs.map(n => ({ ...n, type: 'NPC' })),
-      ...players.map(p => ({ ...p, type: 'Player' })),
-      ...locations.map(l => ({ ...l, type: 'Location' })),
-      ...items.map(i => ({ ...i, type: 'Item' })),
-      ...factions.map(f => ({ ...f, type: 'Faction' })),
-      ...lore.map(l => ({ ...l, type: 'Lore' })),
-    ]
-  }
-  catch (error) {
-    console.error('Failed to load entities:', error)
   }
 }
 
@@ -2006,7 +1512,7 @@ onMounted(async () => {
   await Promise.all([
     loadEvents(),
     loadSessions(),
-    loadEntities(),
+    story.load(campaignStore.activeCampaignIdNumber),
     loadSeasons(),
     loadWeather(),
   ])
@@ -2042,174 +1548,246 @@ onMounted(async () => {
   z-index: 1;
 }
 
+.cal-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cal-month {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.cal-nav {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.cal-nav--small {
+  width: 22px;
+  height: 22px;
+}
+.cal-nav:hover {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+.cal-year {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 8px;
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+.cal-today {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 15px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.14);
+}
+.cal-today button {
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 12px;
+}
+.cal-today .cal-today__next {
+  padding: 0 8px 0 4px;
+}
+.cal-today button:hover {
+  background: rgba(var(--v-theme-primary), 0.16);
+}
+.cal-moon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.cal-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+.cal-toggle:hover {
+  background: rgba(var(--v-theme-on-surface), 0.12);
+}
+.cal-toggle--on {
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.14);
+}
 .calendar-grid {
   display: grid;
-  /* grid-template-columns is set dynamically via :style binding */
-  gap: 2px;
+  /* the columns are set in the template: one per weekday */
+  gap: 3px;
 }
-
 .calendar-header {
-  background: rgba(var(--v-theme-primary), 0.1);
-  border-radius: 4px;
+  padding: 2px 6px 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
 .calendar-day {
-  min-height: 100px;
-  /* min-width:0 lets the grid item shrink below its content's min-content,
-     overflow clips anything that still doesn't fit — keeps all cells equal width */
+  /* room for three lines, so days keep the same height */
+  min-height: 92px;
   min-width: 0;
   overflow: hidden;
-  padding: 6px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-on-surface), 0.035);
   cursor: pointer;
-  transition: background 0.2s;
 }
-
 .calendar-day:hover {
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-on-surface), 0.07);
 }
-
 .calendar-day.empty {
   background: transparent;
-  border: none;
   cursor: default;
 }
-
 .calendar-day.is-today {
-  background: rgba(var(--v-theme-primary), 0.15);
-  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.12);
 }
-
 .calendar-day.is-selected {
-  background: rgba(var(--v-theme-secondary), 0.2);
-  border-color: rgb(var(--v-theme-secondary));
-  border-width: 2px;
+  box-shadow: inset 0 0 0 2px rgb(var(--v-theme-primary));
 }
-
-.calendar-day.is-today.is-selected {
-  background: rgba(var(--v-theme-primary), 0.25);
-  border-color: rgb(var(--v-theme-primary));
-  border-width: 2px;
-}
-
-.calendar-day.has-events {
-  background: rgba(var(--v-theme-secondary), 0.05);
-}
-
-.calendar-day.has-sessions {
-  background: rgba(33, 150, 243, 0.08);
-}
-
-.calendar-day.has-sessions.is-today {
-  background: rgba(33, 150, 243, 0.15);
-}
-
 .day-number {
-  font-weight: 500;
-  margin-bottom: 4px;
+  min-width: 20px;
+  padding: 0 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  border-radius: 9px;
 }
-
-/* Sessions in calendar */
-.day-sessions {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 2px;
+.is-today .day-number {
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
 }
-
-.session-item {
+.day-line {
   display: flex;
   align-items: center;
-  padding: 2px 4px;
-  border-radius: 4px;
-  background: rgba(33, 150, 243, 0.2);
-  font-size: 10px;
-  cursor: pointer;
-  transition: background 0.2s;
+  gap: 5px;
+  width: 100%;
+  height: 20px;
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ev);
+  background: color-mix(in srgb, var(--ev) 14%, transparent);
+}
+.day-line > span {
+  min-width: 0;
+  white-space: nowrap;
   overflow: hidden;
-  border-left: 3px solid rgb(33, 150, 243);
+  text-overflow: ellipsis;
+  color: rgb(var(--v-theme-on-surface));
 }
-
-.session-item:hover {
-  background: rgba(33, 150, 243, 0.35);
+.day-line:hover,
+.day-line--open {
+  background: color-mix(in srgb, var(--ev) 32%, transparent);
 }
-
-.session-item.session-start {
-  border-left: 3px solid rgb(33, 150, 243);
-  border-radius: 4px 4px 4px 4px;
+.day-line--on {
+  opacity: 0.65;
 }
+.day-more {
+  padding-left: 5px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 14px;
+  opacity: 0.65;
+}
+.cal-card {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.day-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.day-panel__head,
+.day-panel__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.day-panel__n {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
+  color: rgb(var(--v-theme-primary));
+}
+.day-panel__date {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.day-panel small {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+.day-session {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: left;
+  background: color-mix(in srgb, var(--ev) 12%, transparent);
+}
+.day-session:hover {
+  background: color-mix(in srgb, var(--ev) 22%, transparent);
+}
+.day-session__n {
+  font-weight: 800;
+  color: var(--ev);
+}
+.day-session__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+}
+</style>
 
-.session-item.session-continuation {
-  border-left: 3px dashed rgba(33, 150, 243, 0.6);
-  background: rgba(33, 150, 243, 0.1);
+<style>
+/* The peek you get by resting on a line in the month */
+.cal-peek.v-overlay__content {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  color: rgb(var(--v-theme-on-surface));
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.16);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.cal-peek p {
+  margin: 4px 0 0;
   opacity: 0.85;
-}
-
-.session-item.session-end {
-  border-left: 3px solid rgb(76, 175, 80);
-}
-
-.session-item.session-single {
-  border-left: 3px solid rgb(33, 150, 243);
-}
-
-.session-title {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.session-more {
-  padding: 2px 4px;
-  text-align: center;
-}
-
-.session-continuation-item {
-  opacity: 0.8;
-  border-left: 3px dashed rgba(33, 150, 243, 0.5);
-}
-
-.day-events {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 2px;
-}
-
-.event-item {
-  display: flex;
-  align-items: center;
-  padding: 2px 4px;
-  border-left: 3px solid;
-  border-radius: 0 4px 4px 0;
-  background: rgba(var(--v-theme-on-surface), 0.05);
-  font-size: 10px;
-  cursor: pointer;
-  transition: background 0.2s;
-  overflow: hidden;
-}
-
-.event-item:hover {
-  background: rgba(var(--v-theme-on-surface), 0.1);
-}
-
-.event-title {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.event-more {
-  padding: 2px 4px;
-  text-align: center;
-}
-
-.cursor-pointer {
-  cursor: pointer;
 }
 </style>
