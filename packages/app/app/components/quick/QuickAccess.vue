@@ -16,7 +16,7 @@
 
   <v-dialog v-model="open" max-width="760" scrollable>
     <v-card class="quick-card">
-      <v-tabs v-model="tab" density="comfortable" color="primary" grow>
+      <v-tabs v-model="tab" density="comfortable" color="primary" grow class="flex-grow-0 flex-shrink-0">
         <v-tab value="find" prepend-icon="mdi-magnify">{{ $t('quick.find') }}</v-tab>
         <v-tab value="ask" prepend-icon="mdi-creation">{{ $t('quick.ask') }}</v-tab>
       </v-tabs>
@@ -35,6 +35,7 @@
           clearable
           autofocus
           class="mb-3"
+          @keydown.enter="applyHp"
         />
 
         <template v-if="!query">
@@ -73,6 +74,15 @@
         </template>
 
         <template v-else>
+          <!-- "henry -6": change HP from anywhere -->
+          <v-sheet v-if="hpCommand" color="primary" rounded="lg" class="d-flex align-center pa-3 mb-3 cursor-pointer" role="button" tabindex="0" @click="applyHp" @keydown.enter="applyHp">
+            <v-icon class="mr-3">mdi-heart</v-icon>
+            <span class="font-weight-bold">{{ hpCommand.pc.name }}</span>
+            <span class="ml-3 text-title-medium">{{ hpCommand.from }} → <strong>{{ hpCommand.to }}</strong></span>
+            <v-spacer />
+            <kbd>Enter</kbd>
+          </v-sheet>
+
           <div v-if="beatHits.length" class="quick-section">{{ $t('quick.beats') }}</div>
           <v-list v-if="beatHits.length" density="compact" class="py-0 mb-2">
             <v-list-item v-for="b in beatHits" :key="`b${b.id}`" :prepend-icon="BEAT_KIND_ICONS[b.kind]" @click="openBeat(b)">
@@ -227,6 +237,7 @@
 </template>
 
 <script setup lang="ts">
+import { hpAfter, parseHpCommand } from '~~/types/party-status'
 import { BEAT_KIND_ICONS, type LinkedEntity, type StoryBeat } from '~~/types/story'
 import type { EntityPreviewType } from '~/components/shared/EntityPreviewDialog.vue'
 
@@ -234,6 +245,7 @@ const { t } = useI18n()
 const campaignStore = useCampaignStore()
 const story = useStoryBoardStore()
 const entityPeek = useEntityPeekStore()
+const { refreshAll } = useLiveRefresh()
 
 const open = ref(false)
 const tab = ref<'find' | 'ask'>('find')
@@ -293,6 +305,24 @@ const entityHits = computed(() => entityResults.value
   .map(r => ({ ...r, previewType: r.type.toLowerCase() as EntityPreviewType }))
   .filter(r => PREVIEW_TYPES.includes(r.previewType))
   .slice(0, 12))
+
+const party = usePartyStore()
+const snackbar = useSnackbarStore()
+const hpCommand = computed(() => {
+  const cmd = parseHpCommand(query.value ?? '', party.party)
+  const next = cmd && hpAfter(cmd.pc, cmd.input)
+  if (!cmd || !next) return null
+  const show = (hp: number | null, temp: number) => `${hp ?? cmd.pc.max_hp}${temp ? ` +${temp}` : ''}`
+  return { pc: cmd.pc, input: cmd.input, from: show(cmd.pc.current_hp, cmd.pc.temp_hp), to: show(next.current_hp, next.temp_hp) }
+})
+async function applyHp() {
+  const c = hpCommand.value
+  if (!c) return
+  query.value = ''
+  open.value = false
+  if (await party.typeHp(c.pc.id, c.input)) snackbar.success(`${c.pc.name}: ${c.from} → ${c.to}`)
+  else snackbar.error(t('party.saveFailed'))
+}
 
 const beatHits = computed(() => {
   const q = query.value?.toLowerCase().trim()
@@ -388,7 +418,7 @@ async function turn(body: { messages: ApiMessage[], decision?: { approve: boolea
     messages.value = r.messages
     if (r.reply) chat.value.push({ role: 'assistant', text: r.reply })
     pending.value = r.pending ?? []
-    if (r.changed) story.load(campaignId.value, true).catch(() => {})
+    if (r.changed) refreshAll()
   }
   catch (e) {
     const err = e as { data?: { message?: string }, statusCode?: number }

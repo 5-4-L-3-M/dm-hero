@@ -773,7 +773,7 @@ server.registerTool('create_encounter', {
 // Story Board: clusters of beats, the sparks shelf, the next-session tray
 // ---------------------------------------------------------------------------
 
-interface BoardBeat { id: number, cluster_id: number | null, title: string, body: string | null, kind: string, status: string, location_name: string | null, tray_order: number | null, played_session_id: number | null, entities: Array<{ id: number, name: string, type: string }> }
+interface BoardBeat { id: number, cluster_id: number | null, title: string, body: string | null, kind: string, status: string, location_name: string | null, tray_order: number | null, skipped?: boolean, played_session_id: number | null, entities: Array<{ id: number, name: string, type: string }> }
 interface Board {
   settings: { color_by: string, party_location_id: number | null }
   storylines: Array<{ id: number, name: string, color: number }>
@@ -794,6 +794,7 @@ function compactBeat(b: BoardBeat) {
     ...(b.location_name ? { where: b.location_name } : {}),
     ...(b.entities.length ? { involves: b.entities.map(e => `${e.name} (${e.type} #${e.id})`) } : {}),
     ...(b.tray_order !== null ? { nextSession: true } : {}),
+    ...(b.skipped ? { skipped: true } : {}),
   }
 }
 
@@ -857,6 +858,7 @@ server.registerTool('update_story_beat', {
     locationId: z.number().int().positive().nullable().optional(),
     entityIds: z.array(z.number().int().positive()).optional(),
     nextSession: z.boolean().optional(),
+    skipped: z.boolean().optional().describe('Skip this scene for now: it stays in its place on the next-session list, greyed out'),
     playedSessionId: z.number().int().positive().optional(),
   },
 }, async ({ beatId, clusterId, locationId, entityIds, nextSession, playedSessionId, ...rest }) => {

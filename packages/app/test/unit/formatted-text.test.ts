@@ -59,4 +59,12 @@ describe('entry links', () => {
   it('ignores link codes when spotting all-caps headings', () => {
     expect(parseFormattedText('BREAKFAST WITH {{npc:88}}')[0]!.kind).toBe('heading')
   })
+
+  it('two blank lines, or a line with an invisible character, leave a gap', () => {
+    const kinds = (text: string) => parseFormattedText(text).map(b => b.kind)
+    expect(kinds('One.\n\nTwo.')).toEqual(['paragraph', 'paragraph'])
+    expect(kinds('One.\n\n\nTwo.')).toEqual(['paragraph', 'gap', 'paragraph'])
+    expect(kinds('One.\n\u2800\nTwo.')).toEqual(['paragraph', 'gap', 'paragraph'])
+    expect(kinds('\n\n\nOne.\n\n\n')).toEqual(['paragraph'])
+  })
 })

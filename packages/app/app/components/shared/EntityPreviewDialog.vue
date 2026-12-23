@@ -85,7 +85,8 @@ const bodyRef = ref<{ reload: () => Promise<void> } | null>(null)
 
 const normalizedEntityType = computed(() => props.entityType.toLowerCase() as EntityPreviewType)
 const entityMetaType = computed(() => (entity.value?.metadata as { type?: string } | null)?.type)
-const isShop = computed(() => normalizedEntityType.value === 'location' && isShopLocationType(entityMetaType.value ?? (entity.value as { type?: string } | null)?.type))
+const hasStock = useHasStock(() => (props.modelValue && normalizedEntityType.value === 'location' ? props.entityId : null))
+const isShop = computed(() => normalizedEntityType.value === 'location' && (hasStock.value || isShopLocationType(entityMetaType.value ?? (entity.value as { type?: string } | null)?.type)))
 
 const fullDialog = computed(() => (props.entityId ? ENTITY_FULL_DIALOGS[normalizedEntityType.value] ?? null : null))
 const fullOpen = ref(false)

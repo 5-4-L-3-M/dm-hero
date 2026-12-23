@@ -10,7 +10,10 @@
       <!-- What hangs at the cursor while dragging: icon + translated name -->
       <template #drag-ghost="{ items: dragged }">
         <div class="nav-editor__ghost">
-          <template v-if="dragged[0] && isNavDivider(dragged[0].id)">
+          <template v-if="dragged[0] && isNavSection(dragged[0].id)">
+            <v-icon icon="mdi-format-title" size="small" class="me-2" />{{ label(dragged[0].id) }}
+          </template>
+          <template v-else-if="dragged[0] && isNavDivider(dragged[0].id)">
             <v-icon icon="mdi-minus" size="small" class="me-2" />{{ $t('nav.arrange.divider') }}
           </template>
           <template v-else-if="dragged[0]">
@@ -21,9 +24,18 @@
 
       <FreeformItem v-for="(item, index) in items" :key="item.id" :item="item">
         <template #default>
-          <div class="nav-editor__row">
+          <div class="nav-editor__row" :class="{ 'nav-editor__row--section': isNavSection(item.id) }" :style="isNavSection(item.id) ? { '--sec': sectionColor(parseNavSection(item.id)!.id) } : undefined">
             <v-icon data-freeform-handle icon="mdi-drag-vertical" size="small" class="nav-editor__handle" :aria-hidden="true" />
-            <template v-if="isNavDivider(item.id)">
+            <input
+              v-if="isNavSection(item.id)"
+              class="bare nav-editor__name"
+              :value="label(item.id)"
+              :maxlength="MAX_SECTION_NAME"
+              :aria-label="$t('nav.arrange.sectionName')"
+              @change="renameSection(item.id, ($event.target as HTMLInputElement).value)"
+              @pointerdown.stop
+            />
+            <template v-else-if="isNavDivider(item.id)">
               <v-divider class="flex-grow-1 mx-1" />
               <span class="text-caption text-medium-emphasis me-1">{{ $t('nav.arrange.divider') }}</span>
             </template>
@@ -50,13 +62,13 @@
               @click="move(index, 1)"
             />
             <v-btn
-              v-if="isNavDivider(item.id)"
+              v-if="isNavDivider(item.id) || isNavSection(item.id)"
               icon="mdi-close"
               size="x-small"
               variant="text"
               density="comfortable"
               color="error"
-              :aria-label="$t('nav.arrange.removeDivider')"
+              :aria-label="isNavSection(item.id) ? $t('nav.arrange.removeSection') : $t('nav.arrange.removeDivider')"
               @click="removeDivider(item.id)"
             />
           </div>
@@ -66,6 +78,9 @@
     </TheFreeform>
 
     <div class="d-flex flex-wrap ga-1 px-2 py-2">
+      <v-btn size="small" variant="tonal" prepend-icon="mdi-format-title" :disabled="sectionCount >= MAX_NAV_SECTIONS" @click="addSection">
+        {{ $t('nav.arrange.addSection') }}
+      </v-btn>
       <v-btn size="small" variant="tonal" prepend-icon="mdi-minus" :disabled="dividerCount >= MAX_NAV_DIVIDERS" @click="addDivider">
         {{ $t('nav.arrange.addDivider') }}
       </v-btn>
@@ -86,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { isNavDivider, MAX_NAV_DIVIDERS, normalizeNavLayout, type NavKey, type NavLayoutEntry } from '~~/types/navigation'
+import { isNavDivider, isNavSection, MAX_NAV_DIVIDERS, MAX_NAV_SECTIONS, MAX_SECTION_NAME, navSectionEntry, normalizeNavLayout, parseNavSection, type NavKey, type NavLayoutEntry } from '~~/types/navigation'
 
 const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
@@ -98,7 +113,25 @@ const { layout, save } = useNavigationLayout()
 const items = ref(layout.value.map(id => ({ id: id as string })))
 const dividerCount = computed(() => items.value.filter(i => isNavDivider(i.id)).length)
 
-const label = (id: string) => (isNavDivider(id) ? t('nav.arrange.divider') : t(NAV_ITEMS[id as NavKey].title))
+const sectionCount = computed(() => items.value.filter(i => isNavSection(i.id)).length)
+const { sectionName, sectionColor } = useNavSections()
+
+function label(id: string) {
+  const section = parseNavSection(id)
+  if (section) return sectionName(section)
+  return isNavDivider(id) ? t('nav.arrange.divider') : t(NAV_ITEMS[id as NavKey].title)
+}
+
+/** An empty name goes back to the built-in one */
+function renameSection(entry: string, name: string) {
+  const id = parseNavSection(entry)!.id
+  const same = name.trim() === sectionName({ id, name: null })
+  items.value = items.value.map(i => (i.id === entry ? { id: navSectionEntry(id, same ? null : name) } : i))
+}
+function addSection() {
+  const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  items.value = [{ id: navSectionEntry(id, t('nav.arrange.newSection')) }, ...items.value]
+}
 
 function move(index: number, direction: -1 | 1) {
   const next = [...items.value]
@@ -154,6 +187,24 @@ function resetLayout() {
 
 .nav-editor__row:hover {
   background: rgba(var(--v-theme-on-surface), 0.05);
+}
+
+.nav-editor__row--section {
+  margin-top: 8px;
+  border-left: 4px solid var(--sec);
+}
+.nav-editor__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sec);
+  border-bottom: 1px dashed currentColor;
+}
+.nav-editor__name:focus {
+  outline: none;
+  border-bottom-style: solid;
 }
 
 /* nuxt-freeform sizes items to their content - rows take the full width here */

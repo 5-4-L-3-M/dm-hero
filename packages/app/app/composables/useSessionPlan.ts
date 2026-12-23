@@ -29,7 +29,10 @@ export function useSessionPlan() {
   })
   const npcs = computed(() => linked.value.filter(e => e.type === 'NPC').sort((a, b) => a.name.localeCompare(b.name)))
 
-  return { tray, groups, linked, npcs }
+  /** The first scene that's still to come (skipped ones wait where they are) */
+  const upNext = computed(() => tray.value.find(b => b.status !== 'played' && !b.skipped) ?? null)
+
+  return { tray, upNext, groups, linked, npcs }
 }
 
 export interface SessionRow {
@@ -42,5 +45,5 @@ export interface SessionRow {
 
 /** Plain text from a session summary (markdown / html) */
 export function summaryText(s: string | null | undefined): string {
-  return (s ?? '').replace(/<[^>]+>/g, ' ').replace(/[#*_`>]+/g, '').replace(/\s+\n/g, '\n').trim()
+  return (s ?? '').replace(/<[^>]+>/g, ' ').replace(/[#*_`>]+/g, '').replace(/[^\S\n]+\n/g, '\n').replace(/\n[\u2800\s]*\n/g, '\n\n').trim()
 }

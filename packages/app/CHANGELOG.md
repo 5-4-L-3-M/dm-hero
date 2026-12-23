@@ -1,5 +1,21 @@
 # @dm-hero/app
 
+## 1.38.0
+
+### Minor Changes
+
+- **Party bar** on every page: everyone's HP and conditions, plus where the party is, the day, the time of day and the weather. Click a number and type `-6`, `+4`, `36` or `full`; click a face for everything else. Hide it with the heart button at the top.
+- **One HP number**: the party bar, the dashboard, a running fight and the OBS overlays now always show the same HP. A fight starts with the party's HP, temp HP and conditions as they are now, even if it was set up weeks ago. Test runs never touch real HP.
+- **Champion panel** in the side panel: HP, conditions, spell slots and limited uses (Wild Shape, Ki, Pact slots…) with one-click dots and a long rest button. Filled in from the class, and all of it can be added, changed or removed by hand.
+- **Ctrl+K understands HP**: type `henry -6` and press Enter.
+- **Time and weather** in two clicks from any page. The stream's "Where & when" card shows both, bigger and in color.
+- **Play / Prep / Wiki**: the sidebar has three colored sections that fold away. Your own order is kept inside them. Rename, add, move or remove sections under "Arrange navigation".
+- **Dashboard tabs of your own**: add, name, color, move and remove tabs. New "DM Screen" card, and time and weather on the calendar card.
+- **Cards stay where you put them**: a much finer grid, free placement by default, and no more matching the size of the card next to it. Roll tables stack in columns, so a long one no longer leaves holes beside it. Existing dashboards keep their look.
+- **Skip a scene**: it goes grey and keeps its place, nothing is marked played or removed. Works on the run sheet and the Next session card.
+- **No more F5** after Claude changes something: open pages refresh by themselves within a few seconds.
+- Fixes: custom NPC types show their name instead of "npcs.types…"; a place that sells something always has its Shop tab; empty counters are gone from NPC cards; "Party is at" stays visible in Focus mode; blank lines in scenes and descriptions are kept.
+
 ## 1.37.2
 
 ### Patch Changes

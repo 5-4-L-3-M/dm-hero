@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { currentWeather } from './share/info'
+import { isTimeOfDay, type TimeOfDay } from '../../types/time-of-day'
 
 /**
  * "Where & when" for the OBS displays: where the party is (Story Board party
@@ -12,6 +13,8 @@ export interface DisplayWorld {
   place: { name: string, parent: string | null } | null
   /** No calendar set up → null */
   date: { day: number, month: string, year: number, weekday: string | null, era: string | null } | null
+  /** Set on the party bar; null = not shown */
+  time: TimeOfDay | null
   /** Nothing rolled for today → null. Temperature is in °C, as stored */
   weather: { type: string, temperature: number | null } | null
   moons: Array<{ name: string, phase: MoonPhase }>
@@ -44,7 +47,7 @@ function pickCampaign(db: Database.Database, asked: number | null): number | nul
 
 export function displayWorld(db: Database.Database, askedCampaign: number | null): DisplayWorld {
   const campaign = pickCampaign(db, askedCampaign)
-  const out: DisplayWorld = { campaign, place: null, date: null, weather: null, moons: [] }
+  const out: DisplayWorld = { campaign, place: null, date: null, time: null, weather: null, moons: [] }
   if (!campaign) return out
 
   const place = db.prepare(`
@@ -56,9 +59,10 @@ export function displayWorld(db: Database.Database, askedCampaign: number | null
   `).get(campaign) as { name: string, parent: string | null } | undefined
   if (place) out.place = { name: place.name, parent: place.parent ?? null }
 
-  const cfg = db.prepare('SELECT current_year, current_month, current_day, era_name, leap_year_interval, leap_year_month, leap_year_extra_days FROM calendar_config WHERE campaign_id = ?').get(campaign) as
-    { current_year: number, current_month: number, current_day: number, era_name: string | null, leap_year_interval: number, leap_year_month: number, leap_year_extra_days: number } | undefined
+  const cfg = db.prepare('SELECT current_year, current_month, current_day, era_name, leap_year_interval, leap_year_month, leap_year_extra_days, time_of_day FROM calendar_config WHERE campaign_id = ?').get(campaign) as
+    { current_year: number, current_month: number, current_day: number, era_name: string | null, leap_year_interval: number, leap_year_month: number, leap_year_extra_days: number, time_of_day: string | null } | undefined
   const months = db.prepare('SELECT name, days FROM calendar_months WHERE campaign_id = ? ORDER BY sort_order').all(campaign) as Array<{ name: string, days: number }>
+  if (cfg && isTimeOfDay(cfg.time_of_day)) out.time = cfg.time_of_day
   if (!cfg || !months.length) return out
 
   // Days since the calendar's start, counted the way the calendar page counts them

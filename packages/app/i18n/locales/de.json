@@ -52,12 +52,21 @@
       "reset": "Standard",
       "done": "Fertig",
       "saveFailed": "Navigation konnte nicht gespeichert werden",
-      "loadFailed": "Die gespeicherte Navigation konnte nicht geladen werden – versuch es gleich noch einmal."
+      "loadFailed": "Die gespeicherte Navigation konnte nicht geladen werden – versuch es gleich noch einmal.",
+      "sectionName": "Name des Bereichs",
+      "addSection": "Bereich",
+      "removeSection": "Bereich entfernen (Seiten bleiben)",
+      "newSection": "Neuer Bereich"
     },
     "story": "Story-Board",
     "roster": "Besetzung",
     "rollTables": "Würfeltabellen",
-    "monsters": "Monster"
+    "monsters": "Monster",
+    "sections": {
+      "play": "Spielen",
+      "prep": "Vorbereiten",
+      "wiki": "Wiki"
+    }
   },
   "themes": {
     "dark": "Dunkel (Mitternachts-Taverne)",
@@ -3506,7 +3515,7 @@
       "open": "Ablaufplan",
       "logTo": "Gespielte Beats eintragen in",
       "played": "Gespielt",
-      "skip": "Nicht jetzt",
+      "skip": "Von der nächsten Sitzung nehmen",
       "emptyTitle": "Noch nichts geplant",
       "emptyText": "Plane Beats im Board-Tab für die nächste Sitzung ein.",
       "playedTitle": "In dieser Sitzung gespielt",
@@ -3517,7 +3526,10 @@
       "progress": "{left} offen · {played} gespielt",
       "listHint": "Wählt aus, wohin sie gehen. Klick öffnet die Karte.",
       "moveUp": "Nach oben",
-      "moveDown": "Nach unten"
+      "moveDown": "Nach unten",
+      "skipNow": "Vorerst überspringen (behält den Platz)",
+      "bringBack": "Zurückholen",
+      "skippedTag": "Übersprungen"
     },
     "world": {
       "today": "Heute in der Welt",
@@ -4003,10 +4015,6 @@
       "prep": "Vorbereitung",
       "overview": "Übersicht"
     },
-    "hints": {
-      "table": "Alles, was du mitten im Spiel brauchst, einen Klick entfernt.",
-      "prep": "Hausaufgaben zwischen den Sitzungen."
-    },
     "arrange": "Anordnen",
     "done": "Fertig",
     "addCard": "Karte hinzufügen",
@@ -4021,14 +4029,7 @@
       "party": {
         "title": "Die Gruppe",
         "empty": "Noch keine Spieler.",
-        "amount": "Wert",
-        "damage": "Schaden",
-        "heal": "Heilen",
-        "full": "Volle TP",
-        "setTemp": "Temp. TP setzen",
-        "conditions": "Zustände",
-        "noMaxHp": "Trage die max. TP im Spielerbogen ein, um TP hier zu verfolgen.",
-        "setHp": "TP setzen"
+        "noMaxHp": "Trage die max. TP im Spielerbogen ein, um TP hier zu verfolgen."
       },
       "sessionNpcs": {
         "title": "NSCs dieser Sitzung",
@@ -4102,11 +4103,34 @@
         "title": "Würfeltabellen",
         "pick": "Beliebige Tabelle würfeln…",
         "hint": "Tabellen, die der nächsten Sitzung zugeordnet sind, erscheinen hier."
+      },
+      "reference": {
+        "title": "SL-Schirm"
       }
     },
     "freePlace": "Frei platzieren",
     "snapUp": "Nach oben rücken",
-    "freePlaceHint": "Frei: Karten bleiben genau da, wo du sie ablegst, auch mit Lücken. Nach oben rücken: Karten rutschen nach oben in freie Plätze."
+    "freePlaceHint": "Frei: Karten bleiben genau da, wo du sie ablegst, auch mit Lücken. Nach oben rücken: Karten rutschen nach oben in freie Plätze.",
+    "tab": {
+      "options": "Tab-Optionen",
+      "add": "Tab hinzufügen",
+      "edit": "Name, Farbe, Symbol",
+      "name": "Name",
+      "left": "Nach links",
+      "right": "Nach rechts",
+      "remove": "Tab entfernen",
+      "undo": "{name} zurückholen",
+      "untitled": "Neuer Tab",
+      "saveFailed": "Die Tabs wurden nicht gespeichert. Versuch es nochmal."
+    },
+    "presets": {
+      "blank": "Leerer Tab",
+      "players": "Spieler",
+      "npcs": "NSCs",
+      "maps": "Karten",
+      "reference": "Nachschlagen"
+    },
+    "empty": "Erste Karte hinzufügen"
   },
   "spotify": {
     "nothing": "Es läuft nichts",
@@ -4454,5 +4478,50 @@
     "askFailed": "Claude konnte nicht antworten. Versuch es nochmal.",
     "confirmed": "Bestätigt",
     "declined": "Abgebrochen — diese Änderung nicht machen."
+  },
+  "party": {
+    "hpPlaceholder": "-6, +4, 36",
+    "hpLabel": "TP von {name}",
+    "minus": "Schaden",
+    "plus": "Heilen",
+    "temp": "Temporäre TP setzen",
+    "tempShort": "temp",
+    "full": "Voll",
+    "saveFailed": "Nicht gespeichert. Versuch es nochmal.",
+    "inFight": "Im Kampf",
+    "conditions": "Zustände",
+    "noConditions": "Gerade keine.",
+    "change": "Ändern",
+    "doneEditing": "Fertig",
+    "resources": "Zauberplätze und Fähigkeiten",
+    "noResources": "Noch nichts zu verfolgen. Mit „Ändern“ hinzufügen.",
+    "slotLevel": "Grad {level}",
+    "addSlotLevel": "Plätze Grad {level}",
+    "newResource": "Tiergestalt, Ki, Kampfrausch…",
+    "add": "Hinzufügen",
+    "classDefaults": "Auf Klasse zurücksetzen",
+    "fewer": "{name}: eins weniger",
+    "more": "{name}: eins mehr",
+    "removeResource": "{name} entfernen",
+    "spend": "{name} benutzen",
+    "getBack": "{name} zurückbekommen",
+    "longRest": "Lange Rast",
+    "longRestHint": "Volle TP, alle Zauberplätze und Fähigkeiten zurück. Zustände bleiben.",
+    "openSheet": "{name} öffnen",
+    "partyIsAt": "Die Gruppe ist in",
+    "hideBar": "Gruppenleiste ausblenden",
+    "showBar": "Gruppenleiste einblenden",
+    "dayBack": "Vorheriger Tag",
+    "dayNext": "Nächster Tag",
+    "setTime": "Tageszeit",
+    "setWeather": "Wetter",
+    "times": {
+      "dawn": "Morgengrauen",
+      "morning": "Morgen",
+      "midday": "Mittag",
+      "afternoon": "Nachmittag",
+      "dusk": "Dämmerung",
+      "night": "Nacht"
+    }
   }
 }

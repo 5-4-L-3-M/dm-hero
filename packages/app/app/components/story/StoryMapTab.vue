@@ -533,7 +533,7 @@ function editItem(kind: MapNodeKind, refId: number) {
 .map-side {
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 220px);
+  max-height: calc(100vh - var(--v-layout-top, 64px) - 156px);
   min-height: 420px;
 }
 .map-side__list {
@@ -556,7 +556,7 @@ function editItem(kind: MapNodeKind, refId: number) {
 }
 .map-canvas {
   position: relative;
-  height: calc(100vh - 260px);
+  height: calc(100vh - var(--v-layout-top, 64px) - 196px);
   min-height: 480px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.15);
   border-radius: 8px;

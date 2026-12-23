@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
-import { DEFAULT_LAYOUTS, cleanLayout, type DashboardCard } from '../../types/dashboard'
+import { BUILT_IN_TABS, DEFAULT_LAYOUTS, cleanLayout, type DashboardCard, type DashboardTab } from '../../types/dashboard'
 
 // Customisable dashboards: defaults until saved, saved per board, reset back
 let db: Database.Database
@@ -23,9 +23,9 @@ beforeAll(() => {
 })
 
 let campaignId: number
-async function dash<T>(method: string, body?: unknown, query?: Record<string, unknown>): Promise<T> {
+async function dash<T>(method: string, body?: unknown, query?: Record<string, unknown>, path = ''): Promise<T> {
   const handler = (await import('../../server/api/dashboard/[...path]')).default as unknown as (e: FakeEvent) => Promise<T>
-  return await handler({ method, context: { params: { path: '' } }, body, query })
+  return await handler({ method, context: { params: { path } }, body, query })
 }
 
 beforeEach(() => {
@@ -37,7 +37,7 @@ describe('dashboards', () => {
   it('starts on the default, saves each board on its own, and resets', async () => {
     expect(await dash<DashboardCard[]>('GET', undefined, { campaignId, board: 'table' })).toEqual(DEFAULT_LAYOUTS.table)
 
-    const mine: DashboardCard[] = [{ i: 'pad', type: 'scratchpad', x: 0, y: 0, w: 6, h: 3, config: { text: 'Wren owes 5gp' } }]
+    const mine: DashboardCard[] = [{ i: 'pad', type: 'scratchpad', x: 0, y: 0, w: 23, h: 17, config: { text: 'Wren owes 5gp' } }]
     await dash('PUT', { campaignId, board: 'table', layout: mine })
     expect(await dash<DashboardCard[]>('GET', undefined, { campaignId, board: 'table' })).toEqual(mine)
     expect(await dash<DashboardCard[]>('GET', undefined, { campaignId, board: 'prep' })).toEqual(DEFAULT_LAYOUTS.prep)
@@ -46,12 +46,34 @@ describe('dashboards', () => {
     expect(await dash<DashboardCard[]>('GET', undefined, { campaignId, board: 'table' })).toEqual(DEFAULT_LAYOUTS.table)
   })
 
+  it('a dashboard from before the fine grid looks the same on it', async () => {
+    db.prepare('INSERT INTO dashboard_layouts (campaign_id, board, layout) VALUES (?, ?, ?)').run(campaignId, 'table', JSON.stringify([{ i: 'm', type: 'map', x: 4, y: 6, w: 8, h: 7, config: { mapId: 6 } }]))
+    const cards = await dash<DashboardCard[]>('GET', undefined, { campaignId, board: 'table' })
+    expect(cards).toEqual([{ i: 'm', type: 'map', x: 16, y: 36, w: 32, h: 42, config: { mapId: 6 } }])
+    // Saving it once doesn't scale it a second time
+    await dash('PUT', { campaignId, board: 'table', layout: cards })
+    expect(await dash('GET', undefined, { campaignId, board: 'table' })).toEqual(cards)
+  })
+
+  it('keeps the DM\'s own tabs, each with its own cards', async () => {
+    const q = { campaignId }
+    expect(await dash('GET', undefined, q, 'tabs')).toEqual(BUILT_IN_TABS)
+    const ship: DashboardTab = { id: 'tab-ship1', name: 'The ship', icon: 'mdi-ferry', color: '#4f8fe0' }
+    expect(await dash('PUT', { campaignId, tabs: [ship, BUILT_IN_TABS[1], ship, { id: '../x' }, null] }, undefined, 'tabs')).toEqual([ship, BUILT_IN_TABS[1]])
+    expect(await dash('GET', undefined, q, 'tabs')).toEqual([ship, BUILT_IN_TABS[1]])
+    expect(await dash('GET', undefined, { ...q, board: ship.id })).toEqual([])
+    await dash('PUT', { campaignId, board: ship.id, layout: [{ i: 'p', type: 'party', x: 0, y: 0, w: 10, h: 10 }] })
+    expect(await dash<DashboardCard[]>('GET', undefined, { ...q, board: ship.id })).toHaveLength(1)
+    // Never without any tab
+    expect(await dash('PUT', { campaignId, tabs: [] }, undefined, 'tabs')).toEqual(BUILT_IN_TABS)
+  })
+
   it('drops unknown cards and keeps sizes on the grid', () => {
     expect(cleanLayout([
-      { i: 'a', type: 'party', x: 20, y: -3, w: 40, h: 0 },
+      { i: 'a', type: 'party', x: 90, y: -3, w: 90, h: 0 },
       { i: 'a', type: 'party', x: 0, y: 0, w: 4, h: 4 },
       { i: 'b', type: 'nope', x: 0, y: 0, w: 4, h: 4 },
-    ])).toEqual([{ i: 'a', type: 'party', x: 11, y: 0, w: 12, h: 1 }])
+    ])).toEqual([{ i: 'a', type: 'party', x: 47, y: 0, w: 48, h: 3 }])
     expect(cleanLayout('junk')).toEqual([])
   })
 })

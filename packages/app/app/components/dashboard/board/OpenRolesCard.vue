@@ -22,7 +22,8 @@ async function load() {
   roster.value = await $fetch<Roster>('/api/roster', { query: { campaignId: props.campaignId } }).catch(() => null)
 }
 onMounted(load)
-watch(() => props.campaignId, load)
+const { version } = useLiveRefresh()
+watch([() => props.campaignId, version], load)
 
 const groups = computed(() => {
   const r = roster.value

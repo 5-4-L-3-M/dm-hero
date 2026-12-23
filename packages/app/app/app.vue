@@ -17,6 +17,11 @@
       @search-click="showSearch = true"
     />
 
+    <!-- The party on every page: HP, conditions, time and weather -->
+    <ClientOnly>
+      <LayoutPartyBar />
+    </ClientOnly>
+
     <v-main class="main-no-scroll">
       <div class="content-scrollable">
         <v-container fluid>
@@ -217,6 +222,8 @@ if (import.meta.client) {
   const foldersStore = useFoldersStore()
   const { t } = useI18n()
   let lastSeq = -1
+  let lastChanges = -1
+  const { refreshAll } = useLiveRefresh()
 
   const handleAiImport = async (action: 'import' | 'update', campaignId: number | null, total: number) => {
     const active = campaignStore.activeCampaignIdNumber
@@ -234,19 +241,24 @@ if (import.meta.client) {
 
   const pollImportSignal = async () => {
     try {
-      const sig = await $fetch<{ seq: number, action: 'import' | 'update' | null, campaignId: number | null, total: number }>(
+      const sig = await $fetch<{ seq: number, action: 'import' | 'update' | null, campaignId: number | null, total: number, changes: number }>(
         '/api/import/status',
       )
       // First poll establishes the baseline so we don't react to imports that
       // happened before the app was opened.
       if (lastSeq === -1) {
         lastSeq = sig.seq
+        lastChanges = sig.changes
         return
       }
+      // Claude or the connector saved something: show it without F5
+      const changed = sig.changes !== lastChanges
+      lastChanges = sig.changes
       if (sig.seq > lastSeq) {
         lastSeq = sig.seq
         await handleAiImport(sig.action ?? 'import', sig.campaignId, sig.total)
       }
+      if (changed) await refreshAll()
     }
     catch {
       // server not reachable yet / transient — try again next tick
@@ -344,8 +356,8 @@ html {
 /* v-main should not scroll itself */
 .main-no-scroll {
   overflow: hidden !important;
-  /* 64px = AppBar height; --v-layout-bottom = music player bar when visible */
-  height: calc(100vh - 64px - var(--v-layout-bottom, 0px));
+  /* --v-layout-top = AppBar + party bar; --v-layout-bottom = music player bar when visible */
+  height: calc(100vh - var(--v-layout-top, 64px) - var(--v-layout-bottom, 0px));
 }
 
 /* Inner container scrolls - scrollbar starts below AppBar */

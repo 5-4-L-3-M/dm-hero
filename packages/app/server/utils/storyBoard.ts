@@ -139,7 +139,7 @@ export function loadBoard(db: Database.Database, campaignId: number): StoryBoard
 
   const beats = (db.prepare(`
     SELECT b.id, b.cluster_id, b.title, b.body, b.kind, b.status, b.location_id, l.name AS location_name,
-           b.sort_order, b.tray_order, b.played_session_id, b.archived_at,
+           b.sort_order, b.tray_order, b.played_session_id, b.archived_at, b.skipped,
            b.trigger_location_id, tl.name AS trigger_location_name, b.trigger_npc_id, tn.name AS trigger_npc_name, b.trigger_note
     FROM story_beats b
     LEFT JOIN entities l ON l.id = b.location_id AND l.deleted_at IS NULL
@@ -150,6 +150,7 @@ export function loadBoard(db: Database.Database, campaignId: number): StoryBoard
   `).all(campaignId) as Array<Omit<StoryBeat, 'entities' | 'archived'> & { archived_at: string | null }>).map(({ archived_at, ...b }) => ({
     ...b,
     archived: !!archived_at,
+    skipped: !!b.skipped,
     kind: oneOf(BEAT_KINDS, b.kind, 'scene'),
     status: oneOf(BEAT_STATUSES, b.status, 'idea'),
     entities: linksByBeat.get(b.id) ?? [],

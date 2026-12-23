@@ -1,5 +1,5 @@
 <template>
-  <v-container>
+  <v-container :fluid="boardTab !== 'overview'" :class="{ 'pa-0': boardTab !== 'overview' }">
     <!-- Per-theme dashboard ambience (#322) — picks the right animation for the
          active theme; self-gates on theme + the "Spielereien" setting. -->
     <ClientOnly>
@@ -21,68 +21,75 @@
     </div>
 
     <div v-else class="position-relative content-above">
-      <!-- Header -->
-      <v-row>
-        <v-col cols="12">
-          <div class="d-flex align-center justify-space-between mb-2 position-relative">
-            <!-- 3D Dice Animation (absolute, doesn't take layout space) -->
-            <ClientOnly>
-              <DashboardDice notation="2d20" :width="260" :height="200" class="dice-overlay" />
-            </ClientOnly>
-            <!-- Title with left margin to make room for dice -->
-            <div style="margin-left: 230px;" class="mb-6 mt-4">
-              <div class="text-display-small font-weight-bold mb-1">
-                {{ $t('app.welcome') }}
-              </div>
-              <p class="text-body-large text-medium-emphasis">
-                {{ $t('app.subtitle') }}
-              </p>
-            </div>
-            <div class="d-flex align-center flex-wrap justify-end ga-2 header-actions">
-              <v-btn
-                variant="tonal"
-                color="primary"
-                prepend-icon="mdi-robot-happy-outline"
-                @click="showConnectAi = true"
-              >
-                {{ $t('connectAi.button') }}
-              </v-btn>
-              <v-chip
-                v-if="activeCampaignName"
-                color="primary"
-                size="large"
-                prepend-icon="mdi-sword-cross"
-                class="cursor-pointer campaign-chip"
-                @click="router.push('/campaigns')"
-              >
-                {{ activeCampaignName }}
-              </v-chip>
-            </div>
-          </div>
-        </v-col>
-      </v-row>
-
       <ClientOnly>
         <DashboardConnectAiDialog v-model:show="showConnectAi" />
       </ClientOnly>
 
-      <!-- Your own dashboards (at the table / prep) beside the classic overview -->
-      <v-tabs v-model="boardTab" color="primary" density="comfortable" class="mb-4 board-tabs">
-        <v-tab value="table" prepend-icon="mdi-dice-d20">{{ $t('dashboardBoards.tabs.table') }}</v-tab>
-        <v-tab value="prep" prepend-icon="mdi-notebook-edit-outline">{{ $t('dashboardBoards.tabs.prep') }}</v-tab>
-        <v-tab value="overview" prepend-icon="mdi-view-dashboard-outline">{{ $t('dashboardBoards.tabs.overview') }}</v-tab>
-      </v-tabs>
+      <!-- Your own dashboards beside the classic overview -->
+      <DashboardTabs v-model="boardTab" class="mb-3 board-tabs">
+        <v-btn
+          v-if="boardTab !== 'overview'"
+          size="small"
+          :variant="arranging ? 'flat' : 'tonal'"
+          :color="arranging ? 'primary' : undefined"
+          :prepend-icon="arranging ? 'mdi-check' : 'mdi-view-grid-plus-outline'"
+          @click="arranging = !arranging"
+        >
+          {{ arranging ? $t('dashboardBoards.done') : $t('dashboardBoards.arrange') }}
+        </v-btn>
+      </DashboardTabs>
 
       <BoardGrid
-        v-if="boardTab !== 'overview' && campaignStore.activeCampaignIdNumber"
+        v-if="boardTab !== 'overview' && dash.tabs.length && campaignStore.activeCampaignIdNumber"
         :key="boardTab"
+        v-model:arranging="arranging"
         :board="boardTab"
         :campaign-id="campaignStore.activeCampaignIdNumber"
         :sessions="sessions"
-        :ctx="{ calendar: calendarData, weather: currentWeather, calendarLoading, daysSinceFirstSession }"
       />
 
       <template v-if="boardTab === 'overview'">
+        <!-- Header -->
+        <v-row>
+          <v-col cols="12">
+            <div class="d-flex align-center justify-space-between mb-2 position-relative">
+              <!-- 3D Dice Animation (absolute, doesn't take layout space) -->
+              <ClientOnly>
+                <DashboardDice notation="2d20" :width="260" :height="200" class="dice-overlay" />
+              </ClientOnly>
+              <!-- Title with left margin to make room for dice -->
+              <div style="margin-left: 230px;" class="mb-6 mt-4">
+                <div class="text-display-small font-weight-bold mb-1">
+                  {{ $t('app.welcome') }}
+                </div>
+                <p class="text-body-large text-medium-emphasis">
+                  {{ $t('app.subtitle') }}
+                </p>
+              </div>
+              <div class="d-flex align-center flex-wrap justify-end ga-2 header-actions">
+                <v-btn
+                  variant="tonal"
+                  color="primary"
+                  prepend-icon="mdi-robot-happy-outline"
+                  @click="showConnectAi = true"
+                >
+                  {{ $t('connectAi.button') }}
+                </v-btn>
+                <v-chip
+                  v-if="activeCampaignName"
+                  color="primary"
+                  size="large"
+                  prepend-icon="mdi-sword-cross"
+                  class="cursor-pointer campaign-chip"
+                  @click="router.push('/campaigns')"
+                >
+                  {{ activeCampaignName }}
+                </v-chip>
+              </div>
+            </div>
+          </v-col>
+        </v-row>
+
         <!-- Stats & Widgets Row (with optional Map) -->
         <v-row class="mb-4 widgets-row">
           <!-- Maps Widget (left side on xl when present) -->
@@ -305,7 +312,7 @@ import CampaignExportDialog from '~/components/campaigns/CampaignExportDialog.vu
 import CampaignImportDialog from '~/components/campaigns/CampaignImportDialog.vue'
 import CopyToCampaignDialog from '~/components/entities/CopyToCampaignDialog.vue'
 import BoardGrid from '~/components/dashboard/board/BoardGrid.vue'
-import type { DashboardBoardKey } from '~~/types/dashboard'
+import DashboardTabs from '~/components/dashboard/board/DashboardTabs.vue'
 
 interface Session {
   id: number
@@ -342,17 +349,19 @@ const activeCampaignName = useCookie('activeCampaignName')
 
 // Which dashboard is showing; remembered on this computer
 const BOARD_KEY = 'dmhero.dashboardTab'
-const boardTab = ref<DashboardBoardKey | 'overview'>('overview')
+const dash = useDashboardStore()
+const boardTab = ref<string>('overview')
+const arranging = ref(false)
 onMounted(() => {
   try {
-    const v = localStorage.getItem(BOARD_KEY)
-    if (v === 'table' || v === 'prep' || v === 'overview') boardTab.value = v
+    boardTab.value = localStorage.getItem(BOARD_KEY) || 'overview'
   }
   catch {
     // storage blocked — start on the overview
   }
 })
 watch(boardTab, (v) => {
+  arranging.value = false
   try {
     localStorage.setItem(BOARD_KEY, v)
   }
@@ -360,6 +369,14 @@ watch(boardTab, (v) => {
     // storage blocked
   }
 })
+// The remembered tab may be gone, or belong to another campaign
+watch(() => dash.tabs, (tabs) => {
+  if (tabs.length && !tabs.some(x => x.id === boardTab.value)) boardTab.value = tabs[0]!.id
+})
+
+// Something else changed the data (Claude, the connector): load again, quietly
+const { version: liveVersion } = useLiveRefresh()
+watch(liveVersion, () => fetchDashboardData())
 
 // Data state
 const sessions = ref<Session[]>([])
@@ -566,6 +583,8 @@ async function fetchDashboardData() {
 
   // Fetch all data in parallel
   await Promise.all([
+    dash.loadTabs(campaignId),
+
     // Entities (from store)
     entitiesStore.fetchNPCs(campaignId),
     entitiesStore.fetchLocations(campaignId),

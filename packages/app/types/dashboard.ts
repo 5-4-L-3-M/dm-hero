@@ -1,11 +1,55 @@
-// Customisable dashboards: a grid of cards the DM arranges and resizes.
+// Customisable dashboards: tabs the DM names, each a grid of cards to arrange and resize.
 
+/** The dashboards the app brings; the DM's own are "tab-<id>" */
 export const DASHBOARD_BOARDS = ['table', 'prep'] as const
-export type DashboardBoardKey = typeof DASHBOARD_BOARDS[number]
+/** The classic start page, a tab like the others but without cards */
+export const OVERVIEW_TAB = 'overview'
+export const isOwnBoard = (v: unknown): v is string => typeof v === 'string' && /^tab-[a-z0-9]{1,24}$/.test(v)
+export const isBoardKey = (v: unknown): v is string => (DASHBOARD_BOARDS as readonly unknown[]).includes(v) || isOwnBoard(v)
+
+export interface DashboardTab {
+  id: string
+  /** null = the app's own name for it (translated) */
+  name: string | null
+  icon: string
+  color: string | null
+}
+
+export const TAB_ICONS = [
+  'mdi-dice-d20', 'mdi-notebook-edit-outline', 'mdi-account-group', 'mdi-account-star', 'mdi-map', 'mdi-book-open-variant', 'mdi-sword-cross', 'mdi-script-text',
+  'mdi-ferry', 'mdi-castle', 'mdi-shopping', 'mdi-music', 'mdi-star-four-points', 'mdi-weather-night', 'mdi-earth', 'mdi-view-dashboard-outline',
+] as const
+export const TAB_COLORS = ['#e5704b', '#d19a2a', '#3fa777', '#2fa8b5', '#4f8fe0', '#b07cd8', '#d56a9c', '#8b98a5'] as const
+
+export const BUILT_IN_TABS: DashboardTab[] = [
+  { id: 'table', name: null, icon: 'mdi-dice-d20', color: '#e5704b' },
+  { id: 'prep', name: null, icon: 'mdi-notebook-edit-outline', color: '#4f8fe0' },
+  { id: OVERVIEW_TAB, name: null, icon: 'mdi-view-dashboard-outline', color: null },
+]
+export const MAX_TABS = 20
+
+/** Saved tabs made safe; there's always at least one */
+export function cleanTabs(value: unknown): DashboardTab[] {
+  if (!Array.isArray(value)) return BUILT_IN_TABS.map(t => ({ ...t }))
+  const seen = new Set<string>()
+  const tabs = value.flatMap((v): DashboardTab[] => {
+    const t = v as Partial<DashboardTab> | null
+    if (!t || !(isBoardKey(t.id) || t.id === OVERVIEW_TAB) || seen.has(t.id!)) return []
+    seen.add(t.id!)
+    const name = typeof t.name === 'string' ? t.name.trim().slice(0, 40) || null : null
+    return [{
+      id: t.id!,
+      name,
+      icon: typeof t.icon === 'string' && /^mdi-[a-z0-9-]{1,60}$/.test(t.icon) ? t.icon : 'mdi-view-dashboard-outline',
+      color: typeof t.color === 'string' && /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : null,
+    }]
+  }).slice(0, MAX_TABS)
+  return tabs.length ? tabs : BUILT_IN_TABS.map(t => ({ ...t }))
+}
 
 export const CARD_TYPES = [
   'search', 'party', 'sessionNpcs', 'sessionQuests', 'nextSession', 'reputation', 'map',
-  'pinned', 'clocks', 'openRoles', 'scratchpad', 'recap', 'calendar', 'music', 'todos', 'rollTables',
+  'pinned', 'clocks', 'openRoles', 'scratchpad', 'recap', 'calendar', 'music', 'todos', 'rollTables', 'reference',
 ] as const
 export type CardType = typeof CARD_TYPES[number]
 
@@ -26,26 +70,50 @@ export const CARD_ICONS: Record<CardType, string> = {
   music: 'mdi-spotify',
   todos: 'mdi-checkbox-marked-outline',
   rollTables: 'mdi-dice-multiple',
+  reference: 'mdi-book-open-variant',
 }
 
-/** Size a card gets when added (12-column grid, 60px rows) */
+/** One colour per kind of card: people, story, world, tools */
+const PEOPLE = '#e5704b'
+const STORY = '#4f8fe0'
+const WORLD = '#3fa777'
+const TOOLS = '#d19a2a'
+export const CARD_COLORS: Record<CardType, string> = {
+  search: TOOLS, scratchpad: TOOLS, todos: TOOLS, rollTables: TOOLS, reference: TOOLS, music: TOOLS,
+  party: PEOPLE, sessionNpcs: PEOPLE, openRoles: PEOPLE, reputation: PEOPLE,
+  nextSession: STORY, sessionQuests: STORY, clocks: STORY, recap: STORY,
+  map: WORLD, calendar: WORLD, pinned: WORLD,
+}
+
+/**
+ * The grid: 48 narrow columns and 12px rows, so a card can be nearly any size.
+ * Before version 2 it was 12 columns and 72px steps; those layouts are scaled up.
+ */
+export const GRID_COLS = 48
+export const GRID_ROW = 12
+const OLD_X = 4
+const OLD_Y = 6
+
+const size = (w: number, h: number) => ({ w: w * OLD_X, h: h * OLD_Y })
+/** Size a card gets when added */
 export const CARD_SIZES: Record<CardType, { w: number, h: number }> = {
-  search: { w: 12, h: 1 },
-  party: { w: 4, h: 5 },
-  sessionNpcs: { w: 4, h: 5 },
-  sessionQuests: { w: 4, h: 5 },
-  nextSession: { w: 4, h: 5 },
-  reputation: { w: 4, h: 5 },
-  map: { w: 8, h: 7 },
-  pinned: { w: 4, h: 4 },
-  clocks: { w: 4, h: 6 },
-  openRoles: { w: 4, h: 5 },
-  scratchpad: { w: 4, h: 4 },
-  recap: { w: 4, h: 4 },
-  calendar: { w: 4, h: 4 },
-  music: { w: 4, h: 4 },
-  todos: { w: 4, h: 5 },
-  rollTables: { w: 4, h: 6 },
+  search: size(12, 1),
+  party: size(4, 5),
+  sessionNpcs: size(4, 5),
+  sessionQuests: size(4, 5),
+  nextSession: size(4, 5),
+  reputation: size(4, 5),
+  map: size(8, 7),
+  pinned: size(4, 4),
+  clocks: size(4, 6),
+  openRoles: size(4, 5),
+  scratchpad: size(4, 4),
+  recap: size(4, 4),
+  calendar: size(4, 3),
+  music: size(4, 4),
+  todos: size(4, 5),
+  rollTables: size(4, 6),
+  reference: size(4, 8),
 }
 
 export interface DashboardCard {
@@ -59,12 +127,13 @@ export interface DashboardCard {
   config?: Record<string, unknown>
 }
 
+/** Positions here are in twelfths and 72px steps, which is easier to read */
 function card(i: string, type: CardType, x: number, y: number, w?: number, h?: number): DashboardCard {
-  return { i, type, x, y, w: w ?? CARD_SIZES[type].w, h: h ?? CARD_SIZES[type].h }
+  return { i, type, x: x * OLD_X, y: y * OLD_Y, w: w ? w * OLD_X : CARD_SIZES[type].w, h: h ? h * OLD_Y : CARD_SIZES[type].h }
 }
 
-/** What each dashboard starts with (rearrange freely) */
-export const DEFAULT_LAYOUTS: Record<DashboardBoardKey, DashboardCard[]> = {
+/** What the app's dashboards start with (rearrange freely) */
+export const DEFAULT_LAYOUTS: Record<string, DashboardCard[]> = {
   table: [
     card('search', 'search', 0, 0),
     card('party', 'party', 0, 1),
@@ -87,7 +156,17 @@ export const DEFAULT_LAYOUTS: Record<DashboardBoardKey, DashboardCard[]> = {
   ],
 }
 
-/** A saved layout made safe (unknown cards dropped, numbers clamped) */
+/** Starting points for a new tab; everything on them can be moved or removed */
+export const TAB_PRESETS = {
+  blank: { icon: 'mdi-star-four-points', color: '#8b98a5', cards: [] },
+  players: { icon: 'mdi-account-star', color: '#e5704b', cards: [card('party', 'party', 0, 0, 4, 8), card('rep', 'reputation', 4, 0, 4, 8), card('pad', 'scratchpad', 8, 0, 4, 8)] },
+  npcs: { icon: 'mdi-account-group', color: '#d19a2a', cards: [card('npcs', 'sessionNpcs', 0, 0, 4, 8), card('pinned', 'pinned', 4, 0, 4, 8), card('roles', 'openRoles', 8, 0, 4, 8)] },
+  maps: { icon: 'mdi-map', color: '#3fa777', cards: [card('map', 'map', 0, 0, 12, 9)] },
+  reference: { icon: 'mdi-book-open-variant', color: '#4f8fe0', cards: [card('ref', 'reference', 0, 0, 6, 9), card('tables', 'rollTables', 6, 0, 6, 9)] },
+} satisfies Record<string, { icon: string, color: string, cards: DashboardCard[] }>
+export type TabPreset = keyof typeof TAB_PRESETS
+
+/** A layout made safe (unknown cards dropped, numbers clamped) */
 export function cleanLayout(value: unknown): DashboardCard[] {
   if (!Array.isArray(value)) return []
   const seen = new Set<string>()
@@ -99,11 +178,19 @@ export function cleanLayout(value: unknown): DashboardCard[] {
     return [{
       i: c.i,
       type: c.type as CardType,
-      x: n(c.x, 0, 11, 0),
-      y: n(c.y, 0, 500, 0),
-      w: n(c.w, 2, 12, 4),
-      h: n(c.h, 1, 20, 4),
+      x: n(c.x, 0, GRID_COLS - 1, 0),
+      y: n(c.y, 0, 3000, 0),
+      w: n(c.w, 4, GRID_COLS, 16),
+      h: n(c.h, 3, 200, 24),
       ...(c.config && typeof c.config === 'object' ? { config: c.config } : {}),
     }]
   })
+}
+
+/** What's in the database: { v: 2, cards } now; a plain list is from before the fine grid */
+export function readLayout(saved: unknown): DashboardCard[] {
+  if (Array.isArray(saved)) {
+    return cleanLayout(saved.map((c: DashboardCard) => (c && typeof c === 'object' ? { ...c, x: c.x * OLD_X, y: c.y * OLD_Y, w: c.w * OLD_X, h: c.h * OLD_Y } : c)))
+  }
+  return cleanLayout((saved as { cards?: unknown } | null)?.cards)
 }

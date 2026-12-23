@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { partyResources } from './partyStatus'
 import { getNpcBlock } from './monsters'
 import type { StatBlock } from '../../types/statblock'
 
@@ -94,6 +95,12 @@ export function loadParticipants(db: Database.Database, encounterId: number | st
     ORDER BY ep.sort_order ASC
   `).all(...(participantId ? [encounterId, participantId] : [encounterId])) as Array<Record<string, unknown> & { monster_block: string | null, stat_values: string | null, entity_id: number | null }>
   const effects = db.prepare('SELECT * FROM encounter_effects WHERE participant_id = ?')
+  /** Players bring their own slots and uses until the fight has its own count */
+  const ownResources = (p: { entity_id: number | null } & Record<string, unknown>) => {
+    if (p.entity_type !== 'Player' || !p.entity_id) return null
+    const r = partyResources(db, p.entity_id)
+    return Object.keys(r.slots).length || Object.keys(r.uses).length ? r : null
+  }
   return rows.map(({ monster_block, stat_values, ...p }) => {
     let statblock: StatBlock | null = null
     if (monster_block) statblock = parseJson<StatBlock>(monster_block)
@@ -103,7 +110,7 @@ export function loadParticipants(db: Database.Database, encounterId: number | st
       death_saves: parseJson(p.death_saves),
       boss: parseJson(p.boss),
       turn_state: parseJson(p.turn_state),
-      resources: parseJson(p.resources),
+      resources: parseJson(p.resources) ?? ownResources(p),
       effects: effects.all(p.id),
       statblock: withSpellNumbers(statblock),
     }

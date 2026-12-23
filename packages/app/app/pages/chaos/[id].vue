@@ -1007,7 +1007,7 @@ function translateRelationType(relationType: string): string {
 .chaos-graph-container {
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 64px);
+  min-height: calc(100vh - var(--v-layout-top, 64px));
   background: rgb(var(--v-theme-background));
 }
 

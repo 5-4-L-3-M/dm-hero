@@ -19,13 +19,16 @@ export interface ImportSignal {
   campaignId: number | null
   byType: Record<string, number> | null
   total: number
+  /** Goes up whenever something outside the app window (Claude, the connector) saved a change */
+  changes: number
 }
 
-let signal: ImportSignal = { seq: 0, at: null, action: null, campaignId: null, byType: null, total: 0 }
+let signal: ImportSignal = { seq: 0, at: null, action: null, campaignId: null, byType: null, total: 0, changes: 0 }
 
 export function recordImport(campaignId: number, byType: Record<string, number>, action: ImportAction = 'import') {
   const total = Object.values(byType).reduce((sum, n) => sum + n, 0)
   signal = {
+    ...signal,
     seq: signal.seq + 1,
     at: new Date().toISOString(),
     action,
@@ -33,6 +36,11 @@ export function recordImport(campaignId: number, byType: Record<string, number>,
     byType,
     total,
   }
+}
+
+/** Something outside the app window changed data: open pages refresh themselves */
+export function recordOutsideChange() {
+  signal = { ...signal, changes: signal.changes + 1 }
 }
 
 export function getImportSignal(): ImportSignal {

@@ -21,23 +21,30 @@
 
     <!-- The session in order: numbered, next one up highlighted, open any for the details -->
     <div v-if="tray.length" class="flow">
-      <div v-for="(b, i) in tray" :key="b.id" class="flow-item" :class="{ 'flow-item--next': i === 0 }">
+      <div v-for="(b, i) in tray" :key="b.id" class="flow-item" :class="{ 'flow-item--next': b.id === plan.upNext.value?.id, 'flow-item--skipped': b.skipped }">
         <div class="flow-row" role="button" tabindex="0" @click="toggle(b.id)" @keydown.enter="toggle(b.id)">
           <span class="flow-num">{{ i + 1 }}</span>
           <div class="flow-main">
             <div class="flow-title">
-              <span v-if="i === 0" class="flow-next">{{ $t('dashboardBoards.cards.nextSession.upNext') }}</span>{{ b.title }}
+              <span v-if="b.skipped" class="flow-next flow-next--skipped">{{ $t('story.run.skippedTag') }}</span>
+              <span v-else-if="b.id === plan.upNext.value?.id" class="flow-next">{{ $t('dashboardBoards.cards.nextSession.upNext') }}</span>{{ b.title }}
             </div>
             <div v-if="subline(b)" class="flow-sub">{{ subline(b) }}</div>
           </div>
-          <v-btn icon variant="text" size="small" color="success" @click.stop="markPlayed(b)">
-            <v-icon>mdi-check</v-icon>
-            <v-tooltip activator="parent" location="top">{{ $t('dashboardBoards.cards.nextSession.markPlayed') }}</v-tooltip>
-          </v-btn>
+          <div class="flow-actions">
+            <v-btn icon variant="text" size="small" density="comfortable" :aria-label="b.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow')" @click.stop="story.setSkipped(b, !b.skipped)">
+              <v-icon>{{ b.skipped ? 'mdi-restore' : 'mdi-debug-step-over' }}</v-icon>
+              <v-tooltip activator="parent" location="top">{{ b.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow') }}</v-tooltip>
+            </v-btn>
+            <v-btn icon variant="text" size="small" density="comfortable" color="success" @click.stop="markPlayed(b)">
+              <v-icon>mdi-check</v-icon>
+              <v-tooltip activator="parent" location="top">{{ $t('dashboardBoards.cards.nextSession.markPlayed') }}</v-tooltip>
+            </v-btn>
+          </div>
           <v-icon size="small" class="flow-chevron">{{ open.includes(b.id) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
         </div>
         <div v-if="open.includes(b.id)" class="flow-detail">
-          <div v-if="b.body" class="text-body-medium mb-2 flow-body">{{ summaryText(b.body) }}</div>
+          <SharedFormattedText v-if="b.body" :text="b.body" class="text-body-medium mb-2" />
           <div v-if="b.trigger_note || b.trigger_location_name || b.trigger_npc_name" class="text-body-small text-medium-emphasis mb-2">
             <v-icon size="x-small">mdi-flash</v-icon>
             {{ [b.trigger_location_name, b.trigger_npc_name, b.trigger_note].filter(Boolean).join(' · ') }}
@@ -60,7 +67,6 @@
 <script setup lang="ts">
 import StoryClocks from '~/components/story/StoryClocks.vue'
 import type { SessionRow } from '~/composables/useSessionPlan'
-import { summaryText } from '~/composables/useSessionPlan'
 import type { StoryBeat } from '~~/types/story'
 
 /** The newest session and what's lined up for it, in the order it'll happen. */
@@ -147,7 +153,12 @@ function formatDate(d: string) {
   font-weight: 600;
   line-height: 1.25;
 }
+.flow-actions {
+  display: flex;
+  flex-shrink: 0;
+}
 .flow-next {
+  display: block;
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
@@ -161,7 +172,11 @@ function formatDate(d: string) {
 .flow-detail {
   padding: 0 10px 10px 42px;
 }
-.flow-body {
-  white-space: pre-line;
+.flow-item--skipped {
+  opacity: 0.5;
+  border-style: dashed;
+}
+.flow-next--skipped {
+  color: inherit;
 }
 </style>

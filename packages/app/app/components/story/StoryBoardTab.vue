@@ -13,7 +13,7 @@
               <button
                 type="button"
                 class="strip__chip"
-                :class="{ 'strip__chip--open': stripOpen === element.id }"
+                :class="{ 'strip__chip--open': stripOpen === element.id, 'strip__chip--skipped': element.skipped }"
                 :style="{ '--group-color': colorCss(beatColor(element)) }"
                 :title="[element.title, clusterTitle(element)].filter(Boolean).join(' · ')"
                 @click="stripOpen = stripOpen === element.id ? null : element.id"
@@ -86,7 +86,7 @@
         <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="editCluster(null)">{{ $t('story.cluster.new') }}</v-btn>
       </div>
 
-      <div v-show="!focus" class="d-flex flex-wrap align-center ga-3 mt-3">
+      <div class="d-flex flex-wrap align-center ga-3 mt-3">
         <v-autocomplete
           :model-value="store.settings.party_location_id"
           :items="store.locations"
@@ -575,6 +575,9 @@ async function confirmDelete(withBeats: boolean) {
   gap: 4px;
   padding: 2px 0;
 }
+.strip__chip--skipped {
+  opacity: 0.45;
+}
 .strip__chip {
   display: inline-flex;
   align-items: center;
@@ -708,7 +711,7 @@ async function confirmDelete(withBeats: boolean) {
   border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
   border-radius: 12px;
   padding: 12px;
-  max-height: calc(100vh - 160px);
+  max-height: calc(100vh - var(--v-layout-top, 64px) - 96px);
   overflow-y: auto;
 }
 .sparks {

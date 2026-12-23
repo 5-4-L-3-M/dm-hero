@@ -1990,6 +1990,14 @@ async function doGenerateWeather(overwrite: boolean) {
   }
 }
 
+// The party bar moved the day or changed the weather: show it here too
+const party = usePartyStore()
+watch(() => [party.now?.date?.day, party.now?.date?.month, party.now?.date?.year, party.now?.weather?.type, party.now?.weather?.temperature].join('|'), async (_new, old) => {
+  if (old === '||||') return // the first load, not a change
+  await loadConfig()
+  await loadWeather()
+})
+
 onMounted(async () => {
   await loadConfig()
   // Resolve the viewed zone first so the initial weather load fetches the

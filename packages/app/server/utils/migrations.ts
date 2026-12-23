@@ -3716,6 +3716,21 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 94: standalone clocks')
     },
   },
+  {
+    version: 95,
+    name: 'play_first',
+    up: (db) => {
+      // resources: a PC's spell slots and limited uses between fights (same JSON as in a fight)
+      // time_of_day: what the clock on the wall says (types/time-of-day.ts), null = not shown
+      // skipped: a beat set aside for tonight; it stays on the session list, greyed out
+      db.exec(`
+        ALTER TABLE party_status ADD COLUMN resources TEXT DEFAULT NULL;
+        ALTER TABLE calendar_config ADD COLUMN time_of_day TEXT DEFAULT NULL;
+        ALTER TABLE story_beats ADD COLUMN skipped INTEGER NOT NULL DEFAULT 0;
+      `)
+      console.log('✅ Migration 95: play first')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {
