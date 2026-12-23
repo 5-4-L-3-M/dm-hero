@@ -1,5 +1,12 @@
 # @dm-hero/app
 
+## 1.46.1
+
+### Patch Changes
+
+- **Fight colors follow your theme**: actions, spells, legendary actions, fires and turn pills keep their own color but sit in the theme's tone. No more bright white circles behind portraits.
+- **Tonight, Books and Notes** have the same slim heading as the other pages.
+
 ## 1.46.0
 
 ### Minor Changes

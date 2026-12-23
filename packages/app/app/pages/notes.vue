@@ -15,25 +15,7 @@
     </div>
 
     <div v-else>
-      <!-- Header -->
-      <v-row>
-        <v-col cols="12">
-          <div class="d-flex align-center justify-space-between mb-4">
-            <div>
-              <div class="text-headline-large mb-2">
-                <v-icon icon="mdi-notebook-outline" size="36" class="mr-2" />
-                {{ $t('notes.title') }}
-              </div>
-              <p class="text-body-large text-medium-emphasis">
-                {{ $t('notes.subtitle') }}
-              </p>
-            </div>
-            <v-chip color="primary" variant="tonal">
-              {{ notesStore.noteCount }} {{ $t('notes.count') }}
-            </v-chip>
-          </div>
-        </v-col>
-      </v-row>
+      <UiPageHeader :title="$t('notes.title')" icon="mdi-notebook-outline" :count="notesStore.noteCount" class="mb-3" />
 
       <!-- Add new note -->
       <v-row>

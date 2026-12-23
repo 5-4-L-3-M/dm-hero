@@ -2,7 +2,7 @@
   <!-- Legendary actions, legendary resistances, lair actions, phases -->
   <v-sheet rounded border class="pa-3 boss-panel">
     <div class="d-flex align-center mb-2">
-      <v-icon color="amber-darken-2" class="mr-2">mdi-crown</v-icon>
+      <v-icon color="gold" class="mr-2">mdi-crown</v-icon>
       <span class="text-body-large font-weight-medium">{{ $t('encounters.boss.title') }}</span>
       <v-spacer />
       <v-btn v-if="participant.boss" size="x-small" variant="text" icon="mdi-close" :title="$t('encounters.boss.remove')" @click="emit('update', null)" />
@@ -16,7 +16,7 @@
           v-for="n in boss.actions_max"
           :key="`a${n}`"
           class="pip"
-          :color="n <= boss.actions_max - boss.actions_used ? 'amber-darken-2' : 'grey'"
+          :color="n <= boss.actions_max - boss.actions_used ? 'gold' : 'grey'"
           @click="spend('actions_used', n <= boss.actions_max - boss.actions_used ? 1 : -1)"
         >
           {{ n <= boss.actions_max - boss.actions_used ? 'mdi-hexagon' : 'mdi-hexagon-outline' }}
@@ -32,7 +32,7 @@
           v-for="n in boss.resist_max"
           :key="`r${n}`"
           class="pip"
-          :color="n <= boss.resist_max - boss.resist_used ? 'red-darken-1' : 'grey'"
+          :color="n <= boss.resist_max - boss.resist_used ? 'strike' : 'grey'"
           @click="spend('resist_used', n <= boss.resist_max - boss.resist_used ? 1 : -1)"
         >
           {{ n <= boss.resist_max - boss.resist_used ? 'mdi-shield' : 'mdi-shield-outline' }}
@@ -45,7 +45,7 @@
       <v-switch
         :model-value="hasLair"
         :label="$t('encounters.boss.lair')"
-        color="brown"
+        color="gold"
         density="compact"
         hide-details
         class="mb-2"
@@ -60,7 +60,7 @@
           :key="i"
           size="small"
           :variant="i === boss.phase ? 'flat' : 'outlined'"
-          :color="i === boss.phase ? 'amber-darken-2' : undefined"
+          :color="i === boss.phase ? 'gold' : undefined"
           closable
           @click="emit('update', { ...boss, phase: i })"
           @click:close="removePhase(i)"
@@ -122,7 +122,7 @@ function removePhase(i: number) {
 
 <style scoped>
 .boss-panel {
-  border-color: rgba(255, 160, 0, 0.5) !important;
+  border-color: rgba(var(--v-theme-gold), 0.5) !important;
 }
 .boss-label {
   min-width: 140px;

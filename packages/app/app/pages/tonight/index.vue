@@ -7,22 +7,22 @@
     </div>
 
     <template v-else>
-      <div class="d-flex align-center flex-wrap ga-2 mb-3">
-        <h1 class="text-headline-medium font-weight-bold"><v-icon icon="mdi-weather-night" size="30" class="mr-2" color="primary" />{{ $t('nav.tonight') }}</h1>
+      <UiPageHeader :title="$t('nav.tonight')" icon="mdi-weather-night">
         <v-chip v-if="left" size="small" variant="tonal" color="primary">{{ $t('tonight.left', { n: left }, left) }}</v-chip>
-        <v-spacer />
-        <v-btn variant="text" size="small" prepend-icon="mdi-book-open-page-variant" to="/rules">{{ $t('nav.rules') }}</v-btn>
-        <v-menu>
-          <template #activator="{ props: menu }">
-            <v-btn v-bind="menu" variant="tonal" size="small" prepend-icon="mdi-plus">{{ $t('tonight.addBox') }}</v-btn>
-          </template>
-          <v-list density="compact">
-            <v-list-item v-for="k in TONIGHT_KINDS" :key="k" :title="$t(`tonight.boxes.${k}`)" @click="add(k)">
-              <template #prepend><v-icon :color="boxLook({ kind: k, config: {} }).color">{{ boxLook({ kind: k, config: {} }).icon }}</v-icon></template>
-            </v-list-item>
-          </v-list>
-        </v-menu>
-      </div>
+        <template #actions>
+          <v-btn variant="text" size="small" prepend-icon="mdi-book-open-page-variant" to="/rules">{{ $t('nav.rules') }}</v-btn>
+          <v-menu>
+            <template #activator="{ props: menu }">
+              <v-btn v-bind="menu" variant="tonal" size="small" prepend-icon="mdi-plus">{{ $t('tonight.addBox') }}</v-btn>
+            </template>
+            <v-list density="compact">
+              <v-list-item v-for="k in TONIGHT_KINDS" :key="k" :title="$t(`tonight.boxes.${k}`)" @click="add(k)">
+                <template #prepend><v-icon :color="boxLook({ kind: k, config: {} }).color">{{ boxLook({ kind: k, config: {} }).icon }}</v-icon></template>
+              </v-list-item>
+            </v-list>
+          </v-menu>
+        </template>
+      </UiPageHeader>
 
       <v-progress-linear v-if="store.loading && !store.blocks.length" indeterminate class="mb-3" />
 

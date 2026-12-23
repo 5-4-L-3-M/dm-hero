@@ -9,7 +9,7 @@
     @dragstart="onDragStart"
   >
     <v-avatar
-      :color="entity.image_url ? undefined : 'grey-lighten-2'"
+      :color="entity.image_url ? undefined : 'surface-variant'"
       size="32"
       rounded="lg"
       class="flex-shrink-0"

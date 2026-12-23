@@ -43,7 +43,7 @@
           <v-list density="compact" style="max-height: 380px; overflow-y: auto;">
             <v-list-item v-for="m in monsterResults" :key="m.id">
               <template #prepend>
-                <v-avatar color="red-lighten-4" size="36">
+                <v-avatar color="surface-variant" size="36">
                   <v-img v-if="m.image_url" :src="`/uploads/${m.image_url}`" />
                   <v-icon v-else size="20">mdi-paw</v-icon>
                 </v-avatar>
@@ -70,7 +70,7 @@
             :key="entity.id"
           >
             <template #prepend>
-              <v-avatar :color="selectedType === 'Player' ? 'cyan-lighten-4' : 'blue-lighten-4'" size="36">
+              <v-avatar color="surface-variant" size="36">
                 <v-img v-if="entity.image_url" :src="`/uploads/${entity.image_url}`" />
                 <v-icon v-else size="20">{{ selectedType === 'Player' ? 'mdi-account-star' : 'mdi-account' }}</v-icon>
               </v-avatar>

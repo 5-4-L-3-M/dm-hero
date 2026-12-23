@@ -21,7 +21,7 @@
       >
         <!-- Avatar -->
         <template #prepend>
-          <v-avatar :color="getAvatarColor()" size="48">
+          <v-avatar :color="kindColor(entityType)" size="48">
             <v-img v-if="entity.image_url" :src="`/uploads/${entity.image_url}`" />
             <v-icon v-else>{{ getIcon(entity) }}</v-icon>
           </v-avatar>
@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import { kindColor } from '~/utils/entityColors'
 import { linkedEntityId } from '~/utils/linkedEntity'
 
 interface Entity {
@@ -141,18 +142,6 @@ function getIcon(entity?: Entity): string {
     player: 'mdi-account-star',
   }
   return icons[props.entityType] || 'mdi-help'
-}
-
-function getAvatarColor(): string {
-  const colors: Record<string, string> = {
-    item: 'secondary',
-    location: 'accent',
-    lore: 'grey-lighten-2',
-    npc: 'primary',
-    faction: 'secondary',
-    player: 'amber',
-  }
-  return colors[props.entityType] || 'grey'
 }
 
 function getRarityColor(rarity: string): string {

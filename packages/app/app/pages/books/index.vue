@@ -7,11 +7,11 @@
     </div>
 
     <template v-else>
-      <div class="d-flex align-center flex-wrap ga-3 mb-4">
-        <h1 class="text-headline-medium font-weight-bold"><v-icon icon="mdi-bookshelf" size="30" class="mr-2" color="primary" />{{ $t('nav.books') }}</h1>
-        <v-spacer />
-        <v-btn variant="text" prepend-icon="mdi-plus" to="/roster">{{ $t('bigWorld.books.add') }}</v-btn>
-      </div>
+      <UiPageHeader :title="$t('nav.books')" icon="mdi-bookshelf" :count="world.books.length">
+        <template #actions>
+          <v-btn variant="text" prepend-icon="mdi-plus" to="/roster">{{ $t('bigWorld.books.add') }}</v-btn>
+        </template>
+      </UiPageHeader>
       <v-progress-linear v-if="!world.loaded" indeterminate class="mb-3" />
 
       <!-- The shelf -->
