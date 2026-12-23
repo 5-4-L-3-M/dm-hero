@@ -198,6 +198,7 @@ function initMap() {
       center: savedState?.center || [boundsHeight / 2, boundsWidth / 2],
       zoom: savedState?.zoom ?? 0, // Default 100%
     })
+    leafletMap.attributionControl?.setPrefix(false)
 
     // Add image overlay
     imageOverlay = L.imageOverlay(`/uploads/${props.map.image_url}`, bounds)
@@ -1050,15 +1051,23 @@ defineExpose({
   place-items: center;
   width: 34px;
   height: 34px;
-  color: #333;
-  background: #fff;
+  color: rgb(var(--v-theme-on-surface));
+  background: rgb(var(--v-theme-surface));
   border: 2px solid rgba(0, 0, 0, 0.2);
   background-clip: padding-box;
   border-radius: 4px;
   cursor: pointer;
 }
 .map-viewer__lock--open {
-  color: #b3541e;
+  color: rgb(var(--v-theme-primary));
+}
+
+/* Zoom buttons in the theme's colors instead of plain white */
+.map-viewer .leaflet-bar a,
+.map-viewer .leaflet-bar a.leaflet-disabled {
+  color: rgb(var(--v-theme-on-surface));
+  background: rgb(var(--v-theme-surface));
+  border-color: rgba(var(--v-theme-on-surface), 0.15);
 }
 
 /* Climate-zone lock badge at the circle center */

@@ -1,5 +1,47 @@
 <template>
-  <div class="d-flex flex-column ga-3 h-100">
+  <!-- On the card: numbered lines, with who is in them -->
+  <div v-if="!card.full" class="d-flex flex-column h-100">
+    <div v-if="next" class="tn-head">
+      <span class="tn-head__title"><b v-if="next.session_number">#{{ next.session_number }}</b> {{ next.title }}</span>
+      <NuxtLink to="/tonight" class="tn-head__go"><v-icon size="15">mdi-weather-night</v-icon>{{ $t('nav.tonight') }}</NuxtLink>
+    </div>
+    <!-- Running timers stay in reach: click a slice to fill it -->
+    <div v-if="story.liveClocks.length" class="tn-clocks">
+      <span v-for="c in story.liveClocks" :key="c.id" class="tn-clock">
+        <ClockDial :size="c.clock_size" :filled="c.clock_filled" :color="c.clock_filled >= c.clock_size ? 'error' : 'warning'" :diameter="26" @update:filled="story.updateClock(c.id, { clock_filled: $event })" />
+        {{ c.label }}
+      </span>
+    </div>
+    <div v-if="lastPlayed" class="tn-played">
+      <v-icon size="15">mdi-check</v-icon><span>{{ t('dashboardBoards.cards.nextSession.markedPlayed', { title: lastPlayed.title }) }}</span>
+      <button type="button" class="bare" @click="undoPlayed">{{ t('dashboardBoards.cards.nextSession.undo') }}</button>
+    </div>
+    <FitList v-if="tray.length" v-slot="{ item: b, index: i }" :items="tray" :row="36" :key-of="b => b.id">
+      <div class="tn-row" :class="{ 'tn-row--next': b.id === plan.upNext.value?.id, 'tn-row--skipped': b.skipped }">
+        <button type="button" class="bare tn-row__open" @click="card.showAll(b.id)">
+          <span class="tn-row__n">{{ i + 1 }}</span>
+          <span class="tn-row__title">{{ b.title }}</span>
+          <span class="tn-row__faces">
+            <img v-for="e in facesOf(b)" :key="e.id" :src="`/uploads/${e.image}`" :alt="e.name" :title="e.name" loading="lazy" />
+          </span>
+        </button>
+        <span class="tn-row__do">
+          <button type="button" class="bare" :aria-label="b.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow')" @click="story.setSkipped(b, !b.skipped)">
+            <v-icon size="18">{{ b.skipped ? 'mdi-restore' : 'mdi-debug-step-over' }}</v-icon>
+            <v-tooltip activator="parent" location="top">{{ b.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow') }}</v-tooltip>
+          </button>
+          <button type="button" class="bare tn-row__check" :aria-label="$t('dashboardBoards.cards.nextSession.markPlayed')" @click="markPlayed(b)">
+            <v-icon size="18">mdi-check</v-icon>
+            <v-tooltip activator="parent" location="top">{{ $t('dashboardBoards.cards.nextSession.markPlayed') }}</v-tooltip>
+          </button>
+        </span>
+      </div>
+    </FitList>
+    <div v-else class="text-body-medium text-medium-emphasis">{{ $t('dashboardBoards.cards.nextSession.empty') }}</div>
+  </div>
+
+  <!-- In the side panel: everything, open any scene to read it -->
+  <div v-else class="d-flex flex-column ga-3">
     <div v-if="next">
       <div class="text-body-small text-medium-emphasis">{{ $t('dashboardBoards.cards.nextSession.latest') }}</div>
       <div class="text-title-medium font-weight-bold">
@@ -21,7 +63,7 @@
 
     <!-- The session in order: numbered, next one up highlighted, open any for the details -->
     <div v-if="tray.length" class="flow">
-      <div v-for="(b, i) in tray" :key="b.id" class="flow-item" :class="{ 'flow-item--next': b.id === plan.upNext.value?.id, 'flow-item--skipped': b.skipped }">
+      <div v-for="(b, i) in tray" :id="`flow-${b.id}`" :key="b.id" class="flow-item" :class="{ 'flow-item--next': b.id === plan.upNext.value?.id, 'flow-item--skipped': b.skipped }">
         <div class="flow-row" role="button" tabindex="0" @click="toggle(b.id)" @keydown.enter="toggle(b.id)">
           <span class="flow-num">{{ i + 1 }}</span>
           <div class="flow-main">
@@ -67,6 +109,8 @@
 </template>
 
 <script setup lang="ts">
+import FitList from './FitList.vue'
+import ClockDial from '~/components/story/ClockDial.vue'
 import StoryClocks from '~/components/story/StoryClocks.vue'
 import type { SessionRow } from '~/composables/useSessionPlan'
 import type { StoryBeat } from '~~/types/story'
@@ -75,6 +119,7 @@ import type { StoryBeat } from '~~/types/story'
 const props = defineProps<{ sessions: SessionRow[] }>()
 const plan = useSessionPlan()
 const story = useStoryBoardStore()
+const card = useBoardCard()
 const { t } = useI18n()
 
 /** Played: logged to the newest session and out of the tray. Undo puts it back where it was. */
@@ -93,7 +138,17 @@ async function undoPlayed() {
 const { locale } = useI18n()
 
 const tray = computed(() => plan.tray.value.filter(b => b.status !== 'played'))
-const open = ref<number[]>([])
+const open = ref<number[]>(typeof card.focus === 'number' ? [card.focus] : [])
+onMounted(() => {
+  if (card.focus) document.getElementById(`flow-${card.focus}`)?.scrollIntoView({ block: 'start' })
+})
+/** Up to three pictures of who's in the scene */
+function facesOf(b: StoryBeat) {
+  return b.entities.filter(e => e.type === 'NPC').flatMap((e) => {
+    const image = story.entityById(e.id)?.image_url
+    return image ? [{ id: e.id, name: e.name, image }] : []
+  }).slice(0, 3)
+}
 function toggle(id: number) {
   open.value = open.value.includes(id) ? open.value.filter(x => x !== id) : [...open.value, id]
 }
@@ -110,6 +165,163 @@ function formatDate(d: string) {
 </script>
 
 <style scoped>
+.tn-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 26px;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+}
+.tn-head__title {
+  flex: 1;
+  min-width: 0;
+  opacity: 0.7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tn-head__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
+}
+.tn-clocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 2px 0 6px;
+  flex-shrink: 0;
+}
+.tn-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.tn-played {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  color: rgb(var(--v-theme-success));
+  background: rgba(var(--v-theme-success), 0.12);
+}
+.tn-played span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tn-played button {
+  font-weight: 700;
+}
+.tn-row {
+  width: 100%;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+.tn-row:hover,
+.tn-row:focus-within {
+  background: rgba(var(--v-theme-on-surface), 0.05);
+}
+.tn-row--next {
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+.tn-row--skipped {
+  opacity: 0.5;
+}
+.tn-row--skipped .tn-row__title {
+  text-decoration: line-through;
+}
+.tn-row__open {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+  text-align: left;
+}
+.tn-row__n {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  background: rgba(var(--v-theme-on-surface), 0.1);
+}
+.tn-row--next .tn-row__n {
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
+}
+.tn-row__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tn-row__faces {
+  display: flex;
+}
+.tn-row__faces img {
+  width: 24px;
+  height: 24px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--v-theme-surface));
+}
+.tn-row__faces img + img {
+  margin-left: -8px;
+}
+/* Skip and played: always there for the next scene, on hover for the rest */
+.tn-row__do {
+  display: flex;
+  opacity: 0;
+}
+.tn-row:hover .tn-row__do,
+.tn-row:focus-within .tn-row__do,
+.tn-row--next .tn-row__do {
+  opacity: 1;
+}
+.tn-row__do button {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+}
+.tn-row__do button:hover {
+  background: rgba(var(--v-theme-on-surface), 0.1);
+}
+.tn-row__check {
+  color: rgb(var(--v-theme-success));
+}
 .flow {
   display: flex;
   flex-direction: column;

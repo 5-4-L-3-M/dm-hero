@@ -50,12 +50,12 @@
 import { cellsOf, rollDice, rowFor, tableDice, type RollTable, type RollTableRow } from '~~/types/rollTable'
 
 /** One roll table: roll it, see the hit row light up. */
-const props = defineProps<{ table: RollTable, compact?: boolean }>()
+const props = defineProps<{ table: RollTable, compact?: boolean, startOpen?: boolean }>()
 defineEmits<{ edit: [table: RollTable], delete: [table: RollTable] }>()
 
 const dice = computed(() => tableDice(props.table))
 const last = ref<{ total: number, rolls: number[], row: RollTableRow | null } | null>(null)
-const showRows = ref(false)
+const showRows = ref(!!props.startOpen)
 function roll() {
   const r = rollDice(dice.value)
   last.value = { ...r, row: rowFor(props.table.rows, r.total) }

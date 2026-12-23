@@ -34,6 +34,11 @@
             <v-icon size="small" start color="primary">mdi-book-open-variant</v-icon>
             <span class="entity-tabs-panel__tab-name">{{ $t('dmReference.title') }}</span>
           </v-tab>
+          <v-tab v-if="tabs.page" :value="PAGE_KEY" class="entity-tabs-panel__tab text-none" @auxclick.middle.prevent="closePage">
+            <v-icon size="small" class="mr-1" :style="tabs.page.color ? { color: tone(tabs.page.color) } : undefined">{{ tabs.page.icon }}</v-icon>
+            <span class="entity-tabs-panel__tab-name">{{ tabs.page.title }}</span>
+            <v-icon size="16" class="ml-1 entity-tabs-panel__close" role="button" :aria-label="$t('entityTabs.closeTab')" @mousedown.stop.prevent @pointerdown.stop @click.stop.prevent="closePage">mdi-close</v-icon>
+          </v-tab>
           <v-tab
             v-for="tab in tabs.tabs"
             :key="keyOf(tab)"
@@ -41,9 +46,7 @@
             class="entity-tabs-panel__tab text-none"
             @auxclick.middle.prevent="closeTab(keyOf(tab))"
           >
-            <v-icon size="small" start :color="ENTITY_PREVIEW_CONFIG[tab.type].color">
-              {{ ENTITY_PREVIEW_CONFIG[tab.type].icon }}
-            </v-icon>
+            <SharedEntityIcon :id="tab.id" :type="tab.type" size="small" class="mr-1" />
             <span class="entity-tabs-panel__tab-name">{{ tab.name || '…' }}</span>
             <v-icon
               size="16"
@@ -95,7 +98,7 @@
       <v-divider />
 
       <!-- Quick open: type a name, pick it, it opens as a tab (Ctrl+O) -->
-      <div v-if="searchOpen || (!tabs.count && !showReference)" class="px-3 pt-3 pb-2 flex-shrink-0">
+      <div v-if="searchOpen || (!tabs.count && !showReference && !showPage)" class="px-3 pt-3 pb-2 flex-shrink-0">
         <v-autocomplete
           ref="searchRef"
           v-model:search="searchText"
@@ -115,9 +118,9 @@
           @keydown.esc="searchOpen = false"
         >
           <template #item="{ props: itemProps, item }">
-            <v-list-item v-bind="itemProps" :prepend-icon="ENTITY_PREVIEW_CONFIG[item.ptype].icon" :subtitle="$t(`entityTabs.types.${item.ptype}`)">
+            <v-list-item v-bind="itemProps" :subtitle="$t(`entityTabs.types.${item.ptype}`)">
               <template #prepend>
-                <v-icon :color="ENTITY_PREVIEW_CONFIG[item.ptype].color">{{ ENTITY_PREVIEW_CONFIG[item.ptype].icon }}</v-icon>
+                <SharedEntityIcon :id="item.id" :type="item.ptype" />
               </template>
             </v-list-item>
           </template>
@@ -125,13 +128,16 @@
         <div v-if="!tabs.count && !showReference" class="text-body-small text-medium-emphasis mt-3">{{ $t('entityTabs.emptyHint') }}</div>
       </div>
 
+      <!-- What the page put here -->
+      <div v-show="showPage" id="side-page" class="flex-grow-1 overflow-y-auto" style="min-height: 0" />
+
       <!-- DM Screen (pinned) -->
       <SharedDmReferencePanel v-if="showReference" class="flex-grow-1" style="min-height: 0" />
 
       <!-- Active entry -->
       <template v-else-if="active">
         <div class="d-flex align-center px-4 pt-3 pb-1 flex-shrink-0">
-          <v-icon :icon="ENTITY_PREVIEW_CONFIG[active.type].icon" :color="ENTITY_PREVIEW_CONFIG[active.type].color" class="mr-2" />
+          <SharedEntityIcon :id="active.id" :type="active.type" class="mr-2" />
           <div class="text-title-large font-weight-medium text-truncate flex-grow-1">{{ active.name }}</div>
           <SharedPinButton :entity-id="active.id" variant="icon" size="small" />
         </div>
@@ -182,8 +188,8 @@
 
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
-import { ENTITY_FULL_DIALOGS, ENTITY_PREVIEW_CONFIG, entityPageLink } from '~/utils/entityPreview'
-import { entityTabKey, toPreviewType, REFERENCE_KEY, type EntityTab } from '~/stores/entityTabs'
+import { ENTITY_FULL_DIALOGS, entityPageLink } from '~/utils/entityPreview'
+import { entityTabKey, toPreviewType, PAGE_KEY, REFERENCE_KEY, type EntityTab } from '~/stores/entityTabs'
 import type { PreviewEntity } from './EntityPreviewBody.vue'
 
 /**
@@ -198,6 +204,8 @@ const { mobile } = useDisplay()
 
 const active = computed(() => tabs.activeTab)
 const showReference = computed(() => tabs.activeKey === REFERENCE_KEY)
+const showPage = computed(() => tabs.activeKey === PAGE_KEY)
+const tone = useThemeTone()
 const fullOpen = ref(false)
 const viewOpen = ref(false)
 const bodyRef = ref<{ reload: () => Promise<void> } | null>(null)
@@ -210,6 +218,10 @@ let closingUntil = 0
 function closeTab(key: string) {
   closingUntil = Date.now() + 400
   tabs.close(key)
+}
+function closePage() {
+  closingUntil = Date.now() + 400
+  tabs.closePage()
 }
 function onTabPicked(key: unknown) {
   if (Date.now() < closingUntil) return

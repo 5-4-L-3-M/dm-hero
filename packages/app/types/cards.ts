@@ -76,7 +76,8 @@ export function cardFromDescription(text: string | null | undefined, slots: Card
   const start = new RegExp(`(^|[.!?"”]\\s+)(?:[-•]\\s*)?(?:\\*\\*)?(${labels.join('|')})(?:\\*\\*)?:(?:\\*\\*)?\\s*`, 'gi')
   const rest = text.split('\n').map((line) => {
     const hits = [...line.matchAll(start)]
-    if (!hits.length) return line
+    // "Appearance:" on its own line is a heading, not a card line
+    if (!hits.length || (hits.length === 1 && hits[0]!.index! + hits[0]![0].length >= line.trimEnd().length)) return line
     hits.forEach((m, i) => {
       const from = m.index! + m[0].length
       const next = hits[i + 1]

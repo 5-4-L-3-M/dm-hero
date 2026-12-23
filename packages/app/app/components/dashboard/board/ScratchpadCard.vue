@@ -1,7 +1,7 @@
 <template>
   <textarea
     :value="local"
-    class="pad text-body-medium"
+    class="pad"
     :placeholder="$t('dashboardBoards.cards.scratchpad.placeholder')"
     @input="onInput(($event.target as HTMLTextAreaElement).value)"
   />
@@ -31,12 +31,14 @@ function onInput(v: string) {
   display: block; /* inline, it leaves a gap below and the card scrolls for nothing */
   width: 100%;
   height: 100%;
-  min-height: 80px;
   resize: none;
   outline: none;
   border: none;
-  background: transparent;
-  color: rgb(var(--v-theme-on-surface));
   font-family: inherit;
+  font-size: 0.875rem;
+  line-height: 24px;
+  color: rgb(var(--v-theme-on-surface));
+  /* Ruled lines that move with the text */
+  background: repeating-linear-gradient(transparent 0 23px, color-mix(in srgb, #b98a2c 28%, transparent) 23px 24px) local;
 }
 </style>

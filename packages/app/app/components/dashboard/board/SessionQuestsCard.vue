@@ -1,5 +1,14 @@
 <template>
-  <div v-if="plan.groups.value.length" class="d-flex flex-column ga-3">
+  <div v-if="!card.full && rows.length" class="d-flex flex-column h-100">
+    <FitList v-slot="{ item: r }" :items="rows" :row="28" :key-of="r => r.key">
+      <button type="button" class="bare q-row" :class="{ 'q-row--head': !r.beat, 'q-row--done': r.beat?.status === 'played' }" @click="card.showAll(r.key)">
+        <v-icon size="16" :color="r.beat ? undefined : 'primary'">{{ r.icon }}</v-icon>
+        <span class="q-row__title">{{ r.title }}</span>
+        <span v-if="r.beat?.location_name" class="q-row__place">{{ r.beat.location_name }}</span>
+      </button>
+    </FitList>
+  </div>
+  <div v-else-if="plan.groups.value.length" class="d-flex flex-column ga-3">
     <div v-for="g in plan.groups.value" :key="g.key">
       <!-- Quest / cluster: click to read its notes -->
       <div class="group-head d-flex align-start rounded pa-1" role="button" tabindex="0" @click="toggle(g.key)" @keyup.enter="toggle(g.key)">
@@ -43,12 +52,20 @@
 </template>
 
 <script setup lang="ts">
+import FitList from './FitList.vue'
 import EntityLink from '~/components/shared/EntityLink.vue'
 import type { StoryBeat } from '~~/types/story'
 
 /** The current session's questline: tray beats grouped by quest. Click to read the details. */
+const { t } = useI18n()
 const plan = useSessionPlan()
-const open = ref(new Set<string>())
+const card = useBoardCard()
+const open = ref(new Set<string>(card.focus ? [String(card.focus)] : []))
+/** Quest names and their scenes as one list of lines */
+const rows = computed(() => plan.groups.value.flatMap(g => [
+  { key: g.key, title: g.cluster?.title ?? t('dashboardBoards.cards.sessionQuests.loose'), icon: g.cluster ? 'mdi-script-text' : 'mdi-creation', beat: null as StoryBeat | null },
+  ...g.beats.map(b => ({ key: `b${b.id}`, title: b.title, icon: b.status === 'played' ? 'mdi-check-circle' : 'mdi-circle-small', beat: b as StoryBeat | null })),
+]))
 function toggle(key: string) {
   const next = new Set(open.value)
   if (next.has(key)) next.delete(key)
@@ -59,6 +76,42 @@ const hasDetails = (b: StoryBeat) => !!(b.body || b.location_id || b.entities.le
 </script>
 
 <style scoped>
+.q-row {
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 14px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  text-align: left;
+}
+.q-row--head {
+  padding-left: 4px;
+  font-weight: 700;
+}
+.q-row--done {
+  opacity: 0.5;
+}
+.q-row:hover {
+  background: rgba(var(--v-theme-on-surface), 0.05);
+}
+.q-row__title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.q-row__place {
+  max-width: 40%;
+  font-size: 0.75rem;
+  opacity: 0.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .group-head,
 .beat {
   cursor: pointer;

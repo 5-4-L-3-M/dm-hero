@@ -1,5 +1,21 @@
 # @dm-hero/app
 
+## 1.41.0
+
+### Minor Changes
+
+- **A new look for character pages**: facts in one compact row next to the picture, long notes in colored sections that fold, and 1d6, CON, DC 15, damage types and conditions as small pills you can spot at a glance.
+- **Names in text are links**: rest the pointer on one for a small card, click to open it as a tab in the side panel, Ctrl + click (or the middle button) to add the tab and stay where you are.
+- **The person icon says how they are**: a green person is alive, a red skull is dead, a gold question mark is missing. It's beside the name everywhere, so the "Alive" label is gone.
+- **Ability checks page**: six ability badges filter it, tiles are grouped by ability, and searching "climb the wall" finds the right check. Point at a tile to read it, click to keep it open, the pencil edits it in place.
+- **Dashboard cards**: calmer and more visual, and nothing on them scrolls. They show what fits, and "Show all" opens the rest in the side panel. NPCs and pins are portraits (green ring = has met the party), reputation is one line per person, the next session is a numbered list with who's in each scene, roll tables are dice you click, the scratchpad is a sheet of paper, and the map has a frame with its name on it. Search hides behind the magnifier.
+- **Calendar**: read before you edit. Point at an event for a peek, click it for a card with everything on it, and press the pencil to edit right there. Click a day to see all of it in the side panel. One slim bar on top instead of three boxes, and each kind of event has its own picture and color.
+- Zoom and lock buttons on maps follow your theme.
+
+### Patch Changes
+
+- Headings on a line of their own ("Appearance:") are back in notes; 1.39 hid them.
+
 ## 1.40.0
 
 ### Minor Changes

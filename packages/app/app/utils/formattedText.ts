@@ -1,3 +1,4 @@
+import type { Term } from './gameTerms'
 import { ladderStep, type LadderStep } from './sceneBlocks'
 
 /**
@@ -18,7 +19,7 @@ import { ladderStep, type LadderStep } from './sceneBlocks'
  *
  * Text is never treated as HTML.
  */
-export type InlinePart = { text: string, bold?: boolean, link?: { type: string, id: number } }
+export type InlinePart = { text: string, bold?: boolean, link?: { type: string, id: number }, term?: Term }
 
 export type TextBlock
   = | { kind: 'heading', parts: InlinePart[] }
@@ -76,6 +77,8 @@ function isHeadingLine(line: string): string | null {
   if (t.length < 2 || said.length > 60 || t.length > 120) return null
   // "Culture:" — short label on its own line
   if (t.length <= 60 && t.endsWith(':') && !t.slice(0, -1).includes(':') && !/[.!?]/.test(t)) return t.slice(0, -1).trim()
+  // "STR 15 DEX 16 CON 14" is a stat line
+  if (/\b(?:STR|DEX|CON|INT|WIS|CHA)\s?\d/.test(t)) return null
   // "DAMASK ROW (TENT 4)" — shouted section titles
   const letters = said.replace(LINK, '').replace(/[^\p{L}]/gu, '')
   if (letters.length >= 3 && letters === letters.toUpperCase() && letters !== letters.toLowerCase()) return t

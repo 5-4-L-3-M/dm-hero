@@ -99,3 +99,12 @@ export function getNpcStatusColor(status: string): string {
   }
   return colors[status] || 'grey'
 }
+
+const STATUS_TONES: Record<string, string> = { success: '#3fa777', error: '#d9534f', warning: '#d19a2a', info: '#4f8fe0', purple: '#9575cd', pink: '#c05f8e', grey: '#8a8f98' }
+
+/** One icon and colour that say who's alive, dead or missing, before the theme's tone */
+export function npcStatusLook(status: string): { icon: string, color: string } {
+  if (status === 'alive') return { icon: 'mdi-account', color: STATUS_TONES.success! }
+  if (status === 'missing' || status === 'unknown') return { icon: 'mdi-help-circle', color: STATUS_TONES.warning! }
+  return { icon: getNpcStatusIcon(status), color: STATUS_TONES[getNpcStatusColor(status)]! }
+}

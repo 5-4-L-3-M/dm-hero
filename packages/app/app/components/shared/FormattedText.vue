@@ -1,7 +1,14 @@
 <template>
   <div class="formatted-text">
-    <component :is="s.tone ? 'section' : 'div'" v-for="(s, n) in sections" :key="n" :class="{ 'formatted-text__block': s.tone }" :style="s.tone ? { '--tone': s.tone.color } : undefined">
-      <template v-for="(block, i) in s.blocks" :key="i">
+    <component :is="s.tone ? 'section' : 'div'" v-for="(s, n) in sections" :key="n" :class="{ 'formatted-text__block': s.tone, 'formatted-text__block--fold': s.fold }" :style="s.tone ? { '--tone': tone(s.tone.color) } : undefined">
+      <!-- Folded: the heading and the first words; click to open -->
+      <button v-if="s.fold" type="button" class="bare formatted-text__fold" :aria-expanded="isOpen(s.fold)" @click="toggle(s.fold)">
+        <v-icon size="18">{{ s.tone!.icon }}</v-icon>
+        <span class="formatted-text__title">{{ s.fold }}</span>
+        <span v-if="!isOpen(s.fold)" class="formatted-text__peek">{{ s.peek }}</span>
+        <v-icon size="18" class="ml-auto">{{ isOpen(s.fold) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
+      </button>
+      <template v-for="(block, i) in s.fold && !isOpen(s.fold) ? [] : s.blocks" :key="i">
         <div v-if="block.kind === 'heading'" class="formatted-text__heading">
           <v-icon v-if="s.tone" size="16" class="mr-1">{{ s.tone.icon }}</v-icon>
           <SharedFormattedInline :parts="block.parts" />
@@ -29,31 +36,80 @@
 </template>
 
 <script setup lang="ts">
-import { parseFormattedText, type TextBlock } from '~/utils/formattedText'
-import { sceneTone, type SceneTone } from '~/utils/sceneBlocks'
+import { parseFormattedText, type InlinePart, type TextBlock } from '~/utils/formattedText'
+import { decorate } from '~/utils/gameTerms'
+import { entryTone, sceneTone, type SceneTone } from '~/utils/sceneBlocks'
+import { OWN_ENTRY } from '~/composables/useNameIndex'
 
-/** Plain text shown with headings, bold labels and bullets (see parseFormattedText). */
-const props = defineProps<{ text: string | null | undefined }>()
+/**
+ * Plain text shown with headings, bold labels and bullets (see parseFormattedText).
+ * Names link to their entry and rules terms stand out. `fold`: every heading
+ * becomes a coloured section that opens and closes; what's open is remembered per heading.
+ */
+const props = defineProps<{ text: string | null | undefined, fold?: boolean }>()
+const tone = useThemeTone()
+const names = useNameIndex()
+const own = inject(OWN_ENTRY, ref(null))
+
+const { t } = useI18n()
+const ABOUT: SceneTone = { key: 'about', color: '#8a9bb0', icon: 'mdi-text-account', match: /./ }
+
+interface Section { tone: SceneTone | null, blocks: TextBlock[], fold?: string, peek?: string }
+
+const words = (parts: InlinePart[]) => parts.map(p => p.text).join('')
+function firstWords(blocks: TextBlock[]): string {
+  const b = blocks[0]
+  if (!b) return ''
+  if (b.kind === 'paragraph') return words(b.lines[0]!)
+  if (b.kind === 'bullets') return words(b.items[0]!)
+  if (b.kind === 'labeled') return `${b.label}: ${words(b.parts)}`
+  return ''
+}
+
+const blocks = computed(() => {
+  const seen = new Set<number>(own.value ? [own.value] : [])
+  const line = (parts: InlinePart[]) => decorate(parts, names.value, seen)
+  return parseFormattedText(props.text).map((b): TextBlock => {
+    if (b.kind === 'paragraph') return { ...b, lines: b.lines.map(line) }
+    if (b.kind === 'bullets') return { ...b, items: b.items.map(line) }
+    if (b.kind === 'labeled') return { ...b, parts: line(b.parts) }
+    return b
+  })
+})
 
 /** A heading the DM's scenes use ("HIDDEN", "HOOKS") colours everything up to the next heading */
 const sections = computed(() => {
-  const out: Array<{ tone: SceneTone | null, blocks: TextBlock[] }> = []
-  for (const block of parseFormattedText(props.text)) {
+  const out: Section[] = []
+  for (const block of blocks.value) {
     const last = out.at(-1)
     if (block.kind === 'heading') {
-      const tone = sceneTone(block.parts.map(p => p.text).join(''))
-      if (tone || last?.tone) {
+      const heading = words(block.parts)
+      const found = props.fold ? entryTone(heading) ?? { key: 'other', color: '#8a8f98', icon: 'mdi-text', match: /./ } : sceneTone(heading)
+      if (found || last?.tone) {
         // The gap in front of a coloured block is its own margin
         if (last?.blocks.at(-1)?.kind === 'gap') last.blocks.pop()
-        out.push({ tone, blocks: [block] })
+        out.push(props.fold ? { tone: found, blocks: [], fold: heading } : { tone: found, blocks: [block] })
         continue
       }
     }
     if (last) last.blocks.push(block)
     else out.push({ tone: null, blocks: [block] })
   }
+  // A long start folds as well: the first two pieces stay, the rest goes under "About"
+  const first = out[0]
+  if (props.fold && first && !first.tone) {
+    const cut = first.blocks.findIndex((_, i) => first.blocks.slice(0, i).filter(b => b.kind !== 'gap').length === 2)
+    const rest = cut > 0 ? first.blocks.slice(cut) : []
+    if (rest.map(b => firstWords([b])).join('').length > 160) {
+      first.blocks = first.blocks.slice(0, cut)
+      out.splice(1, 0, { tone: ABOUT, blocks: rest.filter((b, i) => i || b.kind !== 'gap'), fold: t('formattedText.about') })
+    }
+  }
+  for (const s of out) if (s.fold) s.peek = firstWords(s.blocks)
   return out
 })
+
+const { isOpen, toggle } = useOpenSections()
 </script>
 
 <style scoped>
@@ -87,6 +143,40 @@ const sections = computed(() => {
 }
 .formatted-text__block > :last-child {
   margin-bottom: 0;
+}
+.formatted-text__block--fold {
+  margin: 6px 0;
+  padding: 0 12px;
+}
+.formatted-text__fold {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  text-align: left;
+  cursor: pointer;
+}
+.formatted-text__fold .v-icon,
+.formatted-text__title {
+  flex: none;
+  color: color-mix(in srgb, var(--tone) 75%, rgb(var(--v-theme-on-surface)));
+}
+.formatted-text__title {
+  max-width: 70%;
+  font-size: 14px;
+  font-weight: 700;
+}
+.formatted-text__peek {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.6;
+}
+.formatted-text__block--fold > :last-child:not(.formatted-text__fold) {
+  margin-bottom: 0;
+  padding-bottom: 10px;
 }
 .formatted-text__ladder {
   margin: 0.4em 0 0.75em;

@@ -46,6 +46,8 @@ export interface LinkedEntity {
   type: string // entity type name: NPC, Location, Item, Faction, Lore, Player, Quest
   /** Picture, when the list came with them (the linkable-entries list does) */
   image_url?: string | null
+  /** People: alive, dead, missing… */
+  status?: string | null
 }
 
 export const STORYLINE_KINDS = ['world', 'champion'] as const

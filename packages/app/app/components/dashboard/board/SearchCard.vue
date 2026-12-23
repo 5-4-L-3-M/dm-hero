@@ -1,5 +1,5 @@
 <template>
-  <div class="d-flex align-center ga-2 h-100 px-2">
+  <div class="d-flex align-center ga-2 h-100 px-3">
     <v-autocomplete
       v-model:search="text"
       :model-value="null"
@@ -8,19 +8,20 @@
       item-value="key"
       :placeholder="$t('dashboardBoards.cards.search.placeholder')"
       prepend-inner-icon="mdi-magnify"
-      variant="outlined"
+      variant="plain"
       density="compact"
       hide-details
       auto-select-first
       :custom-filter="filter"
       :menu-props="{ maxHeight: 420 }"
+      menu-icon=""
       class="flex-grow-1"
       @update:model-value="pick"
     >
       <template #item="{ props: itemProps, item }">
         <v-list-item v-bind="itemProps" :subtitle="$t(`entityTabs.types.${item.ptype}`)">
           <template #prepend>
-            <v-icon :color="ENTITY_PREVIEW_CONFIG[item.ptype].color">{{ ENTITY_PREVIEW_CONFIG[item.ptype].icon }}</v-icon>
+            <SharedEntityIcon :id="item.id" :type="item.ptype" />
           </template>
         </v-list-item>
       </template>
@@ -29,7 +30,6 @@
 </template>
 
 <script setup lang="ts">
-import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { toPreviewType } from '~/stores/entityTabs'
 
 /** Type a name, it opens in the side panel. */
