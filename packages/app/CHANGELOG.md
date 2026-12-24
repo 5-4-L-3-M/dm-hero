@@ -1,5 +1,15 @@
 # @dm-hero/app
 
+## 1.48.0
+
+### Minor Changes
+
+- **Stream** (new page): OBS inside the app. See what everyone sees, switch scenes by their pictures, show or hide a source with one click.
+- **Follows fights**: mark a scene or source with a sword (only in fights) or a campfire (only between them), and it changes when a fight starts or ends. Nothing changes by itself until you mark something, and one click pauses it.
+- **Big picture**: what the stream shows in its own window or on another screen, not mirrored.
+- **DM Hero's own stream pages** (turn order, fight log, where & when, party strip, player boards) go into OBS with one click.
+- Virtual camera, recording and going live start from the same page. The OBS password stays on your computer.
+
 ## 1.47.0
 
 ### Minor Changes
