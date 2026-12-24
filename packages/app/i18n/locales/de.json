@@ -58,7 +58,7 @@
       "removeSection": "Bereich entfernen (Seiten bleiben)",
       "newSection": "Neuer Bereich"
     },
-    "story": "Story-Board",
+    "story": "Geschichten",
     "roster": "Besetzung",
     "rollTables": "Würfeltabellen",
     "monsters": "Monster",
@@ -3416,23 +3416,10 @@
     "open": "Eintrag öffnen"
   },
   "story": {
-    "title": "Story-Board",
-    "subtitle": "In Clustern planen, Ideen als Funken sammeln, die Sitzung aus der Ablage leiten.",
     "noCampaign": "Wähle zuerst eine Kampagne",
     "tabs": {
-      "board": "Board",
       "run": "Ablaufplan",
-      "world": "Welt",
-      "timeline": "Zeitleiste",
       "map": "Karte"
-    },
-    "colorBy": {
-      "label": "Farbe nach",
-      "storyline": "Handlungsstrang",
-      "heat": "Dringlichkeit",
-      "region": "Region",
-      "status": "Status",
-      "legend": "Farben:"
     },
     "heat": {
       "cold": "Kalt",
@@ -3440,9 +3427,9 @@
       "hot": "Heiß"
     },
     "clusterStatus": {
-      "active": "Aktiv",
-      "dormant": "Ruhend",
-      "resolved": "Abgeschlossen"
+      "active": "Im Spiel",
+      "dormant": "Köchelt",
+      "resolved": "Fertig"
     },
     "kind": {
       "scene": "Szene",
@@ -3458,25 +3445,22 @@
       "played": "Gespielt",
       "cut": "Gestrichen"
     },
-    "hidePlayed": "Gespielte ausblenden",
     "party": {
       "label": "Gruppe ist in",
-      "near": "Nahe der Gruppe",
       "onlyNear": "Nur nahe der Gruppe",
       "unknown": "nicht gesetzt"
     },
     "empty": {
-      "title": "Noch keine Cluster",
-      "text": "Ein Cluster ist ein Faden der Geschichte: ein Ort, ein Plot, ein Rätsel. Lege einen an und zieh Beats hinein."
+      "title": "Noch keine Geschichten",
+      "text": "Eine Geschichte ist ein Faden: ein Ort, ein Plot, ein Rätsel. Lege eine an und füge Szenen hinzu."
     },
     "storyline": {
       "label": "Handlungsstrang",
       "manage": "Handlungsstränge",
-      "manageHint": "Jeder Handlungsstrang bekommt eine Farbe aus deinem Theme. Cluster und Quests nutzen sie bei „Farbe nach Handlungsstrang“.",
+      "manageHint": "Jeder Handlungsstrang bekommt eine Farbe aus deinem Theme. Seine Geschichten und Quests tragen sie.",
       "color": "Farbe",
       "none": "Noch keine Handlungsstränge.",
       "newPlaceholder": "Neuer Handlungsstrang, z. B. Die versunkene Krone",
-      "noneShort": "Kein Handlungsstrang",
       "ownColor": "Oder eine beliebige Farbe",
       "useColor": "Verwenden",
       "savePreset": "Verwenden + als Vorgabe speichern",
@@ -3490,77 +3474,64 @@
         "world": "Welt",
         "champion": "Champion"
       },
-      "band": {
-        "world": "Hauptbogen",
-        "champion": "Champions"
-      },
       "player": "Spieler"
     },
     "cluster": {
-      "new": "Neuer Cluster",
-      "edit": "Cluster bearbeiten",
+      "new": "Neue Geschichte",
+      "edit": "Geschichte bearbeiten",
       "title": "Titel",
       "heat": "Dringlichkeit",
-      "status": "Status",
+      "status": "Wo sie liegt",
       "location": "Wo es passiert",
       "locationHint": "Für die Regionsfarben und den Filter „Gruppe ist in“",
       "quest": "Quest",
       "notes": "Notizen",
-      "progress": "Gespielte / alle Beats",
-      "collapse": "Einklappen",
-      "expand": "Ausklappen",
-      "dropHere": "Beats oder Funken hierher ziehen",
-      "deleteTitle": "Cluster löschen?",
-      "deleteText": "„{name}“ wird gelöscht. Seine Beats können zurück ins Funkenregal.",
-      "deleteKeepBeats": "Löschen, Beats behalten",
-      "deleteWithBeats": "Mit Beats löschen",
+      "deleteTitle": "Geschichte löschen?",
+      "deleteText": "„{name}“ wird gelöscht. Die Szenen können zurück zu den Funken.",
+      "deleteKeepBeats": "Löschen, Szenen behalten",
+      "deleteWithBeats": "Mit Szenen löschen",
       "involved": "Wer und was beteiligt ist",
-      "involvedHint": "Neue Beats in diesem Cluster starten mit diesen, plus den Beteiligten der Quest. Pro Beat anpassbar."
+      "involvedHint": "Neue Szenen in dieser Geschichte starten mit diesen, plus den Beteiligten der Quest. Pro Szene anpassbar."
     },
     "beat": {
-      "new": "Neuer Beat",
-      "edit": "Beat bearbeiten",
+      "new": "Neue Szene",
+      "edit": "Szene bearbeiten",
       "title": "Was passiert",
       "kind": "Art",
       "status": "Status",
       "body": "Details",
       "bodyHint": "Formatierung: „## Überschrift“, „- Punkt“, „**fett**“, „Label: Text“",
-      "cluster": "Cluster",
+      "cluster": "Geschichte",
       "location": "Wo",
       "entities": "Wer und was beteiligt ist",
       "playedIn": "Gespielt in Sitzung",
-      "quickAdd": "Beat hinzufügen…",
+      "quickAdd": "Szene hinzufügen…",
       "noDetails": "Noch keine Details – mit dem Stift ergänzen."
     },
     "sparks": {
       "title": "Funken",
-      "hint": "Lose Ideen. Zieh eine in einen Cluster, wenn sie passt.",
       "add": "Idee festhalten…",
       "empty": "Keine Funken"
     },
     "tray": {
-      "title": "Nächste Sitzung",
       "add": "Für die nächste Sitzung",
       "remove": "Aus der nächsten Sitzung entfernen",
       "inTray": "In der nächsten Sitzung",
-      "empty": "Klick auf das Kalender-Symbol eines Beats, um ihn für die nächste Sitzung einzuplanen.",
       "openAll": "Alle öffnen",
       "foldAll": "Alle einklappen"
     },
     "run": {
-      "open": "Ablaufplan",
-      "logTo": "Gespielte Beats eintragen in",
+      "logTo": "Gespielte Szenen eintragen in",
       "played": "Gespielt",
       "skip": "Von der nächsten Sitzung nehmen",
       "emptyTitle": "Noch nichts geplant",
-      "emptyText": "Plane Beats im Board-Tab für die nächste Sitzung ein.",
+      "emptyText": "Öffne eine Geschichte und klick auf den Mond einer Szene.",
       "playedTitle": "In dieser Sitzung gespielt",
       "restore": "Zurück in die nächste Sitzung",
       "undo": "Rückgängig",
       "markedPlayed": "„{title}“ als gespielt markiert",
       "skipped": "„{title}“ aus der nächsten Sitzung genommen",
       "progress": "{left} offen · {played} gespielt",
-      "listHint": "Wählt aus, wohin sie gehen. Klick öffnet die Karte.",
       "moveUp": "Nach oben",
       "moveDown": "Nach unten",
       "skipNow": "Vorerst überspringen (behält den Platz)",
@@ -3604,12 +3575,12 @@
     "clocks": {
       "title": "Uhren",
       "add": "Uhr",
-      "addForBeat": "Uhr für diesen Beat hinzufügen",
+      "addForBeat": "Uhr für diese Szene hinzufügen",
       "edit": "Uhr bearbeiten",
       "label": "Was läuft ab",
       "labelPlaceholder": "z. B. Die Luft wird knapp",
-      "beat": "Beat (optional)",
-      "beatHint": "Zeigt die Uhr neben diesem Beat im Ablaufplan",
+      "beat": "Szene (optional)",
+      "beatHint": "Zeigt die Uhr neben dieser Szene im Ablaufplan",
       "inTray": "Nächste Sitzung",
       "note": "Notiz",
       "notePlaceholder": "z. B. Bei jedem misslungenen Wurf weiterdrehen",
@@ -3624,55 +3595,20 @@
       "empty": "Keine Uhr läuft. Füge einen Szenen- oder Sitzungstimer hinzu, ganz ohne Fraktion.",
       "wrapClear": "Die {n} laufenden Uhr(en) auch abräumen"
     },
-    "groupBy": {
-      "label": "Bahnen",
-      "storyline": "Handlungsstrang",
-      "heat": "Hitze",
-      "region": "Region",
-      "status": "Status",
-      "none": "Keine"
-    },
-    "compact": "Kompakt",
     "filter": {
       "storylines": "Handlungsstränge zeigen",
-      "all": "Alle zeigen",
-      "statuses": "Zeigen",
-      "showingAll": "Alle sichtbar"
-    },
-    "lane": {
-      "dropHere": "Cluster hierher ziehen",
-      "noPlace": "Kein Ort",
-      "all": "Alle Cluster"
-    },
-    "questline": {
-      "new": "Neue Questreihe",
-      "edit": "Questreihe bearbeiten",
-      "name": "Name der Questreihe",
-      "optional": "Optionale Questreihe",
-      "defaultsHint": "Haupt/Neben und optional gelten für jede Quest darin, außer eine Quest legt es anders fest.",
-      "deleteHint": "Die Quests bleiben, nur ohne Questreihe"
-    },
-    "timeline": {
-      "hideMinor": "Neben ausblenden",
-      "hideOptional": "Optionale ausblenden",
-      "hideDone": "Erledigte ausblenden",
-      "hint": "Quests ziehen, um sie umzuordnen oder in eine andere Questreihe zu verschieben.",
-      "emptyTitle": "Noch keine Questreihen",
-      "emptyText": "Eine Questreihe ist eine Kette von Quests in Reihenfolge. Ein Handlungsstrang kann mehrere haben.",
-      "dropHere": "Quests hierher ziehen",
-      "loose": "In keiner Questreihe",
-      "looseEmpty": "Alle Quests sind eingeordnet"
+      "all": "Alle zeigen"
     },
     "map": {
       "kinds": {
         "quest": "Quest",
-        "cluster": "Cluster",
-        "beat": "Beat"
+        "cluster": "Geschichte",
+        "beat": "Szene"
       },
       "kindsPlural": {
         "quest": "Quests",
-        "cluster": "Cluster",
-        "beat": "Beats"
+        "cluster": "Geschichten",
+        "beat": "Szenen"
       },
       "addTitle": "Zur Karte hinzufügen",
       "addHint": "Auf die Karte ziehen oder + klicken. Dann vom rechten Punkt einer Karte zu einer anderen ziehen, um sie zu verbinden.",
@@ -3681,9 +3617,9 @@
       "arrange": "Anordnen",
       "fit": "Einpassen",
       "removeCard": "Von der Karte nehmen (nichts wird gelöscht)",
-      "beatCount": "{done}/{total} Beats",
+      "beatCount": "{done}/{total} Szenen",
       "emptyTitle": "Zeig, wie alles zusammenhängt",
-      "emptyText": "Quests, Cluster und Beats von links hineinziehen, dann vom rechten Punkt einer Karte zu einer anderen ziehen. Eine Linie anklicken, um sie zu beschriften oder als gestrichelte „verbunden, beliebige Reihenfolge“-Linie zu setzen.",
+      "emptyText": "Quests, Geschichten und Szenen von links hineinziehen, dann vom rechten Punkt einer Karte zu einer anderen ziehen. Eine Linie anklicken, um sie zu beschriften oder als gestrichelte „verbunden, beliebige Reihenfolge“-Linie zu setzen.",
       "arrowTitle": "Linie zwischen Karten",
       "arrowLabel": "Bedingung (optional)",
       "arrowPlaceholder": "wenn sie sich auf Evanders Seite stellen",
@@ -3695,8 +3631,8 @@
       "noAct": "Kein Akt",
       "editActs": "Akte umbenennen",
       "nextSession": "Nächste Sitzung",
-      "nextSessionHint": "Nur die Beats aus der Ablage für die nächste Sitzung, plus die Abzweigungen, die daran hängen",
-      "nextSessionEmpty": "Noch keiner der Beats für die nächste Sitzung ist auf der Karte. Füge sie links aus der Beat-Liste hinzu.",
+      "nextSessionHint": "Nur die Szenen für die nächste Sitzung, plus die Abzweigungen, die daran hängen",
+      "nextSessionEmpty": "Noch keine der Szenen für die nächste Sitzung ist auf der Karte. Füge sie links aus der Szenen-Liste hinzu.",
       "hideList": "Liste ausblenden",
       "showList": "Liste einblenden",
       "biggerMap": "Größere Karte",
@@ -3712,17 +3648,17 @@
       "title": "Archiv",
       "hint": "Weggelegt, nicht gelöscht.",
       "empty": "Das Archiv ist leer.",
-      "clusters": "Cluster",
-      "beats": "Beats & Funken",
+      "clusters": "Geschichten",
+      "beats": "Szenen & Funken",
       "quests": "Quests",
       "restore": "Wiederherstellen",
       "put": "Archivieren",
-      "beatCount": "{n} Beats"
+      "beatCount": "{n} Szenen"
     },
     "wrap": {
       "open": "Abschluss",
       "title": "Sitzungsabschluss",
-      "hint": "Geh die Liste für die nächste Sitzung einmal durch. Gespielte Beats werden der Sitzung zugeordnet; alles auf „Nächstes Mal“ bleibt in der Liste.",
+      "hint": "Geh die Liste für die nächste Sitzung einmal durch. Gespielte Szenen werden der Sitzung zugeordnet; alles auf „Nächstes Mal“ bleibt in der Liste.",
       "newSession": "Neue Sitzung",
       "played": "Gespielt",
       "next": "Nächstes Mal",
@@ -3735,16 +3671,12 @@
     },
     "places": {
       "title": "Orte",
-      "hint": "Wer wo ist, aus deinen Beziehungen, plus eine kurze Notiz pro Ort.",
       "search": "Orte oder Personen suchen",
-      "empty": "Noch keine Orte mit Personen, Notizen oder offenen Beats.",
-      "liveBeats": "Offene Beats hier",
+      "empty": "Noch keine Orte mit Personen, Notizen oder offenen Szenen.",
+      "liveBeats": "Offene Szenen hier",
       "notePlaceholder": "Aufhänger, Ware unter der Theke, was du am Tisch wissen musst",
       "addNote": "Notiz hinzufügen",
       "editNote": "Notiz bearbeiten"
-    },
-    "done": {
-      "title": "Gespielt & gestrichen ({n})"
     },
     "trigger": {
       "title": "Löst aus, wenn",
@@ -3755,18 +3687,15 @@
       "when": "Wenn",
       "armed": "Jetzt scharf:",
       "atPlace": "in {place}",
-      "meets": "trifft {name}",
-      "onlyArmed": "Nur scharfe"
+      "meets": "trifft {name}"
     },
     "drift": {
       "pin": "Hitze festhalten",
-      "unpin": "Hitze lösen",
-      "pinned": "Hitze festgehalten (verändert sich nicht)",
       "moved": "Hitze geändert:"
     },
     "quest": {
       "make": "Quest daraus machen",
-      "linkHint": "Was die Gruppe weiß, dass sie tut. „Quest daraus machen\" im Cluster-Menü legt eine an."
+      "linkHint": "Was die Gruppe weiß, dass sie tut. „Quest daraus machen\" im Menü einer Geschichte legt eine an."
     },
     "clock": {
       "title": "Uhr",
@@ -3776,16 +3705,43 @@
       "label": "Worauf sie zuläuft",
       "labelPlaceholder": "z. B. Mirelle sagt es Cassian"
     },
-    "fold": {
-      "more": "{n} weitere",
-      "less": "Weniger"
+    "stage": {
+      "wall": "Im Spiel",
+      "simmer": "Köchelt",
+      "done": "Fertig"
     },
-    "focus": {
-      "label": "Fokus",
-      "hint": "Nur heiße Cluster, Filter eingeklappt"
+    "stageMove": {
+      "wall": "An die Wand",
+      "simmer": "Köcheln lassen",
+      "done": "Ist fertig"
     },
-    "players": {
-      "label": "Spieler"
+    "part": {
+      "ready": "Spielbereit",
+      "ideas": "Ideen",
+      "played": "Gespielt",
+      "cut": "Gestrichen",
+      "notes": "Notizen"
+    },
+    "wall": {
+      "title": "Geschichten",
+      "view": "Ansicht",
+      "wall": "Bilderwand",
+      "champions": "Nach Champion",
+      "search": "Geschichte, Person oder Szene finden",
+      "world": "Die Welt",
+      "addFor": "Neue Geschichte für {name}",
+      "tonight": "Hat eine Szene in der nächsten Sitzung",
+      "stage": "Wo sie liegt",
+      "intoStory": "In eine Geschichte legen",
+      "newFrom": "Eigene Geschichte daraus machen"
+    },
+    "picture": {
+      "title": "Bild ändern",
+      "focus": "Klick auf die Stelle, die sichtbar bleiben soll.",
+      "search": "Jedes Bild deiner Kampagne",
+      "upload": "Hochladen",
+      "auto": "Automatisch",
+      "saveError": "Bild konnte nicht gespeichert werden."
     }
   },
   "quests": {
@@ -4056,7 +4012,7 @@
     "addCard": "Karte hinzufügen",
     "reset": "Neu anfangen",
     "remove": "Karte entfernen",
-    "toStory": "Story-Board öffnen",
+    "toStory": "Geschichten öffnen",
     "cards": {
       "search": {
         "title": "Alles finden",
@@ -4831,19 +4787,13 @@
       "front": "Was die Gruppe weiß"
     },
     "show": {
-      "label": "Zeigen",
-      "all": "Alles",
-      "ideas": "Ideen",
       "filter": "Filter",
-      "clear": "Filter löschen",
-      "hideIdeas": "Ideen ausblenden",
-      "ideasHere": "+{n} Idee | +{n} Ideen"
+      "clear": "Filter löschen"
     },
     "tabs": {
-      "story": "Story",
+      "story": "Geschichten",
       "secrets": "Geheimnisse",
-      "loose": "Lose Enden",
-      "world": "Weltzug"
+      "loose": "Lose Enden"
     },
     "turn": {
       "steps": {
@@ -4883,7 +4833,8 @@
       "rumorDeed": "Man erzählt sich die Geschichte von \"{deed}\"",
       "rumorTitle": "Gerücht: {text}",
       "restart": "Neuen Zug beginnen",
-      "finish": "Fertig"
+      "finish": "Fertig",
+      "open": "Zeit vergeht"
     },
     "books": {
       "title": "Bücher",

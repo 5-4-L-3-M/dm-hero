@@ -39,7 +39,6 @@
         <StoryRunSheet v-else-if="tab === 'run'" />
         <StoryMapTab v-else-if="tab === 'map'" />
         <WorldTruths v-else-if="tab === 'secrets'" />
-        <WorldTurn v-else-if="tab === 'world'" :campaign-id="campaignId" />
         <div v-else-if="tab === 'loose'" class="loose">
           <section>
             <h2><v-icon color="#4f8fe0" class="mr-2">mdi-help-rhombus-outline</v-icon>{{ $t('tonight.boxes.decisions') }}</h2>
@@ -50,7 +49,7 @@
             <WorldHarvest wide />
           </section>
         </div>
-        <StoryBoardTab v-else @open-run-sheet="tab = 'run'" />
+        <StoryWall v-else />
       </template>
     </template>
   </v-container>
@@ -58,12 +57,12 @@
 
 <script setup lang="ts">
 import QuestBoard from '~/components/quests/QuestBoard.vue'
-import StoryBoardTab from '~/components/story/StoryBoardTab.vue'
+import StoryWall from '~/components/story/StoryWall.vue'
 import StoryRunSheet from '~/components/story/StoryRunSheet.vue'
 import StoryMapTab from '~/components/story/StoryMapTab.vue'
 import { isRipe } from '~~/types/bigWorld'
 
-/** Everything the DM plans with: the story, quests, own boards, secrets, loose ends and the world turn. */
+/** Everything the DM plans with: the story, quests, own boards, secrets and loose ends. */
 const route = useRoute()
 const router = useRouter()
 const campaignStore = useCampaignStore()
@@ -72,14 +71,15 @@ const world = useWorldStore()
 
 const campaignId = computed(() => campaignStore.activeCampaignIdNumber)
 const TABS = [
-  { key: 'board', icon: 'mdi-vector-square', title: 'bigWorld.tabs.story' },
+  { key: 'board', icon: 'mdi-view-grid', title: 'bigWorld.tabs.story' },
   { key: 'quests', icon: 'mdi-script-text', title: 'nav.quests' },
   { key: 'run', icon: 'mdi-format-list-numbered', title: 'story.tabs.run' },
   { key: 'map', icon: 'mdi-vector-polyline', title: 'story.tabs.map' },
   { key: 'secrets', icon: 'mdi-eye-off', title: 'bigWorld.tabs.secrets' },
   { key: 'loose', icon: 'mdi-help-rhombus-outline', title: 'bigWorld.tabs.loose' },
-  { key: 'world', icon: 'mdi-earth', title: 'bigWorld.tabs.world' },
 ]
+// The world turn lives on the calendar now
+if (route.query.tab === 'world') await navigateTo('/calendar?pass=1', { replace: true })
 const tab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'board')
 watch(tab, t => router.replace({ query: { ...route.query, tab: t === 'board' ? undefined : t, truth: t === 'secrets' ? route.query.truth : undefined } }))
 // A link to another tab while this page is open

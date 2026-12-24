@@ -14,7 +14,7 @@
     @change="onChange"
   >
     <template #item="{ element }">
-      <StoryBeatRow :beat="element" @edit="$emit('edit', $event)" @toggle-tray="$emit('toggle-tray', $event)" />
+      <StoryBeatRow :beat="element" :plain="plain" @edit="$emit('edit', $event)" @toggle-tray="$emit('toggle-tray', $event)" />
     </template>
   </draggable>
 </template>
@@ -28,7 +28,7 @@ import type { StoryBeat } from '~~/types/story'
  * A droppable list of beats — one per cluster, plus the sparks shelf
  * (clusterId null). Dragging between lists moves the beat there.
  */
-const props = defineProps<{ beats: StoryBeat[], clusterId: number | null, emptyText?: string }>()
+const props = defineProps<{ beats: StoryBeat[], clusterId: number | null, emptyText?: string, plain?: boolean }>()
 defineEmits<{ 'edit': [beat: StoryBeat], 'toggle-tray': [beat: StoryBeat] }>()
 
 const store = useStoryBoardStore()

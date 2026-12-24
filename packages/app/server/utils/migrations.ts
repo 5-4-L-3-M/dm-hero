@@ -3963,6 +3963,16 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 98: champions and gods')
     },
   },
+  {
+    version: 99,
+    name: 'story_pictures',
+    up: (db) => {
+      // stage NULL = the app decides (see stageOf); image_url NULL = a picture from the people and places in it
+      const has = new Set((db.prepare('PRAGMA table_info(story_clusters)').all() as Array<{ name: string }>).map(c => c.name))
+      for (const col of ['stage', 'image_url', 'image_focus']) if (!has.has(col)) db.exec(`ALTER TABLE story_clusters ADD COLUMN ${col} TEXT`)
+      console.log('✅ Migration 99: story pictures')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

@@ -1,6 +1,6 @@
 import { getDb } from '../../../utils/db'
 import { entityInCampaign, loadBoard, requireRow, setClusterEntities, storylineInCampaign } from '../../../utils/storyBoard'
-import { CLUSTER_HEATS, CLUSTER_STATUSES, oneOf } from '../../../../types/story'
+import { CLUSTER_HEATS, CLUSTER_STATUSES, STORY_STAGES, cleanFocus, oneOf, type StoryStage } from '../../../../types/story'
 
 /** PATCH /api/story/clusters/:id — only the fields sent change. */
 export default defineEventHandler(async (event) => {
@@ -25,6 +25,17 @@ export default defineEventHandler(async (event) => {
     has('sort_order') ? Number(body.sort_order) || 0 : c.sort_order,
     row.id,
   )
+  // Its place on the board and its status say the same thing: changing one changes the other
+  if (has('stage')) {
+    const stage = (STORY_STAGES as readonly unknown[]).includes(body.stage) ? body.stage as StoryStage : null
+    db.prepare('UPDATE story_clusters SET stage = ? WHERE id = ?').run(stage, row.id)
+    if (stage && !has('status')) db.prepare('UPDATE story_clusters SET status = ? WHERE id = ?').run({ wall: 'active', simmer: 'dormant', done: 'resolved' }[stage], row.id)
+  }
+  else if (has('status') && body.status !== c.status) {
+    db.prepare('UPDATE story_clusters SET stage = ? WHERE id = ?').run({ active: 'wall', dormant: 'simmer', resolved: 'done' }[String(body.status)] ?? null, row.id)
+  }
+  if (has('image_url')) db.prepare('UPDATE story_clusters SET image_url = ?, image_focus = NULL WHERE id = ?').run(typeof body.image_url === 'string' && /^[\w.-]+$/.test(body.image_url) ? body.image_url : null, row.id)
+  if (has('image_focus')) db.prepare('UPDATE story_clusters SET image_focus = ? WHERE id = ?').run(cleanFocus(body.image_focus), row.id)
   // Pin / clock
   if (has('heat_pinned')) db.prepare('UPDATE story_clusters SET heat_pinned = ? WHERE id = ?').run(body.heat_pinned ? 1 : 0, row.id)
   if (has('clock_size')) {

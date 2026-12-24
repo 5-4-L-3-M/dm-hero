@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import {
-  clampClock, clusterColor, isArmed, nearbyLocationIds, nextStoryColor, readQuestMetadata,
+  clampClock, clusterColor, isArmed, nearbyLocationIds, nextStoryColor, readQuestMetadata, stageOf, storyPictures,
   type FactionAgenda, type StoryClock, type Quest, type Questline, type StoryBeat, type PlaceKit, type StoryBoard, type StoryCluster, type StoryLine, type StoryMap, type StoryMapEdge, type StoryMapNode,
 } from '../../types/story'
 import { matchSubRoute } from '../../server/utils/subRouter'
@@ -470,5 +470,51 @@ describe('heat drift, clocks, triggers and champion lines', () => {
     const line = await story<StoryLine>('POST', 'storylines', { campaignId, name: 'The Champion of Umberlee' })
     const updated = await story<StoryLine>('PATCH', `storylines/${line.id}`, { kind: 'champion', player_id: henry })
     expect([updated.kind, updated.player_id]).toEqual(['champion', henry])
+  })
+
+  it('a story knows where it sits until you put it somewhere', async () => {
+    const c = await story<StoryCluster>('POST', 'clusters', { campaignId, title: 'The raven' })
+    const sits = async () => {
+      const b = await board()
+      const now = b.clusters.find(x => x.id === c.id)!
+      return [stageOf(now, b.beats.filter(x => x.cluster_id === c.id)), now.status]
+    }
+    expect(await sits()).toEqual(['simmer', 'active'])
+    const beat = await story<StoryBeat>('POST', 'beats', { campaignId, cluster_id: c.id, title: 'It lands', in_tray: true })
+    expect(await sits()).toEqual(['wall', 'active'])
+    // By hand: the status goes along, and the other way round
+    await story('PATCH', `clusters/${c.id}`, { stage: 'done' })
+    expect(await sits()).toEqual(['done', 'resolved'])
+    await story('PATCH', `clusters/${c.id}`, { status: 'dormant' })
+    expect(await sits()).toEqual(['simmer', 'dormant'])
+    // Saving the form without a new status leaves it where it is
+    await story('PATCH', `clusters/${c.id}`, { title: 'Ravens', status: 'dormant' })
+    expect((await sits())[0]).toBe('simmer')
+    // Back to sorting itself
+    await story('PATCH', `clusters/${c.id}`, { stage: null })
+    expect((await sits())[0]).toBe('wall')
+    expect((await board()).beats.find(b => b.id === beat.id)!.tray_order).not.toBeNull()
+  })
+
+  it('a story keeps the picture you pick, and only a real file name', async () => {
+    const c = await story<StoryCluster>('POST', 'clusters', { campaignId, title: 'The Skadovsk', stage: 'wall' })
+    expect([c.stage, c.image_url]).toEqual(['wall', null])
+    let now = await story<StoryCluster>('PATCH', `clusters/${c.id}`, { image_url: 'ship.jpg' })
+    now = await story<StoryCluster>('PATCH', `clusters/${c.id}`, { image_focus: '30 60' })
+    expect([now.image_url, now.image_focus]).toEqual(['ship.jpg', '30 60'])
+    expect((await story<StoryCluster>('PATCH', `clusters/${c.id}`, { image_focus: '300 x' })).image_focus).toBeNull()
+    expect((await story<StoryCluster>('PATCH', `clusters/${c.id}`, { image_url: '../secret.txt' })).image_url).toBeNull()
+  })
+
+  it('finds pictures that fit: named in the title, then linked, players last', () => {
+    const e = (id: number, name: string, type = 'NPC', image_url: string | null = `${id}.jpg`) => ({ id, name, type, image_url })
+    const all = [e(1, 'Henry Kidd', 'Player'), e(2, 'Umberlee'), e(3, 'The Matron of Ravens'), e(4, 'Kellen'), e(5, 'Missing Board', 'Location'), e(6, 'Nobody', 'NPC', null)]
+    const pick = (title: string, ids: number[], line = '') => storyPictures(
+      { title, location_id: null, quest_id: null, entities: [] },
+      [{ location_id: null, entities: all.filter(x => ids.includes(x.id)) }], all, line,
+    ).map(x => x.id)
+    expect(pick('Umberlee\'s mark', [1, 4])).toEqual([2, 4, 1])
+    expect(pick('The raven', [4], 'The Champion of The Raven Matron')).toEqual([3, 4])
+    expect(pick('Lost', [1, 6])).toEqual([1])
   })
 })
