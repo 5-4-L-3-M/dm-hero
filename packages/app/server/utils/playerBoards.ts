@@ -1,13 +1,13 @@
 import type Database from 'better-sqlite3'
 import { createHash } from 'node:crypto'
-import { BOARD_LOOKS, CARD_KINDS, cardImage, cardName, freeSpot, isMoney, isShown, type CardKind, type LiveBoard, type PlayerBoard, type PlayerBoards, type PlayerCard, type ShownBoard } from '../../types/player-board'
+import { BOARD_LOOKS, CARD_KINDS, cardImage, cardName, cardShape, freeSpot, isMoney, isPoster, isShown, POSTER_WORDS, WIDE, type CardKind, type LiveBoard, type PlayerBoard, type PlayerBoards, type PlayerCard, type ShownBoard } from '../../types/player-board'
 import { normalizeText } from './normalize'
 import { entityInCampaign } from './storyBoard'
 
 type Body = Record<string, unknown>
 type CardRow = PlayerCard & { campaign_id: number, entity_meta: string | null }
 const FLAGS = ['show_picture', 'show_name', 'show_info', 'show_amount', 'only_me', 'pinned'] as const
-const WIDTH: Record<CardKind, number> = { photo: 16, note: 17, money: 11, wanted: 14 }
+const WIDTH: Record<CardKind, number> = { photo: 16, note: 17, money: 11, wanted: 14, missing: 14 }
 
 const clamp = (v: unknown, min: number, max: number, or: number) => {
   const n = Number(v)
@@ -16,6 +16,7 @@ const clamp = (v: unknown, min: number, max: number, or: number) => {
 const textOrNull = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
 /** Only a plain name in the uploads folder */
 const fileOrNull = (v: unknown) => (typeof v === 'string' && /^[\w-][\w .()-]*\.\w{2,5}$/.test(v) ? v : null)
+const colorOrNull = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null)
 const fail = (statusCode: number, message: string) => createError({ statusCode, message })
 
 /** Something short that says what it is: "Baker, human". Hidden from players until it's switched on. */
@@ -38,7 +39,7 @@ const CARDS = `
 function toCard(row: CardRow): PlayerCard {
   const { campaign_id: _c, entity_meta: meta, ...card } = row
   for (const f of FLAGS) card[f] = !!card[f]
-  return { ...card, info: card.info ?? (shortInfo(card.entity_type, meta) || null) }
+  return { ...card, info: card.info ?? (card.kind === 'missing' ? null : shortInfo(card.entity_type, meta) || null) }
 }
 function cardRow(db: Database.Database, id: unknown): CardRow {
   const row = db.prepare(`${CARDS} AND c.id = ?`).get(Number(id)) as CardRow | undefined
@@ -54,12 +55,22 @@ function boardRow(db: Database.Database, id: unknown): PlayerBoard & { campaign_
 export function getPlayerBoards(db: Database.Database, campaignId: number): PlayerBoards {
   const cards = (db.prepare(`${CARDS} AND c.campaign_id = ? ORDER BY c.z, c.id`).all(campaignId) as CardRow[]).map(toCard)
   return {
-    boards: db.prepare('SELECT id, name, look, sort_order FROM player_boards WHERE campaign_id = ? ORDER BY sort_order, id').all(campaignId) as PlayerBoard[],
+    boards: db.prepare('SELECT id, name, look, image, sort_order FROM player_boards WHERE campaign_id = ? ORDER BY sort_order, id').all(campaignId) as PlayerBoard[],
     cards,
-    strings: db.prepare('SELECT s.id, s.a, s.b FROM player_board_strings s JOIN player_board_items c ON c.id = s.a WHERE c.campaign_id = ? ORDER BY s.id').all(campaignId) as PlayerBoards['strings'],
+    strings: db.prepare('SELECT s.id, s.a, s.b, s.color FROM player_board_strings s JOIN player_board_items c ON c.id = s.a WHERE c.campaign_id = ? ORDER BY s.id').all(campaignId) as PlayerBoards['strings'],
     live: liveBoard(db, campaignId),
+    ratio: frameRatio(db, campaignId),
   }
 }
+
+/** The page in OBS says how big it is there, so the DM's board has the same shape */
+export function setFrame(db: Database.Database, campaignId: number, ratio: unknown) {
+  const r = Number(ratio)
+  if (!(r > 0.3 && r < 6)) throw fail(400, 'ratio is width by height')
+  db.prepare('INSERT OR REPLACE INTO player_board_frame (campaign_id, ratio) SELECT id, ? FROM campaigns WHERE id = ?').run(Math.round(r * 1000) / 1000, campaignId)
+  return { ok: true }
+}
+const frameRatio = (db: Database.Database, campaignId: number) => (db.prepare('SELECT ratio FROM player_board_frame WHERE campaign_id = ?').get(campaignId) as { ratio: number } | undefined)?.ratio ?? WIDE
 
 /** What's on the stream, or null for the map. A board that's gone can't be on it. */
 function liveBoard(db: Database.Database, campaignId: number): LiveBoard | null {
@@ -89,8 +100,10 @@ export function addPlayerBoard(db: Database.Database, campaignId: number, body: 
 }
 export function changePlayerBoard(db: Database.Database, id: unknown, body: Body) {
   const b = boardRow(db, id)
-  db.prepare('UPDATE player_boards SET name = ?, look = ?, sort_order = ? WHERE id = ?')
-    .run(textOrNull(body.name, 60) ?? b.name, BOARD_LOOKS.find(l => l === body.look) ?? b.look, 'sort_order' in body ? clamp(body.sort_order, 0, 999, b.sort_order) : b.sort_order, b.id)
+  // Picking a look puts the picture away
+  const image = 'image' in body ? fileOrNull(body.image) : 'look' in body ? null : b.image
+  db.prepare('UPDATE player_boards SET name = ?, look = ?, image = ?, sort_order = ? WHERE id = ?')
+    .run(textOrNull(body.name, 60) ?? b.name, BOARD_LOOKS.find(l => l === body.look) ?? b.look, image, 'sort_order' in body ? clamp(body.sort_order, 0, 999, b.sort_order) : b.sort_order, b.id)
   return { ok: true }
 }
 export function removePlayerBoard(db: Database.Database, id: unknown) {
@@ -109,7 +122,12 @@ function cleanCard(db: Database.Database, campaignId: number, body: Body, now: P
   if ('title' in body) out.title = textOrNull(body.title, now.kind === 'note' ? 1000 : 120)
   if ('info' in body) out.info = typeof body.info === 'string' ? body.info.trim().slice(0, 400) : null
   if ('amount' in body) out.amount = textOrNull(body.amount, 60)
-  if ('color' in body) out.color = typeof body.color === 'string' && /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : null
+  // A photo can become a poster and back
+  if ('kind' in body && now.id && now.kind !== 'note' && now.kind !== 'money') out.kind = CARD_KINDS.find(k => k === body.kind && k !== 'note' && k !== 'money') ?? now.kind
+  if ('head' in body) out.head = textOrNull(body.head, 40)
+  if ('stamp' in body) out.stamp = textOrNull(body.stamp, 20)
+  if ('caption' in body) out.caption = textOrNull(body.caption, 200)
+  for (const c of ['color', 'pin'] as const) if (c in body) out[c] = colorOrNull(body[c])
   if ('w' in body) out.w = clamp(body.w, 5, 70, now.w ?? 16)
   if ('x' in body) out.x = clamp(body.x, -10, 98, now.x ?? 40)
   if ('y' in body) out.y = clamp(body.y, 0, 96, now.y ?? 20)
@@ -156,8 +174,12 @@ export function removePlayerCard(db: Database.Database, id: unknown) {
 export function addString(db: Database.Database, body: Body) {
   const [a, b] = [cardRow(db, body.a), cardRow(db, body.b)].sort((x, y) => x.id - y.id) as [CardRow, CardRow]
   if (a.id === b.id || !a.board_id || a.board_id !== b.board_id) throw fail(400, 'A string goes between two cards on the same board')
-  db.prepare('INSERT OR IGNORE INTO player_board_strings (a, b) VALUES (?, ?)').run(a.id, b.id)
-  return db.prepare('SELECT id, a, b FROM player_board_strings WHERE a = ? AND b = ?').get(a.id, b.id)
+  db.prepare('INSERT OR IGNORE INTO player_board_strings (a, b, color) VALUES (?, ?, ?)').run(a.id, b.id, colorOrNull(body.color))
+  return db.prepare('SELECT id, a, b, color FROM player_board_strings WHERE a = ? AND b = ?').get(a.id, b.id)
+}
+export function changeString(db: Database.Database, id: unknown, body: Body) {
+  db.prepare('UPDATE player_board_strings SET color = ? WHERE id = ?').run(colorOrNull(body.color), Number(id))
+  return { ok: true }
 }
 export function removeString(db: Database.Database, id: unknown) {
   db.prepare('DELETE FROM player_board_strings WHERE id = ?').run(Number(id))
@@ -169,9 +191,10 @@ export function removeString(db: Database.Database, id: unknown) {
  * no file name, no note that's only for the DM. Without a board: whatever is on the stream.
  */
 export function shownBoard(db: Database.Database, campaignId: number | null, boardId: number | null): ShownBoard {
-  const map: ShownBoard = { show: 'map', look: 'cork', quest: null, cards: [], strings: [] }
+  const map: ShownBoard = { show: 'map', look: 'cork', ratio: WIDE, backdrop: null, quest: null, cards: [], strings: [] }
   const campaign = campaignId ?? (boardId ? boardRow(db, boardId).campaign_id : null)
   if (!campaign) return map
+  map.ratio = frameRatio(db, campaign)
   const live = boardId ? { kind: 'board' as const, board_id: boardId } : liveBoard(db, campaign)
   if (!live) return map
   if (live.kind === 'quest') return { ...map, show: 'quest', quest: live.board_id }
@@ -180,27 +203,32 @@ export function shownBoard(db: Database.Database, campaignId: number | null, boa
   const cards = (db.prepare(`${CARDS} AND c.board_id = ? AND c.only_me = 0 ORDER BY c.z, c.id`).all(board.id) as CardRow[]).map(toCard).flatMap((c) => {
     const [name, image] = [cardName(c), cardImage(c)]
     if (!isShown(c)) return []
-    const kept = (shown: boolean, text: string | null) => (text ? (shown ? text : '?') : '')
     return [{
-      id: c.id, kind: c.kind, x: c.x, y: c.y, w: c.w, turn: c.turn, z: c.z, color: c.color,
-      picture: image && c.show_picture ? pictureUrl(c.id, image) : null,
-      blank: !(image && c.show_picture) && (c.kind === 'wanted' || (c.kind === 'photo' && !!image)),
-      name: c.kind === 'note' ? name : kept(c.show_name, name),
-      amount: kept(c.show_amount, c.amount),
+      id: c.id, kind: c.kind, x: c.x, y: c.y, w: c.w, turn: c.turn, z: c.z, color: c.color, pin: c.pin,
+      picture: image && c.show_picture ? pictureUrl('card', c.id, image) : null,
+      shape: cardShape(c),
+      name: c.kind === 'note' || c.show_name ? name : '',
+      caption: c.kind === 'note' ? '' : c.caption ?? '',
+      head: isPoster(c.kind) ? c.head ?? POSTER_WORDS[c.kind as keyof typeof POSTER_WORDS].head : '',
+      stamp: isPoster(c.kind) ? c.stamp ?? '' : '',
+      amount: c.show_amount ? c.amount ?? '' : '',
       info: c.show_info ? c.info ?? '' : '',
     }]
   })
   const there = new Set(cards.map(c => c.id))
-  const strings = (db.prepare('SELECT s.a, s.b FROM player_board_strings s JOIN player_board_items c ON c.id = s.a WHERE c.board_id = ?').all(board.id) as { a: number, b: number }[]).filter(s => there.has(s.a) && there.has(s.b))
-  return { ...map, show: 'board', look: board.look, cards, strings }
+  const strings = (db.prepare('SELECT s.a, s.b, s.color FROM player_board_strings s JOIN player_board_items c ON c.id = s.a WHERE c.board_id = ?').all(board.id) as ShownBoard['strings']).filter(s => there.has(s.a) && there.has(s.b))
+  return { ...map, show: 'board', look: board.look, backdrop: board.image ? pictureUrl('board', board.id, board.image) : null, cards, strings }
 }
 
 /** An address that says nothing about the picture; the end changes when the picture does */
-const pictureUrl = (id: number, file: string) => `/display/player-picture?card=${id}&v=${createHash('sha256').update(file).digest('hex').slice(0, 8)}`
+const pictureUrl = (of: 'card' | 'board', id: number, file: string) => `/display/player-picture?${of}=${id}&v=${createHash('sha256').update(file).digest('hex').slice(0, 8)}`
 /** The file behind it, only while players may see it */
 export function shownPicture(db: Database.Database, id: unknown): string | null {
   const row = db.prepare(`${CARDS} AND c.id = ? AND c.board_id IS NOT NULL AND c.show_picture = 1 AND c.only_me = 0`).get(Number(id)) as CardRow | undefined
   return row ? cardImage(row) : null
+}
+export function backdrop(db: Database.Database, id: unknown): string | null {
+  return (db.prepare('SELECT image FROM player_boards WHERE id = ?').get(Number(id)) as { image: string | null } | undefined)?.image ?? null
 }
 
 export const FIND_KINDS = ['person', 'place', 'item', 'money', 'picture', 'other'] as const

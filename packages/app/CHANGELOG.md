@@ -1,5 +1,23 @@
 # @dm-hero/app
 
+## 1.51.0
+
+### Minor Changes
+
+- **Companions and summons**: small portraits tucked beside the champion they belong to, on the party bar and the stream's party strip. Pick anyone from the campaign or drop in a new picture. One click brings them out or sends them off. The stream shows the picture only, never a name.
+- **OBS, easier to change**: click "In OBS" on any row of the Stream page to show it, hide it, take it out, or lay the player board over another source. "OBS connected" at the top has Reconnect and Disconnect. Rows fit a narrow window.
+- **Player board backgrounds**: a Background button on every board, with cork, dark wood, ship planks, stone wall, parchment, velvet, slate and felt. Or use any picture: one from the campaign or a new one. The stream changes with it.
+- **Player board cards**: click a card and type your own words under the picture; players see those while the real name stays hidden. No more "?" for what you keep back. Anything without a picture is an empty photo with a soft drawing of what kind of thing it is, and the picture fills in by itself once there is one.
+- **Same shape as the stream**: your board now has the exact shape of its spot in OBS, so a card sits where players see it. It follows when that spot changes. The tools have their own line under the board instead of covering it, and a card at the top keeps its pin.
+- **Missing posters** beside Wanted, with last seen and reward. Any photo can become a poster and back. The headline can say what you like, and a stamp (FOUND, CAUGHT or your own) goes across it.
+- **Pins and strings in color**: click a pin or a string to pick one of eight colors, or to cut the string. The next one starts with the color you used last.
+- **Party bar** scrolls with the mouse wheel like the menu, without a scroll bar. Place, date, time and weather always stay in view.
+- **Who is here**: every place opens with a row of small faces at the top, with each person's position from the roster under them. People who are there come first; those who only belong to it are smaller and faded.
+- **Hubs**: once you're in one, the others are a slim row at the top. The grid button brings the big pictures back.
+- **Stream page**: "Players are looking at" shows the map and your player boards as small pictures, with LIVE on the one players see. If a board is on but OBS doesn't show it, the page says so and fixes it with one click.
+- **Maps**: no more light grey around a map. The Map card on the dashboard takes the shape of the map you pick and always opens with the whole map in view; you can still resize it by hand. Pins and names at the edge stay on the map.
+- **Inspiration** moved off the party bar; it's on the champion's page.
+
 ## 1.50.0
 
 ### Minor Changes

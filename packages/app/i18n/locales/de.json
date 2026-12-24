@@ -4027,7 +4027,9 @@
     "searchList": "Diese Karte durchsuchen…",
     "showList": "Liste",
     "hideList": "Liste ausblenden",
-    "filterHint": "Klicken, um nur diese zu zeigen; nichts gewählt = alles"
+    "filterHint": "Klicken, um nur diese zu zeigen; nichts gewählt = alles",
+    "morePeople": "{n} weitere zeigen",
+    "fewerPeople": "Weniger zeigen"
   },
   "dashboardBoards": {
     "tabs": {
@@ -4943,7 +4945,8 @@
       "roster": "Wer arbeitet wo",
       "remove": "Kein Knotenpunkt mehr",
       "removeAsk": "Nochmal klicken: Die Leute wandern nach {other}",
-      "rulesTitle": "So läuft es hier"
+      "rulesTitle": "So läuft es hier",
+      "all": "Alle Orte"
     }
   },
   "formattedText": {
@@ -5197,13 +5200,29 @@
       "hideExtra": "Doppeltes ausblenden",
       "player": "Spielertafel",
       "whichMap": "Welche Quelle ist die Karte?",
-      "whole": "Keine, über das ganze Bild"
+      "whole": "Keine, über das ganze Bild",
+      "inLog": "Im Kampflog",
+      "hidden": "Ausgeblendet",
+      "otherScene": "In anderer Szene",
+      "hide": "Ausblenden",
+      "takeOut": "Aus OBS entfernen",
+      "takeOutHint": "Du kannst es jederzeit wieder hinzufügen",
+      "addHere": "In diese Szene einfügen",
+      "layOver": "Auf eine andere Quelle legen"
     },
     "owlbear": {
       "title": "Owlbear-Karte folgt dir",
       "you": "In deinem Owlbear: Aevum öffnen, \"Send my view\" klicken.",
       "screen": "Im Owlbear des OBS-Logins: Aevum öffnen, \"Follow the DM's view\" klicken. In OBS kommst du per Rechtsklick auf die Quelle und Interagieren dorthin."
-    }
+    },
+    "board": {
+      "missing": "OBS hat die Spielertafel noch nicht, die Spieler sehen weiter die Karte.",
+      "hidden": "Die Spielertafel ist in OBS ausgeblendet, die Spieler sehen weiter die Karte.",
+      "elsewhere": "Die Spielertafel ist nicht in dieser OBS-Szene, die Spieler sehen weiter die Karte.",
+      "show": "Einblenden"
+    },
+    "connected": "OBS verbunden",
+    "reconnect": "Neu verbinden"
   },
   "ruleInfo": {
     "level": "Grad {n}",
@@ -5247,7 +5266,7 @@
     "sent": "Geschickt an {name}",
     "map": "Karte",
     "onStream": "IM STREAM",
-    "inPlace": "Wo die Karte ist",
+    "inPlace": "Das sehen die Spieler",
     "backToMap": "Zurück zur Karte",
     "showOnStream": "Im Stream zeigen",
     "addBoard": "Tafel",
@@ -5272,15 +5291,19 @@
     "resize": "Ziehen für die Größe",
     "turn": "Ziehen zum Drehen",
     "undo": "Zurückholen",
-    "stringFirst": "Zwei Karten anklicken. Einen Faden anklicken, um ihn zu kappen.",
+    "stringFirst": "Klicke zwei Karten an. Klicke auf einen Faden, um ihn zu färben oder zu kappen.",
     "stringSecond": "Jetzt die nächste Karte",
     "saveError": "Das wurde nicht gespeichert. Versuch es noch einmal.",
     "uploadError": "Das Bild konnte nicht hinzugefügt werden (höchstens 8 MB).",
     "looks": {
       "cork": "Kork",
+      "wood": "Dunkles Holz",
+      "planks": "Schiffsplanken",
+      "stone": "Steinmauer",
+      "parchment": "Pergament",
+      "velvet": "Dunkler Samt",
       "slate": "Schiefer",
-      "felt": "Grüner Filz",
-      "parchment": "Pergament"
+      "felt": "Grüner Filz"
     },
     "parts": {
       "picture": "Bild",
@@ -5293,7 +5316,8 @@
       "photo": "Bild",
       "money": "Geld",
       "wanted": "Steckbrief",
-      "string": "Faden"
+      "string": "Faden",
+      "missing": "Vermisst"
     },
     "do": {
       "edit": "Text ändern",
@@ -5318,6 +5342,52 @@
         "picture": "Bilder",
         "other": "Alles andere"
       }
-    }
+    },
+    "live": "LIVE",
+    "editBoards": "Tafeln ändern",
+    "background": "Hintergrund",
+    "anyPicture": "Oder ein beliebiges Bild",
+    "findPicture": "Ort oder Bild suchen",
+    "upload": "Hochladen",
+    "colors": {
+      "red": "Rot",
+      "orange": "Orange",
+      "yellow": "Gelb",
+      "green": "Grün",
+      "blue": "Blau",
+      "purple": "Lila",
+      "white": "Weiß",
+      "black": "Schwarz"
+    },
+    "captionHint": "Hier schreiben, Spieler sehen es",
+    "pinColor": "Farbe der Nadel",
+    "cut": "Durchschneiden",
+    "as": {
+      "photo": "Als Foto",
+      "wanted": "Als Steckbrief",
+      "missing": "Als Vermisstenanzeige"
+    },
+    "stamp": "Stempel",
+    "headline": "Überschrift",
+    "lastSeen": "Zuletzt gesehen",
+    "pickHint": "Klicke auf eine Karte, um sie zu ändern"
+  },
+  "companions": {
+    "title": "Begleiter",
+    "add": "Begleiter oder Beschwörung hinzufügen",
+    "addShort": "Neu",
+    "bringOut": "{name} dazuholen",
+    "sendOff": "{name} wegschicken",
+    "edit": "{name} ändern",
+    "name": "Name",
+    "unnamed": "Noch kein Name",
+    "changePicture": "Bild ändern",
+    "openPage": "Seite öffnen",
+    "earlier": "Nach links",
+    "later": "Nach rechts",
+    "remove": "Von diesem Champion lösen",
+    "upload": "Neues Bild",
+    "search": "Oder jemanden suchen",
+    "none": "Niemand mit diesem Namen."
   }
 }

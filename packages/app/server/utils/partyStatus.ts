@@ -5,6 +5,7 @@ import { cleanInspiration, type PartyStatusEntry, type PartyStatusPatch } from '
 import { classResources, cleanResources } from '../../types/class-resources'
 import { resourcesFromBlock } from '../../types/action-steps'
 import { loadWarning, readCarryBonus } from '../../types/inventory'
+import { getCompanions } from './companions'
 import { getPlayerInventory } from './inventory'
 import { getNpcBlock } from './monsters'
 import { readCharacterInfo } from '../../types/player'
@@ -108,6 +109,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
     ORDER BY e.id
   `).all(campaignId) as Array<StatusRow & { id: number, name: string, image_url: string | null, metadata: string | null }>
   const fighters = fightersOf(db, campaignId)
+  const allCompanions = getCompanions(db, campaignId)
   return rows.map((r) => {
     const meta = parseMetadata(r.metadata)
     const hp = Number(meta.hp)
@@ -115,6 +117,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
     const own = parseResources(r.resources) ?? defaultResources(db, r.id, meta)
     const bag = getPlayerInventory(db, r.id, readCarryBonus(meta))
     const load = { carried: bag.carried, capacity: bag.thresholds?.capacity ?? null, warning: loadWarning(bag.carried, bag.thresholds) }
+    const companions = allCompanions.filter(c => c.player_id === r.id)
     const f = fighters.get(r.id)
     if (f && f.max_hp > 0) {
       return {
@@ -128,6 +131,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
         conditions: conditionsOf(db, f.id),
         resources: parseResources(f.resources) ?? own,
         load,
+        companions,
         fight: { encounter_id: f.encounter_id, participant_id: f.id, combat_status: f.combat_status },
       }
     }
@@ -143,6 +147,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
       conditions: parseConditions(r.conditions),
       resources: own,
       load,
+      companions,
       fight: null,
     }
   })

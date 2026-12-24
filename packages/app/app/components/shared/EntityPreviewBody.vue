@@ -3,6 +3,7 @@
     <v-progress-linear v-if="loading && !entity" indeterminate class="mb-3" />
 
     <template v-if="entity">
+      <PlacesPeople v-if="type === 'location' && entityId" :id="entityId" />
       <v-tabs v-if="showShopTab" v-model="previewTab" density="compact" class="mb-3">
         <v-tab value="overview">
           <v-icon start>mdi-information</v-icon>

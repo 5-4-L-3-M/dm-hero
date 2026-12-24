@@ -1,5 +1,10 @@
 import { defineStore } from 'pinia'
-import type { CardString, LiveBoard, PlayerBoard, PlayerBoards, PlayerCard } from '~~/types/player-board'
+import { WIDE, type CardString, type LiveBoard, type PlayerBoard, type PlayerBoards, type PlayerCard } from '~~/types/player-board'
+
+/** The color used last is the next one's too; kept on this computer */
+const LAST = 'dmhero.board.'
+const lastColor = (of: 'pin' | 'string') => localStorage.getItem(LAST + of) || null
+const keepColor = (of: 'pin' | 'string', color: string | null) => localStorage.setItem(LAST + of, color ?? '')
 
 /** The boards players see where the map is, and what waits On deck */
 export const usePlayerBoardStore = defineStore('playerBoard', {
@@ -10,6 +15,7 @@ export const usePlayerBoardStore = defineStore('playerBoard', {
     cards: [] as PlayerCard[],
     strings: [] as CardString[],
     live: null as LiveBoard | null,
+    ratio: WIDE,
   }),
 
   getters: {
@@ -43,7 +49,8 @@ export const usePlayerBoardStore = defineStore('playerBoard', {
     },
     async changeBoard(id: number, patch: Partial<PlayerBoard>) {
       const board = this.boards.find(b => b.id === id)
-      if (board) Object.assign(board, patch)
+      // A look puts the picture away
+      if (board) Object.assign(board, 'look' in patch ? { image: null } : {}, patch)
       await $fetch(`/api/player-board/boards/${id}` as string, { method: 'PATCH', body: patch })
     },
     async removeBoard(id: number) {
@@ -52,7 +59,7 @@ export const usePlayerBoardStore = defineStore('playerBoard', {
     },
 
     async addCard(card: Partial<PlayerCard>) {
-      const made = await $fetch<PlayerCard>('/api/player-board/cards' as string, { method: 'POST', body: { campaignId: this.campaignId, ...card } })
+      const made = await $fetch<PlayerCard>('/api/player-board/cards' as string, { method: 'POST', body: { campaignId: this.campaignId, pin: lastColor('pin'), ...card } })
       this.cards.push(made)
       return made
     },
@@ -61,6 +68,7 @@ export const usePlayerBoardStore = defineStore('playerBoard', {
       const card = this.cards.find(c => c.id === id)
       if (!card) return
       const moved = 'board_id' in patch && patch.board_id !== card.board_id
+      if ('pin' in patch) keepColor('pin', patch.pin ?? null)
       Object.assign(card, patch)
       if (moved) this.strings = this.strings.filter(s => s.a !== id && s.b !== id)
       const saved = await $fetch<PlayerCard>(`/api/player-board/cards/${id}` as string, { method: 'PATCH', body: patch })
@@ -79,13 +87,19 @@ export const usePlayerBoardStore = defineStore('playerBoard', {
       await $fetch(`/api/player-board/cards/${id}` as string, { method: 'DELETE' })
       return async () => {
         const back = await this.addCard(card)
-        for (const s of strings) await this.tie(s.a === id ? back.id : s.a, s.b === id ? back.id : s.b)
+        for (const s of strings) await this.tie(s.a === id ? back.id : s.a, s.b === id ? back.id : s.b, s.color)
       }
     },
 
-    async tie(a: number, b: number) {
-      const made = await $fetch<CardString>('/api/player-board/strings' as string, { method: 'POST', body: { a, b } })
+    async tie(a: number, b: number, color = lastColor('string')) {
+      const made = await $fetch<CardString>('/api/player-board/strings' as string, { method: 'POST', body: { a, b, color } })
       if (!this.strings.some(s => s.id === made.id)) this.strings.push(made)
+    },
+    async colorString(id: number, color: string) {
+      keepColor('string', color)
+      const string = this.strings.find(s => s.id === id)
+      if (string) string.color = color
+      await $fetch(`/api/player-board/strings/${id}` as string, { method: 'PATCH', body: { color } })
     },
     async cut(id: number) {
       this.strings = this.strings.filter(s => s.id !== id)

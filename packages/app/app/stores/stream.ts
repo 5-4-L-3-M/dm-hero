@@ -4,6 +4,8 @@ import { fightChanges, hasRules, sameStreamPage, type FightRules, type FightWhen
 
 export type StreamStatus = 'off' | 'connecting' | 'on' | 'password' | 'unreachable'
 export interface StreamItem { id: number, name: string, on: boolean, kind: string | null }
+/** One spot a source has in the scene, also inside a folder; it shows only when every part of it is on */
+export interface StreamPlace { name: string, on: boolean, parts: { scene: string, id: number, on: boolean }[] }
 export type StreamOutput = 'stream' | 'record' | 'camera'
 
 /** Kept on this computer only: OBS runs here, and its password is nobody else's business */
@@ -38,6 +40,8 @@ export const useStreamStore = defineStore('stream', {
     scenes: [] as string[],
     current: '',
     items: [] as StreamItem[],
+    /** What's inside the scene's folders, by the folder's name */
+    inside: {} as Record<string, StreamItem[]>,
     outputs: { stream: false, record: false, camera: false } as Record<StreamOutput, boolean>,
     ratio: 16 / 9,
     /** Addresses of the browser sources OBS already has */
@@ -54,6 +58,14 @@ export const useStreamStore = defineStore('stream', {
     hasPage: s => (url: string) => s.pages.some(p => sameStreamPage(p, url)),
     /** Where this page is on screen in the current scene */
     shownPage: s => (url: string) => s.items.find(i => i.on && s.pageNames[i.name] && sameStreamPage(s.pageNames[i.name]!, url)) ?? null,
+    placesOf: s => (url: string): StreamPlace[] => {
+      const mine = (i: StreamItem) => !!s.pageNames[i.name] && sameStreamPage(s.pageNames[i.name]!, url)
+      const part = (scene: string, i: StreamItem) => ({ scene, id: i.id, on: i.on })
+      return s.items.flatMap(i => [
+        ...(mine(i) ? [{ name: i.name, parts: [part(s.current, i)] }] : []),
+        ...(s.inside[i.name] ?? []).filter(mine).map(n => ({ name: n.name, parts: [part(s.current, i), part(i.name, n)] })),
+      ]).map(p => ({ ...p, on: p.parts.every(x => x.on) }))
+    },
   },
 
   actions: {
@@ -132,14 +144,18 @@ export const useStreamStore = defineStore('stream', {
       this.scenes = list.scenes.map(s => s.sceneName).reverse()
       this.current = list.currentProgramSceneName
     },
-    async itemsOf(sceneName: string): Promise<StreamItem[]> {
-      const { sceneItems } = await this.ask<{ sceneItems: { sceneItemId: number, sourceName: string, sceneItemEnabled: boolean, inputKind: string | null }[] }>('GetSceneItemList', { sceneName })
+    async itemsOf(sceneName: string, folder = false): Promise<StreamItem[]> {
+      const { sceneItems } = await this.ask<{ sceneItems: { sceneItemId: number, sourceName: string, sceneItemEnabled: boolean, inputKind: string | null }[] }>(folder ? 'GetGroupSceneItemList' : 'GetSceneItemList', { sceneName })
       return sceneItems.map(i => ({ id: i.sceneItemId, name: i.sourceName, on: i.sceneItemEnabled, kind: i.inputKind })).reverse()
     },
     async loadItems() {
       const scene = this.current
       const items = await this.itemsOf(scene)
-      if (scene === this.current) this.items = items
+      // Only folders and other scenes have no kind; a scene in a scene just isn't a folder
+      const inside = await Promise.all(items.filter(i => !i.kind).map(async i => [i.name, await this.itemsOf(i.name, true).catch(() => [])] as const))
+      if (scene !== this.current) return
+      this.items = items
+      this.inside = Object.fromEntries(inside)
     },
     async loadPages() {
       const { inputs } = await this.ask<{ inputs: { inputName: string }[] }>('GetInputList', { inputKind: 'browser_source' })
@@ -157,13 +173,13 @@ export const useStreamStore = defineStore('stream', {
         this.loadItems().catch(() => {})
       }
       else if (type === 'SceneItemEnableStateChanged') {
-        const item = data.sceneName === this.current && this.items.find(i => i.id === data.sceneItemId)
+        const item = (data.sceneName === this.current ? this.items : this.inside[String(data.sceneName)])?.find(i => i.id === data.sceneItemId)
         if (item) item.on = !!data.sceneItemEnabled
       }
       else if (type === 'SceneNameChanged') this.renamed('scene', String(data.oldSceneName), String(data.sceneName))
       else if (type === 'InputNameChanged') this.renamed('source', String(data.oldInputName), String(data.inputName))
       else if (type === 'SceneListChanged' || type === 'CurrentSceneCollectionChanged') this.refresh().catch(() => {})
-      else if (/^SceneItem(Created|Removed|ListReindexed)$/.test(type)) {
+      else if (/^(?:SceneItem(?:Created|Removed|ListReindexed)|InputRemoved)$/.test(type)) {
         this.loadItems().catch(() => {})
         this.loadPages().catch(() => {})
       }
@@ -184,6 +200,9 @@ export const useStreamStore = defineStore('stream', {
     },
     toggleItem(item: StreamItem) {
       return this.ask('SetSceneItemEnabled', { sceneName: this.current, sceneItemId: item.id, sceneItemEnabled: !item.on })
+    },
+    async reveal(place: StreamPlace) {
+      for (const p of place.parts.filter(p => !p.on)) await this.ask('SetSceneItemEnabled', { sceneName: p.scene, sceneItemId: p.id, sceneItemEnabled: true })
     },
     toggleOutput(output: StreamOutput) {
       return this.ask(OUTPUTS[output][1])
@@ -207,21 +226,47 @@ export const useStreamStore = defineStore('stream', {
     },
 
     /** On top of one source and just as big: how the player board covers the map */
-    async addPageOver(name: string, url: string, under: StreamItem) {
+    async layOver(item: number, under: StreamItem) {
       const sceneName = this.current
       const { sceneItemTransform: t } = await this.ask<{ sceneItemTransform: Record<string, number | string> }>('GetSceneItemTransform', { sceneName, sceneItemId: under.id })
       const boxed = t.boundsType !== 'OBS_BOUNDS_NONE'
       const width = Math.round(Number(boxed ? t.boundsWidth : t.width))
       const height = Math.round(Number(boxed ? t.boundsHeight : t.height))
       if (!(width >= 8 && height >= 8)) throw new Error(`${under.name}: 0 × 0`)
-      const inputName = await this.addPage(name, url, width, height)
-      const item = this.items.find(i => i.name === inputName)
-      if (!item) return
-      const { sceneItemIndex } = await this.ask<{ sceneItemIndex: number }>('GetSceneItemIndex', { sceneName, sceneItemId: under.id })
-      await this.ask('SetSceneItemTransform', { sceneName, sceneItemId: item.id, sceneItemTransform: { positionX: t.positionX, positionY: t.positionY, alignment: t.alignment, boundsType: 'OBS_BOUNDS_STRETCH', boundsAlignment: 0, boundsWidth: width, boundsHeight: height } })
-      // Right above the map, so what lies over the map now stays over the board too
-      await this.ask('SetSceneItemIndex', { sceneName, sceneItemId: item.id, sceneItemIndex: sceneItemIndex + 1 })
+      const at = async (sceneItemId: number) => (await this.ask<{ sceneItemIndex: number }>('GetSceneItemIndex', { sceneName, sceneItemId })).sceneItemIndex
+      const [mine, map] = [await at(item), await at(under.id)]
+      await this.ask('SetSceneItemTransform', { sceneName, sceneItemId: item, sceneItemTransform: { positionX: t.positionX, positionY: t.positionY, alignment: t.alignment, boundsType: 'OBS_BOUNDS_STRETCH', boundsAlignment: 0, boundsWidth: width, boundsHeight: height } })
+      // Right above the map, so what lies over the map now stays over the board too. Leaving a spot below it moves the map down one.
+      await this.ask('SetSceneItemIndex', { sceneName, sceneItemId: item, sceneItemIndex: mine < map ? map : map + 1 })
+      return { width, height }
+    },
+    /** The page over this source, wherever it was before */
+    async addPageOver(name: string, url: string, under: StreamItem) {
+      let place = this.placesOf(url).find(p => p.parts.length === 1)
+      if (!place) {
+        // OBS can't take one thing out of a folder from here, so it starts over beside it
+        await this.takeOut(url)
+        const made = await this.addPage(name, url, 1280, 720)
+        const item = this.items.find(i => i.name === made)
+        if (!item) return
+        place = { name: made, on: true, parts: [{ scene: this.current, id: item.id, on: true }] }
+      }
+      const size = await this.layOver(place.parts[0]!.id, under)
+      // Drawn at the size it's shown, so the words stay sharp
+      await this.ask('SetInputSettings', { inputName: place.name, inputSettings: size })
       await this.loadItems()
+    },
+    /** Out of this scene; in a folder OBS only lets go of the whole source */
+    async takeOut(url: string) {
+      for (const p of this.placesOf(url)) {
+        const [spot] = p.parts
+        await (p.parts.length === 1 ? this.ask('RemoveSceneItem', { sceneName: spot!.scene, sceneItemId: spot!.id }) : this.ask('RemoveInput', { inputName: p.name }))
+      }
+      await Promise.all([this.loadItems(), this.loadPages()])
+    },
+    async hide(place: StreamPlace) {
+      const spot = place.parts.at(-1)!
+      await this.ask('SetSceneItemEnabled', { sceneName: spot.scene, sceneItemId: spot.id, sceneItemEnabled: false })
     },
 
     setWhen(source: string, when: FightWhen | null) {

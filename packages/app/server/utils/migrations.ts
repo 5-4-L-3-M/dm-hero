@@ -4080,6 +4080,42 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 104: player boards')
     },
   },
+  {
+    version: 105,
+    name: 'companions',
+    up: (db) => {
+      // Companions, pets and summons beside a champion, on the party bar and the stream
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS companions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          player_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+          entity_id INTEGER REFERENCES entities(id) ON DELETE CASCADE,
+          name TEXT,
+          image TEXT,
+          is_out INTEGER NOT NULL DEFAULT 1,
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_companions_player ON companions(player_id);
+      `)
+      console.log('✅ Migration 105: companions')
+    },
+  },
+  {
+    version: 106,
+    name: 'player_board_captions',
+    up: (db) => {
+      // A picture behind the cards (NULL = the board's look), words of the DM's own under a card's picture,
+      // colors for pins and strings (NULL = red), and a poster's own headline and stamp
+      const columns: [table: string, column: string][] = [['player_boards', 'image'], ['player_board_items', 'caption'], ['player_board_items', 'pin'], ['player_board_items', 'head'], ['player_board_items', 'stamp'], ['player_board_strings', 'color']]
+      for (const [table, column] of columns) {
+        const there = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+        if (!there.some(c => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`)
+      }
+      // The shape of the board's spot in OBS, as the page there reports it
+      db.exec('CREATE TABLE IF NOT EXISTS player_board_frame (campaign_id INTEGER PRIMARY KEY REFERENCES campaigns(id) ON DELETE CASCADE, ratio REAL NOT NULL)')
+      console.log('✅ Migration 106: player board backgrounds, captions, colors, posters and shape')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

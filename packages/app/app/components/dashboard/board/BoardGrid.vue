@@ -1,5 +1,5 @@
 <template>
-  <div class="board">
+  <div ref="boardEl" class="board">
     <!-- While arranging: add a card, start over, how cards behave -->
     <div v-if="arranging" class="d-flex align-center flex-wrap ga-2 mb-3">
       <v-menu>
@@ -61,7 +61,7 @@
             @remove="removeCard(c.i)"
             @show-all="showAll(c.i, $event)"
           >
-            <CardBody :card="c" :campaign-id="campaignId" :sessions="sessions" @config="setConfig(c.i, $event)" />
+            <CardBody :card="c" :campaign-id="campaignId" :sessions="sessions" @config="setConfig(c.i, $event)" @shape="fitToMap(c.i, $event)" />
           </CardFrame>
         </GridItem>
       </GridLayout>
@@ -87,7 +87,7 @@ import { GridItem, GridLayout } from 'grid-layout-plus'
 import CardFrame from './CardFrame.vue'
 import CardBody from './CardBody.vue'
 import type { SessionRow } from '~/composables/useSessionPlan'
-import { CARD_COLORS, CARD_ICONS, CARD_SIZES, CARD_TYPES, CARDS_WITH_MORE, GRID_COLS, GRID_ROW, type CardType, type DashboardCard } from '~~/types/dashboard'
+import { CARD_COLORS, CARD_ICONS, CARD_SIZES, CARD_TYPES, CARDS_WITH_MORE, GRID_COLS, GRID_ROW, mapCardWidth, type CardType, type DashboardCard } from '~~/types/dashboard'
 
 /** One arrangeable dashboard: cards on a fine grid, saved per campaign. */
 const props = defineProps<{
@@ -167,6 +167,19 @@ function setConfig(i: string, changes: Record<string, unknown>) {
   const c = layout.value.find(x => x.i === i)
   if (!c) return
   c.config = { ...(c.config ?? {}), ...changes }
+  persist()
+}
+/**
+ * A map card gets the width its map needs, once for each map you pick. Its height
+ * stays, the cards around it aren't pushed, and a size set by hand after that is kept.
+ */
+const boardEl = ref<HTMLElement | null>(null)
+function fitToMap(i: string, { mapId, aspect }: { mapId: number, aspect: number }) {
+  const c = layout.value.find(x => x.i === i)
+  const width = boardEl.value?.clientWidth
+  if (!c || !width || arranging.value || c.config?.fitted === mapId) return
+  const w = mapCardWidth(c, layout.value, aspect, width)
+  layout.value = layout.value.map(x => (x.i === i ? { ...x, w, config: { ...(x.config ?? {}), fitted: mapId } } : x))
   persist()
 }
 async function resetBoard() {

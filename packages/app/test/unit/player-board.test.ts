@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
-import { addPlayerBoard, addPlayerCard, addString, changePlayerCard, findForBoard, getPlayerBoards, removePlayerBoard, setLiveBoard, shownBoard, shownPicture } from '../../server/utils/playerBoards'
+import { addPlayerBoard, addPlayerCard, addString, backdrop, changePlayerBoard, changePlayerCard, changeString, findForBoard, getPlayerBoards, removePlayerBoard, setFrame, setLiveBoard, shownBoard, shownPicture } from '../../server/utils/playerBoards'
 import { addWorldRow, changeWorldRow } from '../../server/utils/bigWorld'
-import { freeSpot, isMoney } from '../../types/player-board'
+import { cardTop, freeSpot, isMoney } from '../../types/player-board'
 
 // What players see where the map is: only what was switched on, and nothing that gives the rest away
 let db: Database.Database
@@ -24,11 +24,25 @@ beforeEach(() => {
 })
 
 describe('what players get', () => {
+  it('has a picture behind the cards without its file name, until a look is picked', () => {
+    changePlayerBoard(db, board, { image: 'mayors-secret-cellar.png' })
+    expect(seen().backdrop).toContain(`board=${board}`)
+    expect(JSON.stringify(seen())).not.toContain('cellar')
+    expect(backdrop(db, board)).toBe('mayors-secret-cellar.png')
+    changePlayerBoard(db, board, { name: 'Clues' })
+    expect(seen().backdrop).not.toBeNull()
+    changePlayerBoard(db, board, { image: '../../etc/passwd' })
+    expect(seen().backdrop).toBeNull()
+    changePlayerBoard(db, board, { image: 'a.png' })
+    changePlayerBoard(db, board, { look: 'planks' })
+    expect(seen()).toMatchObject({ look: 'planks', backdrop: null })
+  })
+
   it('shows the picture and keeps the name, info and file name to itself', () => {
     const card = addPlayerCard(db, campaign, { entity_id: baker, board_id: board })
     expect(card).toMatchObject({ entity_name: 'Marta Quill', info: 'Baker, half elf', show_picture: true, show_name: false })
     const text = JSON.stringify(seen())
-    expect(seen().cards[0]).toMatchObject({ name: '?', info: '', amount: '' })
+    expect(seen().cards[0]).toMatchObject({ name: '', info: '', amount: '', shape: 'person' })
     for (const secret of ['Marta', 'marta', 'elf', 'Baker', 'Who did it']) expect(text).not.toContain(secret)
     expect(shownPicture(db, card.id)).toBe('marta-quill.png')
 
@@ -38,10 +52,10 @@ describe('what players get', () => {
     expect(JSON.stringify(seen())).not.toContain('Quill')
   })
 
-  it('a hidden picture can\'t be fetched either, and a card with nothing on it stays away', () => {
+  it('a hidden picture can\'t be fetched either, and the card stays as an empty photo', () => {
     const card = addPlayerCard(db, campaign, { entity_id: baker, board_id: board })
     changePlayerCard(db, card.id, { show_picture: false })
-    expect(seen().cards).toEqual([])
+    expect(seen().cards[0]).toMatchObject({ picture: null, name: '', shape: 'person' })
     expect(shownPicture(db, card.id)).toBeNull()
     changePlayerCard(db, card.id, { show_name: true })
     expect(seen().cards[0]).toMatchObject({ picture: null, name: 'Marta Quill' })
@@ -56,16 +70,54 @@ describe('what players get', () => {
     expect(seen().strings).toEqual([])
     expect(shownPicture(db, deck.id)).toBeNull()
     changePlayerCard(db, b.id, { only_me: false })
-    expect(seen().strings).toEqual([{ a: a.id, b: b.id }])
+    expect(seen().strings).toEqual([{ a: a.id, b: b.id, color: null }])
+    changeString(db, getPlayerBoards(db, campaign).strings[0]!.id, { color: '#3f7fc4' })
+    expect(seen().strings[0]!.color).toBe('#3f7fc4')
   })
 
-  it('an amount is "?" until it\'s shown, an empty note isn\'t there yet', () => {
+  it('shows the DM\'s own words under a picture, never the name with them', () => {
+    const cellar = entity('Location', 'The Mayor\'s Cellar')
+    const card = addPlayerCard(db, campaign, { entity_id: cellar, board_id: board, caption: ' Where does this lead? ', pin: '#4f9a4a' })
+    expect(seen().cards[0]).toMatchObject({ caption: 'Where does this lead?', name: '', picture: null, shape: 'place', pin: '#4f9a4a' })
+    expect(JSON.stringify(seen())).not.toContain('Mayor')
+    // The photo fills in by itself
+    db.prepare('UPDATE entities SET image_url = ? WHERE id = ?').run('cellar.png', cellar)
+    expect(seen().cards[0]!.picture).toContain(`card=${card.id}`)
+    changePlayerCard(db, card.id, { caption: '', pin: 'url(x)' })
+    expect(seen().cards[0]).toMatchObject({ caption: '', pin: null })
+  })
+
+  it('an amount is empty until it\'s shown, an empty note isn\'t there yet', () => {
     const money = addPlayerCard(db, campaign, { kind: 'money', amount: '250 gp', title: 'Reward', board_id: board })
     addPlayerCard(db, campaign, { kind: 'note', board_id: board })
     expect(seen().cards).toHaveLength(1)
-    expect(seen().cards[0]).toMatchObject({ amount: '?', name: '?' })
+    expect(seen().cards[0]).toMatchObject({ amount: '', name: '' })
     changePlayerCard(db, money.id, { show_amount: true })
     expect(seen().cards[0]!.amount).toBe('250 gp')
+  })
+})
+
+describe('posters and the shape of the board', () => {
+  it('turns a photo into a missing poster and back, with nothing revealed on the way', () => {
+    const card = addPlayerCard(db, campaign, { entity_id: baker, board_id: board, amount: '40 gp' })
+    // "Baker, half elf" isn't where anyone was last seen
+    expect(changePlayerCard(db, card.id, { kind: 'missing' })).toMatchObject({ kind: 'missing', info: null })
+    expect(seen().cards[0]).toMatchObject({ head: 'MISSING', stamp: '', name: '', amount: '', info: '' })
+    changePlayerCard(db, card.id, { info: 'By the old mill', show_info: true, stamp: 'FOUND', head: 'Lost baker' })
+    expect(seen().cards[0]).toMatchObject({ head: 'Lost baker', stamp: 'FOUND', info: 'By the old mill', amount: '' })
+    changePlayerCard(db, card.id, { kind: 'photo' })
+    expect(seen().cards[0]).toMatchObject({ kind: 'photo', head: '', stamp: '' })
+    expect(changePlayerCard(db, card.id, { kind: 'note' }).kind).toBe('photo')
+  })
+
+  it('takes the shape OBS reports, and keeps every pin on the board', () => {
+    expect(seen().ratio).toBeCloseTo(16 / 9)
+    setFrame(db, campaign, 1286 / 950)
+    expect(seen().ratio).toBeCloseTo(1.354)
+    expect(getPlayerBoards(db, campaign).ratio).toBeCloseTo(1.354)
+    expect(() => setFrame(db, campaign, 'wide')).toThrow()
+    expect(cardTop({ y: 0, w: 16 }, 1.354)).toBeGreaterThan(1)
+    expect(cardTop({ y: 30, w: 16 }, 1.354)).toBe(30)
   })
 })
 

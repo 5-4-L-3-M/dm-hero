@@ -1,6 +1,15 @@
 <template>
   <v-container fluid class="stream-page">
     <UiPageHeader :title="$t('nav.stream')" icon="mdi-broadcast">
+      <v-menu v-if="stream.on">
+        <template #activator="{ props: menu }">
+          <v-chip v-bind="menu" size="small" variant="tonal" color="success" prepend-icon="mdi-lan-connect" append-icon="mdi-chevron-down">{{ $t('stream.connected') }}</v-chip>
+        </template>
+        <v-list density="compact">
+          <v-list-item prepend-icon="mdi-refresh" :title="$t('stream.reconnect')" @click="stream.connect()" />
+          <v-list-item prepend-icon="mdi-link-off" :title="$t('stream.disconnect')" @click="stream.disconnect()" />
+        </v-list>
+      </v-menu>
       <v-chip v-if="stream.on && stream.ruled" size="small" variant="tonal" :color="stream.prefs.paused ? undefined : 'success'" :prepend-icon="stream.prefs.paused ? 'mdi-pause' : 'mdi-sword-cross'" @click="stream.save({ paused: !stream.prefs.paused })">
         {{ $t(stream.prefs.paused ? 'stream.auto.paused' : 'stream.auto.on') }}
         <v-tooltip activator="parent" location="bottom">{{ $t('stream.auto.hint') }}</v-tooltip>
@@ -16,7 +25,6 @@
           </v-list>
         </v-menu>
         <v-btn v-for="o in OUTPUTS" :key="o.key" size="small" :variant="stream.outputs[o.key] ? 'flat' : 'text'" :color="stream.outputs[o.key] ? o.color : undefined" :prepend-icon="o.icon" @click="toggle(o.key)">{{ $t(`stream.${stream.outputs[o.key] ? 'stop' : 'start'}.${o.key}`) }}</v-btn>
-        <v-btn icon="mdi-link-off" size="small" variant="text" :aria-label="$t('stream.disconnect')" :title="$t('stream.disconnect')" @click="stream.disconnect()" />
       </template>
     </UiPageHeader>
 

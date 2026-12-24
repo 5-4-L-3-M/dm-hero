@@ -37,11 +37,13 @@ const props = defineProps<{
   fog?: MapFog | null // Fog of war (shown when set)
   fogTool?: { mode: FogMode, radius: number } | null // Painting fog (map can't be dragged meanwhile)
   glows?: Array<{ x: number, y: number, color: string, strength: number, secret: boolean }> // Where gods have a hold: soft colour under the pins
+  fit?: boolean // Always opens with the whole map in view (dashboard), instead of where you left it
   scrollSpot?: string // Where this map is shown: each spot remembers its own scroll lock
   pingEnabled?: boolean // Long press = ping, right-click = note (only while players see this map)
 }>()
 
 const emit = defineEmits<{
+  shape: [aspect: number] // width / height of the picture
   markerClick: [marker: MapMarker]
   markerRightClick: [marker: MapMarker]
   mapClick: [position: { x: number, y: number }]
@@ -172,6 +174,28 @@ watch(
   { deep: true },
 )
 
+// The whole map stays in view while its frame changes size, until you zoom or drag it
+let wholeMap: L.LatLngBoundsExpression | null = null
+let moved = false
+let fitting = false
+function showWhole() {
+  if (!leafletMap || !wholeMap || moved) return
+  fitting = true
+  leafletMap.fitBounds(wholeMap, { animate: false })
+  fitting = false
+}
+const frame = import.meta.client
+  ? new ResizeObserver(() => {
+      leafletMap?.invalidateSize({ pan: false })
+      showWhole()
+    })
+  : null
+watch(mapContainer, (el) => {
+  frame?.disconnect()
+  if (el) frame?.observe(el)
+})
+onBeforeUnmount(() => frame?.disconnect())
+
 function initMap() {
   if (!mapContainer.value || !L) return
 
@@ -189,19 +213,27 @@ function initMap() {
     const bounds: L.LatLngBoundsExpression = [[0, 0], [boundsHeight, boundsWidth]]
 
     // Load saved view state
-    const savedState = loadMapState(props.map.id)
+    const savedState = props.fit ? null : loadMapState(props.map.id)
 
     // Create map with simple CRS for image overlay
     leafletMap = L.map(mapContainer.value, {
       crs: L.CRS.Simple,
       minZoom: -3,
       maxZoom: 4,
-      zoomSnap: 0.25,
+      zoomSnap: props.fit ? 0 : 0.25,
       zoomDelta: 0.5,
       center: savedState?.center || [boundsHeight / 2, boundsWidth / 2],
       zoom: savedState?.zoom ?? 0, // Default 100%
     })
     leafletMap.attributionControl?.setPrefix(false)
+    // Never been here: the whole map, as large as it goes
+    moved = !!savedState
+    wholeMap = bounds
+    showWhole()
+    leafletMap.on('zoomstart dragstart', () => {
+      if (!fitting) moved = true
+    })
+    emit('shape', aspectRatio)
 
     // Add image overlay
     imageOverlay = L.imageOverlay(`/uploads/${props.map.image_url}`, bounds)
@@ -254,7 +286,7 @@ function initMap() {
 
     // Save view state on zoom/pan and update labels visibility
     leafletMap.on('moveend', () => {
-      if (leafletMap) {
+      if (leafletMap && !props.fit) {
         saveMapState(props.map.id, {
           zoom: leafletMap.getZoom(),
           center: [leafletMap.getCenter().lat, leafletMap.getCenter().lng],
@@ -822,7 +854,8 @@ function updateMarkers() {
     const lng = bounds.getWest() + (marker.x / 100) * width
     const lat = bounds.getNorth() - (marker.y / 100) * height
 
-    const icon = createMarkerIcon(marker)
+    // No room above it: the pin hangs from its spot instead of sticking out over the edge
+    const icon = createMarkerIcon(marker, (marker.y / 100) * height * leafletMap.getZoomScale(leafletMap.getZoom(), 0) < 40)
     if (!icon) continue
 
     const leafletMarker = L.marker([lat, lng], {
@@ -890,9 +923,17 @@ function updateMarkers() {
 function fitLabels() {
   const pane = leafletMap?.getPane('markerPane')
   if (!pane) return
+  const edge = imageOverlay?.getElement()?.getBoundingClientRect()
   const pins = [...pane.querySelectorAll<HTMLElement>('.marker-wrapper')].map((wrap) => {
     const label = wrap.querySelector<HTMLElement>('.marker-label')!
-    return { label, pin: wrap.querySelector('.marker-pin')!.getBoundingClientRect(), box: label.getBoundingClientRect() }
+    // Names near the side move inwards
+    let box = label.getBoundingClientRect()
+    const by = edge ? Math.max(0, edge.left + 4 - box.left) + Math.min(0, edge.right - 4 - box.right) : 0
+    if (by) {
+      label.style.transform = `translateX(${by}px)`
+      box = new DOMRect(box.x + by, box.y, box.width, box.height)
+    }
+    return { label, pin: wrap.querySelector('.marker-pin')!.getBoundingClientRect(), box }
   })
   const shown: DOMRect[] = []
   const hits = (a: DOMRect, b: DOMRect) => a.left < b.right + 3 && a.right > b.left - 3 && a.top < b.bottom && a.bottom > b.top
@@ -904,7 +945,7 @@ function fitLabels() {
   pins.forEach((p, i) => p.label.classList.toggle('marker-label--on', fits[i]))
 }
 
-function createMarkerIcon(marker: MapMarker) {
+function createMarkerIcon(marker: MapMarker, under: boolean) {
   if (!L) return null
   const color = marker.custom_color || kindColor(marker.entity_type)
   const iconName = marker.custom_icon || getEntityIcon(marker.entity_type)
@@ -913,7 +954,7 @@ function createMarkerIcon(marker: MapMarker) {
   return L.divIcon({
     className: 'map-marker-icon',
     html: `
-      <div class="marker-wrapper">
+      <div class="marker-wrapper${under ? ' marker-wrapper--under' : ''}">
         <div class="marker-pin" style="background-color: ${color}">
           <i class="mdi ${iconName}"></i>
         </div>
@@ -1060,10 +1101,11 @@ defineExpose({
   width: 100%;
   height: 100%;
 }
-.map-viewer__map {
+/* Two classes: Leaflet's own light grey loads later and would win */
+.map-viewer .map-viewer__map {
   width: 100%;
   height: 100%;
-  background: #1a1d29;
+  background: color-mix(in srgb, rgb(var(--v-theme-background)) 70%, #0b0d14);
 }
 /* Under the + and - buttons */
 .map-viewer__lock {
@@ -1146,6 +1188,16 @@ defineExpose({
   width: 80px;
 }
 
+.marker-wrapper--under {
+  translate: 0 48px;
+}
+.marker-wrapper--under .marker-pin {
+  transform: rotate(135deg);
+}
+.marker-wrapper--under .marker-pin i {
+  transform: rotate(-135deg);
+}
+
 .marker-label {
   margin-top: 6px;
   font-size: 11px;
@@ -1167,6 +1219,10 @@ defineExpose({
 .marker-wrapper:hover .marker-pin {
   transform: rotate(-45deg) scale(1.2);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.marker-wrapper--under:hover .marker-pin {
+  transform: rotate(135deg) scale(1.2);
 }
 
 .marker-pin {

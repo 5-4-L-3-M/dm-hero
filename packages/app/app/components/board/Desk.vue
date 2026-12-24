@@ -1,26 +1,46 @@
 <template>
   <!-- The board itself, the tools under it and On deck. Cards go between them by dragging. -->
   <div class="desk" @dragover.prevent @drop.prevent="dropFile">
-    <div class="frame" :style="{ '--rim': look === 'cork' ? '#4a3018' : '#20242a' }">
+    <div class="frame" :style="{ '--ratio': store.ratio, '--rim': back.image ? '#17181c' : BOARD_RIM[back.look] }">
       <div ref="stage" class="stage" :class="{ 'stage--over': over === 'board', 'stage--string': stringing }" @pointerdown.self="pick(null)">
-        <div class="pb" :class="`pb--${look}`" @pointerdown="pick(null)" />
+        <div class="pb" v-bind="boardBack(back)" @pointerdown="pick(null)" />
         <div class="sheet">
-          <div v-for="c in cards" :key="c.id" :ref="el => holdEl(c.id, el)" class="slot" :class="{ 'slot--on': picked === c.id, 'slot--from': from === c.id, 'slot--fast': drag?.id === c.id, 'slot--still': c.pinned }" :style="placeOf(c)" role="button" tabindex="0" :aria-label="cardName(c) || $t(`playerBoard.tools.${c.kind}`)" @pointerdown="grabCard($event, c)" @dblclick="edit(c.id)" @keydown.enter.self="edit(c.id)">
-            <BoardCard :card="c" />
+          <div v-for="c in cards" :key="c.id" class="slot" :class="{ 'slot--on': picked === c.id, 'slot--from': from === c.id, 'slot--fast': drag?.id === c.id, 'slot--still': c.pinned }" :style="placeOf(c)" role="button" tabindex="0" :aria-label="cardName(c) || $t(`playerBoard.tools.${c.kind}`)" @pointerdown="grabCard($event, c)" @dblclick="edit(c.id)" @keydown.enter.self="edit(c.id)">
+            <BoardCard :card="c" :writing="picked === c.id && !stringing && drag?.id !== c.id" @caption="text => run(store.changeCard(c.id, { caption: text }))">
+              <v-menu v-if="!stringing" location="top" offset="6">
+                <template #activator="{ props: menu }">
+                  <button v-bind="menu" type="button" class="bare pin" :aria-label="$t('playerBoard.pinColor')" :title="$t('playerBoard.pinColor')" />
+                </template>
+                <BoardColors :now="c.pin" @pick="pin => run(store.changeCard(c.id, { pin }))" />
+              </v-menu>
+            </BoardCard>
             <template v-if="picked === c.id && !c.pinned && !stringing">
               <span class="grip grip--size" :title="$t('playerBoard.resize')" @pointerdown.stop="grabGrip($event, c, 'w')"><v-icon size="15">mdi-resize-bottom-right</v-icon></span>
               <span class="grip grip--turn" :title="$t('playerBoard.turn')" @pointerdown.stop="grabGrip($event, c, 'turn')"><v-icon size="15">mdi-rotate-right</v-icon></span>
             </template>
           </div>
-          <svg class="pb-strings" :class="{ 'strings--cut': stringing }" viewBox="0 0 100 56.25" preserveAspectRatio="none">
-            <path v-for="s in ropes" :key="s.id" :d="s.d" @click="store.cut(s.id)" />
+          <svg class="pb-strings" :viewBox="`0 0 100 ${100 / store.ratio}`" preserveAspectRatio="none">
+            <template v-for="s in ropes" :key="s.id">
+              <path :d="s.d" :class="{ 'rope--on': rope?.id === s.id }" :style="{ stroke: s.color ?? undefined }" />
+              <path :d="s.d" class="rope__grab" @click="rope = { id: s.id, at: [$event.clientX, $event.clientY] }" />
+            </template>
           </svg>
         </div>
+        <v-menu :model-value="!!rope" :target="rope?.at" location="top" offset="10" @update:model-value="open => !open && (rope = null)">
+          <BoardColors v-if="rope" :now="ropes.find(s => s.id === rope!.id)?.color ?? null" @pick="color => run(store.colorString(rope!.id, color))">
+            <v-btn size="small" variant="tonal" prepend-icon="mdi-content-cut" @click="run(store.cut(rope!.id))">{{ $t('playerBoard.cut') }}</v-btn>
+          </BoardColors>
+        </v-menu>
         <button v-if="!cards.length && !drag" type="button" class="bare empty" @click="$emit('find')"><v-icon size="40">mdi-image-plus</v-icon>{{ $t('playerBoard.empty') }}</button>
         <div v-if="stringing" class="hint"><v-icon size="18">mdi-vector-line</v-icon>{{ $t(from ? 'playerBoard.stringSecond' : 'playerBoard.stringFirst') }}<v-btn size="x-small" variant="tonal" @click="stringing = false">{{ $t('common.done') }}</v-btn></div>
         <button v-if="undo" type="button" class="bare hint hint--undo" @click="bringBack"><v-icon size="18">mdi-undo</v-icon>{{ $t('playerBoard.undo') }}</button>
-        <BoardTools v-if="current && current.board_id !== null && !drag && !stringing" ref="tools" :key="current.id" v-model:editing="editing" class="floating" :style="toolsAt" :card="current" :board-id="boardId" @remove="remove(current)" @picture="swapPicture(current)" />
       </div>
+    </div>
+
+    <!-- Its own line under the board: nothing on the board is ever covered -->
+    <div class="bar">
+      <BoardTools v-if="current && current.board_id !== null && !stringing" :key="current.id" v-model:editing="editing" :card="current" :board-id="boardId" @remove="remove(current)" @picture="swapPicture(current)" />
+      <span v-else-if="cards.length && !stringing" class="bar__hint">{{ $t('playerBoard.pickHint') }}</span>
     </div>
 
     <div class="under">
@@ -55,7 +75,8 @@
 </template>
 
 <script setup lang="ts">
-import { cardImage, cardName, NOTE_COLORS, stringPath, type PlayerCard } from '~~/types/player-board'
+import { cardImage, cardName, cardTop, NOTE_COLORS, stringPath, type PlayerCard } from '~~/types/player-board'
+import { BOARD_RIM } from '~~/types/player-board-look'
 
 const props = defineProps<{ boardId: number | null }>()
 defineEmits<{ find: [] }>()
@@ -66,15 +87,20 @@ const { t } = useI18n()
 const tone = useThemeTone()
 
 const cards = computed(() => (props.boardId ? store.on(props.boardId) : []))
-const look = computed(() => store.boards.find(b => b.id === props.boardId)?.look ?? 'cork')
+const back = computed(() => store.boards.find(b => b.id === props.boardId) ?? { look: 'cork' as const, image: null })
 const picked = ref<number | null>(null)
 const editing = ref(false)
 const current = computed(() => store.cards.find(c => c.id === picked.value) ?? null)
-const placeOf = (c: PlayerCard) => ({ left: `${c.x}%`, top: `${c.y}%`, width: `${c.w}%`, zIndex: c.z, transform: `rotate(${c.turn}deg)` })
+const placeOf = (c: PlayerCard) => ({ left: `${c.x}%`, top: `${cardTop(c, store.ratio)}%`, width: `${c.w}%`, zIndex: c.z, transform: `rotate(${c.turn}deg)` })
 const ropes = computed(() => store.strings.flatMap((s) => {
-  const [a, b] = [cards.value.find(c => c.id === s.a), cards.value.find(c => c.id === s.b)]
-  return a && b ? [{ id: s.id, d: stringPath(a, b) }] : []
+  const [a, b] = [s.a, s.b].map((id) => {
+    const c = cards.value.find(c => c.id === id)
+    return c && { x: c.x, y: cardTop(c, store.ratio), w: c.w }
+  })
+  return a && b ? [{ id: s.id, color: s.color, d: stringPath(a, b, store.ratio) }] : []
 }))
+/** The string that was clicked, and where */
+const rope = ref<{ id: number, at: [number, number] } | null>(null)
 function pick(id: number | null) {
   if (id !== picked.value) editing.value = false
   picked.value = id
@@ -144,7 +170,7 @@ function grabCard(e: PointerEvent, c: PlayerCard) {
   e.preventDefault()
   ;(e.currentTarget as HTMLElement).focus({ preventScroll: true })
   const r = stage.value!.getBoundingClientRect()
-  const [x, y] = [c.x, c.y]
+  const [x, y] = [c.x, cardTop(c, store.ratio)]
   const z = c.z === top() - 1 ? c.z : top()
   follow(e, (m) => {
     drag.value = { id: c.id }
@@ -202,35 +228,8 @@ defineExpose({
   carry: (e: PointerEvent, card: Partial<PlayerCard>, name: string, image: string | null) => carry(e, { image, name }, null, where => store.addCard({ ...card, ...where })),
 })
 
-// --- the little bar at a card: under it, or above when there's no room ---
-const els = new Map<number, HTMLElement>()
-function holdEl(id: number, el: unknown) {
-  if (el) els.set(id, el as HTMLElement)
-  else els.delete(id)
-}
-const tools = ref<{ $el: HTMLElement } | null>(null)
-const toolsAt = ref<Record<string, string>>({})
-function placeTools() {
-  const [el, box, own] = [picked.value === null ? null : els.get(picked.value), stage.value, tools.value?.$el]
-  if (!el || !box || !own) return
-  const [r, s, w, h] = [el.getBoundingClientRect(), box.getBoundingClientRect(), own.offsetWidth, own.offsetHeight]
-  const left = Math.min(Math.max(4, r.left - s.left + r.width / 2 - w / 2), Math.max(4, s.width - w - 4))
-  const under = r.bottom - s.top + 14
-  const above = r.top - s.top - h - 16
-  const y = under + h <= s.height ? under : above >= 0 ? above : Math.max(4, s.height - h - 6)
-  toolsAt.value = { left: `${left}px`, top: `${y}px` }
-}
-watch([current, editing, drag, tools], () => nextTick(placeTools), { deep: true, flush: 'post' })
-let sizes: ResizeObserver | undefined
-onMounted(() => {
-  sizes = new ResizeObserver(placeTools)
-  sizes.observe(stage.value!)
-  window.addEventListener('keydown', keys)
-})
-onBeforeUnmount(() => {
-  sizes?.disconnect()
-  window.removeEventListener('keydown', keys)
-})
+onMounted(() => window.addEventListener('keydown', keys))
+onBeforeUnmount(() => window.removeEventListener('keydown', keys))
 function keys(e: KeyboardEvent) {
   if ((e.target as HTMLElement).closest?.('input, textarea, [contenteditable], .v-overlay')) return
   if (e.key === 'Escape') {
@@ -303,6 +302,7 @@ const kit = [
   { key: 'photo', icon: 'mdi-image', color: '#7fb9d6', run: () => swapPicture(null) },
   { key: 'money', icon: 'mdi-hand-coin', color: '#e5b23c', run: () => make({ kind: 'money', title: t('playerBoard.reward') }) },
   { key: 'wanted', icon: 'mdi-account-alert', color: '#c99a5b', run: () => make({ kind: 'wanted' }) },
+  { key: 'missing', icon: 'mdi-account-search', color: '#8fb4c9', run: () => make({ kind: 'missing' }) },
   { key: 'string', icon: 'mdi-vector-line', color: '#d9564a', run: () => {
     pick(null)
     stringing.value = !stringing.value
@@ -312,7 +312,10 @@ const kit = [
 
 <style scoped>
 .frame {
+  /* Never taller than the window: the tools stay in reach */
+  width: min(100%, max(340px, 100vh - 380px) * var(--ratio) + 20px);
   padding: 10px;
+  margin: 0 auto;
   background: var(--rim);
   border-radius: 16px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
@@ -320,7 +323,7 @@ const kit = [
 .stage {
   position: relative;
   container-type: size;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--ratio);
   touch-action: none;
 }
 .stage--over::after {
@@ -390,13 +393,28 @@ const kit = [
 .pb-strings {
   z-index: 1000000;
 }
-.strings--cut path {
+.pb-strings .rope__grab {
   cursor: pointer;
   pointer-events: stroke;
+  stroke: transparent;
+  stroke-width: 1.3;
 }
-.strings--cut path:hover {
-  stroke: #ff7a6e;
+.pb-strings .rope--on,
+.pb-strings path:has(+ .rope__grab:hover) {
   stroke-width: 0.8;
+}
+.pin {
+  position: absolute;
+  top: -6cqw;
+  left: 44%;
+  z-index: 4;
+  width: 12cqw;
+  height: 12cqw;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.pin:hover {
+  box-shadow: 0 0 0 2px #fff;
 }
 .empty {
   position: absolute;
@@ -410,9 +428,31 @@ const kit = [
   font-weight: 600;
   color: rgba(255, 255, 255, 0.85);
 }
-.floating {
-  position: absolute;
+.bar {
+  position: relative;
   z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin-top: 10px;
+}
+/* The form lies over what's below instead of pushing it down */
+.bar :deep(.tools__form) {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: -1px;
+  left: -1px;
+  padding: 10px;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.45);
+}
+.bar__hint {
+  font-size: 14px;
+  opacity: 0.65;
 }
 .hint {
   position: absolute;
@@ -439,10 +479,11 @@ const kit = [
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 14px;
+  margin-top: 10px;
 }
 .kit {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .tool {

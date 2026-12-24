@@ -2,7 +2,7 @@
   <div class="map-card h-100 d-flex flex-column">
     <div class="flex-grow-1 position-relative map-card__view">
       <ClientOnly>
-        <MapsMapViewer v-if="details" :key="details.id" :map="details" scroll-spot="dashboard" :markers="markers" :areas="details.areas" @marker-click="open" />
+        <MapsMapViewer v-if="details" :key="details.id" :map="details" fit scroll-spot="dashboard" :markers="markers" :areas="details.areas" @marker-click="open" @shape="$emit('shape', { mapId: details.id, aspect: $event })" />
       </ClientOnly>
       <!-- The map's name, like a label on a real one; click it to look at another map -->
       <v-menu v-if="current" :disabled="maps.length < 2" location="top start">
@@ -24,7 +24,7 @@ import type { EntityPreviewType } from '~/components/shared/EntityPreviewDialog.
 
 /** A live map on the dashboard: pins in their category colours, click one to open it. */
 const props = defineProps<{ campaignId: number, mapId?: number | null }>()
-defineEmits<{ pick: [mapId: number] }>()
+defineEmits<{ pick: [mapId: number], shape: [shape: { mapId: number, aspect: number }] }>()
 const tabs = useEntityTabsStore()
 const places = usePlacesStore()
 

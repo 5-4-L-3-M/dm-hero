@@ -9,28 +9,17 @@
       <!-- The fight log turns into this by itself, so a second box would only cover something -->
       <template v-if="p.key === 'world' && logThere">
         <v-btn v-if="stream.shownPage(p.url)" size="small" variant="tonal" color="warning" prepend-icon="mdi-eye-off" @click="run(stream.toggleItem(stream.shownPage(p.url)!))">{{ $t('stream.pages.hideExtra') }}</v-btn>
-        <span v-else class="page__auto"><v-icon size="16">mdi-autorenew</v-icon>{{ $t('stream.pages.byItself') }}</span>
+        <v-chip v-else size="small" variant="tonal" prepend-icon="mdi-autorenew">{{ $t('stream.pages.inLog') }}<v-tooltip activator="parent" location="top">{{ $t('stream.pages.byItself') }}</v-tooltip></v-chip>
       </template>
-      <v-chip v-else-if="stream.on && stream.hasPage(p.url)" size="small" color="success" variant="tonal" prepend-icon="mdi-check">{{ $t('stream.pages.there') }}</v-chip>
-      <!-- The player board belongs exactly on the map: say which source that is and it fits itself -->
-      <v-menu v-else-if="stream.on && p.key === 'player'">
-        <template #activator="{ props: menu }">
-          <v-btn v-bind="menu" size="small" variant="tonal" color="primary" prepend-icon="mdi-plus">{{ $t('stream.pages.add') }}</v-btn>
-        </template>
-        <v-list density="compact">
-          <v-list-subheader>{{ $t('stream.pages.whichMap') }}</v-list-subheader>
-          <v-list-item v-for="i in stream.items" :key="i.id" :prepend-icon="sourceIcon(i.kind)" :title="i.name" @click="run(stream.addPageOver(p.name, p.url, i))" />
-          <v-divider class="my-1" />
-          <v-list-item prepend-icon="mdi-fullscreen" :title="$t('stream.pages.whole')" @click="run(stream.addPage(p.name, p.url, p.width, p.height))" />
-        </v-list>
-      </v-menu>
+      <StreamInObs v-else-if="stream.on && stream.hasPage(p.url)" :page="p" />
+      <StreamAddBoard v-else-if="stream.on && p.key === 'player'" />
       <v-btn v-else-if="stream.on" size="small" variant="tonal" color="primary" prepend-icon="mdi-plus" @click="run(stream.addPage(p.name, p.url, p.width, p.height))">{{ $t('stream.pages.add') }}</v-btn>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { sourceIcon, STREAM_PAGES } from '~/utils/streamRules'
+import { STREAM_PAGES } from '~/utils/streamRules'
 
 const stream = useStreamStore()
 const campaign = useCampaignStore()
@@ -72,8 +61,10 @@ async function copy(url: string) {
 }
 .page {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
+  justify-content: flex-end;
   min-height: 42px;
 }
 .page__icon {
@@ -85,17 +76,10 @@ async function copy(url: string) {
   border-radius: 9px;
   place-items: center;
 }
-.page__auto {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-  font-size: 13px;
-  opacity: 0.75;
-}
 .page__name {
-  flex: 1;
-  min-width: 0;
+  /* Buttons go under it before a name is ever cut into pieces */
+  flex: 1 1 96px;
+  min-width: min-content;
   padding-left: 6px;
-  overflow-wrap: anywhere;
 }
 </style>

@@ -1222,16 +1222,20 @@ server.registerTool('get_player_boards', {
 }, async ({ campaignId }) => asText((await callApi(`/api/player-board?campaignId=${campaignId}`)).body))
 
 server.registerTool('save_player_board_card', {
-  description: 'Add a card to a player board or change one. New cards go On deck unless boardId is given; players see a board that is live at once, so put cards on a live board only when the DM asked for it. Only the picture shows at first: turn show_name, show_info or show_amount on only when the DM wants it revealed. kind: photo (entity_id or image), note (title = its text), money (amount), wanted (entity_id, amount).',
+  description: 'Add a card to a player board or change one. New cards go On deck unless boardId is given; players see a board that is live at once, so put cards on a live board only when the DM asked for it. Only the picture shows at first: turn show_name, show_info or show_amount on only when the DM wants it revealed. kind: photo (entity_id or image), note (title = its text), money (amount), wanted or missing (a poster: entity_id, amount = the reward, info = last seen on a missing one).',
   inputSchema: {
     campaignId: z.number().int().positive(),
     cardId: z.number().int().positive().optional(),
     boardId: z.number().int().positive().nullable().optional().describe('null = On deck'),
-    kind: z.enum(['photo', 'note', 'money', 'wanted']).optional(),
+    kind: z.enum(['photo', 'note', 'money', 'wanted', 'missing']).optional().describe('An existing photo or poster can change between photo, wanted and missing'),
     entity_id: z.number().int().positive().optional(),
     title: z.string().max(1000).optional(),
     info: z.string().max(400).optional(),
     amount: z.string().max(60).optional(),
+    caption: z.string().max(200).optional().describe('The DM\'s own words under the picture; players see them at once, so never put a hidden name here'),
+    head: z.string().max(40).optional().describe('A poster\'s own headline instead of WANTED or MISSING'),
+    stamp: z.string().max(20).optional().describe('Across a poster, such as FOUND or CAUGHT; empty = none'),
+    pin: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Color of the pin'),
     show_picture: z.boolean().optional(),
     show_name: z.boolean().optional(),
     show_info: z.boolean().optional(),
@@ -1244,6 +1248,19 @@ server.registerTool('save_player_board_card', {
     ? await callApi(`/api/player-board/cards/${cardId}`, { method: 'PATCH', body })
     : await callApi('/api/player-board/cards', { method: 'POST', body })).body)
 })
+
+server.registerTool('save_companion', {
+  description: 'Put a companion, pet or summon beside a champion on the party bar and the stream (picture only there), or change one. New: playerId plus entity_id (an NPC) or a name. Existing: companionId (from GET /api/players/status, companions). out = with them right now, players see it at once.',
+  inputSchema: {
+    companionId: z.number().int().positive().optional(),
+    playerId: z.number().int().positive().optional(),
+    entity_id: z.number().int().positive().optional(),
+    name: z.string().max(80).optional(),
+    out: z.boolean().optional(),
+  },
+}, async ({ companionId, playerId, entity_id, ...fields }) => asText((companionId
+  ? await callApi(`/api/companions/${companionId}`, { method: 'PATCH', body: JSON.stringify(given(fields)) })
+  : await callApi('/api/companions', { method: 'POST', body: JSON.stringify(given({ player_id: playerId, entity_id, ...fields })) })).body))
 
 // ---------------------------------------------------------------------------
 // Tonight page, people cards, "not yet" notes, table rulings

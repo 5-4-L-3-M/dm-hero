@@ -41,3 +41,13 @@ export function tagline(description: string | null | undefined, slots: CardSlot[
   }
   return ''
 }
+
+/** Someone at a place, with what they are there (from the roster) */
+export interface PersonAt {
+  id: number
+  name: string
+  image: string | null
+  status: string | null
+  roles: string[]
+}
+export interface PeopleAt { here: PersonAt[], tied: PersonAt[] }
