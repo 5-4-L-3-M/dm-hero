@@ -73,7 +73,8 @@
     "champions": "Champions & gods",
     "songs": "Songs",
     "stream": "Stream",
-    "openMenu": "Open menu"
+    "openMenu": "Open menu",
+    "playerBoard": "Player board"
   },
   "themes": {
     "dark": "Dark (Midnight Tavern)",
@@ -5193,7 +5194,10 @@
       "there": "In OBS",
       "add": "Add to OBS",
       "byItself": "Comes up in the fight log's box between fights",
-      "hideExtra": "Hide the extra one"
+      "hideExtra": "Hide the extra one",
+      "player": "Player board",
+      "whichMap": "Which one is the map?",
+      "whole": "None, on the whole screen"
     },
     "owlbear": {
       "title": "Owlbear map follows you",
@@ -5236,5 +5240,84 @@
     "none": "Nothing matches these filters",
     "key": "What the symbols mean",
     "badges": "Counts at the bottom of a card"
+  },
+  "playerBoard": {
+    "send": "Send to the player board",
+    "sendDeck": "Keep it at hand, only you see it",
+    "sent": "Sent to {name}",
+    "map": "Map",
+    "onStream": "ON STREAM",
+    "inPlace": "Where the map is",
+    "backToMap": "Back to the map",
+    "showOnStream": "Show on stream",
+    "addBoard": "Board",
+    "boardName": "Name, only for you",
+    "removeBoard": "Delete this board",
+    "removeText": "\"{name}\" and every card on it go. Cards On deck stay.",
+    "editInQuests": "Change it in Quests",
+    "seeNow": "Players see this now",
+    "wouldSee": "What players would see",
+    "deck": "On deck",
+    "deckHint": "Only you see this. Drag up to put it on the board.",
+    "empty": "Search for something, drop a photo here, or add a note",
+    "emptyNote": "Empty note",
+    "onlyYou": "Only you",
+    "onlyYouHint": "Players don't see this card. Click to let them.",
+    "players": "Players",
+    "playersHint": "Players see this card. Click to keep it to yourself.",
+    "noteText": "Write something",
+    "amountHint": "50 gp",
+    "changePicture": "Other picture",
+    "reward": "Reward",
+    "resize": "Drag to resize",
+    "turn": "Drag to turn",
+    "undo": "Bring it back",
+    "stringFirst": "Click two cards. Click a string to cut it.",
+    "stringSecond": "Now the next card",
+    "saveError": "That didn't save. Try again.",
+    "uploadError": "That picture couldn't be added (8 MB at most).",
+    "looks": {
+      "cork": "Cork",
+      "slate": "Slate",
+      "felt": "Green felt",
+      "parchment": "Parchment"
+    },
+    "parts": {
+      "picture": "Picture",
+      "name": "Name",
+      "info": "Info",
+      "amount": "Amount"
+    },
+    "tools": {
+      "note": "Note",
+      "photo": "Picture",
+      "money": "Money",
+      "wanted": "Wanted",
+      "string": "String"
+    },
+    "do": {
+      "edit": "Change the text",
+      "pin": "Pin it in place",
+      "unpin": "Let it move again",
+      "deck": "Back to On deck",
+      "board": "Put it on the board",
+      "remove": "Take it away"
+    },
+    "find": {
+      "title": "Add anything",
+      "placeholder": "Name, or 50 gp",
+      "deck": "On deck",
+      "board": "On the board",
+      "none": "Nothing by that name.",
+      "typeMoney": "Type an amount, like 50 gp.",
+      "kinds": {
+        "person": "People",
+        "place": "Places",
+        "item": "Items",
+        "money": "Money",
+        "picture": "Pictures",
+        "other": "Everything else"
+      }
+    }
   }
 }

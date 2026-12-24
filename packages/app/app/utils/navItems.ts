@@ -34,6 +34,7 @@ export const NAV_ITEMS: Record<NavKey, NavItem> = {
   rollTables: { icon: fixed('mdi-dice-multiple'), title: 'nav.rollTables', to: '/roll-tables', needsCampaign: true },
   calendar: { icon: fixed('mdi-calendar'), title: 'calendar.title', to: '/calendar', needsCampaign: true },
   maps: { icon: fixed('mdi-map'), title: 'nav.maps', to: '/maps', needsCampaign: true },
+  playerBoard: { icon: fixed('mdi-bulletin-board'), title: 'nav.playerBoard', to: '/player-board', needsCampaign: true },
   stream: { icon: fixed('mdi-broadcast'), title: 'nav.stream', to: '/stream', needsCampaign: true },
   music: { icon: music => (music.isPlaying.value ? 'mdi-music-note' : 'mdi-music'), title: 'nav.music', to: '/music', needsCampaign: false },
   groups: { icon: fixed('mdi-folder-multiple'), title: 'nav.groups', to: '/groups', needsCampaign: true },

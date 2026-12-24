@@ -152,6 +152,7 @@
         <div class="d-flex align-center px-4 pt-3 pb-1 flex-shrink-0">
           <SharedEntityIcon :id="active.id" :type="active.type" class="mr-2" />
           <div class="text-title-large font-weight-medium text-truncate flex-grow-1">{{ active.name }}</div>
+          <SharedSendToBoard :entity-id="active.id" />
           <SharedPinButton :entity-id="active.id" variant="icon" size="small" />
         </div>
         <div class="d-flex flex-wrap ga-2 px-4 pb-2 flex-shrink-0">

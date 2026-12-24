@@ -73,7 +73,8 @@
     "champions": "Champions & Götter",
     "songs": "Lieder",
     "stream": "Stream",
-    "openMenu": "Menü öffnen"
+    "openMenu": "Menü öffnen",
+    "playerBoard": "Spielertafel"
   },
   "themes": {
     "dark": "Dunkel (Mitternachts-Taverne)",
@@ -5193,7 +5194,10 @@
       "there": "In OBS",
       "add": "Zu OBS",
       "byItself": "Erscheint zwischen Kämpfen im Kampflog-Feld",
-      "hideExtra": "Doppeltes ausblenden"
+      "hideExtra": "Doppeltes ausblenden",
+      "player": "Spielertafel",
+      "whichMap": "Welche Quelle ist die Karte?",
+      "whole": "Keine, über das ganze Bild"
     },
     "owlbear": {
       "title": "Owlbear-Karte folgt dir",
@@ -5236,5 +5240,84 @@
     "none": "Nichts passt zu diesen Filtern",
     "key": "Was die Symbole bedeuten",
     "badges": "Zahlen unten auf einer Karte"
+  },
+  "playerBoard": {
+    "send": "An die Spielertafel schicken",
+    "sendDeck": "Griffbereit, nur für dich sichtbar",
+    "sent": "Geschickt an {name}",
+    "map": "Karte",
+    "onStream": "IM STREAM",
+    "inPlace": "Wo die Karte ist",
+    "backToMap": "Zurück zur Karte",
+    "showOnStream": "Im Stream zeigen",
+    "addBoard": "Tafel",
+    "boardName": "Name, nur für dich",
+    "removeBoard": "Diese Tafel löschen",
+    "removeText": "\"{name}\" und alle Karten darauf verschwinden. Was griffbereit liegt, bleibt.",
+    "editInQuests": "In Quests ändern",
+    "seeNow": "Das sehen die Spieler gerade",
+    "wouldSee": "Das würden die Spieler sehen",
+    "deck": "Griffbereit",
+    "deckHint": "Nur du siehst das. Nach oben ziehen, um es an die Tafel zu hängen.",
+    "empty": "Etwas suchen, ein Foto hierher ziehen oder eine Notiz anlegen",
+    "emptyNote": "Leere Notiz",
+    "onlyYou": "Nur du",
+    "onlyYouHint": "Spieler sehen diese Karte nicht. Klicken, um sie zu zeigen.",
+    "players": "Spieler",
+    "playersHint": "Spieler sehen diese Karte. Klicken, um sie für dich zu behalten.",
+    "noteText": "Schreib etwas",
+    "amountHint": "50 GM",
+    "changePicture": "Anderes Bild",
+    "reward": "Belohnung",
+    "resize": "Ziehen für die Größe",
+    "turn": "Ziehen zum Drehen",
+    "undo": "Zurückholen",
+    "stringFirst": "Zwei Karten anklicken. Einen Faden anklicken, um ihn zu kappen.",
+    "stringSecond": "Jetzt die nächste Karte",
+    "saveError": "Das wurde nicht gespeichert. Versuch es noch einmal.",
+    "uploadError": "Das Bild konnte nicht hinzugefügt werden (höchstens 8 MB).",
+    "looks": {
+      "cork": "Kork",
+      "slate": "Schiefer",
+      "felt": "Grüner Filz",
+      "parchment": "Pergament"
+    },
+    "parts": {
+      "picture": "Bild",
+      "name": "Name",
+      "info": "Info",
+      "amount": "Betrag"
+    },
+    "tools": {
+      "note": "Notiz",
+      "photo": "Bild",
+      "money": "Geld",
+      "wanted": "Steckbrief",
+      "string": "Faden"
+    },
+    "do": {
+      "edit": "Text ändern",
+      "pin": "Festpinnen",
+      "unpin": "Wieder beweglich",
+      "deck": "Zurück zu Griffbereit",
+      "board": "An die Tafel hängen",
+      "remove": "Wegnehmen"
+    },
+    "find": {
+      "title": "Alles hinzufügen",
+      "placeholder": "Name oder 50 GM",
+      "deck": "Griffbereit",
+      "board": "An die Tafel",
+      "none": "Nichts mit diesem Namen.",
+      "typeMoney": "Einen Betrag eintippen, zum Beispiel 50 GM.",
+      "kinds": {
+        "person": "Personen",
+        "place": "Orte",
+        "item": "Gegenstände",
+        "money": "Geld",
+        "picture": "Bilder",
+        "other": "Alles andere"
+      }
+    }
   }
 }

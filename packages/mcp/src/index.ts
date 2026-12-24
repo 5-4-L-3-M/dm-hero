@@ -188,6 +188,7 @@ server.registerTool('what_can_i_do', {
     { area: 'Naval', canDo: 'put ships (from the ship table or custom) into an encounter for ship-to-ship combat; set a character\'s ship role and rank (Captain, First Mate, Master Bosun, …) via update_entities', askLike: '"Add the Whritekeel ship and a pirate Prowler to tonight\'s encounter" / "Make Cassian the Captain"' },
     { area: 'Champions and gods', canDo: 'gods and what they have a hold on, each champion\'s steps back to their god, goals with several ways in, how thin the veil is, songs', askLike: '"Give Lyra five ways to find the arch" / "The Tide has a secret hold on the inn"' },
     { area: 'The bigger world', canDo: 'add your own boards and cards, keep secrets with clues, mark things idea / canon / locked, put open decisions in front of you, note what you improvised, set up the Hubs page', askLike: '"Put a lost-goat notice on the wanted board" / "Lock Honor\'s death as canon"' },
+    { area: 'Player board', canDo: 'put people, places, pictures, notes and money On deck (only you see it) or on a board players see on the stream; everything but the picture stays hidden until you show it', askLike: '"Put the three suspects On deck" / "Add a note to the Old City board: who paid the stonecutter?"' },
     { area: 'Reference data', canDo: 'list and add custom classes and races', askLike: '"Add Gunslinger as a class"' },
     { area: 'Stat blocks & encounters', canDo: 'read and write NPC stat blocks; rename encounters, add/edit/remove participants (HP, initiative, combat notes); edit or remove ships', askLike: '"Make Edda a CR 6 caster" / "Give the boss 120 HP"' },
     { area: 'Anything else', canDo: 'reach every part of DM Hero through its API (list_api_routes + api_request): edit or delete sessions, calendar events, maps, documents, relations, tags, folders, groups, roll tables, shops, settings …', askLike: '"Move the festival to the 12th" / "Delete the old map marker"' },
@@ -1209,6 +1210,39 @@ server.registerTool('save_dm_screen_section', {
     ? await callApi(`/api/dashboard/reference/${sectionId}`, { method: 'PATCH', body: JSON.stringify({ title, body, icon }) })
     : await callApi('/api/dashboard/reference', { method: 'POST', body: JSON.stringify({ campaignId, title, body, icon }) })
   return asText(r.body)
+})
+
+// ---------------------------------------------------------------------------
+// Player board: what players see on the stream where the map is
+// ---------------------------------------------------------------------------
+
+server.registerTool('get_player_boards', {
+  description: 'Read the player boards: boards, cards (board_id null = On deck, only the DM sees those), strings between cards, and live = what is on the stream right now (null = the map).',
+  inputSchema: { campaignId: z.number().int().positive() },
+}, async ({ campaignId }) => asText((await callApi(`/api/player-board?campaignId=${campaignId}`)).body))
+
+server.registerTool('save_player_board_card', {
+  description: 'Add a card to a player board or change one. New cards go On deck unless boardId is given; players see a board that is live at once, so put cards on a live board only when the DM asked for it. Only the picture shows at first: turn show_name, show_info or show_amount on only when the DM wants it revealed. kind: photo (entity_id or image), note (title = its text), money (amount), wanted (entity_id, amount).',
+  inputSchema: {
+    campaignId: z.number().int().positive(),
+    cardId: z.number().int().positive().optional(),
+    boardId: z.number().int().positive().nullable().optional().describe('null = On deck'),
+    kind: z.enum(['photo', 'note', 'money', 'wanted']).optional(),
+    entity_id: z.number().int().positive().optional(),
+    title: z.string().max(1000).optional(),
+    info: z.string().max(400).optional(),
+    amount: z.string().max(60).optional(),
+    show_picture: z.boolean().optional(),
+    show_name: z.boolean().optional(),
+    show_info: z.boolean().optional(),
+    show_amount: z.boolean().optional(),
+    only_me: z.boolean().optional().describe('Stays on the board but players never see it'),
+  },
+}, async ({ campaignId, cardId, boardId, ...fields }) => {
+  const body = JSON.stringify({ campaignId, ...given(fields), ...(boardId === undefined ? {} : { board_id: boardId }) })
+  return asText((cardId
+    ? await callApi(`/api/player-board/cards/${cardId}`, { method: 'PATCH', body })
+    : await callApi('/api/player-board/cards', { method: 'POST', body })).body)
 })
 
 // ---------------------------------------------------------------------------

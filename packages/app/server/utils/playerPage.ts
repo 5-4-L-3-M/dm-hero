@@ -1,0 +1,86 @@
+import { stringPath } from '../../types/player-board'
+import { BOARD_CSS, COINS, noteSize } from '../../types/player-board-look'
+
+/**
+ * /display/player: lies over the map in OBS. See-through while the map is on, the board when one is.
+ * Cards keep their element, so moving one glides instead of blinking.
+ */
+export const PLAYER_PAGE = /* html */ `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Player board</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  #wall { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; }
+  #wall.on { opacity: 1; }
+  /* The board is 16:9; a frame of another shape gets more cork around it */
+  .pb-stage { inset: 0; margin: auto; width: min(100vw, 177.778vh); height: min(56.25vw, 100vh); }
+  .pb-card { transition: left .3s, top .3s, width .3s, transform .3s, opacity .3s; }
+  .pb-card.new { opacity: 0; }
+  #quest { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .35s; }
+  #quest.on { opacity: 1; }
+${BOARD_CSS}
+</style>
+</head>
+<body>
+<div id="wall"><div class="pb" id="bg"></div><div class="pb-stage"><div id="cards"></div><svg class="pb-strings" id="strings" viewBox="0 0 100 56.25" preserveAspectRatio="none"></svg></div></div>
+<iframe id="quest" title="" scrolling="no"></iframe>
+<script>
+  const params = new URLSearchParams(location.search)
+  const q = new URLSearchParams()
+  for (const k of ['campaign', 'board']) if (params.get(k)) q.set(k, params.get(k))
+  const $ = id => document.getElementById(id)
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  const noteSize = ${noteSize.toString()}
+  const stringPath = ${stringPath.toString()}
+  const lost = () => Object.assign(document.createElement('div'), { className: 'pb-nopic', textContent: '?' })
+  const pic = c => c.picture ? '<img class="pb-pic" alt="" src="' + esc(c.picture) + '" onerror="this.replaceWith(lost())">' : c.blank ? '<div class="pb-nopic">?</div>' : ''
+  const line = (cls, text) => text ? '<div class="' + cls + '">' + esc(text) + '</div>' : ''
+  const inside = c => '<div class="pb-paper"' + (c.color ? ' style="background:' + esc(c.color) + '"' : '') + '>'
+    + (c.kind === 'note' ? line('pb-name ' + noteSize(c.name), c.name)
+      : (c.kind === 'wanted' ? '<div class="pb-head">WANTED</div>' : '') + (c.kind === 'money' ? ${JSON.stringify(COINS)} : pic(c)) + line('pb-name', c.name) + line('pb-amount', c.amount) + line('pb-info', c.info)) + '</div>'
+  const cards = new Map()
+  let last = ''
+  function draw(d) {
+    $('wall').classList.toggle('on', d.show === 'board')
+    $('quest').classList.toggle('on', d.show === 'quest')
+    if (d.show === 'quest') {
+      const src = '/display/board?' + new URLSearchParams({ campaign: params.get('campaign') ?? '', board: d.quest })
+      if ($('quest').getAttribute('src') !== src) $('quest').src = src
+    }
+    if (d.show !== 'board') return
+    $('bg').className = 'pb pb--' + d.look
+    const there = new Set(d.cards.map(c => c.id))
+    for (const [id, c] of cards) if (!there.has(id)) { c.el.remove(); cards.delete(id) }
+    for (const c of d.cards) {
+      let card = cards.get(c.id)
+      if (!card) {
+        const el = document.createElement('div')
+        el.className = 'new'
+        $('cards').append(el)
+        cards.set(c.id, card = { el, html: '' })
+      }
+      const html = inside(c)
+      if (card.html !== html) card.el.innerHTML = card.html = html
+      Object.assign(card.el.style, { left: c.x + '%', top: c.y + '%', width: c.w + '%', zIndex: c.z, transform: 'rotate(' + c.turn + 'deg)' })
+      const fresh = card.el.className === 'new'
+      card.el.className = 'pb-card pb-card--' + c.kind + (fresh ? ' new' : '')
+      if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => card.el.classList.remove('new')))
+    }
+    const at = new Map(d.cards.map(c => [c.id, c]))
+    $('strings').innerHTML = d.strings.map(s => '<path d="' + stringPath(at.get(s.a), at.get(s.b)) + '"/>').join('')
+    $('strings').style.zIndex = 1e6
+  }
+  async function tick() {
+    try {
+      const text = await (await fetch('/display/player.json?' + q, { cache: 'no-store' })).text()
+      if (text !== last) draw(JSON.parse(last = text))
+    }
+    catch { /* DM Hero is closed or restarting: keep what's there */ }
+    setTimeout(tick, 600)
+  }
+  tick()
+</script>
+</body>
+</html>`

@@ -28,6 +28,7 @@
       <SharedTagPinner :entity-id="entity.id" @click.stop />
     </template>
     <template #tools>
+      <SharedSendToBoard :entity-id="entity.id" size="x-small" />
       <SharedPinButton :entity-id="entity.id" size="x-small" />
       <v-btn icon="mdi-pencil" size="x-small" variant="text" :title="$t('common.edit')" :aria-label="$t('common.edit')" @click="emit('edit', entity)" />
       <v-menu location="bottom end">

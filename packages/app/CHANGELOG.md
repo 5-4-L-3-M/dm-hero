@@ -1,5 +1,16 @@
 # @dm-hero/app
 
+## 1.50.0
+
+### Minor Changes
+
+- **Player board** (new page, under Play): boards of photos, notes, money and wanted posters that players see on the stream where the map is. Switch between the map and any board with one click, also from the Stream page. Quest boards marked "for players" can take the map's place too.
+- **Only what you show is shown**: a new card shows its picture and nothing else. Name, info and amount each have a switch, and a card can stay "only you". What's hidden isn't sent to the stream at all, not even in a file name.
+- **At the table**: drag cards, resize and turn them, pin them in place, tie string between them, take them away and bring them back.
+- **On deck**: a dock under the board that only you see. Keep things there and drag them up when it's time.
+- **Add anything**: search people, places, items, money and pictures from the board, or drop a photo on it. Every entry and picture has a "Send to the player board" button.
+- **Over the map in OBS**: on the Stream page, say which source is the map and the board lays itself exactly on top. It's see-through while the map is on.
+
 ## 1.49.0
 
 ### Minor Changes

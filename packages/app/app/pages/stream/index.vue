@@ -28,6 +28,8 @@
       <aside class="stream__side">
         <h2 class="stream__title"><v-icon size="18">mdi-layers</v-icon>{{ stream.current }}</h2>
         <StreamSources />
+        <h2 class="stream__title"><v-icon size="18">mdi-bulletin-board</v-icon>{{ $t('playerBoard.inPlace') }}</h2>
+        <StreamBoardSwitch />
         <h2 class="stream__title"><v-icon size="18">mdi-dice-d20</v-icon>{{ $t('stream.pages.title') }}</h2>
         <StreamPages />
         <StreamOwlbear />
@@ -36,6 +38,8 @@
     <template v-else>
       <StreamConnect />
       <div class="stream__below">
+        <h2 class="stream__title"><v-icon size="18">mdi-bulletin-board</v-icon>{{ $t('playerBoard.inPlace') }}</h2>
+        <StreamBoardSwitch />
         <h2 class="stream__title"><v-icon size="18">mdi-dice-d20</v-icon>{{ $t('stream.pages.title') }}</h2>
         <StreamPages />
         <StreamOwlbear />
