@@ -69,10 +69,11 @@
     },
     "tonight": "Tonight",
     "rules": "Rules",
-    "books": "Books",
+    "books": "Hubs",
     "champions": "Champions & gods",
     "songs": "Songs",
-    "stream": "Stream"
+    "stream": "Stream",
+    "openMenu": "Open menu"
   },
   "themes": {
     "dark": "Dark (Midnight Tavern)",
@@ -1752,7 +1753,24 @@
     "log": {
       "title": "Fight log",
       "empty": "Nothing yet. Every guided step is written here."
-    }
+    },
+    "danger": {
+      "easy": "Easy",
+      "low": "Low",
+      "moderate": "Moderate",
+      "high": "High",
+      "brutal": "Brutal"
+    },
+    "dangerHint": "How hard it is for the party at their level now. Everyone you haven't marked as an ally counts.",
+    "dangerUnknown": "{n} enemy has no CR or XP and isn't counted. | {n} enemies have no CR or XP and aren't counted.",
+    "nobodyYet": "Nobody in it yet",
+    "continue": "Continue",
+    "start": "Start",
+    "spare": "Backups",
+    "rename": "Rename",
+    "change": "Change who is in it",
+    "noCr": "No CR yet",
+    "noCrHint": "None of the enemies has a CR or XP in their stat block, so the app can't tell how hard this is."
   },
   "documents": {
     "title": "Documents",
@@ -1968,7 +1986,9 @@
     "betaWarning": "These features are in beta. Please create a backup of your database first.",
     "backupSettings": "Go to Backup Settings",
     "new": "New",
-    "filter": "Filter"
+    "filter": "Filter",
+    "status": "Status",
+    "done": "Done"
   },
   "groups": {
     "title": "Groups",
@@ -3420,7 +3440,8 @@
     "noCampaign": "Choose a campaign first",
     "tabs": {
       "run": "Run sheet",
-      "map": "Map"
+      "map": "Map",
+      "ready": "Ready board"
     },
     "heat": {
       "cold": "Cold",
@@ -3784,7 +3805,12 @@
     "required": "Required",
     "searchPlaceholder": "Search words, places, people…",
     "searchHint": "Looks through quest names, descriptions, rewards, objectives, givers, places and the story scenes tied to each quest",
-    "peoplePlaces": "People & places"
+    "peoplePlaces": "People & places",
+    "optionalKind": "Optional",
+    "emptyBoard": "No active quests. Pull one out of the rumors, or add a new one.",
+    "none": "Nothing matches",
+    "story": "What's behind it",
+    "noScenes": "Every scene played"
   },
   "formattingGuide": {
     "title": "Text formatting",
@@ -3836,15 +3862,15 @@
     "placeOrFaction": "Place or faction",
     "dragHint": "Drag to reorder",
     "doneEditing": "Done",
-    "newBook": "New roster",
-    "renameBook": "Rename roster",
-    "deleteBook": "Delete roster",
-    "bookActions": "Roster actions",
-    "bookName": "Roster name",
-    "bookNameHint": "A city, a region, a guild network…",
-    "deleteBookTitle": "Delete “{name}”?",
+    "newBook": "New hub",
+    "renameBook": "Rename hub",
+    "deleteBook": "Not a hub anymore",
+    "bookActions": "Hub actions",
+    "bookName": "Hub name",
+    "bookNameHint": "A city, a town, a ship",
+    "deleteBookTitle": "Take “{name}” off the hubs?",
     "deleteBookText": "Its places and roles move to “{other}”. Nothing else is deleted.",
-    "moveToBook": "Move to roster",
+    "moveToBook": "Move to another hub",
     "addingTo": "Adds to {name}"
   },
   "reputation": {
@@ -4184,7 +4210,13 @@
       "investigation": "Investigation"
     },
     "save": "Save",
-    "sheet": "Abilities, saves and skills"
+    "sheet": "Abilities, saves and skills",
+    "trained": "trained",
+    "expert": "expertise",
+    "trainHint": "Click a name: not trained, trained, expertise. Type over a number for your own.",
+    "spellHit": "Spell hit",
+    "spellDc": "Spell DC",
+    "casts": "Casts with this"
   },
   "rollTables": {
     "title": "Roll tables",
@@ -4192,12 +4224,9 @@
     "new": "New table",
     "edit": "Edit table",
     "roll": "Roll",
-    "rolled": "Rolled {n}",
     "noRow": "No row for that number",
     "noRows": "No rows yet.",
-    "rows": "{n} rows",
     "search": "Search tables and results",
-    "all": "All",
     "general": "General",
     "empty": "No roll tables yet",
     "emptyHint": "Make one, or paste a table from your notes — it reads 1-4 {'|'} result lines.",
@@ -4228,7 +4257,13 @@
     },
     "result": "Result",
     "columnsHint": "Split a row into columns with {'|'} — e.g. “Round 1 {'|'} CON save DC 10”. Name the columns here.",
-    "columnsPlaceholder": "Round {'|'} Save"
+    "columnsPlaceholder": "Round {'|'} Save",
+    "rollDie": "Roll {dice}",
+    "star": "Mark as important",
+    "unstar": "No longer important",
+    "clear": "Clear the result",
+    "open": "Show the rows",
+    "close": "Hide the rows"
   },
   "monsters": {
     "title": "Monsters",
@@ -4295,7 +4330,8 @@
       "immunities": "Immunities",
       "condition_immunities": "Condition Immunities",
       "senses": "Senses",
-      "languages": "Languages"
+      "languages": "Languages",
+      "spell_dc": "Spell DC"
     }
   },
   "icons": {
@@ -4310,14 +4346,16 @@
   "dmReference": {
     "title": "DM Screen",
     "search": "Search rules and reminders",
-    "expandAll": "Open all",
-    "collapseAll": "Close all",
     "noMatch": "Nothing matches",
     "sectionTitle": "Section title",
     "formatHint": "## heading · - bullet · Label: text · **bold**",
     "addSection": "Add section",
     "newSection": "New section",
-    "confirmDelete": "Delete the section \"{name}\"?"
+    "confirmDelete": "Delete the section \"{name}\"?",
+    "tiles": "Tiles",
+    "written": "Written out",
+    "earlier": "Move left",
+    "later": "Move right"
   },
   "naval": {
     "button": "Ships",
@@ -4540,7 +4578,16 @@
       "nothing": "Nothing to get back. Hit dice healing goes in the HP box above.",
       "hitDice": "Hit dice healing goes in the HP box above.",
       "go": "Rest"
-    }
+    },
+    "movedTo": "Where is the party?",
+    "findPlace": "Find a place",
+    "nearHere": "Close by",
+    "noPlace": "Place",
+    "openPlace": "Open this place",
+    "clearPlace": "Nowhere in particular",
+    "noSuchPlace": "No place with that name",
+    "giveInspiration": "Give {name} inspiration",
+    "useInspiration": "{name} uses inspiration"
   },
   "ladder": {
     "title": "Roll ladder",
@@ -4584,7 +4631,6 @@
     "onlyTonight": "Only tonight"
   },
   "tonight": {
-    "left": "{n} scene left | {n} scenes left",
     "addBox": "Add a box",
     "addNote": "Write a note in it",
     "rename": "Rename",
@@ -4603,26 +4649,28 @@
       "text": "Notes",
       "champions": "Who has something tonight",
       "scenes": "Scenes",
-      "order": "Scene order",
+      "order": "Tonight",
       "maybe": "If they go",
       "ideas": "Loose ideas",
       "people": "Who's here",
       "places": "Places",
-      "notyet": "Don't",
+      "notyet": "Not yet",
       "ready": "Ready board",
       "clocks": "Clocks",
       "rulings": "Table rulings",
-      "before": "Before you start",
+      "before": "Before we start",
       "town": "Town rules",
       "decisions": "Decide",
-      "harvest": "Made up at the table"
+      "harvest": "Made up tonight"
     },
     "champions": {
-      "has": "{n} scene tonight | {n} scenes tonight",
-      "nothing": "Nothing planned tonight",
-      "never": "No scene logged yet",
-      "since": "{n} session since their last scene | {n} sessions since their last scene",
-      "lastTime": "Had a scene last session"
+      "nothing": "Nothing yet",
+      "never": "No scene played yet",
+      "scenes": "{n} scene | {n} scenes",
+      "ideas": "{n} idea | {n} ideas",
+      "last": "Last scene: Session {n}",
+      "lastShort": "Last: Session {n}",
+      "neverShort": "None played yet"
     },
     "scenes": {
       "empty": "Drag a scene here",
@@ -4639,7 +4687,19 @@
       "page": "Open full page"
     },
     "places": {
-      "empty": "No places linked yet"
+      "empty": "No places linked yet",
+      "in": "In {place}",
+      "around": "Around {place}",
+      "there": "Here",
+      "connected": "Connected",
+      "via": "Part of: {scenes}",
+      "at": "Set to be in {place}",
+      "unknown": "No place set",
+      "toHere": "They're here",
+      "toConnected": "Not here, only connected",
+      "scenes": "What can happen",
+      "open": "Open the place",
+      "dragHint": "Drag someone onto a place to put them there"
     },
     "ready": {
       "picture": "Picture",
@@ -4647,7 +4707,10 @@
       "prices": "Prices",
       "addColumn": "+ Add your own column",
       "removeColumn": "Remove {name}"
-    }
+    },
+    "fight": "Start a fight",
+    "showAll": "Show all",
+    "inOrder": "All scenes, in order"
   },
   "rules": {
     "search": "Search",
@@ -4679,6 +4742,14 @@
       "int": "Intelligence",
       "wis": "Wisdom",
       "cha": "Charisma"
+    },
+    "conditionGroups": {
+      "act": "Can't act",
+      "move": "Can't move freely",
+      "sense": "Senses",
+      "mind": "Mind",
+      "body": "Worn down",
+      "own": "Your own"
     }
   },
   "bigWorld": {
@@ -4714,7 +4785,14 @@
       "cardText": "What it says",
       "reward": "Reward",
       "about": "About",
-      "aboutHint": "Its picture shows on the card"
+      "aboutHint": "Its picture shows on the card",
+      "ready": "One click",
+      "ideas": {
+        "wanted": "Wanted",
+        "missing": "Missing",
+        "jobs": "Jobs"
+      },
+      "settings": "Board settings"
     },
     "decisions": {
       "own": "Something else…",
@@ -4838,22 +4916,33 @@
       "open": "Pass time"
     },
     "books": {
-      "title": "Books",
-      "add": "New book",
+      "title": "Hubs",
+      "add": "New hub",
       "partyHere": "Party is here",
       "waiting": "{n} scene waiting | {n} scenes waiting",
       "openRoles": "{n} open role | {n} open roles",
-      "setUp": "Home, map and color",
-      "home": "Home",
-      "homeHint": "Everything inside it belongs to this book",
+      "setUp": "Place, name, map and color",
+      "home": "Place",
+      "homeHint": "Everything inside it belongs to this hub",
       "map": "Map",
-      "noMap": "No map yet. Pick one with the button above.",
+      "noMap": "No map yet.",
       "rulesHint": "How does this place work? Laws, customs, what gets you in trouble. Click to write.",
-      "threads": "Threads",
+      "threads": "Stories here",
       "noThreads": "Nothing going on here yet.",
       "champions": "Champion ties",
       "people": "People",
-      "more": "{n} more"
+      "more": "{n} more",
+      "about": "A hub is a place big enough to spend a whole session in: a city, a town, a ship. Shops and houses live inside it.",
+      "addHint": "Which place?",
+      "name": "Name",
+      "nameHint": "Goes by the place's own name unless you type another",
+      "places": "Shops and places",
+      "noPlaces": "No places inside it yet.",
+      "morePlaces": "{n} more",
+      "roster": "Who works where",
+      "remove": "Not a hub anymore",
+      "removeAsk": "Click again: its people move to {other}",
+      "rulesTitle": "How it works here"
     }
   },
   "formattedText": {
@@ -5102,12 +5191,50 @@
       "copy": "Copy the address",
       "copied": "Address copied",
       "there": "In OBS",
-      "add": "Add to OBS"
+      "add": "Add to OBS",
+      "byItself": "Comes up in the fight log's box between fights",
+      "hideExtra": "Hide the extra one"
     },
     "owlbear": {
       "title": "Owlbear map follows you",
       "you": "In your Owlbear: open Aevum, click \"Send my view\".",
       "screen": "In the OBS login's Owlbear: open Aevum, click \"Follow the DM's view\". In OBS, right-click the source and pick Interact to get there."
     }
+  },
+  "ruleInfo": {
+    "level": "Level {n}",
+    "cantrip": "Cantrip",
+    "concentration": "Concentration",
+    "ritual": "Ritual",
+    "atLevel": "From level {n}",
+    "noSpells": "No spells of this level on the sheet yet.",
+    "nothing": "Nothing written down for this yet.",
+    "mine": "Your version",
+    "official": "The rules",
+    "old": "2014 rules",
+    "components": "Components",
+    "add": "Add your own text",
+    "edit": "Edit your text",
+    "source": "Rules text: SRD 5.2.1 and 5.1 by Wizards of the Coast, CC BY 4.0.",
+    "title": "Abilities and spells",
+    "spells": "Level {n} spells",
+    "cantrips": "Cantrips",
+    "otherSpells": "Spells"
+  },
+  "listFilter": {
+    "filter": "Filter",
+    "near": "Near the party",
+    "status": "How they are",
+    "noStatus": "Status not set",
+    "kinds": "Kind",
+    "players": "Tied to a champion",
+    "factions": "Faction",
+    "places": "Place",
+    "more": "{n} more",
+    "found": "Nothing matches | 1 found | {n} found",
+    "clear": "Show all",
+    "none": "Nothing matches these filters",
+    "key": "What the symbols mean",
+    "badges": "Counts at the bottom of a card"
   }
 }

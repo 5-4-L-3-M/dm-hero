@@ -3,21 +3,25 @@
     :model-value="modelValue"
     :rail="rail"
     permanent
-    @click="$emit('update:rail', false)"
+    :class="{ 'nav-rail': rail }"
+    @click="openFrom"
     @update:model-value="$emit('update:model-value', $event)"
   >
     <!-- Fixed top: app title + active campaign -->
     <template #prepend>
       <v-list-item
-        :prepend-icon="rail ? 'mdi-dice-d20' : 'mdi-dice-d20'"
+        prepend-icon="mdi-dice-d20"
         :title="rail ? '' : 'DM Hero'"
+        :aria-label="rail ? $t('nav.openMenu') : undefined"
         nav
+        v-on="rail ? { click: () => $emit('update:rail', false) } : {}"
       >
-        <template #append>
+        <LayoutRailTip v-if="rail" :text="$t('nav.openMenu')" />
+        <template v-if="!rail" #append>
           <v-btn
-            :icon="rail ? 'mdi-chevron-right' : 'mdi-chevron-left'"
+            icon="mdi-chevron-left"
             variant="text"
-            @click.stop="$emit('update:rail', !rail)"
+            @click.stop="$emit('update:rail', true)"
           />
         </template>
       </v-list-item>
@@ -44,7 +48,9 @@
         color="primary"
         active
         @click="router.push('/campaigns')"
-      />
+      >
+        <LayoutRailTip v-if="rail" :text="$t('nav.chooseCampaign')" />
+      </v-list-item>
 
       <v-divider v-if="(activeCampaignName || !hasActiveCampaign) && !rail" />
     </template>
@@ -58,7 +64,9 @@
         :title="$t('nav.dashboard')"
         value="home"
         to="/"
-      />
+      >
+        <LayoutRailTip v-if="rail" :text="$t('nav.dashboard')" />
+      </v-list-item>
       <template v-for="{ entry, section, hidden } in rows" :key="entry">
         <v-divider v-if="isNavDivider(entry) || (section && rail)" v-show="!hidden" class="my-1" />
         <!-- A section heading: click to fold it away -->
@@ -85,6 +93,7 @@
           :class="{ 'encounter-active': entry === 'encounters' && hasCombatActive, 'music-active': entry === 'music' && music.isPlaying.value }"
           @click="entry === 'search' && $emit('search-click')"
         >
+          <LayoutRailTip v-if="rail" :text="$t(NAV_ITEMS[entry].title)" />
           <!-- Mini transport while a track is loaded (not in rail mode – no room) -->
           <template v-if="entry === 'music' && music.currentTrack.value && !rail" #append>
             <div class="d-flex align-center music-nav-controls">
@@ -99,10 +108,10 @@
               </v-btn>
             </div>
           </template>
-          <template v-else-if="entry === 'notes' && notesStore.pendingCount > 0" #append>
+          <template v-else-if="entry === 'notes' && notesStore.pendingCount > 0 && !rail" #append>
             <v-badge :content="notesStore.pendingCount" color="primary" inline />
           </template>
-          <template v-else-if="entry === 'gameTable' && isNew('gameTable')" #append>
+          <template v-else-if="entry === 'gameTable' && isNew('gameTable') && !rail" #append>
             <v-chip size="x-small" color="primary" variant="flat">
               {{ $t('common.new') }}
             </v-chip>
@@ -127,17 +136,23 @@
           prepend-icon="mdi-database"
           :title="rail ? '' : $t('nav.referenceData')"
           to="/reference-data"
-        />
+        >
+          <LayoutRailTip v-if="rail" :text="$t('nav.referenceData')" />
+        </v-list-item>
         <v-list-item
           prepend-icon="mdi-brush"
           :title="rail ? '' : $t('customize.title')"
           to="/customize"
-        />
+        >
+          <LayoutRailTip v-if="rail" :text="$t('customize.title')" />
+        </v-list-item>
         <v-list-item
           prepend-icon="mdi-cog"
           :title="rail ? '' : $t('nav.settings')"
           to="/settings"
-        />
+        >
+          <LayoutRailTip v-if="rail" :text="$t('nav.settings')" />
+        </v-list-item>
         <LayoutThemeSwitcher :rail="rail" />
       </v-list>
     </template>
@@ -221,14 +236,39 @@ watch(() => props.rail, (rail) => {
   if (rail) editing.value = false
 })
 
-defineEmits<{
+const emit = defineEmits<{
   'update:model-value': [value: boolean]
   'update:rail': [value: boolean]
   'search-click': []
 }>()
+
+// The narrow menu opens from its dice or an empty spot; an icon only goes to its page
+function openFrom(e: MouseEvent) {
+  if (props.rail && !(e.target as Element).closest('.v-list-item')) emit('update:rail', false)
+}
 </script>
 
 <style scoped>
+/* Narrow: each icon in the middle of the bar, and no scroll bar pushing it aside (the wheel still scrolls) */
+.nav-rail :deep(.v-navigation-drawer__content) {
+  scrollbar-width: none;
+}
+.nav-rail :deep(.v-navigation-drawer__content::-webkit-scrollbar) {
+  width: 0;
+}
+.nav-rail :deep(.v-list-item) {
+  display: flex;
+  justify-content: center;
+  padding-inline: 0;
+}
+.nav-rail :deep(.v-list-item__prepend) {
+  width: auto;
+}
+.nav-rail :deep(.v-list-item__spacer),
+.nav-rail :deep(.v-list-item__content),
+.nav-rail :deep(.v-list-item__append) {
+  display: none;
+}
 .nav-section {
   box-sizing: border-box;
   display: flex;

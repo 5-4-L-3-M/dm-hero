@@ -2,22 +2,30 @@ import { defineStore } from 'pinia'
 import type { StoryBeat } from '~~/types/story'
 import { sceneBlockOf, type TonightBlock, type TonightData, type TonightKind } from '~~/types/tonight'
 
+/** One place with everything about it, every scene in order, or a box at full length */
+export type TonightPanel = { kind: 'place', block: number, key: string } | { kind: 'scenes' } | { kind: 'box', block: number }
+
 /** The Tonight page: its boxes, and which scene list each scene is in. */
 export const useTonightStore = defineStore('tonight', {
   state: () => ({
     campaignId: null as number | null,
     loading: false,
     blocks: [] as TonightBlock[],
-    candles: {} as Record<number, number | null>,
+    lastScene: {} as Record<number, number | null>,
+    whereabouts: {} as Record<number, number>,
     pinned: [] as number[],
     stocked: [] as number[],
     /** Scenes folded open: still open when you come back to the page */
     openScenes: [] as number[],
+    /** What fills the panel on the right */
+    panel: null as TonightPanel | null,
   }),
 
   getters: {
-    main: s => s.blocks.filter(b => !b.side).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id),
-    aside: s => s.blocks.filter(b => b.side).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id),
+    main: s => s.blocks.filter(b => !b.side && b.kind !== 'ready').sort((a, b) => a.sort_order - b.sort_order || a.id - b.id),
+    aside: s => s.blocks.filter(b => b.side && b.kind !== 'ready').sort((a, b) => a.sort_order - b.sort_order || a.id - b.id),
+    /** Lives in Prep; its ticks are kept with the boxes */
+    ready: s => s.blocks.find(b => b.kind === 'ready') ?? null,
     lists: s => s.blocks.filter(b => b.kind === 'scenes'),
   },
 
@@ -48,6 +56,13 @@ export const useTonightStore = defineStore('tonight', {
       if (block) Object.assign(block, patch)
       const saved = await $fetch<TonightBlock>(`/api/tonight/blocks/${id}`, { method: 'PATCH', body: patch })
       if (block) Object.assign(block, saved)
+    },
+    /** Someone is there, or only connected; there means nowhere else */
+    async setHere(blockId: number, placeId: number, personId: number, on: boolean) {
+      const block = this.blocks.find(b => b.id === blockId)
+      if (!block) return
+      const here = Object.fromEntries(Object.entries(block.config.here ?? {}).filter(([k, v]) => !(on && v && k.endsWith(`:${personId}`))))
+      await this.change(blockId, { config: { ...block.config, here: { ...here, [`${placeId}:${personId}`]: on } } })
     },
     async remove(id: number) {
       this.blocks = this.blocks.filter(b => b.id !== id)

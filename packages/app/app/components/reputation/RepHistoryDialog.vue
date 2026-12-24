@@ -90,25 +90,21 @@ function formatWhen(iso: string) {
   padding: 8px 10px;
   border-radius: 10px;
   margin-bottom: 6px;
-  border-left: 4px solid transparent;
 }
 .log-row--good {
   background: rgba(var(--v-theme-success), 0.1);
-  border-left-color: rgb(var(--v-theme-success));
 }
 .log-row--good .v-icon {
   color: rgb(var(--v-theme-success));
 }
 .log-row--bad {
   background: rgba(var(--v-theme-error), 0.1);
-  border-left-color: rgb(var(--v-theme-error));
 }
 .log-row--bad .v-icon {
   color: rgb(var(--v-theme-error));
 }
 .log-row--warn {
   background: rgba(var(--v-theme-warning), 0.1);
-  border-left-color: rgb(var(--v-theme-warning));
 }
 .min-w-0 {
   min-width: 0;

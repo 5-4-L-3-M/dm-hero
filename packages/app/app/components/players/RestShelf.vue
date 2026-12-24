@@ -1,19 +1,18 @@
 <template>
   <div>
-    <!-- A campfire for a short rest, a bedroll for a long one -->
+    <!-- A chair for a short rest, the campfire for a long one -->
     <div class="rests">
-      <button type="button" class="bare rest" :class="{ 'rest--on': open === 'short' }" :style="{ '--rest': tone('#e8973f') }" :aria-expanded="open === 'short'" @click="toggle('short')">
+      <button type="button" class="bare rest" :class="{ 'rest--on': open === 'short' }" :style="{ '--rest': tone('#4f9d94') }" :aria-expanded="open === 'short'" @click="toggle('short')">
         <svg viewBox="0 0 56 48" width="58" height="50" aria-hidden="true">
-          <path d="M28 4 C31 12 40 16 39 27 C38 35 33 38 28 38 C23 38 18 35 17 27 C17 21 21 19 22 13 C25 15 26 17 26 20 C29 16 29 10 28 4 Z" class="rest__fill" />
-          <path d="M28 25 C31 28 32 30 32 33 C32 36 30 38 28 38 C26 38 24 36 24 33 C24 30 27 29 28 25 Z M8 45 L46 36 M10 36 L48 45" class="rest__line" />
+          <path d="M18 27 V9 a5 5 0 0 1 5 -5 H33 a5 5 0 0 1 5 5 V27 Z M14 27 H42 V33 H14 Z" class="rest__fill" />
+          <path d="M17 33 V45 M39 33 V45 M17 39 H39 M24 11 V21 M32 11 V21" class="rest__line" />
         </svg>
         {{ $t('party.rest.short') }}
       </button>
-      <button type="button" class="bare rest" :class="{ 'rest--on': open === 'long' }" :style="{ '--rest': tone('#5b78c7') }" :aria-expanded="open === 'long'" @click="toggle('long')">
-        <svg viewBox="0 0 84 48" width="87" height="50" aria-hidden="true">
-          <path d="M18 24 H74 C79 24 80 40 74 40 H18 Z" class="rest__fill" />
-          <circle cx="17" cy="30" r="12" class="rest__fill" />
-          <path d="M17 24 C23 24 24 32 18 33 C14 33 13 29 16 28 M34 24 V40 M58 24 V40 M4 43 H80 M62 5 C57 7 57 15 64 16 C60 19 53 16 53 10 C53 6 58 3 62 5 Z M73 8 V12 M71 10 H75" class="rest__line" />
+      <button type="button" class="bare rest" :class="{ 'rest--on': open === 'long' }" :style="{ '--rest': tone('#e8973f') }" :aria-expanded="open === 'long'" @click="toggle('long')">
+        <svg viewBox="0 0 56 48" width="58" height="50" aria-hidden="true">
+          <path d="M28 4 C31 12 40 16 39 27 C38 35 33 38 28 38 C23 38 18 35 17 27 C17 21 21 19 22 13 C25 15 26 17 26 20 C29 16 29 10 28 4 Z" class="rest__fill" />
+          <path d="M28 25 C31 28 32 30 32 33 C32 36 30 38 28 38 C26 38 24 36 24 33 C24 30 27 29 28 25 Z M8 45 L46 36 M10 36 L48 45" class="rest__line" />
         </svg>
         {{ $t('party.rest.long') }}
       </button>
@@ -38,7 +37,7 @@
 import { shortRestBack } from '~~/types/class-resources'
 import type { CombatResources } from '~~/types/encounter'
 
-/** Resting: pick the fire or the bedroll, see what comes back, done. */
+/** Resting: pick the chair or the fire, see what comes back, done. */
 const props = defineProps<{ id: number }>()
 const party = usePartyStore()
 const tone = useThemeTone()
@@ -80,14 +79,16 @@ async function rest() {
 
 <style scoped>
 .rests {
-  display: flex;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 6px;
 }
 .rest {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 12px;
+  gap: 8px;
+  padding: 4px 8px;
+  text-align: left;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;

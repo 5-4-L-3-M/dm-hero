@@ -13,6 +13,7 @@
         <span class="tscene__dots"><i v-for="c in mine" :key="c.id" :title="c.first" :style="{ background: c.color }" /></span>
         <ClockDial v-for="c in story.clocksOfBeat(beat.id)" :key="c.id" :size="c.clock_size" :filled="c.clock_filled" :diameter="20" readonly />
       </button>
+      <SharedStatusPill dot :model-value="beat.status" :options="looks.beats.value" @update:model-value="$event === 'played' ? emit('played') : story.updateBeat(beat.id, { status: $event as StoryBeat['status'] })" />
       <v-btn :icon="beat.skipped ? 'mdi-restore' : 'mdi-debug-step-over'" size="x-small" variant="text" :title="beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow')" @click="story.setSkipped(beat, !beat.skipped)" />
       <v-btn icon="mdi-check" size="x-small" variant="text" color="success" :title="$t('story.run.played')" @click="emit('played')" />
     </div>
@@ -59,6 +60,7 @@ const props = defineProps<{ beat: StoryBeat, number: number, upNext?: boolean }>
 const emit = defineEmits<{ played: [], takeOff: [], edit: [] }>()
 const story = useStoryBoardStore()
 const cards = useCardsStore()
+const looks = useStatusLooks()
 const { championsOf } = useChampions()
 const store = useTonightStore()
 const open = computed({

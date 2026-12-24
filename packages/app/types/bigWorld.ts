@@ -86,7 +86,7 @@ export interface HarvestItem {
   entity_type: string | null
 }
 
-/** A roster book as a part of the world: its place, map, house rules and everywhere that belongs to it */
+/** A hub: a place the party can spend a whole session in, with its map, house rules, people and everywhere inside it */
 export interface WorldBook {
   id: number
   name: string
@@ -99,6 +99,8 @@ export interface WorldBook {
   map_name: string | null
   map_image: string | null
   location_ids: number[]
+  /** Everywhere inside it; `listed` = has people on the roster */
+  places: Array<{ id: number, name: string, image_url: string | null, type: string | null, listed: boolean }>
   /** Factions on its roster */
   faction_ids: number[]
   /** People on its roster */

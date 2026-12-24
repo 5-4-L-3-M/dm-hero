@@ -1,6 +1,9 @@
 import type { CombatResources, CombatStatus } from './encounter'
 import type { LoadWarning } from './inventory'
 
+export const MAX_INSPIRATION = 2
+export const cleanInspiration = (v: unknown) => Math.min(MAX_INSPIRATION, Math.max(0, Math.round(Number(v) || 0)))
+
 /** A PC's HP, conditions and resources right now: from the running fight, or between fights */
 export interface PartyStatusEntry {
   id: number
@@ -10,6 +13,8 @@ export interface PartyStatusEntry {
   max_hp: number | null
   current_hp: number | null
   temp_hp: number
+  /** 0 to MAX_INSPIRATION */
+  inspiration: number
   /** Condition keys from types/combat-conditions.ts */
   conditions: string[]
   /** Spell slots and limited uses */
@@ -24,6 +29,7 @@ export interface PartyStatusEntry {
 export interface PartyStatusPatch {
   current_hp?: number | null
   temp_hp?: number | null
+  inspiration?: number
   conditions?: string[]
   resources?: CombatResources
 }

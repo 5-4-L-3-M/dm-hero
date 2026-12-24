@@ -2,6 +2,10 @@
   <v-sheet v-if="pc" border rounded="lg" class="champ" :style="{ '--res': tone('#9575cd') }">
     <!-- HP -->
     <section class="champ__part champ__part--hp">
+      <div class="champ__head">
+        <span>{{ $t('players.inspiration') }}</span>
+        <PlayersInspiration :id="id" />
+      </div>
       <PlayersHpEditor :id="id" />
     </section>
 
@@ -22,7 +26,7 @@
         </v-btn>
       </div>
       <div v-for="row in rows" :key="row.key" class="champ__res">
-        <span class="champ__res-name">{{ row.label }}</span>
+        <span class="champ__res-name"><SharedRuleName :rule="ruleOf(row)">{{ row.label }}</SharedRuleName></span>
         <template v-if="editing">
           <v-btn icon="mdi-minus" size="x-small" variant="text" :aria-label="$t('party.fewer', { name: row.label })" @click="setMax(row, row.max - 1)" />
           <span class="champ__max">{{ row.max }}</span>
@@ -68,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import { slotLevel, type RuleRef } from '~~/types/abilities'
 import type { CombatResources } from '~~/types/encounter'
 
 /** Everything about a champion that changes during play, in one place. */
@@ -92,6 +97,11 @@ const rows = computed<Row[]>(() => {
     ...Object.entries(r.uses).map(([k, v]) => ({ key: `u${k}`, name: k, kind: 'uses' as const, label: k, ...v })),
   ]
 })
+/** A slot level points at the spells that go in it, a use at the ability itself */
+function ruleOf(row: Row): RuleRef {
+  const level = row.kind === 'slots' ? Number(row.name) : slotLevel(row.name)
+  return level ? { name: row.label, owner: props.id, level } : { name: row.name, owner: props.id }
+}
 const slotCount = computed(() => Object.keys(pc.value?.resources.slots ?? {}).length)
 
 function save(change: (r: CombatResources) => void) {
@@ -137,7 +147,6 @@ function addSlot() {
 }
 .champ__part {
   padding: 12px 14px;
-  border-left: 4px solid var(--part);
 }
 .champ__part + .champ__part {
   border-top: 1px solid rgba(var(--v-theme-on-surface), 0.1);
@@ -155,6 +164,7 @@ function addSlot() {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  color: color-mix(in srgb, var(--part) 70%, rgb(var(--v-theme-on-surface)));
   font-weight: 700;
   margin-bottom: 6px;
 }

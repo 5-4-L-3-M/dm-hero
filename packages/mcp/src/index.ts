@@ -187,7 +187,7 @@ server.registerTool('what_can_i_do', {
     { area: 'World', canDo: 'faction agendas with progress clocks, dated world events on the in-game calendar', askLike: '"Advance the Tide Court\'s clock by 2" / "On the 3rd of Frostmoon the bridge collapses"' },
     { area: 'Naval', canDo: 'put ships (from the ship table or custom) into an encounter for ship-to-ship combat; set a character\'s ship role and rank (Captain, First Mate, Master Bosun, …) via update_entities', askLike: '"Add the Whritekeel ship and a pirate Prowler to tonight\'s encounter" / "Make Cassian the Captain"' },
     { area: 'Champions and gods', canDo: 'gods and what they have a hold on, each champion\'s steps back to their god, goals with several ways in, how thin the veil is, songs', askLike: '"Give Lyra five ways to find the arch" / "The Tide has a secret hold on the inn"' },
-    { area: 'The bigger world', canDo: 'add your own boards and cards, keep secrets with clues, mark things idea / canon / locked, put open decisions in front of you, note what you improvised, set up the Books page', askLike: '"Put a lost-goat notice on the wanted board" / "Lock Honor\'s death as canon"' },
+    { area: 'The bigger world', canDo: 'add your own boards and cards, keep secrets with clues, mark things idea / canon / locked, put open decisions in front of you, note what you improvised, set up the Hubs page', askLike: '"Put a lost-goat notice on the wanted board" / "Lock Honor\'s death as canon"' },
     { area: 'Reference data', canDo: 'list and add custom classes and races', askLike: '"Add Gunslinger as a class"' },
     { area: 'Stat blocks & encounters', canDo: 'read and write NPC stat blocks; rename encounters, add/edit/remove participants (HP, initiative, combat notes); edit or remove ships', askLike: '"Make Edda a CR 6 caster" / "Give the boss 120 HP"' },
     { area: 'Anything else', canDo: 'reach every part of DM Hero through its API (list_api_routes + api_request): edit or delete sessions, calendar events, maps, documents, relations, tags, folders, groups, roll tables, shops, settings …', askLike: '"Move the festival to the 12th" / "Delete the old map marker"' },
@@ -1218,7 +1218,7 @@ server.registerTool('save_dm_screen_section', {
 const given = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
 
 server.registerTool('get_tonight', {
-  description: 'Read the Tonight page: its boxes (id, kind, title, body, color, side = narrow column, sort_order), each player\'s candle (sessions since their last scene; null = none logged) and which places have a map pin or shop stock. Scenes come from the next-session list: see get_story_board.',
+  description: 'Read the Tonight page: its boxes (id, kind, title, body, color, side = narrow column, sort_order), lastScene (the last session number with a scene of theirs, per champion; null = none logged), whereabouts (person → place) and which places have a map pin or shop stock. Scenes come from the next-session list: see get_story_board.',
   inputSchema: { campaignId: z.number().int().positive() },
 }, async ({ campaignId }) => asText((await callApi(`/api/tonight?campaignId=${campaignId}`)).body))
 
@@ -1267,7 +1267,7 @@ async function saveWorldRow(list: string, id: number | undefined, remove: boolea
 }
 
 server.registerTool('get_world', {
-  description: 'Read the DM\'s own boards (e.g. a wanted board) with their cards, the roster books as parts of the world (home, map, town rules, which locations belong to each), secrets with their clues, marks (idea / canon / locked), open decisions, improv notes, gods, champion paths and goals, holds, veils and songs. Treat "idea" as not true yet. Anything locked can\'t be changed from here.',
+  description: 'Read the DM\'s own boards (e.g. a wanted board) with their cards, the hubs (cities, towns and ships the party can spend a session in: place, map, house rules, which locations are inside each), secrets with their clues, marks (idea / canon / locked), open decisions, improv notes, gods, champion paths and goals, holds, veils and songs. Treat "idea" as not true yet. Anything locked can\'t be changed from here.',
   inputSchema: { campaignId: z.number().int().positive() },
 }, async ({ campaignId }) => asText((await callApi(`/api/world?campaignId=${campaignId}`)).body))
 
@@ -1425,7 +1425,7 @@ server.registerTool('save_song', {
 }, async ({ campaignId, songId, remove, entityIds, ...f }) => saveWorldRow('songs', songId, remove, { campaignId, ...f, entity_ids: entityIds }))
 
 server.registerTool('save_book', {
-  description: 'Change a roster book as shown on the Books page (ids from get_world): name, homeId (the town it\'s about; everything inside belongs to it), mapId, color (#rrggbb), rules (how the place works: laws, customs, what gets you in trouble).',
+  description: 'Change a hub as shown on the Hubs page (ids from get_world, under books): homeId (the city, town or ship it is; everything inside belongs to it and it goes by that place\'s name), name (only for a name other than the place\'s), mapId, color (#rrggbb), rules (how the place works: laws, customs, what gets you in trouble).',
   inputSchema: {
     bookId: z.number().int().positive(),
     name: z.string().optional(),

@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3'
 import { CONDITIONS, conditionFor } from '../../types/combat-conditions'
 import type { CombatResources, CombatStatus } from '../../types/encounter'
-import type { PartyStatusEntry, PartyStatusPatch } from '../../types/party-status'
+import { cleanInspiration, type PartyStatusEntry, type PartyStatusPatch } from '../../types/party-status'
 import { classResources, cleanResources } from '../../types/class-resources'
 import { resourcesFromBlock } from '../../types/action-steps'
 import { loadWarning, readCarryBonus } from '../../types/inventory'
@@ -124,6 +124,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
         max_hp: f.max_hp,
         current_hp: Math.max(0, f.current_hp),
         temp_hp: f.temp_hp ?? 0,
+        inspiration: cleanInspiration(meta.inspiration),
         conditions: conditionsOf(db, f.id),
         resources: parseResources(f.resources) ?? own,
         load,
@@ -138,6 +139,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
       // Never set = at full health
       current_hp: r.current_hp ?? max,
       temp_hp: r.temp_hp ?? 0,
+      inspiration: cleanInspiration(meta.inspiration),
       conditions: parseConditions(r.conditions),
       resources: own,
       load,
@@ -165,6 +167,12 @@ export function setPartyStatus(db: Database.Database, entityId: number, patch: O
  * their own HP gets it when the fight ends.
  */
 export function changePartyStatus(db: Database.Database, entityId: number, patch: Omit<PartyStatusPatch, 'resources'> & { resources?: CombatResources | null }) {
+  // Lives with the champion, in a fight or out of it
+  if (patch.inspiration !== undefined) {
+    db.prepare('UPDATE entities SET metadata = json_set(COALESCE(metadata, \'{}\'), \'$.inspiration\', ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(cleanInspiration(patch.inspiration), entityId)
+  }
+  const { inspiration: _, ...rest } = patch
+  if (Object.values(rest).every(v => v === undefined)) return
   const pc = db.prepare('SELECT campaign_id FROM entities WHERE id = ?').get(entityId) as { campaign_id: number } | undefined
   const f = pc ? fightersOf(db, pc.campaign_id).get(entityId) : undefined
   if (!f || f.max_hp <= 0) return setPartyStatus(db, entityId, patch)

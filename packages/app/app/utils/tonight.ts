@@ -4,8 +4,8 @@ export const BOX_COLORS = ['#e5704b', '#d19a2a', '#3fa777', '#2fa8b5', '#4f8fe0'
 
 const LOOKS: Record<TonightKind, { icon: string, color: string }> = {
   text: { icon: 'mdi-text-box-outline', color: '#8a8f98' },
-  champions: { icon: 'mdi-candle', color: '#d19a2a' },
-  scenes: { icon: 'mdi-format-list-numbered', color: '#4f8fe0' },
+  champions: { icon: 'mdi-account-star', color: '#d19a2a' },
+  scenes: { icon: 'mdi-map-marker', color: '#3fa777' },
   people: { icon: 'mdi-account-group', color: '#2fa8b5' },
   places: { icon: 'mdi-map-marker', color: '#3fa777' },
   notyet: { icon: 'mdi-hand-back-left', color: '#d9534f' },
@@ -18,8 +18,8 @@ const LOOKS: Record<TonightKind, { icon: string, color: string }> = {
 const NAMED: Record<string, { icon: string, color: string }> = {
   before: { icon: 'mdi-clipboard-text-outline', color: '#d19a2a' },
   town: { icon: 'mdi-sign-text', color: '#9575cd' },
-  maybe: { icon: 'mdi-source-branch', color: '#9575cd' },
-  ideas: { icon: 'mdi-lightbulb-outline', color: '#8a8f98' },
+  maybe: { icon: 'mdi-map-marker-question', color: '#d19a2a' },
+  ideas: { icon: 'mdi-lightbulb-on-outline', color: '#e3c04f' },
   order: LOOKS.scenes,
 }
 

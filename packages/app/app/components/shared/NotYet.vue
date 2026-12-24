@@ -58,8 +58,7 @@ function change(n: NotYet, value: string) {
   align-items: center;
   gap: 6px;
   padding: 3px 4px 3px 8px;
-  border-left: 4px solid rgb(var(--v-theme-error));
-  border-radius: 3px 8px 8px 3px;
+  border-radius: 8px;
   background: rgba(var(--v-theme-error), 0.1);
 }
 .not-yet__text {
@@ -71,7 +70,8 @@ function change(n: NotYet, value: string) {
 .not-yet__add {
   padding: 2px 8px;
   font-size: 13px;
-  border-left: 4px dashed rgba(var(--v-theme-error), 0.45);
+  border: 1px dashed rgba(var(--v-theme-error), 0.45);
+  border-radius: 8px;
 }
 .not-yet__text:focus,
 .not-yet__add:focus {

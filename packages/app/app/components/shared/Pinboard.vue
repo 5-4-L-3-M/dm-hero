@@ -16,7 +16,6 @@ const campaignId = computed(() => campaignStore.activeCampaignId)
 const openEntry = useOpenEntry()
 const previewGroupId = ref<number | null>(null)
 const showGroupPreview = ref(false)
-const expanded = ref(true)
 const isDragging = ref(false)
 
 // Use store for pins - create a local copy for draggable
@@ -117,21 +116,15 @@ defineExpose({
 </script>
 
 <template>
-  <v-card class="pinboard-card" :class="{ 'pinboard-collapsed': !expanded }">
-    <v-card-title
-      class="pinboard-header d-flex align-center cursor-pointer"
-      @click="expanded = !expanded"
-    >
-      <v-icon class="mr-2" size="small">mdi-pin</v-icon>
-      {{ t('pinboard.title') }}
-      <v-chip size="x-small" class="ml-2" color="primary" variant="tonal">
-        {{ localPins.length }}
-      </v-chip>
-      <v-icon size="small" class="ml-1">{{ expanded ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
-    </v-card-title>
-
-    <v-expand-transition>
-      <div v-show="expanded" class="pinboard-body">
+  <!-- One button in the page's top row; the pinned names wait behind it -->
+  <div>
+    <v-menu :close-on-content-click="false" location="bottom end">
+      <template #activator="{ props: menu }">
+        <v-btn v-bind="menu" variant="tonal" prepend-icon="mdi-pin">
+          {{ t('pinboard.title') }}<span class="ml-2 font-weight-bold">{{ localPins.length }}</span>
+        </v-btn>
+      </template>
+      <v-card class="pinboard-card" border elevation="8">
         <v-card-text class="pinboard-content pa-2">
           <div v-if="loading" class="text-center py-4">
             <v-progress-circular indeterminate color="primary" size="24" />
@@ -183,35 +176,20 @@ defineExpose({
             </template>
           </draggable>
         </v-card-text>
-      </div>
-    </v-expand-transition>
-
+      </v-card>
+    </v-menu>
     <!-- Group Preview Dialog (handles member previews internally) -->
     <GroupsGroupPreviewDialog
       v-model="showGroupPreview"
       :group-id="previewGroupId"
     />
-  </v-card>
+  </div>
 </template>
 
 <style scoped>
-/* One row: the pin and its count, then the names */
 .pinboard-card {
-  display: flex;
-  align-items: flex-start;
-  border: 1px solid rgba(var(--v-theme-primary), 0.2);
-  border-radius: 10px;
-}
-
-.pinboard-header {
-  flex: 0 0 auto;
-  padding: 6px 4px 6px 12px;
-  font-size: 0.9rem;
-}
-
-.pinboard-body {
-  flex: 1;
-  min-width: 0;
+  width: 460px;
+  max-width: 92vw;
 }
 
 .pinboard-content {

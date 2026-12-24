@@ -13,12 +13,13 @@
     <GodsCards v-else-if="tab === 'gods'" />
 
     <template v-else-if="who">
-      <!-- Everyone at a glance: candle, god, how far along -->
+      <!-- Everyone at a glance: face, god, how far along, what's coming -->
       <div class="row">
         <button v-for="c in champions" :key="c.id" type="button" class="bare pick" :class="{ 'pick--on': c.id === who.id }" :style="{ '--pc': c.color }" :aria-pressed="c.id === who.id" @click="router.replace({ query: { ...route.query, who: c.id } })">
-          <ChampionsCandle :since="tonight.candles[c.id] ?? null" :color="c.color" />
+          <StoryFace :entity="c" :size="46" />
           <span class="pick__name">
             {{ c.first }}
+            <small class="pick__plan" :class="{ 'pick__plan--none': spotlight.get(c.id)?.nothing }">{{ spotlight.get(c.id)?.plan }}</small>
             <span class="pick__dots"><i v-for="(s, i) in world.pathOf(c.id)?.steps" :key="i" :class="{ on: i < world.pathOf(c.id)!.at }" :style="{ '--god': tone(world.godOf(world.pathOf(c.id)!.god_id)?.color ?? '#8a8f98') }" /></span>
           </span>
           <GodsSymbol v-if="world.pathOf(c.id)?.god_id" :god="world.godOf(world.pathOf(c.id)!.god_id)" :size="30" lit />
@@ -82,6 +83,8 @@ const router = useRouter()
 const world = useWorldStore()
 const story = useStoryBoardStore()
 const tonight = useTonightStore()
+const soon = useSpotlight()
+const spotlight = computed(() => new Map(soon.value.map(c => [c.id, c])))
 const campaign = useCampaignStore()
 const snackbar = useSnackbarStore()
 const tone = useThemeTone()
@@ -142,6 +145,16 @@ async function start() {
   min-width: 0;
   font-weight: 700;
 }
+.pick__plan {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+.pick__plan--none {
+  color: #e9b949;
+  opacity: 1;
+}
 .pick__dots {
   display: flex;
   flex-wrap: wrap;
@@ -166,7 +179,6 @@ async function start() {
   padding: 14px 18px 16px;
   border-radius: 14px;
   background: rgb(var(--v-theme-surface));
-  border-left: 4px solid var(--god, rgb(var(--v-theme-primary)));
 }
 .box__head {
   display: flex;

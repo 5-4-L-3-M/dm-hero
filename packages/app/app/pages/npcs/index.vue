@@ -42,7 +42,7 @@
       @open="onFolderOpen"
       @folder-deleted="onFolderDeleted"
     >
-      <SharedKindFilter v-model="pickedKind" :options="kindOptions" />
+      <SharedListFilter :filter="filter" kind="npc" words="npcs" :badges="['relations', 'items', 'locations', 'lore', 'players', 'documents', 'images']" />
     </SharedFolderRow>
 
     <!-- Folder-open view: contents above + pool below -->
@@ -113,7 +113,7 @@
     </div>
 
     <!-- NPC Cards with Search Overlay -->
-    <div v-else-if="!openedFolder && filteredNpcs && filteredNpcs.length > 0" class="position-relative">
+    <div v-else-if="!openedFolder && (filter.active.value || filteredNpcs.length > 0)" class="position-relative">
       <!-- Search Loading Overlay -->
       <v-overlay
         :model-value="searching"
@@ -131,6 +131,9 @@
         </div>
       </v-overlay>
 
+      <v-empty-state v-if="filter.active.value && !shownNpcs.length" icon="mdi-filter-off-outline" :title="$t('listFilter.none')">
+        <template #actions><v-btn variant="tonal" color="primary" @click="filter.clear()">{{ $t('listFilter.clear') }}</v-btn></template>
+      </v-empty-state>
       <SharedCardGrid>
         <NpcCard
           v-for="npc in shownNpcs" :key="npc.id"
@@ -228,7 +231,7 @@ import NpcCard from '../../components/npcs/NpcCard.vue'
 import NpcEditDialog from '../../components/npcs/NpcEditDialog.vue'
 import GroupPreviewDialog from '../../components/groups/GroupPreviewDialog.vue'
 
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const router = useRouter()
 
 // Use image download composable
@@ -723,7 +726,16 @@ async function confirmDelete() {
 // All relation/membership/item/lore management now handled by NpcEditDialog internally!
 const { look } = useCustomize()
 // Colored pills above the list: one click shows only that kind
-const { picked: pickedKind, options: kindOptions, shown: shownNpcs } = useKindFilter(() => filteredNpcs.value, e => toArray(e.metadata?.type), key => look('npcTypes', key))
+const statusLooks = useStatusLooks()
+const filter = useListFilter({
+  list: () => filteredNpcs.value,
+  all: () => (searchQuery.value?.trim() ? filteredNpcs.value : [...(npcs.value ?? [])].sort((a, b) => a.name.localeCompare(b.name))),
+  kindsOf: e => toArray(e.metadata?.type),
+  kindLook: key => look('npcTypes', key),
+  statusOf: e => e.metadata?.status ?? '',
+  statusLook: key => (key === NO_STATUS ? { label: t('listFilter.noStatus'), ...NO_STATUS_LOOK } : statusLooks.people.value.find(o => o.key === key) ?? { label: key, ...npcStatusLook(key) }),
+})
+const shownNpcs = filter.shown
 </script>
 
 <style scoped>

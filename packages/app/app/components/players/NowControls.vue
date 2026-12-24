@@ -1,13 +1,25 @@
 <template>
-  <!-- When it is: day, time of day, weather. Each is one click to open, one to pick. -->
-  <div v-if="now?.date" class="now">
-    <div v-if="!noDay" class="now__day">
-      <v-btn icon="mdi-chevron-left" size="x-small" variant="text" :aria-label="$t('party.dayBack')" @click="change({ days: -1 })" />
-      <NuxtLink to="/calendar" class="now__date">{{ now.date.day }} {{ now.date.month }}</NuxtLink>
-      <v-btn icon="mdi-chevron-right" size="x-small" variant="text" :aria-label="$t('party.dayNext')" @click="change({ days: 1 })" />
+  <!-- Where and when it is: place, day, time of day, weather. Each is one click to open, one to pick. -->
+  <div v-if="now?.date || (place && now)" class="now">
+    <PlayersPlacePicker v-if="place" />
+
+    <div v-if="now.date && !noDay" class="now__tile now__tile--day" :style="{ '--tile': tone('#c9705a') }">
+      <button type="button" class="bare now__step" :aria-label="$t('party.dayBack')" @click="change({ days: -1 })"><v-icon size="18">mdi-chevron-left</v-icon><v-tooltip activator="parent" location="bottom">{{ $t('party.dayBack') }}</v-tooltip></button>
+      <NuxtLink to="/calendar" class="now__date">
+        <!-- A page of the calendar with today's number on it -->
+        <svg viewBox="0 0 30 26" width="29" height="25" aria-hidden="true">
+          <rect x="1.5" y="3.5" width="27" height="21" rx="4" class="page" />
+          <path d="M1.5 9.5 V7.5 a4 4 0 0 1 4 -4 H24.5 a4 4 0 0 1 4 4 V9.5 Z" class="page__top" />
+          <path d="M9 1.5 V5 M21 1.5 V5" class="page__ring" />
+          <text x="15" y="21" class="page__day">{{ now.date.day }}</text>
+        </svg>
+        {{ now.date.month }}
+        <v-tooltip activator="parent" location="bottom">{{ [now.date.weekday, `${now.date.day} ${now.date.month} ${now.date.year}`, now.date.era].filter(Boolean).join(', ') }}</v-tooltip>
+      </NuxtLink>
+      <button type="button" class="bare now__step" :aria-label="$t('party.dayNext')" @click="change({ days: 1 })"><v-icon size="18">mdi-chevron-right</v-icon><v-tooltip activator="parent" location="bottom">{{ $t('party.dayNext') }}</v-tooltip></button>
     </div>
 
-    <v-menu location="bottom end">
+    <v-menu v-if="now.date" location="bottom end">
       <template #activator="{ props: menu }">
         <button v-bind="menu" type="button" class="bare now__tile" :style="{ '--tile': time ? tone(time.color) : 'transparent' }" :class="{ 'now__tile--empty': !time }">
           <SharedSky v-if="time" :sky="time.sky" :color="time.color" :width="32" lit />
@@ -20,7 +32,7 @@
       </v-card>
     </v-menu>
 
-    <v-menu v-model="weatherOpen" location="bottom end" :close-on-content-click="false">
+    <v-menu v-if="now.date" v-model="weatherOpen" location="bottom end" :close-on-content-click="false">
       <template #activator="{ props: menu }">
         <button v-bind="menu" type="button" class="bare now__tile" :style="{ '--tile': weather ? tone(weather.color) : 'transparent' }" :class="{ 'now__tile--empty': !weather }">
           <SharedSky v-if="weather" :sky="weather.sky" :color="weather.color" :width="32" lit />
@@ -50,7 +62,12 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ /** The day is already shown beside it */ noDay?: boolean }>()
+defineProps<{
+  /** The day is already shown beside it */
+  noDay?: boolean
+  /** Also where the party is */
+  place?: boolean
+}>()
 const party = usePartyStore()
 const snackbar = useSnackbarStore()
 const { t } = useI18n()
@@ -83,19 +100,42 @@ async function setTemp(value: string) {
   flex-wrap: wrap;
   gap: 6px;
 }
-.now__day {
-  display: flex;
-  align-items: center;
-  white-space: nowrap;
-}
 .now__date {
-  font-size: 13px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: inherit;
   text-decoration: none;
 }
-.now__date:hover {
-  text-decoration: underline;
+.now__step {
+  height: 100%;
+  border-radius: 6px;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.now__step:hover,
+.now__step:focus-visible {
+  opacity: 1;
+}
+.page {
+  fill: #fbf6ea;
+  stroke: var(--tile);
+  stroke-width: 1.6;
+}
+.page__top {
+  fill: var(--tile);
+}
+.page__ring {
+  fill: none;
+  stroke: rgb(var(--v-theme-on-surface));
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.page__day {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-anchor: middle;
+  fill: #2b2620;
 }
 .now__tile {
   display: inline-flex;
@@ -110,6 +150,11 @@ async function setTemp(value: string) {
   cursor: pointer;
   background: color-mix(in srgb, var(--tile) 26%, transparent);
   border: 1px solid color-mix(in srgb, var(--tile) 70%, transparent);
+}
+.now__tile--day {
+  gap: 1px;
+  padding: 0 2px;
+  cursor: default;
 }
 .now__tile--empty {
   border: 1px dashed rgba(var(--v-theme-on-surface), 0.35);

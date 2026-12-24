@@ -445,6 +445,16 @@ export const useEncounterStore = defineStore('encounter', {
       }
     },
 
+    /** Everyone in order, first turn up. The World Turn goes in by itself and stays last. */
+    async startCombat(): Promise<boolean> {
+      const enc = this.activeEncounter
+      if (!enc) return false
+      if (!enc.participants.some(p => p.kind === 'world')) await this.addSpecialTurn(enc.id, 'world')
+      await this.sortByInitiative()
+      const first = Math.max(0, this.participants.findIndex(takesTurn))
+      return this.updateEncounterStatus('active', { round: 1, current_turn_index: first })
+    },
+
     async saveNotepad(text: string): Promise<boolean> {
       if (!this.activeEncounter) return false
       try {

@@ -1,5 +1,24 @@
 # @dm-hero/app
 
+## 1.49.0
+
+### Minor Changes
+
+- **Tonight** is sorted by place: a picture for each place with the faces of who is really there, and who is only connected set apart. Click a place for its scenes, people and notes in a side panel. Champions show how much they have tonight and when they last had a scene.
+- **Quests** have their own page: active quests as posters, rumors and finished ones in piles to drop onto, and your own boards (Wanted, Missing, Jobs) next to them.
+- **Encounters**: a picture of the strongest foe, who is in it and how hard it is for your party (5.5e rules), with Start on every card.
+- **Hubs** (was Books): one page per town or ship with its places, people, open roles and stories. A new hub can start from any place.
+- **Character sheets do their own math**: modifiers, saves, skills, passive scores, to-hit and spell DC follow the scores and the level. What you typed over by hand stays. Champions' pages show the whole sheet.
+- **Inspiration**: two stars per champion on the party bar.
+- **One Filter button** on every list: status, kind, champion, faction, place, or near the party. A key says what each symbol means.
+- **Rules and roll tables** as colored tiles with icons and dice. Spells and features in text show what they do on hover and open at the side on click.
+- **Party bar**: where the party is and the date are tiles now; click the place to move them.
+- **Change a status** by clicking it, for people, quests and scenes.
+- **Hover previews** show the facts that matter, nothing cut off.
+- **Side tab** fits at any width. **Menu**: centered icons with names on hover; clicking an icon no longer opens the menu.
+- **Stream page**: "Where & when" isn't offered as a second box when the fight log is in OBS, because the log's box shows it between fights by itself.
+- New drawings for short rest (a chair) and long rest (a campfire).
+
 ## 1.48.0
 
 ### Minor Changes

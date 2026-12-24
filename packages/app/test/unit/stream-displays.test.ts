@@ -52,7 +52,7 @@ describe('where & when', () => {
     db.prepare('INSERT INTO calendar_weather (campaign_id, zone_id, year, month, day, weather_type, temperature) VALUES (?, NULL, 2, 2, 3, ?, 10)').run(campaign, 'rain')
 
     const w = displayWorld(db, campaign)
-    expect(w.place).toEqual({ name: 'Low-Fields', parent: 'Vaelrun' })
+    expect(w.place).toEqual({ id: expect.any(Number), name: 'Low-Fields', parent: 'Vaelrun' })
     // Day 33 since the start (20 in year 1, 10 in Frost, 3 in Thaw): weekday (33 - 1) % 3 = 2
     expect(w.date).toEqual({ day: 3, month: 'Thaw', year: 2, weekday: 'Star', era: 'AE' })
     expect(w.weather).toMatchObject({ type: 'rain', temperature: 10 })

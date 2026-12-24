@@ -1,48 +1,57 @@
 <template>
   <div>
-    <div class="d-flex align-center flex-wrap ga-2 mb-3">
-      <v-icon :color="board.color" size="26">{{ board.icon }}</v-icon>
+    <div class="bhead">
       <input :value="board.name" class="bare bname" maxlength="60" :aria-label="$t('bigWorld.board.name')" @change="rename" @keydown.enter="($event.target as HTMLInputElement).blur()" />
+      <v-switch :model-value="board.for_players" :label="$t('bigWorld.board.forPlayers')" color="success" density="compact" hide-details class="flex-grow-0" @update:model-value="store.change('boards', board.id, { for_players: !!$event })" />
+      <template v-if="board.for_players">
+        <v-btn size="small" variant="text" icon="mdi-monitor-eye" :title="$t('bigWorld.board.onStream')" :href="streamUrl" target="_blank" />
+        <v-btn size="small" variant="text" icon="mdi-content-copy" :title="$t('bigWorld.board.copyLink')" @click="copy" />
+      </template>
       <v-spacer />
-      <v-switch :model-value="board.for_players" :label="$t('bigWorld.board.forPlayers')" color="success" density="compact" hide-details @update:model-value="store.change('boards', board.id, { for_players: !!$event })" />
-      <v-btn v-if="board.for_players" size="small" variant="tonal" prepend-icon="mdi-monitor-eye" :href="streamUrl" target="_blank">{{ $t('bigWorld.board.onStream') }}</v-btn>
-      <v-btn v-if="board.for_players" size="small" variant="text" icon="mdi-content-copy" :title="$t('bigWorld.board.copyLink')" @click="copy" />
       <v-menu :close-on-content-click="false">
         <template #activator="{ props: menu }">
-          <v-btn v-bind="menu" icon="mdi-palette-outline" size="small" variant="text" :title="$t('bigWorld.board.look')" />
+          <v-btn v-bind="menu" icon="mdi-cog-outline" size="small" variant="text" :title="$t('bigWorld.board.settings')" />
         </template>
         <v-card class="pa-3" width="260" border elevation="8">
           <div class="d-flex flex-wrap ga-1 mb-2">
             <v-btn v-for="i in BOARD_ICONS" :key="i" :icon="i" size="small" :variant="board.icon === i ? 'flat' : 'text'" :aria-label="i" @click="store.change('boards', board.id, { icon: i })" />
           </div>
-          <div class="d-flex ga-2">
+          <div class="d-flex ga-2 mb-2">
             <button v-for="c in BOX_COLORS" :key="c" type="button" class="bare dot" :class="{ 'dot--on': board.color === c }" :style="{ background: c }" :aria-label="c" @click="store.change('boards', board.id, { color: c })" />
           </div>
+          <v-btn size="small" variant="text" color="error" prepend-icon="mdi-delete-outline" @click="removing = true">{{ $t('bigWorld.board.remove') }}</v-btn>
         </v-card>
       </v-menu>
-      <v-btn icon="mdi-delete-outline" size="small" variant="text" :title="$t('bigWorld.board.remove')" @click="removing = true" />
-      <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="edit(null)">{{ $t('bigWorld.board.addCard') }}</v-btn>
+      <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="edit(null)">{{ $t('bigWorld.board.addCard') }}</v-btn>
     </div>
 
     <draggable :model-value="board.cards" item-key="id" :animation="160" class="pins" @update:model-value="(list: BoardCard[]) => store.orderCards(board, list)">
       <template #item="{ element: c }: { element: BoardCard }">
-        <article class="pin" :class="`pin--${c.state}`" :style="{ '--pin': board.color }" tabindex="0" @click="edit(c)" @keydown.enter="edit(c)">
-          <v-img v-if="c.image_url" :src="`/uploads/${c.image_url}`" height="130" cover position="top" class="pin__pic" />
-          <div class="pin__title">{{ c.title }}</div>
-          <SharedFormattedText v-if="c.body" :text="c.body" class="pin__body" />
-          <div v-if="c.reward" class="pin__reward"><v-icon size="16">mdi-treasure-chest</v-icon>{{ c.reward }}</div>
-          <div class="pin__foot" @click.stop>
-            <SharedEntityLink v-if="c.entity_id && c.entity_type && c.entity_name" :id="c.entity_id" :type="c.entity_type" :name="c.entity_name" />
-            <v-spacer />
-            <button type="button" class="bare pin__state" :title="$t('bigWorld.board.nextState')" @click="store.changeCard(c, { state: next(c.state) })">
-              <v-icon size="15">{{ STATE_ICONS[c.state] }}</v-icon>{{ $t(`bigWorld.board.${c.state}`) }}
-            </button>
-          </div>
-        </article>
+        <QuestsPoster :title="c.title" :text="plain(c.body)" :color="board.color" :icon="board.icon" :image="c.image_url" :reward="c.reward" :status="c.state" :statuses="states" :dim="c.state === 'done'" @open="reading = c" @status="store.changeCard(c, { state: $event as CardState })" />
       </template>
     </draggable>
-    <button v-if="!board.cards.length" type="button" class="bare empty" @click="edit(null)">{{ $t('bigWorld.board.empty') }}</button>
+    <button v-if="!board.cards.length" type="button" class="bare empty" @click="edit(null)"><v-icon size="40" class="mb-2">{{ board.icon }}</v-icon><br />{{ $t('bigWorld.board.empty') }}</button>
 
+    <!-- To read; the pencil turns it into the form -->
+    <v-dialog :model-value="!!reading" max-width="520" scrollable @update:model-value="reading = null">
+      <v-card v-if="reading">
+        <v-img v-if="reading.image_url" :src="`/uploads/${reading.image_url}`" height="260" cover position="top" class="flex-grow-0" />
+        <v-card-title class="d-flex align-center ga-2 text-wrap">
+          <span class="flex-grow-1">{{ reading.title }}</span>
+          <SharedStatusPill :model-value="reading.state" :options="states" @update:model-value="store.changeCard(reading!, { state: $event as CardState })" />
+        </v-card-title>
+        <v-card-text>
+          <SharedFormattedText v-if="reading.body" :text="reading.body" class="mb-3" />
+          <div v-if="reading.reward" class="pin__reward"><v-icon size="18">mdi-treasure-chest</v-icon>{{ reading.reward }}</div>
+          <div v-if="reading.entity_id && reading.entity_type && reading.entity_name" class="mt-3"><SharedEntityLink :id="reading.entity_id" :type="reading.entity_type" :name="reading.entity_name" /></div>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn variant="tonal" prepend-icon="mdi-pencil" @click="edit(reading)">{{ $t('common.edit') }}</v-btn>
+          <v-spacer />
+          <v-btn variant="text" @click="reading = null">{{ $t('common.close') }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
     <v-dialog v-model="open" max-width="520">
       <v-card :title="editing ? $t('common.edit') : $t('bigWorld.board.addCard')">
         <v-card-text>
@@ -85,8 +94,15 @@ const snackbar = useSnackbarStore()
 const { t } = useI18n()
 
 const BOARD_ICONS = ['mdi-bulletin-board', 'mdi-account-search', 'mdi-skull', 'mdi-hammer-wrench', 'mdi-sword', 'mdi-ship-wheel', 'mdi-email-outline', 'mdi-gavel', 'mdi-paw', 'mdi-star']
-const STATE_ICONS: Record<CardState, string> = { open: 'mdi-circle-outline', taken: 'mdi-hand-back-right', done: 'mdi-check-circle' }
-const next = (s: CardState) => CARD_STATES[(CARD_STATES.indexOf(s) + 1) % CARD_STATES.length]!
+const STATE_LOOKS: Record<CardState, { icon: string, color: string }> = { open: { icon: 'mdi-circle-outline', color: '#4f8fe0' }, taken: { icon: 'mdi-hand-back-right', color: '#d19a2a' }, done: { icon: 'mdi-check-circle', color: '#3fa777' } }
+const states = computed(() => CARD_STATES.map(key => ({ key, label: t(`bigWorld.board.${key}`), ...STATE_LOOKS[key] })))
+const plain = (body: string) => body.replace(/[*_`>#[\]]+/g, '').replace(/\s+/g, ' ').trim()
+
+const readingId = ref<number | null>(null)
+const reading = computed({
+  get: () => props.board.cards.find(c => c.id === readingId.value) ?? null,
+  set: c => (readingId.value = c?.id ?? null),
+})
 
 const streamUrl = computed(() => `/display/board?campaign=${store.campaignId}&board=${props.board.id}`)
 async function copy() {
@@ -103,6 +119,7 @@ const open = ref(false)
 const editing = ref<BoardCard | null>(null)
 const form = ref({ title: '', body: '', reward: '', entity_id: null as number | null })
 function edit(c: BoardCard | null) {
+  reading.value = null
   editing.value = c
   form.value = { title: c?.title ?? '', body: c?.body ?? '', reward: c?.reward ?? '', entity_id: c?.entity_id ?? null }
   open.value = true
@@ -147,63 +164,23 @@ async function removeBoard() {
   outline: 2px solid rgb(var(--v-theme-on-surface));
   outline-offset: 2px;
 }
+.bhead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 16px;
+}
 .pins {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  align-items: start;
-  gap: 14px;
-}
-.pin {
-  overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-  border-top: 4px solid var(--pin);
-  background: rgb(var(--v-theme-surface));
-  cursor: grab;
-}
-.pin:hover,
-.pin:focus-visible {
-  border-color: var(--pin);
-}
-.pin--taken {
-  border-top-style: dashed;
-}
-.pin--done {
-  opacity: 0.45;
-}
-.pin__title {
-  padding: 10px 12px 0;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.pin__body {
-  padding: 4px 12px 0;
-  font-size: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 22px 18px;
 }
 .pin__reward {
   display: flex;
-  align-items: center;
   gap: 6px;
-  margin: 8px 12px 0;
+  align-items: center;
   font-weight: 600;
-  color: var(--pin);
-}
-.pin__foot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px 10px;
-  font-size: 13px;
-}
-.pin__state {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  cursor: pointer;
 }
 .empty {
   width: 100%;

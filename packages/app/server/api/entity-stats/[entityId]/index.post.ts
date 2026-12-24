@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
 
   const valuesJson = JSON.stringify(body.values || {})
 
+  const before = readSheet(db, entityId)
   db.prepare(`
     INSERT INTO entity_stats (entity_id, template_id, values_json)
     VALUES (?, ?, ?)
@@ -27,6 +28,7 @@ export default defineEventHandler(async (event) => {
       values_json = excluded.values_json,
       updated_at = datetime('now')
   `).run(entityId, body.template_id, valuesJson)
+  if (before?.hasStats) settleSheet(db, entityId, before)
 
   const row = db
     .prepare<unknown[], EntityStatsDbRow>(

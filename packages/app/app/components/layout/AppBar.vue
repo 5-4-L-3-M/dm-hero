@@ -30,6 +30,10 @@
       </v-btn>
     </ClientOnly>
 
+    <ClientOnly>
+      <QuickAccess />
+    </ClientOnly>
+
     <!-- How to format description text (headings, labels, bullets) -->
     <FormattingGuide />
 

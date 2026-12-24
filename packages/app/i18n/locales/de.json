@@ -69,10 +69,11 @@
     },
     "tonight": "Heute Abend",
     "rules": "Regeln",
-    "books": "Bücher",
+    "books": "Knotenpunkte",
     "champions": "Champions & Götter",
     "songs": "Lieder",
-    "stream": "Stream"
+    "stream": "Stream",
+    "openMenu": "Menü öffnen"
   },
   "themes": {
     "dark": "Dunkel (Mitternachts-Taverne)",
@@ -1752,7 +1753,24 @@
     "log": {
       "title": "Fight log",
       "empty": "Nothing yet. Every guided step is written here."
-    }
+    },
+    "danger": {
+      "easy": "Leicht",
+      "low": "Gering",
+      "moderate": "Mittel",
+      "high": "Hoch",
+      "brutal": "Brutal"
+    },
+    "dangerHint": "Wie schwer der Kampf für die Gruppe auf ihrer jetzigen Stufe ist. Alle, die nicht als Verbündete markiert sind, zählen mit.",
+    "dangerUnknown": "{n} Gegner ohne HG oder EP zählt nicht mit. | {n} Gegner ohne HG oder EP zählen nicht mit.",
+    "nobodyYet": "Noch niemand dabei",
+    "continue": "Weiter",
+    "start": "Starten",
+    "spare": "Reserve",
+    "rename": "Umbenennen",
+    "change": "Beteiligte ändern",
+    "noCr": "Noch kein HG",
+    "noCrHint": "Kein Gegner hat HG oder EP im Wertekasten, darum lässt sich nicht sagen, wie schwer der Kampf ist."
   },
   "documents": {
     "title": "Dokumente",
@@ -1968,7 +1986,9 @@
     "betaWarning": "Diese Funktionen sind in der Beta-Phase. Bitte erstelle vorher ein Backup deiner Datenbank.",
     "backupSettings": "Zu Backup-Einstellungen",
     "new": "Neu",
-    "filter": "Filter"
+    "filter": "Filter",
+    "status": "Status",
+    "done": "Fertig"
   },
   "groups": {
     "title": "Gruppen",
@@ -3420,7 +3440,8 @@
     "noCampaign": "Wähle zuerst eine Kampagne",
     "tabs": {
       "run": "Ablaufplan",
-      "map": "Karte"
+      "map": "Karte",
+      "ready": "Startklar"
     },
     "heat": {
       "cold": "Kalt",
@@ -3784,7 +3805,12 @@
     "required": "Pflicht",
     "searchPlaceholder": "Wörter, Orte, Personen suchen…",
     "searchHint": "Durchsucht Namen, Beschreibungen, Belohnungen, Ziele, Auftraggeber, Orte und die Story-Beats jeder Quest",
-    "peoplePlaces": "Personen & Orte"
+    "peoplePlaces": "Personen & Orte",
+    "optionalKind": "Optional",
+    "emptyBoard": "Keine aktiven Quests. Hol eine aus den Gerüchten oder leg eine neue an.",
+    "none": "Nichts passt",
+    "story": "Was dahintersteckt",
+    "noScenes": "Alle Szenen gespielt"
   },
   "formattingGuide": {
     "title": "Textformatierung",
@@ -3836,15 +3862,15 @@
     "placeOrFaction": "Ort oder Fraktion",
     "dragHint": "Ziehen zum Umsortieren",
     "doneEditing": "Fertig",
-    "newBook": "Neue Besetzungsliste",
-    "renameBook": "Liste umbenennen",
-    "deleteBook": "Liste löschen",
-    "bookActions": "Listen-Aktionen",
-    "bookName": "Name der Liste",
-    "bookNameHint": "Eine Stadt, eine Region, ein Gildennetz…",
-    "deleteBookTitle": "„{name}“ löschen?",
+    "newBook": "Neuer Knotenpunkt",
+    "renameBook": "Knotenpunkt umbenennen",
+    "deleteBook": "Kein Knotenpunkt mehr",
+    "bookActions": "Knotenpunkt-Aktionen",
+    "bookName": "Name des Knotenpunkts",
+    "bookNameHint": "Eine Stadt, ein Dorf, ein Schiff",
+    "deleteBookTitle": "„{name}“ von den Knotenpunkten nehmen?",
     "deleteBookText": "Ihre Orte und Rollen wandern nach „{other}“. Sonst wird nichts gelöscht.",
-    "moveToBook": "In Liste verschieben",
+    "moveToBook": "In anderen Knotenpunkt verschieben",
     "addingTo": "Wird zu {name} hinzugefügt"
   },
   "reputation": {
@@ -4184,7 +4210,13 @@
       "investigation": "Nachforschungen"
     },
     "save": "Rettung",
-    "sheet": "Attribute, Rettungswürfe und Fertigkeiten"
+    "sheet": "Attribute, Rettungswürfe und Fertigkeiten",
+    "trained": "geübt",
+    "expert": "Expertise",
+    "trainHint": "Namen anklicken: ungeübt, geübt, Expertise. Zahl überschreiben für eine eigene.",
+    "spellHit": "Zauberangriff",
+    "spellDc": "Zauber-SG",
+    "casts": "Zaubert hiermit"
   },
   "rollTables": {
     "title": "Würfeltabellen",
@@ -4192,12 +4224,9 @@
     "new": "Neue Tabelle",
     "edit": "Tabelle bearbeiten",
     "roll": "Würfeln",
-    "rolled": "Gewürfelt: {n}",
     "noRow": "Keine Zeile für diese Zahl",
     "noRows": "Noch keine Zeilen.",
-    "rows": "{n} Zeilen",
     "search": "Tabellen und Ergebnisse durchsuchen",
-    "all": "Alle",
     "general": "Allgemein",
     "empty": "Noch keine Würfeltabellen",
     "emptyHint": "Erstelle eine oder füge eine Tabelle aus deinen Notizen ein — Zeilen wie 1-4 {'|'} Ergebnis.",
@@ -4228,7 +4257,13 @@
     },
     "result": "Ergebnis",
     "columnsHint": "Teile eine Zeile mit {'|'} in Spalten – z. B. „Runde 1 {'|'} KON-Rettungswurf SG 10“. Benenne die Spalten hier.",
-    "columnsPlaceholder": "Runde {'|'} Rettungswurf"
+    "columnsPlaceholder": "Runde {'|'} Rettungswurf",
+    "rollDie": "{dice} würfeln",
+    "star": "Als wichtig markieren",
+    "unstar": "Nicht mehr wichtig",
+    "clear": "Ergebnis löschen",
+    "open": "Zeilen zeigen",
+    "close": "Zeilen verbergen"
   },
   "monsters": {
     "title": "Monster",
@@ -4295,7 +4330,8 @@
       "immunities": "Immunitäten",
       "condition_immunities": "Zustandsimmunitäten",
       "senses": "Sinne",
-      "languages": "Sprachen"
+      "languages": "Sprachen",
+      "spell_dc": "Zauber-SG"
     }
   },
   "icons": {
@@ -4310,14 +4346,16 @@
   "dmReference": {
     "title": "SL-Schirm",
     "search": "Regeln und Notizen durchsuchen",
-    "expandAll": "Alle öffnen",
-    "collapseAll": "Alle schließen",
     "noMatch": "Nichts gefunden",
     "sectionTitle": "Abschnittstitel",
     "formatHint": "## Überschrift · - Punkt · Label: Text · **fett**",
     "addSection": "Abschnitt hinzufügen",
     "newSection": "Neuer Abschnitt",
-    "confirmDelete": "Abschnitt \"{name}\" löschen?"
+    "confirmDelete": "Abschnitt \"{name}\" löschen?",
+    "tiles": "Kacheln",
+    "written": "Ausgeschrieben",
+    "earlier": "Nach links",
+    "later": "Nach rechts"
   },
   "naval": {
     "button": "Schiffe",
@@ -4540,7 +4578,16 @@
       "nothing": "Nichts zurückzubekommen. Heilung durch Trefferwürfel kommt oben ins TP-Feld.",
       "hitDice": "Heilung durch Trefferwürfel kommt oben ins TP-Feld.",
       "go": "Rasten"
-    }
+    },
+    "movedTo": "Wo ist die Gruppe?",
+    "findPlace": "Ort suchen",
+    "nearHere": "In der Nähe",
+    "noPlace": "Ort",
+    "openPlace": "Diesen Ort öffnen",
+    "clearPlace": "Kein bestimmter Ort",
+    "noSuchPlace": "Kein Ort mit diesem Namen",
+    "giveInspiration": "{name} Inspiration geben",
+    "useInspiration": "{name} nutzt Inspiration"
   },
   "ladder": {
     "title": "Wurfleiter",
@@ -4584,7 +4631,6 @@
     "onlyTonight": "Nur heute Abend"
   },
   "tonight": {
-    "left": "{n} Szene übrig | {n} Szenen übrig",
     "addBox": "Kasten hinzufügen",
     "addNote": "Notiz hineinschreiben",
     "rename": "Umbenennen",
@@ -4603,26 +4649,28 @@
       "text": "Notizen",
       "champions": "Wer hat heute etwas",
       "scenes": "Szenen",
-      "order": "Reihenfolge",
+      "order": "Heute Abend",
       "maybe": "Falls sie hingehen",
       "ideas": "Lose Ideen",
       "people": "Wer ist hier",
       "places": "Orte",
-      "notyet": "Nicht",
+      "notyet": "Noch nicht",
       "ready": "Bereit?",
       "clocks": "Uhren",
       "rulings": "Hausregeln",
-      "before": "Vor dem Start",
+      "before": "Bevor es losgeht",
       "town": "Regeln vor Ort",
       "decisions": "Entscheiden",
-      "harvest": "Am Tisch erfunden"
+      "harvest": "Heute erfunden"
     },
     "champions": {
-      "has": "{n} Szene heute | {n} Szenen heute",
-      "nothing": "Heute nichts geplant",
-      "never": "Noch keine Szene erfasst",
-      "since": "{n} Sitzung seit der letzten Szene | {n} Sitzungen seit der letzten Szene",
-      "lastTime": "Hatte letzte Sitzung eine Szene"
+      "nothing": "Noch nichts",
+      "never": "Noch keine Szene gespielt",
+      "scenes": "{n} Szene | {n} Szenen",
+      "ideas": "{n} Idee | {n} Ideen",
+      "last": "Letzte Szene: Sitzung {n}",
+      "lastShort": "Zuletzt: Sitzung {n}",
+      "neverShort": "Noch keine gespielt"
     },
     "scenes": {
       "empty": "Szene hierher ziehen",
@@ -4639,7 +4687,19 @@
       "page": "Ganze Seite öffnen"
     },
     "places": {
-      "empty": "Noch keine Orte verknüpft"
+      "empty": "Noch keine Orte verknüpft",
+      "in": "In {place}",
+      "around": "Rund um {place}",
+      "there": "Hier",
+      "connected": "Verbunden",
+      "via": "Teil von: {scenes}",
+      "at": "Laut Eintrag in {place}",
+      "unknown": "Kein Ort eingetragen",
+      "toHere": "Ist hier",
+      "toConnected": "Nicht hier, nur verbunden",
+      "scenes": "Was passieren kann",
+      "open": "Ort öffnen",
+      "dragHint": "Zieh jemanden auf einen Ort, um die Person dorthin zu setzen"
     },
     "ready": {
       "picture": "Bild",
@@ -4647,7 +4707,10 @@
       "prices": "Preise",
       "addColumn": "+ Eigene Spalte",
       "removeColumn": "{name} entfernen"
-    }
+    },
+    "fight": "Kampf starten",
+    "showAll": "Alles zeigen",
+    "inOrder": "Alle Szenen der Reihe nach"
   },
   "rules": {
     "search": "Suchen",
@@ -4679,6 +4742,14 @@
       "int": "Intelligenz",
       "wis": "Weisheit",
       "cha": "Charisma"
+    },
+    "conditionGroups": {
+      "act": "Kann nicht handeln",
+      "move": "Kann sich nicht frei bewegen",
+      "sense": "Sinne",
+      "mind": "Geist",
+      "body": "Geschwächt",
+      "own": "Eigene"
     }
   },
   "bigWorld": {
@@ -4714,7 +4785,14 @@
       "cardText": "Was draufsteht",
       "reward": "Belohnung",
       "about": "Über",
-      "aboutHint": "Das Bild erscheint auf der Karte"
+      "aboutHint": "Das Bild erscheint auf der Karte",
+      "ready": "Ein Klick",
+      "ideas": {
+        "wanted": "Gesucht",
+        "missing": "Vermisst",
+        "jobs": "Aufträge"
+      },
+      "settings": "Tafel einrichten"
     },
     "decisions": {
       "own": "Etwas anderes…",
@@ -4838,22 +4916,33 @@
       "open": "Zeit vergeht"
     },
     "books": {
-      "title": "Bücher",
-      "add": "Neues Buch",
+      "title": "Knotenpunkte",
+      "add": "Neuer Knotenpunkt",
       "partyHere": "Gruppe ist hier",
       "waiting": "{n} Szene wartet | {n} Szenen warten",
       "openRoles": "{n} offene Rolle | {n} offene Rollen",
-      "setUp": "Heimat, Karte und Farbe",
-      "home": "Heimat",
-      "homeHint": "Alles darin gehört zu diesem Buch",
+      "setUp": "Ort, Name, Karte und Farbe",
+      "home": "Ort",
+      "homeHint": "Alles darin gehört zu diesem Knotenpunkt",
       "map": "Karte",
-      "noMap": "Noch keine Karte. Wähle eine mit dem Knopf oben.",
+      "noMap": "Noch keine Karte.",
       "rulesHint": "Wie funktioniert dieser Ort? Gesetze, Bräuche, was Ärger bringt. Zum Schreiben klicken.",
-      "threads": "Handlungsstränge",
+      "threads": "Geschichten hier",
       "noThreads": "Hier ist noch nichts los.",
       "champions": "Verbindungen der Champions",
       "people": "Leute",
-      "more": "{n} weitere"
+      "more": "{n} weitere",
+      "about": "Ein Knotenpunkt ist ein Ort, an dem man eine ganze Sitzung verbringen kann: eine Stadt, ein Dorf, ein Schiff. Läden und Häuser liegen darin.",
+      "addHint": "Welcher Ort?",
+      "name": "Name",
+      "nameHint": "Heißt wie der Ort, außer du gibst einen anderen Namen ein",
+      "places": "Läden und Orte",
+      "noPlaces": "Noch keine Orte darin.",
+      "morePlaces": "{n} weitere",
+      "roster": "Wer arbeitet wo",
+      "remove": "Kein Knotenpunkt mehr",
+      "removeAsk": "Nochmal klicken: Die Leute wandern nach {other}",
+      "rulesTitle": "So läuft es hier"
     }
   },
   "formattedText": {
@@ -5102,12 +5191,50 @@
       "copy": "Adresse kopieren",
       "copied": "Adresse kopiert",
       "there": "In OBS",
-      "add": "Zu OBS"
+      "add": "Zu OBS",
+      "byItself": "Erscheint zwischen Kämpfen im Kampflog-Feld",
+      "hideExtra": "Doppeltes ausblenden"
     },
     "owlbear": {
       "title": "Owlbear-Karte folgt dir",
       "you": "In deinem Owlbear: Aevum öffnen, \"Send my view\" klicken.",
       "screen": "Im Owlbear des OBS-Logins: Aevum öffnen, \"Follow the DM's view\" klicken. In OBS kommst du per Rechtsklick auf die Quelle und Interagieren dorthin."
     }
+  },
+  "ruleInfo": {
+    "level": "Grad {n}",
+    "cantrip": "Zaubertrick",
+    "concentration": "Konzentration",
+    "ritual": "Ritual",
+    "atLevel": "Ab Stufe {n}",
+    "noSpells": "Noch keine Zauber dieses Grades auf dem Bogen.",
+    "nothing": "Dazu steht noch nichts.",
+    "mine": "Deine Version",
+    "official": "Die Regeln",
+    "old": "Regeln von 2014",
+    "components": "Komponenten",
+    "add": "Eigenen Text hinzufügen",
+    "edit": "Eigenen Text bearbeiten",
+    "source": "Regeltext: SRD 5.2.1 und 5.1 von Wizards of the Coast, CC BY 4.0.",
+    "title": "Fähigkeiten und Zauber",
+    "spells": "Zauber des {n}. Grades",
+    "cantrips": "Zaubertricks",
+    "otherSpells": "Zauber"
+  },
+  "listFilter": {
+    "filter": "Filter",
+    "near": "In der Nähe der Gruppe",
+    "status": "Wie es ihnen geht",
+    "noStatus": "Status nicht gesetzt",
+    "kinds": "Art",
+    "players": "Verbunden mit Held",
+    "factions": "Fraktion",
+    "places": "Ort",
+    "more": "{n} weitere",
+    "found": "Nichts passt | 1 gefunden | {n} gefunden",
+    "clear": "Alle zeigen",
+    "none": "Nichts passt zu diesen Filtern",
+    "key": "Was die Symbole bedeuten",
+    "badges": "Zahlen unten auf einer Karte"
   }
 }

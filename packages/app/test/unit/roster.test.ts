@@ -125,10 +125,11 @@ describe('NPC roster', () => {
     const port = entity('Location', 'Saltmere', null, { type: 'city' })
     const docks = entity('Location', 'The Docks', port, { type: 'district' })
 
+    // The first hub goes by the city its places are in
     // A first roster exists from the start; places land there by default
     await roster('POST', 'roles', { campaignId, location_id: inn, role: 'Barkeep' })
     let all = await roster<Roster>('GET', '', undefined, { campaignId })
-    expect(all.books.map(b => b.name)).toEqual(['Main roster'])
+    expect(all.books.map(b => b.name)).toEqual(['Vaelrun City'])
     const main = all.books[0]!
     expect(all.places[0]!.book_id).toBe(main.id)
 

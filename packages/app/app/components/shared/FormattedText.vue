@@ -46,9 +46,17 @@ import { OWN_ENTRY } from '~/composables/useNameIndex'
  * Names link to their entry and rules terms stand out. `fold`: every heading
  * becomes a coloured section that opens and closes; what's open is remembered per heading.
  */
-const props = defineProps<{ text: string | null | undefined, fold?: boolean }>()
+const props = defineProps<{
+  text: string | null | undefined
+  fold?: boolean
+  /** The spell or ability this text explains: its own name isn't a link here */
+  about?: string
+  /** Text that explains rules: conditions and advantage stand out too */
+  rules?: boolean
+}>()
 const tone = useThemeTone()
 const names = useNameIndex()
+const ruleNames = useRuleNames()
 const own = inject(OWN_ENTRY, ref(null))
 
 const { t } = useI18n()
@@ -68,7 +76,8 @@ function firstWords(blocks: TextBlock[]): string {
 
 const blocks = computed(() => {
   const seen = new Set<number>(own.value ? [own.value] : [])
-  const line = (parts: InlinePart[]) => decorate(parts, names.value, seen)
+  const known = { names: ruleNames.value, seen: new Set<string>(props.about ? [props.about] : []) }
+  const line = (parts: InlinePart[]) => decorate(parts, names.value, seen, known, props.rules)
   return parseFormattedText(props.text).map((b): TextBlock => {
     if (b.kind === 'paragraph') return { ...b, lines: b.lines.map(line) }
     if (b.kind === 'bullets') return { ...b, items: b.items.map(line) }
@@ -129,8 +138,7 @@ const { isOpen, toggle } = useOpenSections()
 .formatted-text__block {
   margin: 0.6em 0;
   padding: 0.55em 0.9em 0.6em;
-  border-left: 4px solid var(--tone);
-  border-radius: 4px 8px 8px 4px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--tone) 9%, transparent);
 }
 .formatted-text__block > .formatted-text__heading {

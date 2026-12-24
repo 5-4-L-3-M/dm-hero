@@ -105,11 +105,8 @@ const tone = useThemeTone()
   overflow-wrap: anywhere;
 }
 .lcard__facts {
-  overflow: hidden;
   font-size: 13px;
   line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   opacity: 0.75;
 }
 .lcard__pills {
@@ -123,14 +120,9 @@ const tone = useThemeTone()
   font-size: 12.5px;
 }
 .lcard__text {
-  display: -webkit-box;
   margin: 8px 0 0;
-  overflow: hidden;
   font-size: 13.5px;
   line-height: 1.45;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
 }
 .lcard__foot {
   display: flex;

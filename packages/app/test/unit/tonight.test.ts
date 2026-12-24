@@ -2,9 +2,9 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import { getCards, saveCard, sceneToCards, setOption } from '../../server/utils/cards'
-import { addBlock, changeBlock, getBlocks, getCandles } from '../../server/utils/tonight'
+import { addBlock, changeBlock, getBlocks, getLastScenes } from '../../server/utils/tonight'
 import { DEFAULT_CARD_SLOTS, cardFromDescription, cardsFromScene, cleanSlots } from '../../types/cards'
-import { candleLeft, sceneBlockOf, sceneRole } from '../../types/tonight'
+import { sceneBlockOf, sceneRole, sharedPlace, tonightPlaces } from '../../types/tonight'
 import { cleanCheckEdits } from '../../types/checks'
 
 let db: Database.Database
@@ -106,7 +106,7 @@ describe('the Tonight page', () => {
     expect(sceneBlockOf({ title: '(if they go) Camp', status: 'ready' }, blocks.filter(b => b.config.role === 'order'))).toBe(list('order'))
   })
 
-  it('burns a champion\'s candle down one step per session without a scene', () => {
+  it('knows the last session each champion had a scene in', () => {
     const [henry, moros, lyra] = ['Henry', 'Moros', 'Lyra'].map(n => add('Player', n)) as [number, number, number]
     const session = [1, 2, 3].map(n => insert('INSERT INTO sessions (campaign_id, session_number, title) VALUES (?, ?, ?)', campaign, n, `S${n}`))
     const line = insert('INSERT INTO story_lines (campaign_id, name, color, sort_order, kind, player_id) VALUES (?, ?, 1, 0, ?, ?)', campaign, 'Lyra\'s line', 'champion', lyra)
@@ -114,8 +114,23 @@ describe('the Tonight page', () => {
     beat('one', { status: 'played', played_session_id: session[0] }, [henry])
     beat('two', { status: 'played', played_session_id: session[1] })
     beat('three', { status: 'played', played_session_id: session[2], cluster_id: cluster })
-    expect(getCandles(db, campaign)).toEqual({ [henry]: 2, [moros]: null, [lyra]: 0 })
-    expect([0, 2, 9, null].map(candleLeft)).toEqual([4, 2, 0, 0])
+    expect(getLastScenes(db, campaign)).toEqual({ [henry]: 1, [moros]: null, [lyra]: 3 })
+  })
+
+  it('puts people where they are set to be, and everyone else down as connected', () => {
+    // 1 town > 2 inn; 9 = another city
+    const parents: Record<number, number | null> = { 1: null, 2: 1, 9: null }
+    const parentOf = (id: number) => parents[id] ?? null
+    const npc = (id: number) => ({ id, name: `N${id}`, type: 'NPC' })
+    const scene = { id: 5, title: 'Market day', location_id: 1, entities: [npc(10), npc(11), npc(12), { id: 20, name: 'Hero', type: 'Player' }] } as unknown as StoryBeat
+    const loose = { id: 6, title: 'A raven', location_id: null, entities: [npc(10)] } as unknown as StoryBeat
+    const know = { whereabouts: { 10: 2, 11: 9 }, parentOf }
+    const see = (here?: Record<string, boolean>) => tonightPlaces([scene, loose], { ...know, here }).map(c => [c.key, c.around, c.there.map(e => e.id), c.connected.map(e => e.id), c.champions.length])
+    expect(see()).toEqual([['p2', false, [10], [], 0], ['p1', true, [], [11, 12], 1], ['b6', false, [], [10], 0]])
+    // By hand: 12 is at the inn, 10 isn't after all
+    expect(see({ '2:12': true, '2:10': false })).toEqual([['p2', false, [12], [10], 0], ['p1', true, [], [11, 12], 1], ['b6', false, [], [10], 0]])
+    expect(sharedPlace([2, 1], parentOf)).toBe(1)
+    expect(sharedPlace([2, 9], parentOf)).toBeNull()
   })
 
   it('keeps only real changes to the check guide', () => {

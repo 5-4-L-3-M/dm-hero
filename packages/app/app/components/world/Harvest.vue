@@ -96,7 +96,6 @@ const sorted = computed(() => store.harvest.filter(h => h.state !== 'new'))
 .crop {
   padding: 8px 10px;
   border-radius: 8px;
-  border-left: 4px solid var(--crop);
   background: color-mix(in srgb, var(--crop) 9%, transparent);
 }
 .crop__text {

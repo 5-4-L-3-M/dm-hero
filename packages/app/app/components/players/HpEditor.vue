@@ -173,6 +173,9 @@ async function setTemp() {
 </script>
 
 <style scoped>
+.hp {
+  container: hp / inline-size;
+}
 .hp__top {
   display: flex;
   align-items: center;
@@ -198,9 +201,21 @@ async function setTemp() {
 }
 .hp__row {
   display: grid;
-  grid-template-columns: minmax(70px, 1fr) auto auto auto;
+  /* Side by side where there's room; the box gets its own line where there isn't */
+  grid-template-columns: repeat(3, auto);
   gap: 6px;
   margin-top: 12px;
+}
+.hp__row .hp__box {
+  grid-column: 1 / -1;
+}
+@container hp (min-width: 390px) {
+  .hp__row {
+    grid-template-columns: minmax(70px, 1fr) auto auto auto;
+  }
+  .hp__row .hp__box {
+    grid-column: auto;
+  }
 }
 .hp__box,
 .hp__act {
@@ -232,8 +247,9 @@ async function setTemp() {
   --act: var(--v-theme-error);
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
-  padding: 0 11px;
+  padding: 0 8px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -245,6 +261,7 @@ async function setTemp() {
 }
 .sip {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 10px;

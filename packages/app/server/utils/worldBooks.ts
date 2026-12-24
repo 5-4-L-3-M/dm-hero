@@ -13,15 +13,19 @@ function most(ids: Array<number | null>): number | null {
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
 }
 
+/** Too big to be a hub: the party can't spend a session in all of it */
+const WIDE = ['region', 'world', 'continent', 'country', 'kingdom', 'plane', 'island chain', 'ocean', 'sea']
+
 /**
- * The roster books as parts of the world. A book holds the places on its roster
+ * The hubs: places big enough to spend a whole session in, each with its roster
+ * (roster_books in the database). A hub holds the places on its roster
  * and everything inside its home. Until the DM picks a home or a map, they're
  * worked out: the town most of its places are in, the map with most of its pins.
  */
 export function getWorldBooks(db: Database.Database, campaignId: number): WorldBook[] {
   rosterBooks(db, campaignId) // makes the first one
-  const books = db.prepare('SELECT id, name, color, rules, home_id, map_id FROM roster_books WHERE campaign_id = ? ORDER BY sort_order, id')
-    .all(campaignId) as Array<{ id: number, name: string, color: string | null, rules: string, home_id: number | null, map_id: number | null }>
+  const books = db.prepare('SELECT id, name, title, color, rules, home_id, map_id FROM roster_books WHERE campaign_id = ? ORDER BY sort_order, id')
+    .all(campaignId) as Array<{ id: number, name: string, title: string | null, color: string | null, rules: string, home_id: number | null, map_id: number | null }>
   const places = new Map((db.prepare(`
     SELECT e.id, e.name, e.image_url, e.parent_entity_id AS parent, CASE WHEN json_valid(e.metadata) THEN json_extract(e.metadata, '$.type') END AS type
     FROM entities e JOIN entity_types t ON t.id = e.type_id AND t.name = 'Location'
@@ -45,7 +49,7 @@ export function getWorldBooks(db: Database.Database, campaignId: number): WorldB
     if (b.home_id && places.has(b.home_id)) return [b.id, b.home_id]
     // One book's town can't be another's by accident: a guess has to hold for most of its places
     const own = listed.filter(l => bookOf.get(l.id) === b.id && places.has(l.id))
-    const guess = most(own.map(l => town(l.id)))
+    const guess = most(own.map(l => town(l.id)).filter(id => !WIDE.includes(String(places.get(id ?? 0)?.type).toLowerCase())))
     return [b.id, guess && own.filter(l => town(l.id) === guess || l.id === guess).length * 2 >= own.length ? guess : null]
   }))
   const homeBook = new Map([...homes].filter(([, home]) => home).map(([book, home]) => [home!, book!]))
@@ -66,6 +70,14 @@ export function getWorldBooks(db: Database.Database, campaignId: number): WorldB
     if (book) inBook.get(book)!.push(id)
   }
 
+  /** Two hubs can't go by the same place: only the one that was given it does */
+  const nameOf = (b: typeof books[number]) => {
+    const home = homes.get(b.id)
+    const shared = !!home && [...homes].some(([id, h]) => id !== b.id && h === home)
+    const wide = WIDE.includes(String(places.get(home ?? 0)?.type).toLowerCase())
+    return b.title ?? (home && !shared && !wide ? places.get(home)!.name : b.name)
+  }
+
   return books.map((b) => {
     const location_ids = inBook.get(b.id)!
     const own = new Set(listed.filter(l => bookOf.get(l.id) === b.id).map(l => l.id))
@@ -74,7 +86,7 @@ export function getWorldBooks(db: Database.Database, campaignId: number): WorldB
     const here = roles.filter(r => own.has(r.location_id))
     return {
       id: b.id,
-      name: b.name,
+      name: nameOf(b),
       color: b.color,
       rules: b.rules,
       home_id: home?.id ?? null,
@@ -84,6 +96,7 @@ export function getWorldBooks(db: Database.Database, campaignId: number): WorldB
       map_name: map?.name ?? null,
       map_image: map?.image_url ?? null,
       location_ids,
+      places: location_ids.filter(id => id !== home?.id).map(id => places.get(id)!).map(p => ({ id: p.id, name: p.name, image_url: p.image_url, type: p.type, listed: own.has(p.id) })),
       faction_ids: [...own].filter(id => !places.has(id)),
       npc_ids: [...new Set(here.map(r => r.npc_id).filter((x): x is number => !!x))],
       open_roles: here.filter(r => !r.npc_id).length,
@@ -91,11 +104,32 @@ export function getWorldBooks(db: Database.Database, campaignId: number): WorldB
   })
 }
 
-/** Change a book's home, map, colour or rules; only what's sent */
+/** Change a hub's place, name, map, color or rules; only what's sent */
 export function changeBook(db: Database.Database, id: number, campaignId: number, body: Record<string, unknown>) {
   const set = (column: string, value: unknown) => db.prepare(`UPDATE roster_books SET ${column} = ? WHERE id = ?`).run(value, id)
   if (body.home_id !== undefined) set('home_id', (db.prepare('SELECT id FROM entities WHERE id = ? AND campaign_id = ? AND deleted_at IS NULL').get(Number(body.home_id), campaignId) as { id: number } | undefined)?.id ?? null)
+  // The name follows the place, until one is typed
+  if (body.home_id !== undefined) set('title', null)
+  if (typeof body.name === 'string' && body.name.trim()) {
+    const home = db.prepare('SELECT e.name FROM roster_books b JOIN entities e ON e.id = b.home_id WHERE b.id = ?').get(id) as { name: string } | undefined
+    set('title', body.name.trim() === home?.name ? null : body.name.trim().slice(0, 80))
+  }
   if (body.map_id !== undefined) set('map_id', (db.prepare('SELECT id FROM campaign_maps WHERE id = ? AND campaign_id = ? AND deleted_at IS NULL').get(Number(body.map_id), campaignId) as { id: number } | undefined)?.id ?? null)
   if (body.color !== undefined) set('color', cleanHex(body.color))
   if (body.rules !== undefined) set('rules', String(body.rules ?? '').slice(0, 20000))
+}
+
+/** The names hubs go by, for everything that lists them */
+export function withHubNames<T extends { id: number, name: string }>(db: Database.Database, campaignId: number, books: T[]): T[] {
+  const names = new Map(getWorldBooks(db, campaignId).map(b => [b.id, b.name]))
+  return books.map(b => ({ ...b, name: names.get(b.id) ?? b.name }))
+}
+
+/** A new hub from a place that's already in the world; the roster of everywhere inside it comes along */
+export function hubFromPlace(db: Database.Database, campaignId: number, bookId: number, placeId: number) {
+  changeBook(db, bookId, campaignId, { home_id: placeId })
+  db.prepare(`
+    WITH RECURSIVE inside(id) AS (SELECT ? UNION SELECT e.id FROM entities e JOIN inside i ON e.parent_entity_id = i.id WHERE e.deleted_at IS NULL)
+    UPDATE roster_places SET book_id = ? WHERE campaign_id = ? AND location_id IN (SELECT id FROM inside)
+  `).run(placeId, bookId, campaignId)
 }

@@ -3,9 +3,8 @@
     <!-- What they have now -->
     <div class="conds">
       <span v-for="c in has" :key="c.key" class="cond" :style="{ '--cond': tone(c.color) }">
-        <v-icon size="17">{{ c.icon }}</v-icon>{{ c.name }}
+        <v-icon size="17">{{ c.icon }}</v-icon><SharedRuleName :rule="{ name: c.name, kind: 'condition' }" />
         <button type="button" class="bare cond__x" :aria-label="$t('party.removeCondition', { name: c.name })" @click="party.toggleCondition(id, c.key)"><v-icon size="16">mdi-close</v-icon></button>
-        <v-tooltip activator="parent" location="top" max-width="280">{{ c.rule }}</v-tooltip>
       </span>
       <button type="button" class="bare conds__add" :aria-expanded="picking" @click="picking = !picking">
         <v-icon size="17">{{ picking ? 'mdi-chevron-up' : 'mdi-plus' }}</v-icon>{{ picking ? $t('party.doneEditing') : $t('party.addCondition') }}

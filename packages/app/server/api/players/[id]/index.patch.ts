@@ -1,4 +1,5 @@
 import { getDb } from '../../../utils/db'
+import { readSheet, settleSheet } from '../../../utils/sheet'
 import type { PlayerMetadata } from '~~/types/player'
 
 export default defineEventHandler(async (event) => {
@@ -54,6 +55,7 @@ export default defineEventHandler(async (event) => {
   updates.push('updated_at = CURRENT_TIMESTAMP')
   values.push(id)
 
+  const before = readSheet(db, Number(id))
   db.prepare(
     `
     UPDATE entities
@@ -61,6 +63,8 @@ export default defineEventHandler(async (event) => {
     WHERE id = ?
   `,
   ).run(...values)
+  // A level up moves everything built on the proficiency bonus
+  if (metadata !== undefined) settleSheet(db, Number(id), before)
 
   interface DbEntity {
     id: number

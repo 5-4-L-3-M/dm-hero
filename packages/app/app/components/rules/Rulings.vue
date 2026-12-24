@@ -5,7 +5,7 @@
       <v-btn variant="tonal" color="primary" :disabled="!title.trim()" @click="add">{{ $t('rules.save') }}</v-btn>
     </div>
     <div :class="{ 'rulings--wide': !compact }">
-      <v-sheet v-for="r in shown" :key="r.id" border rounded="lg" class="ruling">
+      <div v-for="r in shown" :key="r.id" class="tgroup ruling" :style="{ '--ab': tone('#9575cd') }">
         <template v-if="editing === r.id">
           <v-text-field v-model="draft.title" density="compact" variant="outlined" hide-details class="mb-2" :aria-label="$t('rules.rulingName')" />
           <SharedTextArea v-model="draft.body" rows="2" auto-grow autofocus variant="outlined" density="compact" hide-details :placeholder="$t('rules.rulingText')" />
@@ -24,7 +24,7 @@
           </div>
           <SharedFormattedText v-if="r.body" :text="r.body" class="text-body-medium mt-1" />
         </template>
-      </v-sheet>
+      </div>
     </div>
     <div v-if="!shown.length" class="text-body-small text-medium-emphasis">{{ search ? $t('rules.noMatch') : $t('rules.noRulings') }}</div>
   </div>
@@ -35,6 +35,7 @@ import type { Ruling } from '~~/types/checks'
 
 /** Table rulings: what the DM decided once, so it's the same next time. */
 const props = defineProps<{ compact?: boolean, search?: string }>()
+const tone = useThemeTone()
 const campaign = useCampaignStore()
 const { version } = useLiveRefresh()
 const list = ref<Ruling[]>([])
@@ -80,9 +81,7 @@ async function remove(r: Ruling) {
 
 <style scoped>
 .ruling {
-  padding: 8px 12px;
-  margin-bottom: 8px;
-  border-left: 4px solid #9575cd !important;
+  margin-bottom: 10px;
   break-inside: avoid;
 }
 .rulings--wide {

@@ -14,7 +14,7 @@ const fixed = (icon: string) => () => icon
 export const NAV_ITEMS: Record<NavKey, NavItem> = {
   search: { icon: fixed('mdi-magnify'), title: 'nav.search', needsCampaign: true },
   story: { icon: fixed('mdi-view-grid'), title: 'nav.story', to: '/story', needsCampaign: true },
-  books: { icon: fixed('mdi-bookshelf'), title: 'nav.books', to: '/books', needsCampaign: true },
+  books: { icon: fixed('mdi-city-variant-outline'), title: 'nav.books', to: '/hubs', needsCampaign: true },
   champions: { icon: fixed('mdi-shield-crown'), title: 'nav.champions', to: '/champions', needsCampaign: true },
   songs: { icon: fixed('mdi-guitar-acoustic'), title: 'nav.songs', to: '/songs', needsCampaign: true },
   quests: { icon: fixed('mdi-script-text'), title: 'nav.quests', to: '/quests', needsCampaign: true },

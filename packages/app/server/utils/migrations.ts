@@ -3973,6 +3973,60 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 99: story pictures')
     },
   },
+  {
+    version: 100,
+    name: 'rule_notes',
+    up: (db) => {
+      // The DM's own wording for a spell, feature or condition, found by name
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS rule_notes (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+          name_key TEXT NOT NULL,
+          name TEXT NOT NULL,
+          text TEXT NOT NULL,
+          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE (campaign_id, name_key)
+        );
+      `)
+      console.log('✅ Migration 100: rule notes')
+    },
+  },
+  {
+    version: 101,
+    name: 'roll_table_stars',
+    up: (db) => {
+      // The ones that matter: a star on a whole table, or on one of its rows
+      for (const table of ['roll_tables', 'roll_table_rows']) {
+        const has = (db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).some(c => c.name === 'starred')
+        if (!has) db.exec(`ALTER TABLE ${table} ADD COLUMN starred INTEGER NOT NULL DEFAULT 0`)
+      }
+      console.log('✅ Migration 101: stars on roll tables')
+    },
+  },
+  {
+    version: 102,
+    name: 'hub_titles',
+    up: (db) => {
+      // A hub goes by its place's name; `title` is only for one the DM typed
+      const has = (db.prepare('PRAGMA table_info(roster_books)').all() as Array<{ name: string }>).some(c => c.name === 'title')
+      if (!has) db.exec('ALTER TABLE roster_books ADD COLUMN title TEXT')
+      console.log('✅ Migration 102: hubs')
+    },
+  },
+  {
+    version: 103,
+    name: 'tonight_places',
+    up: (db) => {
+      // People stand on their places now, so the long list goes, unless the DM made it theirs. Loose ideas move aside.
+      db.exec(`
+        DELETE FROM tonight_blocks WHERE kind = 'people' AND title IS NULL AND body = '';
+        UPDATE tonight_blocks SET side = 1, collapsed = 1, sort_order = sort_order + 100 WHERE kind = 'scenes' AND side = 0 AND json_extract(config, '$.role') = 'ideas';
+        UPDATE tonight_blocks SET collapsed = 1 WHERE kind = 'harvest';
+      `)
+      console.log('✅ Migration 103: places on the Tonight page')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

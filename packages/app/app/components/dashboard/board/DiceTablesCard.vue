@@ -8,8 +8,8 @@
     <div ref="box" class="dice" :style="{ '--cols': cols }">
       <button v-for="tb in shown" :key="tb.id" type="button" class="bare die" :class="{ 'die--on': last?.table.id === tb.id, 'die--rolling': rolling === tb.id }" :disabled="!tb.rows.length" @click="roll(tb)">
         <span class="die__pic">
-          <v-icon size="42" class="die__line">{{ dieIcon(tb) }}-outline</v-icon>
-          <v-icon size="42" class="die__fill">{{ dieIcon(tb) }}</v-icon>
+          <v-icon size="42" class="die__line">{{ dieIcon(tableDice(tb)) }}-outline</v-icon>
+          <v-icon size="42" class="die__fill">{{ dieIcon(tableDice(tb)) }}</v-icon>
         </span>
         <span class="die__name">{{ tb.name }}</span>
       </button>
@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 import type { SessionRow } from '~/composables/useSessionPlan'
-import { cellsOf, parseDice, rollDice, rowFor, tableDice, type RollTable } from '~~/types/rollTable'
+import { cellsOf, dieIcon, rollDice, rowFor, tableDice, type RollTable } from '~~/types/rollTable'
 
 /** Roll tables as dice: the next session's first, then the others A to Z. */
 const props = defineProps<{ campaignId: number, sessions: SessionRow[] }>()
@@ -55,12 +55,6 @@ watchEffect(() => {
   card.hidden = card.full ? 0 : tables.value.length - shown.value.length
 })
 
-/** The drawing closest to the table's die */
-function dieIcon(tb: RollTable) {
-  const sides = parseDice(tableDice(tb))?.sides ?? 20
-  const nearest = [4, 6, 8, 10, 12, 20].find(n => sides <= n) ?? 10 // d100 is rolled with d10s
-  return `mdi-dice-d${nearest}`
-}
 const last = ref<{ table: RollTable, total: number, text: string } | null>(null)
 const rolling = ref<number | null>(null)
 function roll(tb: RollTable) {

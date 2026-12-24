@@ -15,13 +15,14 @@
         <v-icon size="34">{{ ABILITY_ICONS[a] }}</v-icon>
         <strong>{{ a.toUpperCase() }}</strong>
         <span>{{ $t(`rules.abilities.${a}`) }}</span>
+        <v-tooltip activator="parent" location="top">{{ $t(`rules.abilities.${a}`) }}</v-tooltip>
       </button>
     </div>
 
     <!-- Each check sits in its ability's color. Point at one for the short version, click to keep it open -->
     <TransitionGroup name="group" tag="div" class="groups">
-      <section v-for="g in groups" :key="g.ability" class="group" :style="{ '--ab': tone(ABILITY_COLORS[g.ability]) }">
-        <h2 class="group__head"><v-icon size="20">{{ ABILITY_ICONS[g.ability] }}</v-icon>{{ g.ability.toUpperCase() }}</h2>
+      <section v-for="g in groups" :key="g.ability" class="tgroup" :style="{ '--ab': tone(ABILITY_COLORS[g.ability]) }">
+        <h2 class="tgroup__head"><v-icon size="20">{{ ABILITY_ICONS[g.ability] }}</v-icon>{{ g.ability.toUpperCase() }}</h2>
         <div class="tiles">
           <v-menu
             v-for="c in g.checks"
@@ -44,8 +45,8 @@
                 <span>{{ c.name }}</span>
               </button>
             </template>
-            <div class="sheet" :style="{ '--ab': tone(ABILITY_COLORS[c.ability]) }">
-              <div class="sheet__head">
+            <div class="tsheet" :style="{ '--ab': tone(ABILITY_COLORS[c.ability]) }">
+              <div class="tsheet__head">
                 <v-icon size="22">{{ CHECK_ICONS[c.key] }}</v-icon><strong>{{ c.name }}</strong><span class="sheet__ab">{{ c.ability.toUpperCase() }}</span>
                 <v-spacer />
                 <v-btn v-if="editing !== c.key" icon="mdi-pencil" size="x-small" variant="text" :aria-label="$t('common.edit')" @click="edit(c)" />
@@ -120,7 +121,7 @@ function pin(key: string) {
 }
 function clickAway(e: MouseEvent) {
   // A half-written edit isn't thrown away by a stray click
-  if (!editing.value && !(e.target as Element).closest('.sheet, .tile')) pinned.value = null
+  if (!editing.value && !(e.target as Element).closest('.tsheet, .tile')) pinned.value = null
 }
 onMounted(() => document.addEventListener('click', clickAway))
 onUnmounted(() => document.removeEventListener('click', clickAway))
@@ -142,6 +143,7 @@ async function save(key: string, change: { when: string, examples: string } | nu
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 18px;
+  container-type: inline-size;
 }
 .ability {
   display: grid;
@@ -164,9 +166,7 @@ async function save(key: string, change: { when: string, examples: string } | nu
   line-height: 1.15;
 }
 .ability span {
-  overflow: hidden;
   font-size: 13px;
-  text-overflow: ellipsis;
   opacity: 0.75;
 }
 .ability:hover {
@@ -179,60 +179,28 @@ async function save(key: string, change: { when: string, examples: string } | nu
 .ability--off {
   opacity: 0.5;
 }
+/* Room for the short name only: the picture goes on top and the long one waits in the hover */
+@container (max-width: 1010px) {
+  .ability {
+    grid-template: auto auto / 1fr;
+    justify-items: center;
+    padding: 8px 4px;
+  }
+  .ability .v-icon {
+    grid-row: auto;
+  }
+  .ability strong {
+    font-size: 18px;
+  }
+  .ability span {
+    display: none;
+  }
+}
 .groups {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
-.group {
-  padding: 10px 14px 14px;
-  border-top: 3px solid var(--ab);
-  border-radius: 4px 4px 12px 12px;
-  background: rgba(var(--v-theme-on-surface), 0.035);
-}
-.group__head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-size: 15px;
-  font-weight: 800;
-  color: color-mix(in srgb, var(--ab) 75%, rgb(var(--v-theme-on-surface)));
-}
-.tiles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 112px;
-  height: 92px;
-  padding: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.15;
-  text-align: center;
-  cursor: pointer;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ab) 9%, transparent);
-  transition: background 0.2s, opacity 0.2s, transform 0.2s;
-}
-.tile .v-icon {
-  color: rgba(var(--v-theme-on-surface), 0.7);
-  transition: color 0.2s;
-}
-.tile:hover,
-.tile:focus-visible,
-.tile[aria-expanded='true'] {
-  background: color-mix(in srgb, var(--ab) 30%, transparent);
-}
-.tile:hover .v-icon,
-.tile[aria-expanded='true'] .v-icon,
 .tile--best .v-icon {
   color: var(--ab);
 }
@@ -243,26 +211,6 @@ async function save(key: string, change: { when: string, examples: string } | nu
 }
 .tile--dim {
   opacity: 0.35;
-}
-.sheet {
-  width: 320px;
-  padding: 10px 14px 14px;
-  color: rgb(var(--v-theme-on-surface));
-  background: rgb(var(--v-theme-surface));
-  border: 1px solid color-mix(in srgb, var(--ab) 55%, transparent);
-  border-top: 4px solid var(--ab);
-  border-radius: 6px 6px 12px 12px;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
-}
-.sheet__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: 16px;
-}
-.sheet__head > .v-icon {
-  color: var(--ab);
 }
 .sheet__ab {
   padding: 1px 9px;

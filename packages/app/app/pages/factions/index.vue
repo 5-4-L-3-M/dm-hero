@@ -39,7 +39,7 @@
       @open="onFolderOpen"
       @folder-deleted="onFolderDeleted"
     >
-      <SharedKindFilter v-model="pickedKind" :options="kindOptions" />
+      <SharedListFilter :filter="filter" kind="faction" words="factions" :badges="['members', 'relations', 'players', 'items', 'locations', 'lore', 'documents', 'images']" />
     </SharedFolderRow>
 
     <!-- Folder open view -->
@@ -104,7 +104,7 @@
     </v-row>
 
     <!-- Faction Cards with Search Overlay -->
-    <div v-else-if="!openedFolder && filteredFactions && filteredFactions.length > 0" class="position-relative">
+    <div v-else-if="!openedFolder && (filter.active.value || filteredFactions.length > 0)" class="position-relative">
       <!-- Search Loading Overlay -->
       <v-overlay
         :model-value="searching"
@@ -120,6 +120,9 @@
         </div>
       </v-overlay>
 
+      <v-empty-state v-if="filter.active.value && !shownFactions.length" icon="mdi-filter-off-outline" :title="$t('listFilter.none')">
+        <template #actions><v-btn variant="tonal" color="primary" @click="filter.clear()">{{ $t('listFilter.clear') }}</v-btn></template>
+      </v-empty-state>
       <SharedCardGrid>
         <FactionCard
           v-for="faction in shownFactions" :key="faction.id"
@@ -582,5 +585,11 @@ async function handleGroupCreated() {
   }
 }
 // Colored pills above the list: one click shows only that kind
-const { picked: pickedKind, options: kindOptions, shown: shownFactions } = useKindFilter(() => filteredFactions.value, e => (e.metadata?.type ? [e.metadata.type] : []), key => ({ label: te(`factions.types.${key}`) ? t(`factions.types.${key}`) : key, ...factionTypeLook(key) }))
+const filter = useListFilter({
+  list: () => filteredFactions.value,
+  all: () => (searchQuery.value?.trim() ? filteredFactions.value : [...(factions.value ?? [])].sort((a, b) => a.name.localeCompare(b.name))),
+  kindsOf: e => (e.metadata?.type ? [e.metadata.type] : []),
+  kindLook: key => ({ label: te(`factions.types.${key}`) ? t(`factions.types.${key}`) : key, ...factionTypeLook(key) }),
+})
+const shownFactions = filter.shown
 </script>

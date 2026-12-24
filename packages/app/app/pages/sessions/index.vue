@@ -3,6 +3,7 @@
   <v-container>
     <UiPageHeader :title="$t('sessions.title')" icon="mdi-book-open-page-variant" color="#c0764a" :count="sessions?.length">
       <template #actions>
+        <ClientOnly><SharedPinboard /></ClientOnly>
         <v-btn
           color="primary"
           prepend-icon="mdi-plus"
@@ -12,11 +13,6 @@
         </v-btn>
       </template>
     </UiPageHeader>
-
-    <!-- Global Campaign Pinboard -->
-    <div class="sticky-pinboard mb-4">
-      <SharedPinboard ref="pinboardRef" />
-    </div>
 
     <v-row v-if="pending">
       <v-col v-for="i in 3" :key="i" cols="12">
@@ -868,9 +864,6 @@ onMounted(async () => {
 const sessions = ref<Session[]>([])
 const pending = ref(false)
 
-// Pinboard ref (exposed methods: refresh, addPin)
-const pinboardRef = ref<{ refresh: () => void, addPin: (entityId: number) => Promise<boolean | undefined> } | null>(null)
-
 // Form state
 const showCreateDialog = ref(false)
 const showViewDialog = ref(false)
@@ -1529,7 +1522,6 @@ function closeDialog() {
   line-height: 1.6;
   padding: 12px 16px;
   border-radius: 10px;
-  border-left: 4px solid rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.08);
 }
 .session-read__label {
@@ -1621,14 +1613,6 @@ function closeDialog() {
 
 .image-card {
   cursor: pointer;
-}
-
-/* Sticky Pinboard */
-.sticky-pinboard {
-  position: sticky;
-  /* Under the page's own row */
-  top: 58px;
-  z-index: 10;
 }
 </style>
 >
