@@ -71,7 +71,8 @@
     "rules": "Regeln",
     "books": "Bücher",
     "champions": "Champions & Götter",
-    "songs": "Lieder"
+    "songs": "Lieder",
+    "stream": "Stream"
   },
   "themes": {
     "dark": "Dunkel (Mitternachts-Taverne)",
@@ -5030,5 +5031,83 @@
     "more": "Andere zeigen",
     "echo": "Klingt wie {names}",
     "taken": "Klingt wie niemand"
+  },
+  "stream": {
+    "password": "Passwort aus OBS",
+    "port": "Port",
+    "connect": "Verbinden",
+    "disconnect": "Von OBS trennen",
+    "stays": "Das Passwort bleibt auf diesem Computer.",
+    "failed": "OBS lehnt ab: {why}",
+    "emptyScene": "Noch nichts in dieser Szene.",
+    "fail": {
+      "password": "Das Passwort stimmt nicht. Kopiere es noch einmal aus den Verbindungsinformationen.",
+      "unreachable": "OBS antwortet nicht. Ist es offen und der WebSocket-Server eingeschaltet? Nach der ersten Verbindung wird es weiter versucht."
+    },
+    "steps": {
+      "open": "Einstellungen in OBS öffnen",
+      "openHint": "Werkzeuge, dann WebSocket-Servereinstellungen",
+      "enable": "Einschalten",
+      "enableHint": "WebSocket-Server aktivieren anhaken, dann Anwenden",
+      "copy": "Passwort kopieren",
+      "copyHint": "Verbindungsinformationen anzeigen, dann neben dem Passwort kopieren"
+    },
+    "fightScene": "Zeigen, wenn ein Kampf beginnt",
+    "calmScene": "Zeigen, wenn der Kampf endet",
+    "when": {
+      "fight": "Kampf",
+      "calm": "Kein Kampf",
+      "fightHint": "Nur im Kampf zu sehen. Klick: nur zwischen Kämpfen",
+      "calmHint": "Nur zwischen Kämpfen zu sehen. Klick: von Hand",
+      "handHint": "Du blendest es ein und aus. Klick: nur im Kampf"
+    },
+    "auto": {
+      "on": "Folgt Kämpfen",
+      "paused": "Pausiert",
+      "hint": "Szenen und Quellen mit Schwert oder Lagerfeuer wechseln, wenn ein Kampf beginnt oder endet. Klick zum Pausieren."
+    },
+    "on": {
+      "stream": "LIVE",
+      "record": "Aufnahme",
+      "camera": "Virtuelle Kamera"
+    },
+    "start": {
+      "stream": "Live gehen",
+      "record": "Aufnehmen",
+      "camera": "Virtuelle Kamera"
+    },
+    "stop": {
+      "stream": "Stream beenden",
+      "record": "Aufnahme stoppen",
+      "camera": "Kamera aus"
+    },
+    "ask": {
+      "start": "Live gehen?",
+      "startText": "OBS streamt dorthin, wo du es eingerichtet hast.",
+      "stop": "Stream beenden?",
+      "stopText": "Alle, die zuschauen, sehen das Ende."
+    },
+    "big": {
+      "open": "Großes Bild",
+      "window": "In einem Fenster",
+      "windowHint": "Nicht gespiegelt. Auf jeden Bildschirm ziehbar"
+    },
+    "pages": {
+      "title": "DM Hero im Stream",
+      "initiative": "Zugreihenfolge",
+      "log": "Kampfprotokoll",
+      "world": "Wo & wann",
+      "party": "Gruppenleiste",
+      "look": "Ansehen",
+      "copy": "Adresse kopieren",
+      "copied": "Adresse kopiert",
+      "there": "In OBS",
+      "add": "Zu OBS"
+    },
+    "owlbear": {
+      "title": "Owlbear-Karte folgt dir",
+      "you": "In deinem Owlbear: Aevum öffnen, \"Send my view\" klicken.",
+      "screen": "Im Owlbear des OBS-Logins: Aevum öffnen, \"Follow the DM's view\" klicken. In OBS kommst du per Rechtsklick auf die Quelle und Interagieren dorthin."
+    }
   }
 }

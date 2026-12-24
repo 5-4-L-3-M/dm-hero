@@ -161,6 +161,8 @@ onMounted(() => {
   campaignStore.initFromCookie()
   // Restore the music library so the player is ready on every page (dashboard scenes, sessions)
   musicPlayer.init()
+  // Back to OBS, so fights can change the stream from any page
+  useStreamStore().wake()
 
   // Initialize locale from cookie
   if (isAppLocale(localeCookie.value)) {
