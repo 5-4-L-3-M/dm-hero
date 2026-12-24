@@ -1,9 +1,11 @@
 <template>
   <div class="story-clocks">
     <div class="d-flex align-center flex-wrap ga-2 mb-2">
-      <v-icon size="small" color="warning">mdi-timer-sand</v-icon>
-      <span class="text-title-small font-weight-bold">{{ $t('story.clocks.title') }}</span>
-      <v-chip v-if="store.liveClocks.length" size="x-small" color="warning" variant="tonal">{{ store.liveClocks.length }}</v-chip>
+      <template v-if="!untitled">
+        <v-icon size="small" color="warning">mdi-timer-sand</v-icon>
+        <span class="text-title-small font-weight-bold">{{ $t('story.clocks.title') }}</span>
+      </template>
+      <v-chip v-if="!untitled && store.liveClocks.length" size="x-small" color="warning" variant="tonal">{{ store.liveClocks.length }}</v-chip>
       <v-spacer />
       <v-btn v-if="!dense && store.clearedClocks.length" variant="text" size="small" prepend-icon="mdi-history" @click="showCleared = !showCleared">
         {{ $t('story.clocks.cleared', { n: store.clearedClocks.length }) }}
@@ -49,7 +51,7 @@ import type { StoryClock } from '~~/types/story'
  * Standalone clocks (scene / session timers, no faction): add one fast,
  * tick it during play, clear it afterwards. dense = the dashboard card.
  */
-withDefaults(defineProps<{ dense?: boolean }>(), { dense: false })
+withDefaults(defineProps<{ dense?: boolean, /** The box around it already says Clocks */ untitled?: boolean }>(), { dense: false })
 const store = useStoryBoardStore()
 
 const dialog = ref(false)

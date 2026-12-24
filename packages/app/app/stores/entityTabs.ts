@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import type { EntityPreviewType } from '~/components/shared/EntityPreviewDialog.vue'
+import type { RuleRef } from '~~/types/abilities'
 
 /**
  * Entry tabs: entities opened with the eye button sit as tabs in a side panel
@@ -21,6 +22,8 @@ const STORAGE_PREFIX = 'dmhero.entityTabs.'
 export const REFERENCE_KEY = 'reference'
 /** The tab a page can put next to the entries ("Show all", a calendar day …) */
 export const PAGE_KEY = 'page'
+/** The tab for a spell, ability or condition: one, and the next click takes its place */
+export const RULE_KEY = 'rule'
 export interface PageTab { title: string, icon: string, color?: string }
 const WIDTH_KEY = 'dmhero.entityTabs.width'
 export const PANEL_MIN_WIDTH = 320
@@ -61,6 +64,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
     searchRequest: 0,
     campaignId: null as number | null,
     page: null as PageTab | null,
+    rule: null as RuleRef | null,
   }),
 
   getters: {
@@ -80,6 +84,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
       this.campaignId = campaignId
       this.tabs = []
       this.activeKey = null
+      this.rule = null
       this.panelOpen = false
       if (!campaignId) return
       try {
@@ -102,7 +107,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
     save() {
       if (!this.campaignId) return
       try {
-        const data: Saved = { tabs: this.tabs, activeKey: this.activeKey === PAGE_KEY ? null : this.activeKey, open: this.panelOpen, wide: this.wide }
+        const data: Saved = { tabs: this.tabs, activeKey: this.activeKey === PAGE_KEY || this.activeKey === RULE_KEY ? null : this.activeKey, open: this.panelOpen, wide: this.wide }
         localStorage.setItem(STORAGE_PREFIX + this.campaignId, JSON.stringify(data))
       }
       catch {
@@ -129,6 +134,15 @@ export const useEntityTabsStore = defineStore('entityTabs', {
       this.save()
     },
 
+    openRule(rule: RuleRef) {
+      this.rule = rule
+      this.activeKey = RULE_KEY
+      this.panelOpen = true
+    },
+    closeRule() {
+      this.rule = null
+      this.leave(RULE_KEY)
+    },
     openPage(page: PageTab) {
       this.page = page
       this.activeKey = PAGE_KEY
@@ -137,14 +151,18 @@ export const useEntityTabsStore = defineStore('entityTabs', {
     /** Back to the entries; the panel closes when there are none */
     closePage() {
       this.page = null
-      if (this.activeKey !== PAGE_KEY) return
+      this.leave(PAGE_KEY)
+    },
+    /** This tab is gone: on to the first entry */
+    leave(key: string) {
+      if (this.activeKey !== key) return
       this.activeKey = this.tabs[0] ? entityTabKey(this.tabs[0]) : null
       if (!this.activeKey) this.panelOpen = false
       this.save()
     },
 
     activate(key: string) {
-      if (key !== REFERENCE_KEY && !(key === PAGE_KEY && this.page) && !this.tabs.some(t => entityTabKey(t) === key)) return
+      if (key !== REFERENCE_KEY && !(key === PAGE_KEY && this.page) && !(key === RULE_KEY && this.rule) && !this.tabs.some(t => entityTabKey(t) === key)) return
       this.activeKey = key
       this.save()
     },
@@ -180,6 +198,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
     closeAll() {
       this.tabs = []
       this.page = null
+      this.rule = null
       this.activeKey = this.activeKey === REFERENCE_KEY ? REFERENCE_KEY : null
       this.panelOpen = this.activeKey === REFERENCE_KEY
       this.save()

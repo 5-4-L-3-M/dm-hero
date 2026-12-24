@@ -4,7 +4,7 @@
       <SharedEntityLink :id="g.id" :type="g.type" :name="g.name" class="text-body-small font-weight-bold" />
       <SharedNotYet :entity-id="g.id" />
     </div>
-    <v-btn v-if="others" size="x-small" variant="text" @click="all = !all">{{ all ? $t('notYet.onlyTonight') : $t('notYet.showAll', { n: others }) }}</v-btn>
+    <v-btn v-if="others" size="small" variant="text" @click="all = !all">{{ all ? $t('notYet.onlyTonight') : $t('notYet.showAll', { n: others }) }}</v-btn>
     <v-autocomplete
       v-model="who"
       :items="choices"

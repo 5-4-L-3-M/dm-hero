@@ -183,7 +183,7 @@ interface Form {
   involved_ids: number[]
 }
 const blank = (): Form => ({
-  name: '', description: '', status: props.initialStatus ?? 'rumor', giver_ids: [], giver_hidden: false, importance: 'major', optional: false,
+  name: '', description: '', status: props.initialStatus ?? 'rumor', giver_ids: [], giver_hidden: false, importance: 'minor', optional: false,
   location_id: null, storyline_id: null, reward: '', objectives: [], involved_ids: [],
 })
 const form = ref<Form>(blank())

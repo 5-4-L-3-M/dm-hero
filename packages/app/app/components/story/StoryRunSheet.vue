@@ -319,8 +319,8 @@ async function restore(beat: StoryBeat) {
   padding: 2px 6px 2px 10px;
   margin-bottom: 2px;
   border-radius: 8px;
-  border-left: 4px solid var(--group-color);
-  background: rgba(var(--v-theme-on-surface), 0.03);
+  border: 1px solid color-mix(in srgb, var(--group-color) 45%, transparent);
+  background: color-mix(in srgb, var(--group-color) 9%, transparent);
   cursor: pointer;
 }
 .run-row:hover,
@@ -372,7 +372,7 @@ async function restore(beat: StoryBeat) {
   margin-left: calc(1.8em + 30px);
 }
 .run-beat {
-  border-left: 5px solid var(--beat-color) !important;
+  background: color-mix(in srgb, var(--beat-color) 7%, rgb(var(--v-theme-surface)));
 }
 .run-num {
   font-weight: 700;

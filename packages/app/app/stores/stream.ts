@@ -42,6 +42,8 @@ export const useStreamStore = defineStore('stream', {
     ratio: 16 / 9,
     /** Addresses of the browser sources OBS already has */
     pages: [] as string[],
+    /** Source name in OBS → the page it shows */
+    pageNames: {} as Record<string, string>,
     fighting: null as boolean | null,
   }),
 
@@ -50,6 +52,8 @@ export const useStreamStore = defineStore('stream', {
     ruled: s => hasRules(s.prefs),
     whenOf: s => (source: string): FightWhen | null => s.prefs.sources.find(r => r.scene === s.current && r.source === source)?.when ?? null,
     hasPage: s => (url: string) => s.pages.some(p => sameStreamPage(p, url)),
+    /** Where this page is on screen in the current scene */
+    shownPage: s => (url: string) => s.items.find(i => i.on && s.pageNames[i.name] && sameStreamPage(s.pageNames[i.name]!, url)) ?? null,
   },
 
   actions: {
@@ -141,6 +145,7 @@ export const useStreamStore = defineStore('stream', {
       const { inputs } = await this.ask<{ inputs: { inputName: string }[] }>('GetInputList', { inputKind: 'browser_source' })
       const found = await Promise.all(inputs.map(i => this.ask<{ inputSettings: { url?: string } }>('GetInputSettings', { inputName: i.inputName }).catch(() => null)))
       this.pages = found.map(f => f?.inputSettings.url ?? '').filter(Boolean)
+      this.pageNames = Object.fromEntries(inputs.map((n, i) => [n.inputName, found[i]?.inputSettings.url ?? '']).filter(([, url]) => url))
     },
 
     /** Something changed in OBS itself */

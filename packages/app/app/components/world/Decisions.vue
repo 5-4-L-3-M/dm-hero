@@ -97,7 +97,6 @@ async function remove() {
 .dec {
   padding: 10px 12px 12px;
   border-radius: 10px;
-  border-left: 4px solid #4f8fe0;
   background: color-mix(in srgb, #4f8fe0 9%, transparent);
 }
 .dec__q {

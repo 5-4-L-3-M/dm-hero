@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { plainRace } from '~/composables/useEntityFacts'
 import { classLine, readCharacterInfo, withoutGoldLine, type Player } from '~~/types/player'
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { ListPill } from '~/components/shared/EntityListCard.vue'
@@ -42,7 +43,7 @@ const linked = computed(() => {
 })
 
 const info = computed(() => readCharacterInfo(props.player.metadata))
-const facts = computed(() => [info.value.race, classLine(info.value)].filter((f): f is string => !!f))
+const facts = computed(() => [plainRace(info.value.race), classLine(info.value)].filter((f): f is string => !!f))
 const pills = computed<ListPill[]>(() => {
   const i = info.value
   const out: ListPill[] = []

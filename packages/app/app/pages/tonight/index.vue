@@ -8,15 +8,15 @@
 
     <template v-else>
       <UiPageHeader :title="$t('nav.tonight')" icon="mdi-weather-night">
-        <v-chip v-if="left" size="small" variant="tonal" color="primary">{{ $t('tonight.left', { n: left }, left) }}</v-chip>
         <template #actions>
+          <v-btn variant="tonal" size="small" prepend-icon="mdi-sword-cross" to="/encounters">{{ $t('tonight.fight') }}</v-btn>
           <v-btn variant="text" size="small" prepend-icon="mdi-book-open-page-variant" to="/rules">{{ $t('nav.rules') }}</v-btn>
           <v-menu>
             <template #activator="{ props: menu }">
               <v-btn v-bind="menu" variant="tonal" size="small" prepend-icon="mdi-plus">{{ $t('tonight.addBox') }}</v-btn>
             </template>
             <v-list density="compact">
-              <v-list-item v-for="k in TONIGHT_KINDS" :key="k" :title="$t(`tonight.boxes.${k}`)" @click="add(k)">
+              <v-list-item v-for="k in kinds" :key="k" :title="$t(`tonight.boxes.${k}`)" @click="add(k)">
                 <template #prepend><v-icon :color="boxLook({ kind: k, config: {} }).color">{{ boxLook({ kind: k, config: {} }).icon }}</v-icon></template>
               </v-list-item>
             </v-list>
@@ -27,12 +27,13 @@
       <v-progress-linear v-if="store.loading && !store.blocks.length" indeterminate class="mb-3" />
 
       <div v-if="story.board" class="tonight">
-        <draggable v-for="c in columns" :key="c.key" :model-value="c.blocks" item-key="id" group="tonight-boxes" handle=".tbox__drag" :animation="150" class="tonight__col" @update:model-value="(list: TonightBlock[]) => move(c.key, list)">
+        <draggable v-for="c in columns" :key="c.key" :model-value="c.blocks" item-key="id" group="tonight-boxes" handle=".bhead__drag" :animation="150" class="tonight__col" @update:model-value="(list: TonightBlock[]) => move(c.key, list)">
           <template #item="{ element }">
             <TonightBox :block="element" @remove="removing = $event" />
           </template>
         </draggable>
       </div>
+      <TonightPanel />
     </template>
 
     <v-dialog :model-value="!!removing" max-width="420" @update:model-value="removing = null">
@@ -69,7 +70,8 @@ function load() {
 onMounted(load)
 watch(campaignId, load)
 
-const left = computed(() => story.tray.filter(b => !b.skipped && b.status !== 'idea').length)
+// The ready board is for getting ready: it's on the Story page
+const kinds = TONIGHT_KINDS.filter(k => k !== 'ready')
 const columns = computed(() => [{ key: 'main' as const, blocks: store.main }, { key: 'side' as const, blocks: store.aside }])
 
 // Dragging to the other column tells both lists; they're saved together once
@@ -108,16 +110,17 @@ async function remove() {
 }
 .tonight {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 300px);
+  gap: 12px 24px;
   align-items: start;
 }
 .tonight__col {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-height: 80px;
 }
-@container (max-width: 820px) {
+@container (max-width: 760px) {
   .tonight {
     grid-template-columns: minmax(0, 1fr);
   }

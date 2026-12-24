@@ -1,16 +1,28 @@
 <template>
   <div v-if="template" class="stats">
+    <SharedBigNumbers :numbers="casting" />
     <div v-if="abilities.length" class="stats__grid">
       <section v-for="a in abilities" :key="a.key" class="ab" :style="{ '--ab': tone(ABILITY_COLORS[a.key]) }">
         <div class="ab__head">
           <v-icon size="22">{{ ABILITY_ICONS[a.key] }}</v-icon><span>{{ a.key.toUpperCase() }}</span>
           <strong>{{ formatMod(a.mod) }}</strong><small>{{ a.score }}</small>
         </div>
-        <!-- Filled = better than the bare ability, so they're trained in it -->
-        <div v-if="a.save !== null" class="ab__line" :class="{ 'ab__line--good': a.save > a.mod }"><v-icon size="16">mdi-shield-half-full</v-icon><span>{{ $t('stats.save') }}</span><b>{{ formatMod(a.save) }}</b></div>
-        <div v-for="s in a.skills" :key="s.name" class="ab__line" :class="{ 'ab__line--good': s.value > a.mod }"><v-icon size="16">{{ s.icon }}</v-icon><span>{{ s.label }}</span><b>{{ formatMod(s.value) }}</b></div>
+        <!-- Filled = trained in it, a star = expertise. While changing, a click goes to the next one -->
+        <div v-for="l in a.lines" :key="l.name" class="ab__line" :class="{ 'ab__line--good': l.training !== 'none' }">
+          <component :is="editing ? 'button' : 'span'" class="ab__name" :class="{ bare: editing }" @click="editing && train(l.name)">
+            <v-icon size="16">{{ l.icon }}</v-icon><span>{{ l.label }}</span><v-icon v-if="l.training === 'expert'" size="13" :aria-label="$t('stats.expert')">mdi-star</v-icon>
+          </component>
+          <input v-if="editing" class="bare ab__own" inputmode="numeric" :value="formatMod(l.value)" :aria-label="l.label" @change="own(l.name, ($event.target as HTMLInputElement).value)" />
+          <b v-else>{{ formatMod(l.value) }}</b>
+        </div>
+        <button v-if="editing" type="button" class="bare ab__cast" :class="{ 'ab__cast--on': casters.includes(a.key) }" @click="toggleCasting(a.key)"><v-icon size="16">mdi-auto-fix</v-icon>{{ $t('stats.casts') }}</button>
       </section>
     </div>
+    <div v-if="abilities.length" class="stats__hint">
+      <i />{{ $t('stats.trained') }}<v-icon size="14">mdi-star</v-icon>{{ $t('stats.expert') }}
+      <v-btn size="x-small" variant="text" class="ml-auto text-none" :append-icon="editing ? 'mdi-check' : 'mdi-pencil'" @click="editing = !editing">{{ editing ? $t('common.done') : $t('party.change') }}</v-btn>
+    </div>
+    <div v-if="editing" class="text-body-small text-medium-emphasis">{{ $t('stats.trainHint') }}</div>
     <div v-if="passives.length" class="stats__pills">
       <span class="stats__label">{{ $t('stats.passives') }}</span>
       <span v-for="p in passives" :key="p.key" class="stats__pill" :style="{ '--ab': tone(ABILITY_COLORS[p.key === 'investigation' ? 'int' : 'wis']) }"><v-icon size="16">{{ PASSIVE_ICONS[p.key] }}</v-icon>{{ $t(`stats.passive.${p.key}`) }}<b>{{ p.value }}</b></span>
@@ -23,7 +35,8 @@
 </template>
 
 <script setup lang="ts">
-import { ABILITIES, ABILITY_COLORS, DEFAULT_CHECKS, type Ability } from '~~/types/checks'
+import { ABILITIES, ABILITY_COLORS, type Ability } from '~~/types/checks'
+import { abilityOf, castingAbilities, castingNumbers, modifierOf, passiveOf, proficiencyOf, sheetBonuses, skillKey, type Training } from '~~/types/sheet'
 import type { StatTemplate, StatTemplateField } from '~~/types/stat-template'
 import { ABILITY_ICONS, CHECK_ICONS } from '~/utils/checkIcons'
 
@@ -34,10 +47,13 @@ const props = defineProps<{
   entityId: number
   /** Fields that already show somewhere else on the page (HP has one home) */
   hide?: string[]
+  /** Level and proficiency come from here */
+  metadata?: Record<string, unknown> | null
 }>()
 const tone = useThemeTone()
 
 const template = ref<StatTemplate | null>(null)
+let templateId = 0
 const values = ref<Record<string, unknown>>({})
 
 async function fetchStats(id: number) {
@@ -45,6 +61,7 @@ async function fetchStats(id: number) {
     const data = await $fetch<{ stats: { values: Record<string, unknown> }, template: StatTemplate } | null>(`/api/entity-stats/${id}`)
     if (data) {
       template.value = data.template
+      templateId = data.template.id
       values.value = data.stats.values
     }
     else {
@@ -92,13 +109,13 @@ const PASSIVES = [
   { key: 'insight', ability: 'wis' },
   { key: 'investigation', ability: 'int' },
 ] as const
+const proficiency = computed(() => proficiencyOf(props.metadata))
+const bonuses = computed(() => sheetBonuses(values.value, proficiency.value))
 const passives = computed(() => {
   const fields = new Set(template.value?.groups.flatMap(g => g.fields.map(f => f.name)) ?? [])
   return PASSIVES.flatMap((pv) => {
     if (!fields.has(pv.key) && !fields.has(pv.ability)) return []
-    // A blank skill (or a 0 left from the template) falls back to the ability modifier
-    const skill = getNumber(pv.key)
-    return [{ key: pv.key, value: 10 + (skill !== 0 ? skill : getModifier(pv.ability)) }]
+    return [{ key: pv.key, value: passiveOf(values.value, bonuses.value, pv.key) }]
   })
 })
 
@@ -108,29 +125,49 @@ function formatMod(mod: number): string {
 
 const PASSIVE_ICONS: Record<string, string> = { perception: 'mdi-eye', insight: 'mdi-head-heart-outline', investigation: 'mdi-magnify' }
 const fields = computed(() => template.value?.groups.flatMap(g => g.fields) ?? [])
-const checkKey = (name: string) => name.replaceAll('_', '-')
 
 /** One block per ability, when the sheet has the six of them */
 const abilities = computed(() => {
   const by = new Map(fields.value.map(f => [f.name, f]))
   if (!ABILITIES.every(a => by.has(a))) return []
-  const skills = template.value!.groups.filter(g => g.group_type === 'skills').flatMap(g => g.fields)
   return ABILITIES.map((key: Ability) => {
-    const mod = getModifier(key)
-    return {
-      key,
-      score: getNumber(key),
-      mod,
-      save: by.has(`save_${key}`) ? getNumber(`save_${key}`) : null,
-      skills: skills
-        .filter(f => DEFAULT_CHECKS.find(c => c.key === checkKey(f.name))?.ability === key)
-        .map(f => ({ name: f.name, label: resolveLabel(f.label), icon: CHECK_ICONS[checkKey(f.name)], value: getNumber(f.name) })),
-    }
+    const lines = fields.value.filter(f => abilityOf(f.name) === key).map((f) => {
+      const save = f.name.startsWith('save_')
+      const mod = modifierOf(values.value, key)
+      return { name: f.name, label: save ? t('stats.save') : resolveLabel(f.label), icon: save ? 'mdi-shield-half-full' : CHECK_ICONS[skillKey(f.name)], ...(bonuses.value[f.name] ?? { value: mod, training: 'none' as const }) }
+    })
+    return { key, score: getNumber(key), mod: modifierOf(values.value, key), lines }
   })
 })
+/** What their spells hit with, worked out the same way */
+const casting = computed(() => (abilities.value.length ? castingNumbers(props.metadata, values.value) : []).flatMap(c => [
+  { key: `hit-${c.ability}`, icon: 'mdi-octagram', color: '#9575cd', label: t('stats.spellHit'), text: formatMod(c.hit), small: c.ability.toUpperCase() },
+  { key: `dc-${c.ability}`, icon: 'mdi-hexagram', color: '#b07cd8', label: t('stats.spellDc'), text: String(c.dc), small: c.ability.toUpperCase() },
+]))
+const casters = computed(() => castingAbilities(props.metadata, values.value))
+
+const editing = ref(false)
+const NEXT: Record<Training, Training> = { none: 'trained', trained: 'expert', expert: 'none' }
+async function save(change: Record<string, unknown>) {
+  values.value = { ...values.value, ...change }
+  await $fetch(`/api/entity-stats/${props.entityId}` as string, { method: 'POST', body: { template_id: templateId, values: values.value } })
+}
+/** Next step for one save or skill */
+function train(name: string) {
+  const ability = abilityOf(name)
+  if (!ability) return
+  const next = NEXT[bonuses.value[name]?.training ?? 'none']
+  save({ [name]: modifierOf(values.value, ability) + (proficiency.value ?? 2) * { none: 0, trained: 1, expert: 2 }[next] })
+}
+/** Their own number (an item, a boon); it keeps moving with the level */
+function own(name: string, raw: string) {
+  const n = Number.parseInt(raw.replace(/[^\d-]/g, ''))
+  if (!Number.isNaN(n) && n !== bonuses.value[name]?.value) save({ [name]: n })
+}
+const toggleCasting = (a: Ability) => save({ _casting: casters.value.includes(a) ? casters.value.filter(x => x !== a) : [...casters.value, a] })
 /** Everything the ability blocks don't hold, group by group */
 const rest = computed(() => {
-  const inside = new Set(abilities.value.flatMap(a => [a.key, `save_${a.key}`, ...a.skills.map(s => s.name)]))
+  const inside = new Set(abilities.value.flatMap(a => [a.key, ...a.lines.map(l => l.name)]))
   return (template.value?.groups ?? [])
     .map(g => ({ id: g.id, name: resolveLabel(g.name), fields: g.fields.filter(f => !inside.has(f.name) && !props.hide?.includes(f.name)) }))
     .filter(g => g.fields.length)
@@ -151,12 +188,13 @@ function valueOf(f: StatTemplateField): string {
   gap: 10px;
 }
 .stats__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: 8px;
+  /* Columns, not rows: a short ability doesn't leave a hole beside a long one */
+  columns: 3 158px;
+  column-gap: 8px;
 }
 .ab {
+  break-inside: avoid;
+  margin-bottom: 8px;
   padding: 6px 8px 8px;
   border-top: 3px solid var(--ab);
   border-radius: 4px 4px 10px 10px;
@@ -200,9 +238,60 @@ function valueOf(f: StatTemplateField): string {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
+.ab__name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: left;
+}
+button.ab__name:hover {
+  color: var(--ab);
+}
+.ab__own {
+  width: 40px;
+  padding: 1px 4px;
+  text-align: center;
+  font-weight: 700;
+  border: 1px solid color-mix(in srgb, var(--ab) 60%, transparent);
+  border-radius: 6px;
+}
+.ab__own:focus {
+  outline: 2px solid var(--ab);
+}
+.ab__cast {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 3px 7px;
+  font-size: 12.5px;
+  border: 1px dashed color-mix(in srgb, var(--ab) 55%, transparent);
+  border-radius: 7px;
+}
+.ab__cast--on {
+  font-weight: 700;
+  border-style: solid;
+  background: color-mix(in srgb, var(--ab) 30%, transparent);
+}
 .ab__line--good {
   font-weight: 700;
   background: color-mix(in srgb, var(--ab) 30%, transparent);
+}
+.stats__hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+  font-size: 12.5px;
+}
+.stats__hint i {
+  width: 22px;
+  height: 12px;
+  border-radius: 4px;
+  background: rgba(var(--v-theme-on-surface), 0.3);
 }
 .stats__pills {
   display: flex;

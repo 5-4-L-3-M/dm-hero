@@ -5,8 +5,8 @@ import { changeNow, type NowPatch } from '../utils/now'
 /**
  * Where and when the party is, for the party bar (the stream shows the same):
  * GET   /api/now?campaignId=1  → { place, date, time, weather, moons }
- * PATCH /api/now { campaignId, time?, weather?: { type, temperature? }, days? }
- *       time: dawn | morning | midday | afternoon | dusk | night | null; days: +1 = next day
+ * PATCH /api/now { campaignId, time?, weather?: { type, temperature? }, days?, place? }
+ *       time: dawn | morning | midday | afternoon | dusk | night | null; days: +1 = next day; place: id of a location
  * Served from middleware to stay out of the typed route union (see assistant-chat.ts).
  */
 export default defineEventHandler(async (event) => {

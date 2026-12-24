@@ -1,0 +1,78 @@
+/* Pictures instead of paragraphs: a group with its color on top, square tiles
+   in it, and a small sheet that opens from a tile. Set --ab to the color. */
+.tgroup {
+  padding: 10px 14px 14px;
+  border-top: 3px solid var(--ab);
+  border-radius: 4px 4px 12px 12px;
+  background: rgba(var(--v-theme-on-surface), 0.035);
+}
+.tgroup__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--ab) 75%, rgb(var(--v-theme-on-surface)));
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 112px;
+  min-height: 92px;
+  padding: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: rgb(var(--v-theme-on-surface));
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: break-word;
+  cursor: pointer;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ab) 9%, transparent);
+  transition: background 0.2s, opacity 0.2s, transform 0.2s;
+}
+.tile > .v-icon {
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  transition: color 0.2s;
+}
+.tile:hover,
+.tile:focus-visible,
+.tile[aria-expanded='true'] {
+  color: rgb(var(--v-theme-on-surface));
+  background: color-mix(in srgb, var(--ab) 30%, transparent);
+}
+.tile:hover > .v-icon,
+.tile[aria-expanded='true'] > .v-icon {
+  color: var(--ab);
+}
+.tsheet {
+  width: 320px;
+  max-width: 90vw;
+  padding: 10px 14px 14px;
+  color: rgb(var(--v-theme-on-surface));
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid color-mix(in srgb, var(--ab) 55%, transparent);
+  border-top: 4px solid var(--ab);
+  border-radius: 6px 6px 12px 12px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+}
+.tsheet__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 16px;
+}
+.tsheet__head > .v-icon {
+  color: var(--ab);
+}

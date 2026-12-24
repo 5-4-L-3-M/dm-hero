@@ -44,7 +44,7 @@
           <!-- Markdown Document -->
           <ClientOnly v-else>
             <MdPreview
-              :model-value="doc.content || ''"
+              :model-value="live && doc.content ? live(doc.content) : doc.content || ''"
               :language="currentLocale"
               :theme="editorTheme"
               :sanitize="sanitizeHtml"
@@ -118,10 +118,13 @@ interface Props {
   documents: Document[]
   loading?: boolean
   emptyMessage: string
+  /** Puts today's numbers into a written sheet while it's read */
+  live?: (text: string) => string
 }
 
 withDefaults(defineProps<Props>(), {
   loading: false,
+  live: undefined,
 })
 
 const { locale } = useI18n()

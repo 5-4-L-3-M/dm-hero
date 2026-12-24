@@ -1,4 +1,4 @@
-import { changeBook } from '../../utils/worldBooks'
+import { changeBook, hubFromPlace, withHubNames } from '../../utils/worldBooks'
 import { getDb } from '../../utils/db'
 import { requireCampaign } from '../../utils/storyBoard'
 import { bookFor, ensureRosterPlace, entityOfType, loadRoster, rosterBooks } from '../../utils/roster'
@@ -13,6 +13,8 @@ import { categoryByName, setLocationCategory } from '../../utils/places'
  *   POST   roles           { campaignId, location_id, role, npc_id?, note? }
  *   PATCH  roles/:id       { role?, npc_id?, note? }
  *   DELETE roles/:id
+ *   POST   books           { campaignId, home_id | name }   a new hub, from a place
+ *   PATCH  books/:id       { name?, home_id?, map_id?, color?, rules?, sort_order? }
  *   POST   order           { campaignId, location_id, role_ids }  |  { campaignId, places: [location ids] }
  */
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
@@ -26,7 +28,8 @@ export const getRoster = defineEventHandler((event) => {
   const db = getDb()
   const q = getQuery(event)
   const campaignId = requireCampaign(db, q.campaignId)
-  return loadRoster(db, campaignId, { locationId: Number(q.locationId) || undefined, npcId: Number(q.npcId) || undefined })
+  const roster = loadRoster(db, campaignId, { locationId: Number(q.locationId) || undefined, npcId: Number(q.npcId) || undefined })
+  return { ...roster, books: withHubNames(db, campaignId, roster.books) }
 })
 
 export const addPlace = defineEventHandler(async (event) => {
@@ -129,17 +132,19 @@ export const saveOrder = defineEventHandler(async (event) => {
   return { ok: true }
 })
 
-// --- rosters (one per city or region) ------------------------------------------
+// --- hubs, each with its roster (one per city, town or ship) ------------------------------------------
 export const addBook = defineEventHandler(async (event) => {
   const db = getDb()
-  const body = await readBody<{ campaignId: number, name: string }>(event)
+  const body = await readBody<{ campaignId: number, name?: string, home_id?: number }>(event)
   const campaignId = requireCampaign(db, body?.campaignId)
-  const name = text(body.name)
+  const home = entityOfType(db, campaignId, body.home_id, 'Location')
+  const name = text(body.name) ?? (home ? (db.prepare('SELECT name FROM entities WHERE id = ?').get(home) as { name: string }).name : null)
   if (!name) throw createError({ statusCode: 400, message: 'A name is needed' })
   rosterBooks(db, campaignId)
   const order = (db.prepare('SELECT MAX(sort_order) AS m FROM roster_books WHERE campaign_id = ?').get(campaignId) as { m: number | null }).m ?? -1
   const id = Number(db.prepare('INSERT INTO roster_books (campaign_id, name, sort_order) VALUES (?, ?, ?)').run(campaignId, name.slice(0, 80), order + 1).lastInsertRowid)
-  return rosterBooks(db, campaignId).find(b => b.id === id)
+  if (home) hubFromPlace(db, campaignId, id, home)
+  return withHubNames(db, campaignId, rosterBooks(db, campaignId)).find(b => b.id === id)
 })
 
 const bookRow = (id: number) => getDb().prepare('SELECT id, campaign_id FROM roster_books WHERE id = ?').get(id) as { id: number, campaign_id: number } | undefined
@@ -152,7 +157,7 @@ export const updateBook = defineEventHandler(async (event) => {
   changeBook(db, row.id, row.campaign_id, body)
   if (text(body.name)) db.prepare('UPDATE roster_books SET name = ? WHERE id = ?').run(text(body.name)!.slice(0, 80), row.id)
   if (body.sort_order !== undefined) db.prepare('UPDATE roster_books SET sort_order = ? WHERE id = ?').run(Number(body.sort_order) || 0, row.id)
-  return rosterBooks(db, row.campaign_id).find(b => b.id === row.id)
+  return withHubNames(db, row.campaign_id, rosterBooks(db, row.campaign_id)).find(b => b.id === row.id)
 })
 
 /** Deleting a roster moves its places to another one (the last roster can't go) */

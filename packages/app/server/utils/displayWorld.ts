@@ -14,7 +14,7 @@ import en from '../../i18n/locales/en.json'
 export interface DisplayWorld {
   campaign: number | null
   /** Party location from the Story Board, with its parent place (e.g. "Low-Fields", "Vaelrun") */
-  place: { name: string, parent: string | null } | null
+  place: { id: number, name: string, parent: string | null } | null
   /** No calendar set up → null */
   date: { day: number, month: string, year: number, weekday: string | null, era: string | null } | null
   /** Set on the party bar; null = not shown */
@@ -65,13 +65,13 @@ export function displayWorld(db: Database.Database, askedCampaign: number | null
   if (!campaign) return out
 
   const place = db.prepare(`
-    SELECT e.name, p.name AS parent
+    SELECT e.id, e.name, p.name AS parent
     FROM story_board_settings s
     JOIN entities e ON e.id = s.party_location_id AND e.deleted_at IS NULL
     LEFT JOIN entities p ON p.id = e.parent_entity_id AND p.deleted_at IS NULL
     WHERE s.campaign_id = ?
-  `).get(campaign) as { name: string, parent: string | null } | undefined
-  if (place) out.place = { name: place.name, parent: place.parent ?? null }
+  `).get(campaign) as { id: number, name: string, parent: string | null } | undefined
+  if (place) out.place = { id: place.id, name: place.name, parent: place.parent ?? null }
 
   const cfg = db.prepare('SELECT current_year, current_month, current_day, era_name, leap_year_interval, leap_year_month, leap_year_extra_days, time_of_day FROM calendar_config WHERE campaign_id = ?').get(campaign) as
     { current_year: number, current_month: number, current_day: number, era_name: string | null, leap_year_interval: number, leap_year_month: number, leap_year_extra_days: number, time_of_day: string | null } | undefined

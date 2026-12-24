@@ -1,6 +1,7 @@
 import type Database from 'better-sqlite3'
 import { partyResources } from './partyStatus'
 import { getNpcBlock } from './monsters'
+import { sheetBonuses } from '../../types/sheet'
 import type { StatBlock } from '../../types/statblock'
 
 const parseJson = <T>(v: unknown): T | null => {
@@ -30,7 +31,8 @@ export function blockFromStats(valuesJson: string | null): StatBlock | null {
   }
   const plain = (k: string): number | null => (typeof v[k] === 'number' ? v[k] as number : (v[k] != null && v[k] !== '' && !Number.isNaN(Number(v[k])) ? Number(v[k]) : null))
   const hp = v.hp && typeof v.hp === 'object' ? Number((v.hp as { max?: unknown }).max) || null : plain('hp')
-  const saves = Object.keys(SAVE_NAMES).map(a => plain(`save_${a}`) != null ? `${SAVE_NAMES[a]} ${fmt(plain(`save_${a}`)!)}` : null).filter(Boolean).join(', ')
+  const bonuses = sheetBonuses(v, null)
+  const saves = Object.keys(SAVE_NAMES).flatMap(a => (bonuses[`save_${a}`] ? [`${SAVE_NAMES[a]} ${fmt(bonuses[`save_${a}`]!.value)}`] : [])).join(', ')
   const speed = plain('speed')
   const block: StatBlock = {
     ac: plain('ac'),

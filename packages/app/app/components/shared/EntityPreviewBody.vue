@@ -20,40 +20,21 @@
       <div v-else>
         <!-- NPC Details: everything at a glance -->
         <template v-if="type === 'npc'">
-          <!-- Who it is at a glance: picture, what they are, the facts as one row of pills -->
-          <div class="who">
-            <a v-if="entity.image_url" :href="`/uploads/${entity.image_url}`" target="_blank" rel="noopener" class="who__pic"><img :src="`/uploads/${entity.image_url}`" :alt="entity.name" /></a>
-            <div class="who__facts">
-              <!-- Alive is the green icon by the name; anything else is worth a word -->
-              <SharedFact v-if="npcStatus && npcStatus !== 'alive'" :color="npcStatusLook(npcStatus).color" :icon="npcStatusLook(npcStatus).icon">{{ $te(`npcs.statuses.${npcStatus}`) ? $t(`npcs.statuses.${npcStatus}`) : npcStatus }}</SharedFact>
-              <SharedFact v-if="npcLoyalty" :color="LOYALTY_TONES[npcLoyalty] ?? '#8a8f98'" icon="mdi-scale-balance">{{ $t(`npcs.loyalty.${npcLoyalty}`) }}</SharedFact>
-              <SharedFact v-if="shipRole" :color="'#4f8fe0'" :icon="SHIP_ROLE_ICONS[shipRole.role]">{{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}</SharedFact>
-              <SharedFact v-for="nt in npcTypes.map(k => look('npcTypes', k))" :key="nt.key" :color="nt.color" :icon="nt.icon">{{ nt.label }}</SharedFact>
-              <SharedFact v-for="f in npcFacts" :key="f.key" :label="f.label" :icon="f.icon">{{ f.value }}<small v-if="f.key === 'age' && npcHumanAge">{{ $t('npcs.humanWord') }} {{ npcHumanAge }}</small></SharedFact>
-              <SharedFact v-if="npcLocation" :icon-color="ENTITY_COLORS.location" icon="mdi-map-marker"><SharedEntityLink :id="npcLocation.id" type="Location" :name="npcLocation.name" /></SharedFact>
-              <SharedFact v-for="fc in npcFactions" :key="fc.relationId" :icon-color="ENTITY_COLORS.faction" icon="mdi-shield"><SharedEntityLink :id="fc.entityId" type="Faction" :name="fc.entityName" /><small v-if="fc.relationType">{{ relationLabel(fc.relationType) }}</small></SharedFact>
-            </div>
-          </div>
+          <SharedWho :name="entity.name" :image="entity.image_url" :facts="facts">
+            <SharedStatusPill :model-value="npcStatus" :empty="$t('listFilter.noStatus')" :options="statusLooks.people.value" @update:model-value="setNpcStatus" />
+          </SharedWho>
 
           <!-- How they look, talk, what they want: the same card every scene shows -->
           <SharedPersonCard v-if="entityId" :id="entityId" plain class="mb-4" />
-          <SharedFormattedText v-if="npcStory" :text="npcStory" fold class="text-body-medium mb-3" />
-          <!-- Stat block right under the story: attacks and checks roll on click -->
+          <!-- Stat block before the story: attacks and checks roll on click -->
           <StatblockNpcSection v-if="entityId" :entity-id="entityId" :name="entity.name" class="mb-4" @notes-changed="load()" />
+          <SharedFormattedText v-if="npcStory" :text="npcStory" fold class="text-body-medium mb-3" />
           <SharedFormattedText v-if="entity.notes" :text="entity.notes" fold class="text-body-medium mt-3" />
         </template>
 
-        <!-- Places, items, factions and lore: picture, facts as pills, then the text in folds -->
+        <!-- Places, items, factions and lore: picture and facts, then the text in folds -->
         <template v-if="type === 'location' || type === 'item' || type === 'faction' || type === 'lore'">
-          <a v-if="entity.image_url && type === 'location'" :href="`/uploads/${entity.image_url}`" target="_blank" rel="noopener" class="view-pic"><img :src="`/uploads/${entity.image_url}`" :alt="entity.name" /></a>
-          <div v-if="thingFacts.length || (entity.image_url && type !== 'location')" class="who">
-            <a v-if="entity.image_url && type !== 'location'" :href="`/uploads/${entity.image_url}`" target="_blank" rel="noopener" class="who__pic"><img :src="`/uploads/${entity.image_url}`" :alt="entity.name" /></a>
-            <div class="who__facts">
-              <SharedFact v-for="f in thingFacts" :key="f.key" :icon="f.icon" :color="f.color" :icon-color="f.iconColor" :label="f.label">
-                <SharedEntityLink v-if="f.link" :id="f.link.id" :type="f.link.type" :name="f.text" /><template v-else>{{ f.text }}</template>
-              </SharedFact>
-            </div>
-          </div>
+          <SharedWho :name="entity.name" :image="entity.image_url" :facts="facts" :wide="type === 'location'" />
           <SharedNotYet v-if="entityId && type === 'location'" :entity-id="entityId" can-add class="mb-3" />
           <SharedFormattedText v-if="entity.description" :text="entity.description" fold class="text-body-medium mb-3" />
           <SharedPreviewSection v-if="thingValue('goals')" id="goals" :title="$t('factions.goals')" icon="mdi-target">
@@ -65,13 +46,12 @@
 
         <!-- Quest Details: everything at a glance, objectives tickable -->
         <template v-if="type === 'quest'">
-          <div class="who__facts mb-3">
-            <SharedFact :color="QUEST_COLORS[quest.status]" :icon="QUEST_STATUS_ICONS[quest.status]">{{ $t(`quests.statuses.${quest.status}`) }}</SharedFact>
+          <SharedWho :name="entity.name" :image="entity.image_url" :facts="{ ...facts, marks: facts.marks.filter(f => f.key !== 'status'), facts: facts.facts.filter(f => f.key !== 'steps') }">
+            <SharedStatusPill :model-value="quest.status" :options="statusLooks.quests.value" @update:model-value="setQuestStatus" />
             <SharedFact v-if="questStoryline" :color="storylineColor(questStoryline)" icon="mdi-timeline-text">{{ questStoryline.name }}</SharedFact>
-            <SharedFact v-for="g in questGivers" :key="g.id" icon="mdi-account-voice" :icon-color="ENTITY_COLORS.npc" :label="$t('quests.giver')"><SharedEntityLink :id="g.id" :type="g.type" :name="g.name" /></SharedFact>
             <SharedFact v-if="entity.giver_hidden" icon="mdi-eye-off">{{ $t('quests.giverHiddenShort') }}</SharedFact>
-            <SharedFact v-if="entity.location_name" icon="mdi-map-marker" :icon-color="ENTITY_COLORS.location" :label="$t('quests.location')"><SharedEntityLink :id="Number(entity.location_id)" type="Location" :name="String(entity.location_name)" /></SharedFact>
-            <SharedFact v-if="entity.reward" icon="mdi-treasure-chest" color="#d19a2a" :label="$t('quests.reward')">{{ entity.reward }}</SharedFact>
+          </SharedWho>
+          <div v-if="questInvolved.length" class="d-flex flex-wrap ga-3 mb-3">
             <span v-for="e in questInvolved" :key="e.id" class="d-inline-flex align-center ga-1"><SharedEntityIcon :id="e.id" :type="e.type" size="16" /><SharedEntityLink :id="e.id" :type="e.type" :name="e.name" /></span>
           </div>
 
@@ -83,59 +63,38 @@
               <v-spacer />
               <span class="text-body-small text-medium-emphasis">{{ $t('quests.objectivesDone', { done: questDone, total: quest.objectives.length }) }}</span>
             </div>
-            <v-progress-linear :model-value="(questDone / quest.objectives.length) * 100" :color="undefined" :style="{ color: tone(QUEST_COLORS[quest.status]) }" height="6" rounded class="mb-2" />
+            <v-progress-linear :model-value="(questDone / quest.objectives.length) * 100" :color="undefined" :style="{ color: tone(QUEST_STATUS_TONES[quest.status]) }" height="6" rounded class="mb-2" />
             <div v-for="(o, i) in quest.objectives" :key="i" class="d-flex align-center">
               <v-checkbox-btn :model-value="o.done" density="compact" class="flex-grow-0" @update:model-value="toggleObjective(i, !!$event)" />
               <span :class="{ 'text-decoration-line-through text-medium-emphasis': o.done }">{{ o.text }}</span>
             </div>
           </template>
-        </template>
 
-        <!-- Lore Details -->
-        <template v-if="type === 'lore'">
-          <v-img
-            v-if="entity.image_url"
-            :src="`/uploads/${entity.image_url}`"
-            :alt="entity.name"
-            max-height="420"
-            class="mb-4 rounded preview-image"
-          />
-          <SharedFormattedText v-if="entity.description" :text="entity.description" class="text-body-large mb-4" />
-          <v-divider class="my-4" />
-          <div class="text-body-medium">
-            <div v-if="entity.type" class="mb-2">
-              <strong>{{ $t('lore.type') }}:</strong>
-              {{ $t(`lore.types.${entity.type}`) }}
-            </div>
-            <div v-if="entity.date" class="mb-2">
-              <strong>{{ $t('lore.date') }}:</strong> {{ entity.date }}
-            </div>
-          </div>
-          <div v-if="entity.notes" class="mt-4">
-            <strong>{{ $t('common.notes') }}:</strong>
-            <SharedFormattedText :text="entity.notes" class="text-body-medium mt-2" />
-          </div>
+          <!-- The quest and its story are one thing: what's planned behind it -->
+          <SharedPreviewSection v-if="questStories.length" id="quest-story" :title="$t('quests.story')" icon="mdi-vector-square" class="mt-3">
+            <template v-for="c in questStories" :key="c.id">
+              <SharedFormattedText v-if="c.notes" :text="c.notes" fold class="text-body-medium mb-2" />
+              <StoryBeatRow v-for="b in c.beats" :key="b.id" :beat="b" plain @edit="editBeat = b" @toggle-tray="storyStore.updateBeat(b.id, { in_tray: b.tray_order === null })" />
+              <div v-if="!c.beats.length" class="text-body-small text-medium-emphasis">{{ $t('quests.noScenes') }}</div>
+            </template>
+          </SharedPreviewSection>
+          <StoryBeatDialog :model-value="!!editBeat" :beat="editBeat" @update:model-value="editBeat = null" />
         </template>
 
         <!-- Player Details -->
         <template v-if="type === 'player'">
-          <div class="who">
-            <a v-if="entity.image_url" :href="`/uploads/${entity.image_url}`" target="_blank" rel="noopener" class="who__pic"><img :src="`/uploads/${entity.image_url}`" :alt="entity.name" /></a>
-            <div class="who__facts">
-              <SharedFact v-for="n in pcNumbers" :key="n.key" :color="n.color" :icon="n.icon">{{ n.label }} {{ n.value }}</SharedFact>
-              <SharedFact v-if="shipRole" :color="'#4f8fe0'" :icon="SHIP_ROLE_ICONS[shipRole.role]">{{ $t(`naval.roles.${shipRole.role}`) }} {{ RANK_LABELS[shipRole.rank - 1] }}</SharedFact>
-              <SharedFact v-for="f in pcFacts" :key="f.key" :label="f.label" :icon="f.icon">{{ f.value }}</SharedFact>
-            </div>
-          </div>
+          <SharedWho :name="entity.name" :image="entity.image_url" :facts="facts" />
           <PlayersChampionPanel v-if="entityId" :id="entityId" class="mb-2" />
-          <ChampionsPanel v-if="entityId" :id="entityId" />
+          <!-- The numbers people ask for all night, right under HP -->
+          <SharedPreviewSection v-if="hasStats" id="sheet" :title="$t('stats.sheet')" icon="mdi-arm-flex">
+            <SharedEntityPreviewStats :entity-id="entityId!" :hide="pcHide" :metadata="npcMeta" />
+          </SharedPreviewSection>
+          <PlayersAbilities v-if="entityId" :id="entityId" />
           <!-- Purse, weight and everything they carry -->
           <SharedPreviewSection id="inventory" :title="$t('inventory.tab')" icon="mdi-bag-personal">
             <PlayerInventoryTab v-if="entityId" :player-id="entityId" />
           </SharedPreviewSection>
-          <SharedPreviewSection v-if="hasStats" id="stats" :title="$t('stats.sheet')" icon="mdi-arm-flex">
-            <SharedEntityPreviewStats :entity-id="entityId!" :hide="pcHide" />
-          </SharedPreviewSection>
+          <ChampionsPanel v-if="entityId" :id="entityId" />
           <SharedFormattedText v-if="pcStory" :text="pcStory" fold class="text-body-medium mt-3" />
           <SharedFormattedText v-if="entity.notes" :text="entity.notes" fold class="text-body-medium mt-3" />
         </template>
@@ -235,7 +194,7 @@
 
         <!-- Documents (DM secrets, letters, handouts) -->
         <SharedPreviewSection v-if="documents.length > 0" id="documents" :title="$t('documents.title')" icon="mdi-file-document" :count="documents.length">
-          <SharedEntityDocumentsView :documents="documents" empty-message="" class="mx-n4" />
+          <SharedEntityDocumentsView :documents="documents" :live="liveSheet" empty-message="" class="mx-n4" />
         </SharedPreviewSection>
 
         <!-- Stats -->
@@ -253,25 +212,20 @@
 </template>
 
 <script setup lang="ts">
+import { liveSheetText } from '~~/types/sheet'
 import LocationShopTab from '~/components/locations/LocationShopTab.vue'
 import PlayerInventoryTab from '~/components/players/PlayerInventoryTab.vue'
 import { cardFromDescription } from '~~/types/cards'
 import { isShopLocationType } from '~~/types/shop'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
-import { ENTITY_COLORS } from '~/utils/entityColors'
-import { alignmentLook, factionTypeLook, loreTypeLook, rarityLook } from '~/utils/entityLooks'
-import { ITEM_KIND_LOOKS, itemKind } from '~~/types/item-kinds'
-import { npcStatusLook } from '~/utils/npc-icons'
 import { OWN_ENTRY } from '~/composables/useNameIndex'
 import { toPreviewType } from '~/stores/entityTabs'
 import FactionAgendaList from '~/components/story/FactionAgendaList.vue'
-import { ageText } from '~~/types/age'
-import { classLine, readCharacterInfo, totalLevel, withoutGoldLine } from '~~/types/player'
+import { withoutGoldLine } from '~~/types/player'
+import type { NPC } from '~~/types/npc'
 import type { Roster, RosterRole } from '~~/types/roster'
 import RepSection from '~/components/reputation/RepSection.vue'
-import { readLoyalty } from '~~/types/npc'
-import { RANK_LABELS, SHIP_ROLE_ICONS, readShipRank, readShipRole } from '~~/types/ship'
-import { QUEST_STATUS_ICONS, readQuestMetadata, storylineColor, type LinkedEntity, type QuestObjective, type QuestStatus } from '~~/types/story'
+import { QUEST_STATUS_TONES, readQuestMetadata, storylineColor, type LinkedEntity, type QuestObjective, type QuestStatus, type StoryBeat } from '~~/types/story'
 import type { EntityPreviewType } from './EntityPreviewDialog.vue'
 
 /**
@@ -335,132 +289,63 @@ const showShopTab = computed(() => type.value === 'location' && (isShopLocationT
 const hasStock = useHasStock(() => (type.value === 'location' ? props.entityId : null))
 
 const campaignId = computed(() => useCampaignStore().activeCampaignIdNumber)
-const { t, te } = useI18n()
+const { t } = useI18n()
 const tone = useThemeTone()
-const LOYALTY_TONES: Partial<Record<string, string>> = { loyalist: '#d9534f', complacent: '#d19a2a', neutral: '#4f8fe0', suspicious: '#9575cd', dissident: '#3fa777' }
 provide(OWN_ENTRY, computed(() => props.entityId))
-// NPC: race/class/gender/age/location/factions from metadata + connections
-const { raceName, classNames } = useReferenceNames()
 const cards = useCardsStore()
 /** The description without the lines the card above already shows */
 const npcStory = computed(() => cardFromDescription(entity.value?.description, cards.slots).rest)
 const npcMeta = computed(() => ((entity.value?.metadata ?? {}) as Record<string, unknown>))
-const shipRole = computed(() => {
-  const role = readShipRole(npcMeta.value.ship_role)
-  return role ? { role, rank: readShipRank(npcMeta.value.ship_role_rank) } : null
-})
 const npcStatus = computed(() => typeof npcMeta.value.status === 'string' ? npcMeta.value.status : '')
-const npcLoyalty = computed(() => (type.value === 'npc' ? readLoyalty(npcMeta.value.loyalty) : null))
-const npcTypes = computed(() => {
-  const v = npcMeta.value.type
-  return (Array.isArray(v) ? v : v ? [v] : []).filter((x): x is string => typeof x === 'string')
-})
-const npcFacts = computed(() => {
-  const m = npcMeta.value
-  const gender = typeof m.gender === 'string' && m.gender ? (te(`npcs.genders.${m.gender}`) ? t(`npcs.genders.${m.gender}`) : m.gender) : ''
-  return [
-    { key: 'race', icon: 'mdi-account-details', label: t('npcs.race'), value: raceName(m.race) },
-    { key: 'class', icon: 'mdi-sword-cross', label: t('npcs.class'), value: classNames(m.class).join(', ') },
-    { key: 'gender', icon: 'mdi-gender-male-female', label: t('npcs.gender'), value: gender },
-    { key: 'age', icon: 'mdi-cake-variant', label: t('npcs.age'), value: npcAge.value },
-  ].filter(f => f.value)
-})
-const { look } = useCustomize()
-// Places, items, factions, lore: what sorts them stands out, the rest stays quiet
 const thingValue = (key: string) => {
   const v = entity.value?.[key] ?? npcMeta.value[key]
   return v === null || v === undefined || typeof v === 'object' ? '' : String(v).trim()
 }
-interface ThingFact { key: string, text: string, icon?: string, color?: string, iconColor?: string, label?: string, link?: { id: number, type: string } }
-const { getItemTypeIcon, getLocationTypeIcon, getLocationTypeColor } = useEntityIcons()
-const { formatWeight } = useUnits()
-const thingFacts = computed<ThingFact[]>(() => {
-  const word = (key: string, raw: string) => (te(key) ? t(key) : raw)
-  const kind = thingValue('type')
-  const out: ThingFact[] = []
-  if (type.value === 'location') {
-    if (kind) out.push({ key: 'type', text: word(`locations.types.${kind}`, kind), icon: getLocationTypeIcon(kind), color: getLocationTypeColor(kind) })
-    if (thingValue('region')) out.push({ key: 'region', text: thingValue('region'), icon: 'mdi-map', label: t('locations.region') })
-  }
-  if (type.value === 'item') {
-    const rarity = thingValue('rarity')
-    if (kind) out.push({ key: 'type', text: word(`items.types.${kind}`, kind), icon: getItemTypeIcon(kind), color: ITEM_KIND_LOOKS[itemKind(kind, entity.value?.name ?? '')].color })
-    if (rarity) out.push({ key: 'rarity', text: word(`items.rarities.${rarity}`, rarity), ...rarityLook(rarity) })
-    if (['true', '1'].includes(thingValue('attunement'))) out.push({ key: 'attunement', text: t('items.requiresAttunement'), icon: 'mdi-auto-fix', color: '#9575cd' })
-    if (thingValue('value')) out.push({ key: 'value', text: thingValue('value'), icon: 'mdi-circle-multiple', iconColor: '#d19a2a' })
-    if (Number(thingValue('weight'))) out.push({ key: 'weight', text: formatWeight(Number(thingValue('weight'))), icon: 'mdi-weight' })
-  }
-  if (type.value === 'faction') {
-    const alignment = thingValue('alignment')
-    const leader = thingValue('leader_name') || thingValue('leader')
-    if (kind) out.push({ key: 'type', text: word(`factions.types.${kind}`, kind), ...factionTypeLook(kind) })
-    if (alignment) out.push({ key: 'alignment', text: word(`factions.alignments.${alignment}`, alignment), ...alignmentLook(alignment) })
-    if (leader) out.push({ key: 'leader', text: leader, icon: 'mdi-crown', iconColor: ENTITY_COLORS.npc, label: t('factions.leader'), link: Number(entity.value?.leader_id) ? { id: Number(entity.value?.leader_id), type: 'NPC' } : undefined })
-  }
-  if (type.value === 'lore') {
-    if (kind) out.push({ key: 'type', text: word(`lore.types.${kind}`, kind), ...loreTypeLook(kind) })
-    if (thingValue('date')) out.push({ key: 'date', text: thingValue('date'), icon: 'mdi-calendar', label: t('lore.date') })
-  }
-  return out
-})
 const npcLocation = ref<{ id: number, name: string } | null>(null)
-watch(() => (type.value === 'npc' ? Number(entity.value?.location_id) || null : null), async (id) => {
+watch(() => (type.value === 'npc' ? Number(entity.value?.location_id) : type.value === 'location' ? Number(entity.value?.parent_entity_id) : 0) || null, async (id) => {
   npcLocation.value = null
   if (!id) return
   const loc = await $fetch<{ id: number, name: string }>(`/api/locations/${id}`).catch(() => null)
-  if (loc && Number(entity.value?.location_id) === id) npcLocation.value = { id, name: loc.name }
+  if (loc && [entity.value?.location_id, entity.value?.parent_entity_id].map(Number).includes(id)) npcLocation.value = { id, name: loc.name }
 }, { immediate: true })
 const npcFactions = computed(() => (type.value === 'npc' ? connections.value.filter(c => c.entityType === 'Faction') : []))
 
-// Age in their own years; the human-years equivalent rides along as a small pill
-const npcAgeParts = computed(() => {
-  const m = (entity.value?.metadata ?? entity.value ?? {}) as { age?: unknown, age_human?: unknown }
-  const own = m.age ?? entity.value?.age
-  const human = m.age_human ?? entity.value?.age_human
-  const clean = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim())
-  return { own: clean(own), human: clean(human) }
+const factsOf = useEntityFacts()
+const facts = computed(() => {
+  const e = entity.value
+  const word = (v: unknown) => (typeof v === 'string' ? v : '')
+  return factsOf(type.value, {
+    name: e?.name,
+    // Some endpoints hand these out beside the metadata, some inside it
+    metadata: { ...e, ...npcMeta.value },
+    place: npcLocation.value ?? (type.value === 'quest' && e?.location_name ? { id: Number(e.location_id), name: String(e.location_name) } : null),
+    factions: npcFactions.value.map(c => ({ id: c.entityId, name: c.entityName, relation: c.relationType })),
+    leader: thingValue('leader_name') || thingValue('leader') ? { id: Number(e?.leader_id) || null, name: word(thingValue('leader_name')) || thingValue('leader') } : null,
+    givers: questGivers.value,
+  })
 })
-const npcAge = computed(() => npcAgeParts.value.own || ageText(null, npcAgeParts.value.human, t('npcs.humanWord')))
-// Champion: the numbers people ask for as colored pills, the rest quiet
-const pc = computed(() => readCharacterInfo(entity.value?.metadata))
-const pcNumbers = computed(() => {
-  const i = pc.value
-  return [
-    { key: 'ac', icon: 'mdi-shield', color: '#4f8fe0', label: t('players.character.acShort'), value: i.ac },
-    { key: 'speed', icon: 'mdi-run-fast', color: '#3fa777', label: t('players.character.speedShort'), value: i.speed },
-    { key: 'initiative', icon: 'mdi-flash', color: '#d19a2a', label: t('players.character.initiativeShort'), value: i.initiative },
-    { key: 'prof', icon: 'mdi-school', color: '#b07cd8', label: t('players.character.proficiencyShort'), value: i.proficiency },
-  ].filter(n => n.value !== null && n.value !== '')
-})
-const pcFacts = computed(() => {
-  const i = pc.value
-  const m = (entity.value?.metadata ?? {}) as Record<string, unknown>
-  const level = totalLevel(i)
-  return [
-    { key: 'player', icon: 'mdi-account-star', label: t('players.playerName'), value: entity.value?.player_name ?? m.player_name },
-    { key: 'race', icon: 'mdi-account-details', label: t('npcs.race'), value: i.race },
-    { key: 'class', icon: 'mdi-sword-cross', label: t('npcs.class'), value: [classLine(i), level && i.classes.length > 1 ? t('players.character.levelShort', { level }) : ''].filter(Boolean).join(' · ') },
-    { key: 'subclass', icon: 'mdi-star-outline', label: t('players.character.subclass'), value: i.classes.map(c => c.subclass).filter(Boolean).join(' / ') },
-    { key: 'background', icon: 'mdi-book-account', label: t('players.character.background'), value: i.background },
-    { key: 'alignment', icon: 'mdi-compass-outline', label: t('players.character.alignment'), value: i.alignment },
-    { key: 'patron', icon: 'mdi-star-four-points-outline', label: t('players.character.patron'), value: i.patron },
-    { key: 'homeland', icon: 'mdi-home-map-marker', label: t('players.character.homeland'), value: i.homeland },
-    { key: 'phobia', icon: 'mdi-alert-octagon-outline', label: t('players.character.phobia'), value: i.phobia },
-    { key: 'age', icon: 'mdi-cake-variant', label: t('players.character.age'), value: ageText(i.age, i.age_human, t('npcs.humanWord')) },
-    { key: 'height', icon: 'mdi-human-male-height', label: t('players.character.height'), value: i.height },
-    { key: 'weight', icon: 'mdi-weight', label: t('players.character.weight'), value: i.weight },
-    { key: 'discord', icon: 'mdi-message-outline', label: t('players.discord'), value: entity.value?.discord ?? m.discord },
-    { key: 'email', icon: 'mdi-email-outline', label: t('players.email'), value: entity.value?.email ?? m.email },
-  ].filter(f => f.value)
-})
+const statusLooks = useStatusLooks()
+const people = useEntitiesStore()
+async function setNpcStatus(status: string) {
+  if (!entity.value) return
+  const metadata = { ...npcMeta.value, status }
+  entity.value = { ...entity.value, metadata }
+  await people.updateNPC(entity.value.id, { metadata: metadata as NPC['metadata'] })
+}
+async function setQuestStatus(status: string) {
+  if (!entity.value) return
+  entity.value = { ...entity.value, status }
+  await storyStore.saveQuest(entity.value.id, { status: status as QuestStatus })
+}
 /** HP lives in the panel above, and what's already a pill isn't said twice */
-const pcHide = computed(() => ['hp', ...pcNumbers.value.map(n => n.key)])
+const pcHide = computed(() => ['hp', ...facts.value.numbers.map(n => n.key)])
 const pcStory = computed(() => withoutGoldLine(entity.value?.description))
 const hasStats = ref(false)
-const npcHumanAge = computed(() => (npcAgeParts.value.own ? npcAgeParts.value.human : ''))
+const sheetValues = ref<Record<string, unknown>>({})
+/** A written character sheet shows today's numbers, whatever was typed when it was made */
+const liveSheet = computed(() => (type.value === 'player' ? (text: string) => liveSheetText(text, { metadata: npcMeta.value, values: sheetValues.value }) : undefined))
 
 // Quests: status + objectives (tick them off right here)
-const QUEST_COLORS: Record<QuestStatus, string> = { rumor: '#d19a2a', active: '#4f8fe0', completed: '#3fa777', failed: '#d9534f' }
 const quest = computed(() => readQuestMetadata(entity.value ?? {}))
 const questDone = computed(() => quest.value.objectives.filter(o => o.done).length)
 const questInvolved = computed(() => (Array.isArray(entity.value?.involved) ? entity.value.involved as LinkedEntity[] : []))
@@ -473,6 +358,8 @@ watch(() => type.value === 'quest' && campaignId.value, (id) => {
 watch(() => storyStore.questVersion, () => {
   if (type.value === 'quest') load()
 })
+const questStories = computed(() => storyStore.clusters.filter(c => c.quest_id === entity.value?.id).map(c => ({ ...c, beats: storyStore.beatsOf(c.id).filter(b => b.status === 'idea' || b.status === 'ready') })))
+const editBeat = ref<StoryBeat | null>(null)
 const questGivers = computed(() => {
   const list = (entity.value as { givers?: { id: number, name: string, type: string }[] } | null)?.givers
   if (Array.isArray(list)) return list
@@ -545,13 +432,14 @@ async function loadExtras(id: number, t: EntityPreviewType) {
   const rosterQuery = t === 'npc' ? { npcId: id } : t === 'location' ? { locationId: id } : null
   const [imgs, stats, notes, roster] = await Promise.all([
     $fetch<GalleryImage[]>(`/api/entities/${id}/images`).catch(() => []),
-    t === 'player' ? $fetch<unknown>(`/api/entity-stats/${id}` as string).catch(() => null) : Promise.resolve(null),
+    t === 'player' ? $fetch<{ stats?: { values?: Record<string, unknown> } } | null>(`/api/entity-stats/${id}` as string).catch(() => null) : Promise.resolve(null),
     t === 'npc' ? $fetch<Array<{ id: number, title: string | null, summary: string | null, notes: string | null }>>(`/api/npcs/${id}/notes`).catch(() => []) : Promise.resolve([]),
     rosterQuery && campaignId.value ? $fetch<Roster>('/api/roster', { query: { campaignId: campaignId.value, ...rosterQuery } }).catch(() => null) : Promise.resolve(null),
   ])
   if (props.entityId !== id) return
   gallery.value = Array.isArray(imgs) ? imgs : []
   hasStats.value = !!stats
+  sheetValues.value = stats?.stats?.values ?? {}
   rosterRoles.value = roster?.roles ?? []
   npcNotes.value = (Array.isArray(notes) ? notes : [])
     .map(n => ({ id: n.id, content: [n.title ? `${n.title}:` : null, n.summary, n.notes].filter(Boolean).join('\n') }))
@@ -602,38 +490,5 @@ defineExpose({ reload: load })
 .human-age {
   opacity: 0.75;
   vertical-align: middle;
-}
-.who {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-bottom: 12px;
-}
-.who__pic {
-  flex: 0 0 38%;
-  max-width: 190px;
-}
-.who__pic img {
-  display: block;
-  width: 100%;
-  max-height: 260px;
-  object-fit: cover;
-  object-position: top;
-  border-radius: 10px;
-}
-.who__facts {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.view-pic img {
-  display: block;
-  width: 100%;
-  max-height: 240px;
-  margin-bottom: 12px;
-  object-fit: cover;
-  border-radius: 10px;
 }
 </style>

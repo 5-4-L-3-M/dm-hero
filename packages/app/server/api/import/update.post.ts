@@ -1,3 +1,4 @@
+import { readSheet, settleSheet } from '../../utils/sheet'
 import { getDb } from '~~/server/utils/db'
 import { convertMetadataToKeys, getLocaleFromEvent } from '~~/server/utils/i18n-lookup'
 import { isLocked } from '~~/server/utils/bigWorld'
@@ -195,7 +196,9 @@ export default defineEventHandler(async (event) => {
 
       if (sets.length > 0) {
         sets.push('updated_at = datetime(\'now\')')
+        const before = metadata === undefined ? null : readSheet(db, row.id)
         db.prepare(`UPDATE entities SET ${sets.join(', ')} WHERE id = ?`).run(...params, row.id)
+        settleSheet(db, row.id, before)
       }
 
       // Tags: replace the whole set when provided.

@@ -39,7 +39,7 @@
       @open="onFolderOpen"
       @folder-deleted="onFolderDeleted"
     >
-      <SharedKindFilter v-model="pickedKind" :options="kindOptions" />
+      <SharedListFilter :filter="filter" kind="item" words="items" :badges="['owners', 'players', 'locations', 'factions', 'lore', 'documents', 'images']" />
     </SharedFolderRow>
 
     <!-- Folder open view -->
@@ -104,7 +104,7 @@
     </v-row>
 
     <!-- Item Cards with Search Overlay -->
-    <div v-else-if="!openedFolder && filteredItems && filteredItems.length > 0" class="position-relative">
+    <div v-else-if="!openedFolder && (filter.active.value || filteredItems.length > 0)" class="position-relative">
       <!-- Search Loading Overlay -->
       <v-overlay
         :model-value="searching"
@@ -120,6 +120,9 @@
         </div>
       </v-overlay>
 
+      <v-empty-state v-if="filter.active.value && !shownItems.length" icon="mdi-filter-off-outline" :title="$t('listFilter.none')">
+        <template #actions><v-btn variant="tonal" color="primary" @click="filter.clear()">{{ $t('listFilter.clear') }}</v-btn></template>
+      </v-empty-state>
       <SharedCardGrid>
         <ItemCard
           v-for="item in shownItems" :key="item.id"
@@ -584,5 +587,11 @@ async function handleGroupCreated() {
   }
 }
 // Colored pills above the list: one click shows only that kind
-const { picked: pickedKind, options: kindOptions, shown: shownItems } = useKindFilter(() => filteredItems.value, e => [itemKind(e.metadata?.type, e.name)], key => ({ label: t(`inventory.kinds.${key}`), ...ITEM_KIND_LOOKS[key as ItemKind] }))
+const filter = useListFilter({
+  list: () => filteredItems.value,
+  all: () => (searchQuery.value?.trim() ? filteredItems.value : [...(items.value ?? [])].sort((a, b) => a.name.localeCompare(b.name))),
+  kindsOf: e => [itemKind(e.metadata?.type, e.name)],
+  kindLook: key => ({ label: t(`inventory.kinds.${key}`), ...ITEM_KIND_LOOKS[key as ItemKind] }),
+})
+const shownItems = filter.shown
 </script>

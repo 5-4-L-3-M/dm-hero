@@ -44,6 +44,11 @@
       />
     </ClientOnly>
 
+    <!-- The same for spells and abilities -->
+    <ClientOnly>
+      <SharedRulePeek />
+    </ClientOnly>
+
     <!-- Rest on a name anywhere: a small card -->
     <ClientOnly>
       <SharedHoverCard />
@@ -88,10 +93,6 @@
       <MusicMiniPlayer v-if="route.path !== '/music'" />
     </ClientOnly>
 
-    <!-- Quick access: find anything / ask Claude from any page (Ctrl+K) -->
-    <ClientOnly>
-      <QuickAccess />
-    </ClientOnly>
   </v-app>
 </template>
 
@@ -133,6 +134,7 @@ const filteredSearchResults = computed(() =>
 const campaignStore = useCampaignStore()
 const snackbarStore = useSnackbarStore()
 const notesStore = useNotesStore()
+const rulesStore = useRulesStore()
 const entityPeek = useEntityPeekStore()
 
 // Active campaign from store (not cookie - store is the source of truth)
@@ -178,6 +180,7 @@ if (import.meta.client) {
     (newId) => {
       if (newId) {
         notesStore.fetchNotes(Number(newId))
+        rulesStore.load(Number(newId))
       }
       else {
         notesStore.clearNotes()

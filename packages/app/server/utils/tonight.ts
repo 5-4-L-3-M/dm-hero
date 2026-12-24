@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { TONIGHT_KINDS, TONIGHT_SEED, cleanTonightConfig, type TonightBlock, type TonightData, type TonightKind } from '../../types/tonight'
+import { linksOf } from './entityLinks'
 import { loadBoard } from './storyBoard'
 import { parse } from './cards'
 
@@ -65,31 +66,51 @@ export function changeBlock(db: Database.Database, id: unknown, input: Record<st
   return getBlock(db, b.id)
 }
 
-/** Champion → sessions since a scene of theirs was played (their own, or on their storyline) */
-export function getCandles(db: Database.Database, campaignId: number): Record<number, number | null> {
+/** Champion → the last session a scene of theirs was played in (their own, or on their storyline) */
+export function getLastScenes(db: Database.Database, campaignId: number): Record<number, number | null> {
   const board = loadBoard(db, campaignId)
   const number = new Map((db.prepare('SELECT id, session_number FROM sessions WHERE campaign_id = ? AND session_number IS NOT NULL').all(campaignId) as Array<{ id: number, session_number: number }>).map(s => [s.id, s.session_number]))
   const lineOf = new Map(board.storylines.filter(l => l.player_id).map(l => [l.id, l.player_id!]))
   const ownerOf = new Map(board.clusters.map(c => [c.id, c.storyline_id ? lineOf.get(c.storyline_id) : undefined]))
-  const played = new Set<number>()
   const last = new Map<number, number>()
   for (const b of board.beats) {
     const n = b.played_session_id ? number.get(b.played_session_id) : undefined
     if (n === undefined) continue
-    played.add(n)
     const who = b.entities.filter(e => e.type === 'Player').map(e => e.id)
     const owner = b.cluster_id ? ownerOf.get(b.cluster_id) : undefined
     for (const id of owner ? [...who, owner] : who) last.set(id, Math.max(last.get(id) ?? -Infinity, n))
   }
   const pcs = db.prepare('SELECT e.id FROM entities e JOIN entity_types t ON t.id = e.type_id AND t.name = \'Player\' WHERE e.campaign_id = ? AND e.deleted_at IS NULL').all(campaignId) as { id: number }[]
-  return Object.fromEntries(pcs.map(({ id }) => [id, last.has(id) ? [...played].filter(n => n > last.get(id)!).length : null]))
+  return Object.fromEntries(pcs.map(({ id }) => [id, last.get(id) ?? null]))
+}
+
+/** Person → where they're set to be: their current place, or the one they're linked to (a house beats the city around it) */
+export function getWhereabouts(db: Database.Database, campaignId: number): Record<number, number> {
+  const people = db.prepare(`
+    SELECT e.id, e.location_id FROM entities e JOIN entity_types t ON t.id = e.type_id AND t.name = 'NPC'
+    WHERE e.campaign_id = ? AND e.deleted_at IS NULL
+  `).all(campaignId) as Array<{ id: number, location_id: number | null }>
+  const links = linksOf(db, campaignId)
+  const parent = new Map((db.prepare('SELECT id, parent_entity_id AS up FROM entities WHERE campaign_id = ? AND parent_entity_id IS NOT NULL').all(campaignId) as Array<{ id: number, up: number }>).map(r => [r.id, r.up]))
+  const around = (id: number) => {
+    const out = new Set<number>()
+    for (let at = parent.get(id); at && !out.has(at); at = parent.get(at)) out.add(at)
+    return out
+  }
+  return Object.fromEntries(people.flatMap((p) => {
+    const all = links[p.id]?.places ?? []
+    const places = all.filter(id => !all.some(other => other !== id && around(other).has(id)))
+    const at = p.location_id ?? (places.length === 1 ? places[0] : null)
+    return at ? [[p.id, at]] : []
+  }))
 }
 
 export function getTonight(db: Database.Database, campaignId: number): TonightData {
   const ids = (sql: string) => (db.prepare(sql).all(campaignId) as { id: number }[]).map(r => r.id)
   return {
     blocks: getBlocks(db, campaignId),
-    candles: getCandles(db, campaignId),
+    lastScene: getLastScenes(db, campaignId),
+    whereabouts: getWhereabouts(db, campaignId),
     pinned: ids('SELECT DISTINCT m.entity_id AS id FROM map_markers m JOIN entities e ON e.id = m.entity_id WHERE e.campaign_id = ?'),
     stocked: ids('SELECT DISTINCT s.location_id AS id FROM shop_items s JOIN entities e ON e.id = s.location_id WHERE e.campaign_id = ?'),
   }

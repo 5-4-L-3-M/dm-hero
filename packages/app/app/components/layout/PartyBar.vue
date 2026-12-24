@@ -17,6 +17,7 @@
           <!-- Only when the bag gets too heavy -->
           <span v-if="pc.load.warning" class="party-bar__load" :class="`party-bar__load--${pc.load.warning}`"><v-icon size="12">mdi-weight</v-icon><v-tooltip activator="parent" location="bottom">{{ $t(`inventory.warning.${pc.load.warning}`) }}: {{ formatWeight(pc.load.carried) }} / {{ formatWeight(pc.load.capacity) }}</v-tooltip></span>
         </button>
+        <PlayersInspiration :id="pc.id" stack />
         <v-menu v-model="open[pc.id]" :close-on-content-click="false" location="bottom">
           <template #activator="{ props: menu }">
             <button v-bind="menu" type="button" class="bare party-bar__hp" :aria-label="$t('party.hpLabel', { name: pc.name })">
@@ -37,12 +38,8 @@
         </v-menu>
       </div>
       <v-spacer />
-      <NuxtLink v-if="party.now?.place" to="/story" class="party-bar__place">
-        <v-icon size="18" color="primary">mdi-map-marker</v-icon><span>{{ party.now.place.name }}</span>
-        <v-tooltip activator="parent" location="bottom">{{ $t('party.partyIsAt') }}: {{ [party.now.place.name, party.now.place.parent].filter(Boolean).join(', ') }}</v-tooltip>
-      </NuxtLink>
       <v-btn icon="mdi-scale-balance" size="small" variant="text" :title="$t('bigWorld.opinions')" :aria-label="$t('bigWorld.opinions')" @click="opinions = true" />
-      <PlayersNowControls class="flex-shrink-0 flex-nowrap" />
+      <PlayersNowControls place class="flex-shrink-0 flex-nowrap" />
     </div>
     <v-dialog v-model="opinions" max-width="1100" scrollable>
       <v-card :title="$t('bigWorld.opinions')">
@@ -180,27 +177,10 @@ watch(() => encounters.activeEncounter?.participants.map(p => [p.current_hp, p.t
 .party-bar__hp:focus-visible {
   outline: 2px solid rgb(var(--v-theme-primary));
 }
-/* Always the whole name: a long one wraps */
-.party-bar__place {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  font-size: 13px;
-  font-weight: 600;
-  max-width: 170px;
-  line-height: 1.2;
-  color: inherit;
-  text-decoration: none;
-}
-
 /* Narrow window: icons speak for themselves */
 @container (max-width: 1400px) {
   .party-bar__hp {
     min-width: 74px;
-  }
-  .party-bar__place {
-    max-width: 130px;
   }
   .party-bar :deep(.now__tile > span) {
     display: none;

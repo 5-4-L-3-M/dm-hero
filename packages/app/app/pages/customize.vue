@@ -104,7 +104,6 @@ const extraTypes = computed(() => usedTypes.value.filter(k => k && k.length <= 3
   overflow: hidden;
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-  border-left: 4px solid var(--kind);
   border-radius: 12px;
 }
 .fold__head {

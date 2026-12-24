@@ -99,7 +99,7 @@ function retitle(g: Goal, box: HTMLInputElement) {
   if (box.value.trim()) store.change('goals', g.id, { title: box.value.trim() })
   else box.value = g.title
 }
-/** A scene of theirs at the end of the next-session list; that's what relights their candle */
+/** A scene of theirs at the end of the next-session list */
 async function toNext(g: Goal, w: Way) {
   try {
     await story.addBeat({ title: w.text.slice(0, 200), body: g.title, kind: w.kind === 'roll' ? 'scene' : w.kind === 'person' ? 'social' : 'hook', in_tray: true, entity_ids: [props.playerId, ...(w.entity_id ? [w.entity_id] : [])] })

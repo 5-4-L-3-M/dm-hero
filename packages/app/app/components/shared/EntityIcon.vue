@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
-import { npcStatusLook } from '~/utils/npc-icons'
+import { NO_STATUS_LOOK, npcStatusLook } from '~/utils/npc-icons'
 import { toPreviewType } from '~/stores/entityTabs'
 
 /**
@@ -23,6 +23,8 @@ const kind = computed(() => toPreviewType(props.type))
 const status = computed(() => kind.value !== 'npc' ? null : props.status ?? story.entityById(props.id)?.status ?? null)
 const look = computed(() => {
   if (status.value) return npcStatusLook(status.value)
+  // Known, but nobody said how they are
+  if (kind.value === 'npc' && !props.icon && (props.status !== undefined || story.entityById(props.id))) return NO_STATUS_LOOK
   return kind.value ? { icon: props.icon ?? ENTITY_PREVIEW_CONFIG[kind.value].icon, color: ENTITY_COLORS[kind.value] } : { icon: 'mdi-link', color: '#8a8f98' }
 })
 const label = computed(() => status.value && te(`npcs.statuses.${status.value}`) ? t(`npcs.statuses.${status.value}`) : status.value ?? '')

@@ -180,7 +180,8 @@
                 icon="mdi-plus"
                 size="small"
                 variant="outlined"
-                @click="form.inspiration = (form.inspiration || 0) + 1"
+                :disabled="(form.inspiration || 0) >= MAX_INSPIRATION"
+                @click="form.inspiration = Math.min(MAX_INSPIRATION, (form.inspiration || 0) + 1)"
               />
             </div>
 
@@ -370,7 +371,8 @@
               icon="mdi-plus"
               size="small"
               variant="outlined"
-              @click="form.inspiration = (form.inspiration || 0) + 1"
+              :disabled="(form.inspiration || 0) >= MAX_INSPIRATION"
+              @click="form.inspiration = Math.min(MAX_INSPIRATION, (form.inspiration || 0) + 1)"
             />
           </div>
 
@@ -448,6 +450,7 @@ import { readCarryBonus } from '~~/types/inventory'
 import { readShipRank, readShipRole } from '~~/types/ship'
 import EntityImageUpload from '../shared/EntityImageUpload.vue'
 import EntityImageGallery from '../shared/EntityImageGallery.vue'
+import { MAX_INSPIRATION } from '~~/types/party-status'
 import EntityDocuments from '../shared/EntityDocuments.vue'
 import SharedEntityStatsTab from '../shared/EntityStatsTab.vue'
 import EntityLocationsTab from '../shared/EntityLocationsTab.vue'

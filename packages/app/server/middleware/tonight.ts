@@ -10,7 +10,7 @@ import { cleanCheckEdits } from '../../types/checks'
 /**
  * The Tonight page, people cards, "not yet" notes, table rulings and the check guide.
  *
- * GET    /api/tonight?campaignId                   → { blocks, candles, pinned, stocked }
+ * GET    /api/tonight?campaignId                   → { blocks, lastScene, whereabouts, pinned, stocked }
  * POST   /api/tonight/blocks { campaignId, kind, title?, body?, side? … }; PATCH / DELETE /api/tonight/blocks/:id
  * POST   /api/tonight/order { main: [block ids], side: [block ids] }
  * POST   /api/tonight/place { beatId, blockId }    → the list a scene shows in (null = sorts itself)

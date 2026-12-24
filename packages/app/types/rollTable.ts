@@ -5,6 +5,8 @@ export interface RollTableRow {
   min: number
   max: number
   result: string
+  /** Marked as one that matters */
+  starred?: boolean
 }
 
 export interface RollTableTag {
@@ -26,6 +28,7 @@ export interface RollTable {
   columns: string[]
   rows: RollTableRow[]
   tags: RollTableTag[]
+  starred: boolean
   updated_at: string
 }
 
@@ -101,4 +104,32 @@ export function parseRows(text: string): RollTableRow[] {
   }
   if (numbered.length) return numbered
   return plain.map((result, i) => ({ min: i + 1, max: i + 1, result }))
+}
+
+export interface RollCell {
+  /** Words the DM says to the table, in quotes */
+  aloud: boolean
+  /** How true a rumor is, when the cell starts with that */
+  truth: 'true' | 'half' | 'false' | 'flavor' | null
+  text: string
+}
+
+/** What one part of a row is for: said at the table, a verdict, or a note */
+export function readCell(cell: string): RollCell {
+  const m = cell.match(/^(true|half|false|flavor)\b(?!\s+[a-z])[.:,]?\s*(.*)$/i)
+  if (m) return { aloud: false, truth: m[1]!.toLowerCase() as RollCell['truth'], text: m[2]! }
+  return { aloud: /^["“„«]/.test(cell), truth: null, text: cell }
+}
+
+/** Where a row sits between the lowest and the highest result, 0 to 1 */
+export function rowHeight(rows: RollTableRow[], row: RollTableRow): number {
+  const low = Math.min(...rows.map(r => r.min))
+  const high = Math.max(...rows.map(r => r.max))
+  return high > low ? ((row.min + row.max) / 2 - low) / (high - low) : 0
+}
+
+/** The drawing closest to the table's die */
+export function dieIcon(dice: string): string {
+  const sides = parseDice(dice)?.sides ?? 20
+  return `mdi-dice-d${[4, 6, 8, 10, 12, 20].find(n => sides <= n) ?? 10}` // d100 is rolled with d10s
 }

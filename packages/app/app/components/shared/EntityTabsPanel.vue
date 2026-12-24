@@ -31,13 +31,20 @@
           @update:model-value="onTabPicked"
         >
           <v-tab :value="REFERENCE_KEY" class="entity-tabs-panel__tab entity-tabs-panel__tab--pinned text-none">
-            <v-icon size="small" start color="primary">mdi-book-open-variant</v-icon>
-            <span class="entity-tabs-panel__tab-name">{{ $t('dmReference.title') }}</span>
+            <v-icon size="small" :start="!narrow" color="primary" :aria-label="$t('dmReference.title')">mdi-book-open-variant</v-icon>
+            <!-- Narrow panel: the open page's tab needs the room more -->
+            <v-tooltip v-if="narrow" activator="parent" location="bottom">{{ $t('dmReference.title') }}</v-tooltip>
+            <span v-else class="entity-tabs-panel__tab-name">{{ $t('dmReference.title') }}</span>
           </v-tab>
           <v-tab v-if="tabs.page" :value="PAGE_KEY" class="entity-tabs-panel__tab text-none" @auxclick.middle.prevent="closePage">
             <v-icon size="small" class="mr-1" :style="tabs.page.color ? { color: tone(tabs.page.color) } : undefined">{{ tabs.page.icon }}</v-icon>
             <span class="entity-tabs-panel__tab-name">{{ tabs.page.title }}</span>
             <v-icon size="16" class="ml-1 entity-tabs-panel__close" role="button" :aria-label="$t('entityTabs.closeTab')" @mousedown.stop.prevent @pointerdown.stop @click.stop.prevent="closePage">mdi-close</v-icon>
+          </v-tab>
+          <v-tab v-if="tabs.rule" :value="RULE_KEY" class="entity-tabs-panel__tab text-none" @auxclick.middle.prevent="closeRule">
+            <v-icon size="small" class="mr-1" :style="{ color: tone(ruleLook(tabs.rule).color) }">{{ ruleLook(tabs.rule).icon }}</v-icon>
+            <span class="entity-tabs-panel__tab-name">{{ tabs.rule.name }}</span>
+            <v-icon size="16" class="ml-1 entity-tabs-panel__close" role="button" :aria-label="$t('entityTabs.closeTab')" @mousedown.stop.prevent @pointerdown.stop @click.stop.prevent="closeRule">mdi-close</v-icon>
           </v-tab>
           <v-tab
             v-for="tab in tabs.tabs"
@@ -80,6 +87,7 @@
           </v-list>
         </v-menu>
         <v-btn
+          v-if="!narrow"
           :icon="tabs.wide ? 'mdi-arrow-collapse-right' : 'mdi-arrow-expand-left'"
           variant="text"
           size="small"
@@ -98,7 +106,7 @@
       <v-divider />
 
       <!-- Quick open: type a name, pick it, it opens as a tab (Ctrl+O) -->
-      <div v-if="searchOpen || (!tabs.count && !showReference && !showPage)" class="px-3 pt-3 pb-2 flex-shrink-0">
+      <div v-if="searchOpen || (!tabs.count && !showReference && !showPage && !showRule)" class="px-3 pt-3 pb-2 flex-shrink-0">
         <v-autocomplete
           ref="searchRef"
           v-model:search="searchText"
@@ -133,6 +141,11 @@
 
       <!-- DM Screen (pinned) -->
       <SharedDmReferencePanel v-if="showReference" class="flex-grow-1" style="min-height: 0" />
+
+      <!-- A spell, ability or condition in full -->
+      <div v-else-if="showRule && tabs.rule" class="flex-grow-1 overflow-y-auto pa-4" style="min-height: 0">
+        <SharedRuleView :key="`${tabs.rule.name}-${tabs.rule.owner}-${tabs.rule.kind}`" :rule="tabs.rule" />
+      </div>
 
       <!-- Active entry -->
       <template v-else-if="active">
@@ -189,7 +202,8 @@
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
 import { ENTITY_FULL_DIALOGS, entityPageLink } from '~/utils/entityPreview'
-import { entityTabKey, toPreviewType, PAGE_KEY, REFERENCE_KEY, type EntityTab } from '~/stores/entityTabs'
+import { entityTabKey, toPreviewType, PAGE_KEY, REFERENCE_KEY, RULE_KEY, type EntityTab } from '~/stores/entityTabs'
+import { ruleLook } from '~/utils/rules'
 import type { PreviewEntity } from './EntityPreviewBody.vue'
 
 /**
@@ -198,6 +212,7 @@ import type { PreviewEntity } from './EntityPreviewBody.vue'
  * done with.
  */
 const tabs = useEntityTabsStore()
+const narrow = computed(() => tabs.panelWidth < 420)
 const campaignStore = useCampaignStore()
 const router = useRouter()
 const { mobile } = useDisplay()
@@ -205,6 +220,7 @@ const { mobile } = useDisplay()
 const active = computed(() => tabs.activeTab)
 const showReference = computed(() => tabs.activeKey === REFERENCE_KEY)
 const showPage = computed(() => tabs.activeKey === PAGE_KEY)
+const showRule = computed(() => tabs.activeKey === RULE_KEY)
 const tone = useThemeTone()
 const fullOpen = ref(false)
 const viewOpen = ref(false)
@@ -222,6 +238,10 @@ function closeTab(key: string) {
 function closePage() {
   closingUntil = Date.now() + 400
   tabs.closePage()
+}
+function closeRule() {
+  closingUntil = Date.now() + 400
+  tabs.closeRule()
 }
 function onTabPicked(key: unknown) {
   if (Date.now() < closingUntil) return
@@ -355,5 +375,16 @@ function goToPage() {
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 140px;
+}
+.entity-tabs-panel__tab--pinned {
+  min-width: 0;
+}
+.entity-tabs-panel__title {
+  min-width: 0;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.entity-tabs-panel :deep(.v-list-item-title) {
+  white-space: normal;
 }
 </style>

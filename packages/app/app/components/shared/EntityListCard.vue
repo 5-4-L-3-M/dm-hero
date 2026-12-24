@@ -15,16 +15,13 @@
     @image="showImage = true"
     @contextmenu.prevent="quickLink.openContextMenu"
   >
-    <template v-if="kind === 'npc'" #mark><SharedEntityIcon type="npc" :status="status" size="17" class="align-self-center" /></template>
+    <template v-if="kind === 'npc'" #mark><SharedEntityIcon type="npc" :status="status ?? ''" size="17" class="align-self-center" /></template>
     <template v-if="pills?.length || entity.archived_at" #pills>
       <SharedFact v-if="entity.archived_at" icon="mdi-archive" color="#d19a2a">{{ $t('common.archived') }}</SharedFact>
-      <SharedFact v-for="p in pills" :key="`${p.icon}-${p.text}`" :icon="p.icon" :color="p.color" :icon-color="p.iconColor" :label="p.label"><span class="text-truncate">{{ p.text }}</span></SharedFact>
+      <SharedFacts :facts="(pills ?? []).map((p, i) => ({ key: `${i}-${p.text}`, ...p }))" />
     </template>
     <slot />
-    <template v-if="line || saysMore" #text>
-      <template v-if="line"><strong :style="{ color: tone(line.color) }">{{ line.label }}</strong> {{ line.text }}</template>
-      <SharedCardText v-else :text="text" />
-    </template>
+    <template v-if="short" #text>{{ short }}</template>
     <template #foot>
       <SharedLinkCount v-for="c in shownCounts" :key="c.key" :n="c.n!" :label="$t(`${words}.badgeTooltips.${c.key}`)" :icon="c.look.icon" :color="c.look.color" @click.stop="emit('open-tab', entity, c.tab)" />
       <v-chip v-for="g in groups" :key="g.id" :prepend-icon="g.icon || 'mdi-folder-multiple'" :color="g.color || undefined" size="x-small" variant="tonal" @click.stop="emit('open-group', g.id)">{{ g.name }}</v-chip>
@@ -82,6 +79,8 @@ import type { EntityPreviewType } from './EntityPreviewDialog.vue'
 import ImagePreviewDialog from './ImagePreviewDialog.vue'
 import QuickLinkContextMenu from './QuickLinkContextMenu.vue'
 import QuickLinkEntitySelectDialog from './QuickLinkEntitySelectDialog.vue'
+import { cardText } from '~/utils/formattedText'
+import { tagline } from '~~/types/entity-peek'
 import { COUNT_LOOKS, ENTITY_COLORS } from '~/utils/entityColors'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 
@@ -107,8 +106,6 @@ const props = defineProps<{
   status?: string | null
   facts?: string[]
   pills?: ListPill[]
-  /** One line off the people card ("Wants ...") instead of the description */
-  line?: { label: string, color: string, text: string } | null
   text?: string | null
   /** What's linked, by badge name; `tabs` says which edit tab each one opens when the names differ */
   counts?: Partial<Record<string, number>>
@@ -131,14 +128,18 @@ const emit = defineEmits<{
   'move-error': [error: unknown]
 }>()
 
-const tone = useThemeTone()
 const campaign = useCampaignStore()
 const gameTable = useGameTableStore()
 const pinboard = usePinboardStore()
 const tags = useTagsStore()
 const showImage = ref(false)
-// A description that only repeats the name isn't worth the line
-const saysMore = computed(() => !!props.text && props.text.replace(/[\s*#.]+/g, ' ').trim() !== props.entity.name.trim())
+const cards = useCardsStore()
+const { nameOf } = useEntityNames()
+// The short description, whole. One that only repeats the name isn't worth the line
+const short = computed(() => {
+  const line = tagline(props.text, cards.slots, l => cardText(l, nameOf))
+  return line.replace(/[\s*#.]+/g, ' ').trim() === props.entity.name.trim() ? '' : line
+})
 const pinned = computed(() => pinboard.isPinned(props.entity.id))
 const shared = computed(() => props.kind !== 'player' && !!gameTable.shareOf(props.kind as ShareType, props.entity.id))
 const shownCounts = computed(() => Object.entries(props.counts ?? {}).filter(([, n]) => n).map(([key, n]) => ({ key, n, tab: props.tabs?.[key] ?? key, look: COUNT_LOOKS[`${props.kind}.${key}`] ?? COUNT_LOOKS[key] ?? { icon: 'mdi-link', color: '#8a94a0' } })))

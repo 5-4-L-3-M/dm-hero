@@ -226,7 +226,6 @@
 
 <script setup lang="ts">
 import type { EncounterParticipant } from '~~/types/encounter'
-import { takesTurn } from '~/stores/encounter'
 
 const { t } = useI18n()
 const encounterStore = useEncounterStore()
@@ -296,15 +295,7 @@ async function toInitiative() {
 }
 
 async function startCombat() {
-  if (!encounter.value) return
-  // The World Turn goes in automatically and stays at the bottom
-  if (!encounterStore.participants.some(p => p.kind === 'world')) {
-    await encounterStore.addSpecialTurn(encounter.value.id, 'world')
-  }
-  await encounterStore.sortByInitiative()
-  const first = Math.max(0, encounterStore.participants.findIndex(takesTurn))
-  const ok = await encounterStore.updateEncounterStatus('active', { round: 1, current_turn_index: first })
-  if (ok) snackbarStore.success(t('encounters.combatStarted'))
+  if (await encounterStore.startCombat()) snackbarStore.success(t('encounters.combatStarted'))
 }
 
 async function onAdvanceTurn() {

@@ -5,7 +5,7 @@ import type { TimeOfDay } from '~~/types/time-of-day'
 
 /** Where and when the party is; the stream's "Where & when" card shows the same */
 export interface NowInfo {
-  place: { name: string, parent: string | null } | null
+  place: { id: number, name: string, parent: string | null } | null
   date: { day: number, month: string, year: number, weekday: string | null, era: string | null } | null
   time: TimeOfDay | null
   weather: { type: string, temperature: number | null } | null
@@ -96,7 +96,7 @@ export const usePartyStore = defineStore('party', {
       })
     },
 
-    async changeNow(patch: { time?: TimeOfDay | null, weather?: { type: string, temperature?: number | null }, days?: number }): Promise<boolean> {
+    async changeNow(patch: { time?: TimeOfDay | null, weather?: { type: string, temperature?: number | null }, days?: number, place?: number | null }): Promise<boolean> {
       if (!this.campaignId) return false
       this.saving++
       this.version++

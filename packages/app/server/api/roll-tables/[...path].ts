@@ -7,7 +7,7 @@ import { getRollTable, listRollTables, saveRollTable, type RollTableInput } from
  * Roll tables:
  *   GET    /api/roll-tables?campaignId[&entityId|&sessionId]   → tables (only the tagged ones when filtered)
  *   POST   /api/roll-tables { campaignId, name, rows, tags … }
- *   PATCH  /api/roll-tables/:id
+ *   PATCH  /api/roll-tables/:id { ..., starred?, star?: { row_id, on } }
  *   DELETE /api/roll-tables/:id
  */
 function owned(id: unknown) {

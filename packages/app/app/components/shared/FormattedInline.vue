@@ -7,6 +7,7 @@
       :name="p.text || nameOf(p.link.type, p.link.id)"
       :class="{ 'font-weight-bold': p.bold }"
     />
+    <SharedRuleName v-else-if="p.term?.rule" :rule="p.term.rule" :class="p.term.kind === 'condition' ? 'term' : { 'font-weight-bold': p.bold }" :style="{ '--term': tone(p.term.color) }"><v-icon v-if="p.term.kind === 'condition'" size="13">{{ p.term.icon }}</v-icon>{{ p.text }}</SharedRuleName>
     <span v-else-if="p.term" class="term" :style="{ '--term': tone(p.term.color) }"><v-icon v-if="p.term.icon" size="13">{{ p.term.icon }}</v-icon>{{ p.text }}</span>
     <strong v-else-if="p.bold">{{ p.text }}</strong>
     <template v-else>{{ p.text }}</template>

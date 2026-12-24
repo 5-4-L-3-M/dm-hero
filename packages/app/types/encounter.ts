@@ -20,6 +20,22 @@ export interface Encounter {
   /** Guided combat: step-by-step turns */
   guided?: number | boolean
   _participantCount?: number
+  /** In the list: who is in it, strongest first; the same creature once, with how many */
+  faces?: EncounterFace[]
+  /** In the list: how hard it is for the party; null when it can't be told */
+  danger?: import('./encounter-budget').Danger | null
+  /** In the list: enemies without XP or CR, so not counted in `danger` */
+  unknown_strength?: number
+}
+
+export interface EncounterFace {
+  key: string
+  name: string
+  image: string | null
+  side: CombatSide
+  player: boolean
+  count: number
+  xp: number
 }
 
 export type EffectDurationType = 'infinite' | 'rounds' | 'concentration'
@@ -56,9 +72,11 @@ export interface CombatLogEntry {
 
 export type CombatSide = 'ally' | 'enemy' | 'neutral'
 export const SIDE_COLORS: Record<CombatSide, string> = { ally: '#43A047', enemy: '#E53935', neutral: '#9E9E9E' }
-/** The side to show: what you marked, or players = ally, library monsters = enemy */
-export function sideOf(p: { side?: CombatSide | null, entity_type?: string, kind?: string }): CombatSide | null {
+/** The side to show: what you marked, a note that starts with "Ally" or "Civilian", or players = ally, library monsters = enemy */
+export function sideOf(p: { side?: CombatSide | null, entity_type?: string, kind?: string, notes?: string | null }): CombatSide | null {
   if (p.side) return p.side
+  const said = p.notes?.match(/^\s*(ally|enemy|civilian|neutral|bystander)\b/i)?.[1]?.toLowerCase()
+  if (said) return said === 'ally' || said === 'enemy' ? said : 'neutral'
   if (p.kind && p.kind !== 'normal') return null
   if (p.entity_type === 'Player') return 'ally'
   if (p.entity_type === 'Monster') return 'enemy'

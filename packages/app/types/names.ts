@@ -4,10 +4,17 @@
 export const FIRST_NAMES = 'Abel Achsah Agnes Alditha Alban Amice Ambrose Anstice Aphra Asa Aveline Avice Barnaby Bartholomew Beatrix Benedicta Bennet Bess Blaise Bridget Cecily Chad Christian Clemence Clement Comfort Constance Crispin Cuthbert Damaris Deliverance Denzil Desire Dorcas Dunstan Ebbot Edith Edmund Eleazar Ellis Emmot Enoch Esdras Etheldred Eustace Everard Faith Felice Fulk Gamaliel Gervase Gilbert Giles Godfrey Goodeth Grace Griffith Grissel Guy Hamo Hawise Hepzibah Hester Hilary Honor Hopestill Hugh Humility Humphrey Idony Ingram Isolde Jacomine Jasper Jennet Jerome Joan Joscelin Joyce Juliana Keziah Kit Lambert Laurence Lettice Lucas Mabel Magnus Margery Marmaduke Martha Matilda Maudlin Mercy Merrill Miles Millicent Mordecai Nab Nathaniel Nicholas Obadiah Olave Osbert Osmund Oswin Parnell Patience Pentecost Perkin Petronel Philippa Piers Prudence Quintin Rafe Randal Remember Reynold Richenda Roger Rowland Sabina Sampson Scholastica Sibyl Silence Simon Solomon Swithin Tace Tamsin Temperance Thankful Theobald Theophilus Thurstan Tobias Tristram Unity Urban Ursula Valentine Walter Warin Wilfrid Winifred Wymond Zachary Zipporah'.split(' ')
 export const LAST_NAMES = 'Arkwright Ashdown Barrow Birdsall Blackthorn Bramble Brewer Buckle Burnaby Chandler Cobbold Cooper Coppinger Cordwainer Crabtree Crowe Dampier Dyer Fairweather Farrow Fenwick Fletcher Forge Fuller Garland Glover Gotobed Greenleaf Hale Harbottle Hawthorn Hayward Hobday Holloway Inkpen Jessop Kettle Kindred Lackland Larkin Lightfoot Longstaff Makepeace Marsh Merriweather Midwinter Mudd Nettle Nightingale Oakes Orchard Paternoster Penhallow Pepper Pettibone Pickersgill Pike Quill Rainbird Redfern Rook Sallow Saltmarsh Sexton Shepherd Slaughter Sparrow Starling Strange Tallow Tanner Thatcher Thistlewood Tidewell Toller Turnbull Underhill Vane Wainwright Wakefield Webb Wheelwright Whitlock Wildgoose Winterbourne Woodruff Wren Yarrow'.split(' ')
 
-const TITLES = /^(?:the|a|an|old|young|captain|sir|lady|lord|dame|sister|brother|mother|father|doctor|dr|mr|mrs|miss|master|mistress|aunt|uncle|widow)\.?$/i
+const TITLES = /^(?:the|a|an|old|young|captain|sir|lady|lord|dame|sister|brother|mother|father|doctor|dr|mr|mrs|miss|master|mistress|aunt|uncle|widow|professor|madame?|king|queen|prince|princess|ser|admiral|sergeant|commander)\.?$/i
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z\s-]/g, '')
 /** The part people are called by */
 export const calledBy = (name: string): string => plain(name).split(/[\s-]+/).find(w => w && !TITLES.test(w)) ?? ''
+
+/** What to call someone where there's little room: "Ada", but "Captain Brine" and "The Hush" */
+export function firstName(name: string): string {
+  const words = name.trim().split(/\s+/)
+  const n = words.findIndex(w => !TITLES.test(w))
+  return words.slice(0, n + 1).join(' ') || name
+}
 
 /** Roughly how it sounds: same-sounding letters written one way, vowels after the first dropped */
 function sound(word: string): string {

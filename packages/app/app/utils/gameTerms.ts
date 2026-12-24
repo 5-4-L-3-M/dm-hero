@@ -1,8 +1,10 @@
 import { CONDITIONS } from '~~/types/combat-conditions'
+import type { RuleRef } from '~~/types/abilities'
+import type { RuleNames } from './rules'
 import type { InlinePart } from './formattedText'
 
 /** What a piece of text is, so it can stand out: a colour and usually an icon */
-export interface Term { kind: 'dice' | 'check' | 'condition' | 'money', color: string, icon: string }
+export interface Term { kind: 'dice' | 'check' | 'condition' | 'money' | 'rule' | 'edge', color: string, icon: string, rule?: RuleRef }
 
 /** null = the theme's own main colour */
 export const DAMAGE: Record<string, { color: string, icon: string }> = {
@@ -29,38 +31,43 @@ const SHORT = '(?:STR|DEX|CON|INT|WIS|CHA)'
 const SAVE = '(?:saving throws?|saves?|checks?)'
 const termsWith = (conditions: string) => new RegExp([
   `(?<check>\\bDC\\s?\\d{1,2}(?:\\s+(?:${ABILITY}|${SHORT})(?:\\s*\\([A-Z][a-z ]+\\))?(?:\\s+${SAVE})?)?\\b|\\b(?:${ABILITY}|${SHORT})(?:\\s*\\([A-Z][a-z ]+\\))?\\s+${SAVE}\\b|\\b${SHORT}(?:\\s?\\d{1,2})?(?:\\s?\\([+-]\\d\\))?(?!\\w))`,
-  `(?<dice>\\b\\d{0,2}d(?:4|6|8|10|12|20|100)\\b(?:\\s?[+-]\\s?\\d+)?(?:\\s+(?:${Object.keys(DAMAGE).join('|')})(?:\\s+damage)?)?)`,
+  `(?<dice>\\b\\d{0,2}d(?:4|6|8|10|12|20|100)\\b(?:\\s?[+-]\\s?\\d+)?(?:\\s+(?:${Object.keys(DAMAGE).map(k => `[${k[0]!.toUpperCase()}${k[0]}]${k.slice(1)}`).join('|')})(?:\\s+damage)?)?)`,
   '(?<money>\\b\\d[\\d,]*\\s?(?:gp|sp|cp|pp|ep)\\b)',
   `(?<condition>\\b(?:${conditions})\\b)`,
+  '(?<edge>\\b(?:[Dd]is)?[Aa]dvantage\\b)',
 ].join('|'), 'g')
 // Built again only when the DM adds or renames a condition
 let built = { words: '', match: /$^/g }
 function terms(): RegExp {
-  const words = CONDITIONS.flatMap(c => [c.key, c.name.toLowerCase()]).filter((w, i, all) => all.indexOf(w) === i).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  const words = CONDITIONS.flatMap(c => [c.key, c.name.toLowerCase(), c.name]).filter((w, i, all) => all.indexOf(w) === i).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
   if (built.words !== words) built = { words, match: termsWith(words) }
   return built.match
 }
 /** "prone to lying" isn't a condition: the line has to be about rules */
 const RULES = /\bDC\s?\d|\d*d\d|\bsav(?:e|ing)\b|\bcondition\b/i
 
-/** "Takes 2d6 fire damage (DC 15 CON save)" → the same text, with its terms marked */
-export function splitTerms(text: string): Array<{ text: string, term?: Term }> {
+/**
+ * "Takes 2d6 fire damage (DC 15 CON save)" → the same text, with its terms marked.
+ * `isRules`: the text explains rules, so "prone" is the condition and "advantage" the dice.
+ */
+export function splitTerms(text: string, isRules = false): Array<{ text: string, term?: Term }> {
   const out: Array<{ text: string, term?: Term }> = []
-  const rules = RULES.test(text)
+  const rules = isRules || RULES.test(text)
   let last = 0
   for (const m of text.matchAll(terms())) {
     const g = m.groups!
-    if (g.condition && !rules) continue
+    if ((g.condition && !rules) || (g.edge && !isRules)) continue
     let term: Term
     if (g.check) term = { kind: 'check', color: CHECK_COLOR, icon: /sav/i.test(g.check) ? 'mdi-shield-half-full' : /DC|check|\)?\s[a-z]/.test(g.check) ? 'mdi-target' : '' }
     else if (g.dice) {
-      const hit = DAMAGE[g.dice.match(/[a-z]{4,}/)?.[0] ?? '']
+      const hit = DAMAGE[g.dice.toLowerCase().match(/[a-z]{4,}/)?.[0] ?? '']
       term = { kind: 'dice', color: hit?.color ?? DICE_COLOR, icon: hit?.icon ?? 'mdi-dice-d20-outline' }
     }
     else if (g.money) term = { kind: 'money', color: COINS[g.money.slice(-2)]!, icon: 'mdi-circle-multiple' }
+    else if (g.edge) term = /^dis/i.test(g.edge) ? { kind: 'edge', color: '#d9534f', icon: 'mdi-chevron-double-down' } : { kind: 'edge', color: '#3fa777', icon: 'mdi-chevron-double-up' }
     else {
-      const c = CONDITIONS.find(x => x.key === g.condition || x.name.toLowerCase() === g.condition)!
-      term = { kind: 'condition', color: c.color, icon: c.icon }
+      const c = CONDITIONS.find(x => x.key === g.condition || x.name.toLowerCase() === g.condition!.toLowerCase())!
+      term = { kind: 'condition', color: c.color, icon: c.icon, rule: { name: c.name, kind: 'condition' } }
     }
     if (m.index > last) out.push({ text: text.slice(last, m.index) })
     out.push({ text: m[0], term })
@@ -100,8 +107,9 @@ export function buildNameIndex(entities: Array<{ id: number, name: string, type:
 /**
  * Marks names and game terms in one line. Each entry is linked the first time
  * it comes up (`seen` carries that across lines), so a page of text stays calm.
+ * Spells and abilities (`rules`) work the same way.
  */
-export function decorate(parts: InlinePart[], names: NameIndex, seen: Set<number>): InlinePart[] {
+export function decorate(parts: InlinePart[], names: NameIndex, seen: Set<number>, rules?: { names: RuleNames, seen: Set<string> }, isRules = false): InlinePart[] {
   const out: InlinePart[] = []
   for (const part of parts) {
     if (part.link) {
@@ -109,8 +117,20 @@ export function decorate(parts: InlinePart[], names: NameIndex, seen: Set<number
       out.push(part)
       continue
     }
+    const terms = (text: string) => {
+      for (const t of splitTerms(text, isRules)) if (t.text) out.push({ ...part, ...t })
+    }
     const plain = (text: string) => {
-      for (const t of splitTerms(text)) if (t.text) out.push({ ...part, ...t })
+      let from = 0
+      for (const m of rules?.names.match ? text.matchAll(rules.names.match) : []) {
+        const term = rules!.names.find.get(m[0])!
+        if (rules!.seen.has(m[0])) continue
+        rules!.seen.add(m[0])
+        if (m.index > from) terms(text.slice(from, m.index))
+        out.push({ ...part, text: m[0], term })
+        from = m.index + m[0].length
+      }
+      if (from < text.length || !text) terms(text.slice(from))
     }
     let last = 0
     if (names.match) {

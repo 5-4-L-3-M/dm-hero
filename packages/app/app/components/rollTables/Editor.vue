@@ -29,7 +29,7 @@
           <v-col cols="12" md="6">
             <div class="preview pa-2 rounded">
               <div class="text-body-small text-medium-emphasis mb-1">{{ $t('rollTables.preview', { n: rows.length, dice: form.dice || autoDice }) }}</div>
-              <RollTablesChart v-if="rows.length" :rows="rows" :dice="form.dice || autoDice" :columns="cleanColumns(form.columns)" />
+              <RollTablesChart v-if="rows.length" :rows="rows" :columns="cleanColumns(form.columns)" />
               <div v-if="gaps.length" class="text-body-small text-warning mt-1">{{ $t('rollTables.gaps', { list: gaps.join(', ') }) }}</div>
             </div>
           </v-col>

@@ -9,7 +9,6 @@
     :status="npc.metadata?.status"
     :facts="facts"
     :pills="pills"
-    :line="line"
     :text="npc.description"
     :counts="linked"
     :tabs="{ relations: 'npcRelations', images: 'details' }"
@@ -19,9 +18,9 @@
 
 <script setup lang="ts">
 import { ageText } from '~~/types/age'
-import { cardFromDescription } from '~~/types/cards'
 import type { NPC } from '~~/types/npc'
 import { toArray } from '~/utils/array'
+import { plainRace } from '~/composables/useEntityFacts'
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import type { ListPill } from '~/components/shared/EntityListCard.vue'
 
@@ -30,7 +29,6 @@ const props = defineProps<{ npc: NPC }>()
 const { t, te } = useI18n()
 const { raceName, classNames } = useReferenceNames()
 const { getCounts } = useNpcCounts()
-const cards = useCardsStore()
 const counts = computed(() => getCounts(props.npc.id) || props.npc._counts)
 const linked = computed(() => {
   const c = counts.value
@@ -41,7 +39,7 @@ const { look } = useCustomize()
 const word = (key: string, raw: string) => (te(key) ? t(key) : raw)
 const facts = computed(() => {
   const m = props.npc.metadata
-  return [raceName(m?.race), classNames(m?.class).join(', '), ageText(m?.age, m?.age_human, t('npcs.humanWord'))].filter(Boolean)
+  return [plainRace(raceName(m?.race)), classNames(m?.class).join(', '), ageText(m?.age, m?.age_human, t('npcs.humanWord'))].filter(Boolean)
 })
 const pills = computed<ListPill[]>(() => {
   const m = props.npc.metadata
@@ -55,11 +53,5 @@ const pills = computed<ListPill[]>(() => {
   if (m?.location) out.push({ text: m.location, icon: 'mdi-map-marker', iconColor: ENTITY_COLORS.location })
   for (const f of counts.value?.factions ?? []) out.push({ text: f.name, icon: 'mdi-shield', iconColor: ENTITY_COLORS.faction, label: word(`factions.membershipTypes.${f.relationType}`, f.relationType) })
   return out
-})
-/** The first line of their people card says more at a glance than the start of the story */
-const line = computed(() => {
-  const lines = { ...cardFromDescription(props.npc.description, cards.slots).lines, ...cards.cards[props.npc.id] }
-  const slot = cards.slots.find(s => lines[s.key]?.trim())
-  return slot ? { label: slot.label, color: slot.color, text: lines[slot.key]! } : null
 })
 </script>

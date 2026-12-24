@@ -8,35 +8,19 @@
 
     <template v-else>
       <div class="d-flex align-center ga-1 mb-3 story-tabs">
-        <!-- Once the boards are here: tabs drop a pick they don't know -->
-        <v-tabs v-if="world.loaded" v-model="tab" color="primary" density="comfortable" show-arrows>
+        <v-tabs v-model="tab" color="primary" density="comfortable" show-arrows>
           <v-tab v-for="x in TABS" :key="x.key" :value="x.key" :prepend-icon="x.icon" class="text-none">
             {{ $t(x.title) }}
             <v-chip v-if="counts[x.key]" size="x-small" :color="x.key === 'secrets' ? '#d19a2a' : 'primary'" class="ml-2">{{ counts[x.key] }}</v-chip>
           </v-tab>
-          <!-- The DM's own boards -->
-          <v-tab v-for="b in world.boards" :key="`board-${b.id}`" :value="`board-${b.id}`" class="text-none">
-            <v-icon start :color="b.color">{{ b.icon }}</v-icon>{{ b.name }}
-            <v-icon v-if="b.for_players" end size="14" :title="$t('bigWorld.board.forPlayers')">mdi-monitor-eye</v-icon>
-          </v-tab>
         </v-tabs>
-        <v-menu v-model="adding" :close-on-content-click="false">
-          <template #activator="{ props: menu }">
-            <v-btn v-bind="menu" icon="mdi-plus" size="small" variant="text" :title="$t('bigWorld.board.add')" :aria-label="$t('bigWorld.board.add')" />
-          </template>
-          <v-card width="300" class="pa-3" border elevation="8">
-            <v-text-field v-model="name" :label="$t('bigWorld.board.name')" :placeholder="$t('bigWorld.board.nameHint')" variant="outlined" density="compact" hide-details autofocus @keydown.enter="addBoard" />
-            <v-btn block color="primary" variant="flat" class="mt-2" :disabled="!name.trim()" @click="addBoard">{{ $t('bigWorld.board.add') }}</v-btn>
-          </v-card>
-        </v-menu>
       </div>
 
       <v-progress-linear v-if="store.loading && !store.board" indeterminate class="mb-3" />
 
       <template v-if="store.board">
-        <WorldBoardTab v-if="board" :key="board.id" :board="board" @removed="tab = 'board'" />
-        <QuestBoard v-else-if="tab === 'quests'" />
-        <StoryRunSheet v-else-if="tab === 'run'" />
+        <StoryRunSheet v-if="tab === 'run'" />
+        <TonightReady v-else-if="tab === 'ready' && tonight.ready" :block="tonight.ready" />
         <StoryMapTab v-else-if="tab === 'map'" />
         <WorldTruths v-else-if="tab === 'secrets'" />
         <div v-else-if="tab === 'loose'" class="loose">
@@ -56,35 +40,38 @@
 </template>
 
 <script setup lang="ts">
-import QuestBoard from '~/components/quests/QuestBoard.vue'
 import StoryWall from '~/components/story/StoryWall.vue'
 import StoryRunSheet from '~/components/story/StoryRunSheet.vue'
 import StoryMapTab from '~/components/story/StoryMapTab.vue'
 import { isRipe } from '~~/types/bigWorld'
 
-/** Everything the DM plans with: the story, quests, own boards, secrets and loose ends. */
+/** Everything the DM plans with: the story, the run sheet, secrets and loose ends. */
 const route = useRoute()
 const router = useRouter()
 const campaignStore = useCampaignStore()
 const store = useStoryBoardStore()
 const world = useWorldStore()
+const tonight = useTonightStore()
+const cards = useCardsStore()
 
 const campaignId = computed(() => campaignStore.activeCampaignIdNumber)
 const TABS = [
   { key: 'board', icon: 'mdi-view-grid', title: 'bigWorld.tabs.story' },
-  { key: 'quests', icon: 'mdi-script-text', title: 'nav.quests' },
   { key: 'run', icon: 'mdi-format-list-numbered', title: 'story.tabs.run' },
+  { key: 'ready', icon: 'mdi-checkbox-marked-circle-outline', title: 'story.tabs.ready' },
   { key: 'map', icon: 'mdi-vector-polyline', title: 'story.tabs.map' },
   { key: 'secrets', icon: 'mdi-eye-off', title: 'bigWorld.tabs.secrets' },
   { key: 'loose', icon: 'mdi-help-rhombus-outline', title: 'bigWorld.tabs.loose' },
 ]
 // The world turn lives on the calendar now
 if (route.query.tab === 'world') await navigateTo('/calendar?pass=1', { replace: true })
+// Quests and the DM's own boards share the Quests page
+const moved = String(route.query.tab ?? '').match(/^(?:quests|board-(\d+))$/)
+if (moved) await navigateTo(moved[1] ? `/quests?board=${moved[1]}` : '/quests', { replace: true })
 const tab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'board')
 watch(tab, t => router.replace({ query: { ...route.query, tab: t === 'board' ? undefined : t, truth: t === 'secrets' ? route.query.truth : undefined } }))
 // A link to another tab while this page is open
 watch(() => route.query.tab, t => (tab.value = typeof t === 'string' ? t : 'board'))
-const board = computed(() => world.boards.find(b => tab.value === `board-${b.id}`))
 const counts = computed<Record<string, number>>(() => ({
   run: store.tray.length,
   secrets: world.truths.filter(isRipe).length,
@@ -95,16 +82,13 @@ onMounted(() => watch(campaignId, (id) => {
   store.load(id, true)
   world.load(id, true)
 }, { immediate: true }))
-
-const adding = ref(false)
-const name = ref('')
-async function addBoard() {
-  const n = name.value.trim()
-  if (!n) return
-  name.value = ''
-  adding.value = false
-  tab.value = `board-${await world.add('boards', { name: n })}`
-}
+// The ready board reads tonight's people and places
+onMounted(() => watch([campaignId, tab], async ([id, t]) => {
+  if (t !== 'ready' || !id) return
+  cards.load(id)
+  await tonight.load(id)
+  if (!tonight.ready) await tonight.addBlock('ready', true)
+}, { immediate: true }))
 </script>
 
 <style scoped>

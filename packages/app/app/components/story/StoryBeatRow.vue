@@ -14,8 +14,6 @@
     <div class="flex-grow-1 min-w-0">
       <div class="d-flex align-center ga-1">
         <span class="beat-title text-body-medium font-weight-medium">{{ beat.title }}</span>
-        <v-icon v-if="beat.status === 'played'" size="x-small" color="success" :title="$t('story.beatStatus.played')">mdi-check-circle</v-icon>
-        <v-icon v-else-if="beat.status === 'ready'" size="x-small" color="primary" :title="$t('story.beatStatus.ready')">mdi-circle</v-icon>
       </div>
       <!-- Folded: the first line of the details, so you know what it is without opening it -->
       <div v-if="!open && !plain && summary" class="beat-summary text-body-small">{{ summary }}</div>
@@ -29,7 +27,7 @@
         <SharedFormattedText v-if="beat.body" :text="beat.body" class="text-body-small mb-1" />
         <div v-else class="text-body-small text-medium-emphasis mb-1">{{ $t('story.beat.noDetails') }}</div>
         <WorldRevealWarnings :beat-id="beat.id" />
-        <div class="d-flex align-center"><v-chip size="x-small" variant="tonal" class="mr-1">{{ $t(`story.beatStatus.${beat.status}`) }}</v-chip><SharedMark :id="beat.id" target="beat" /></div>
+        <div class="d-flex align-center"><SharedMark :id="beat.id" target="beat" /></div>
       </div>
       <div v-if="(!plain || open) && (beat.location_name || beat.entities.length)" class="d-flex flex-wrap ga-1 mt-1">
         <v-chip v-if="beat.location_name" size="x-small" variant="tonal" :color="kindColor('location')" @click.stop>
@@ -44,6 +42,7 @@
       </div>
     </div>
 
+    <SharedStatusPill dot :model-value="beat.status" :options="looks.beats.value" @update:model-value="store.updateBeat(beat.id, { status: $event as BeatStatus })" />
     <v-btn
       icon="mdi-pencil"
       :title="$t('common.edit')"
@@ -68,7 +67,7 @@
 
 <script setup lang="ts">
 import { kindColor } from '~/utils/entityColors'
-import { BEAT_KIND_ICONS, isArmed, type StoryBeat } from '~~/types/story'
+import { BEAT_KIND_ICONS, isArmed, type BeatStatus, type StoryBeat } from '~~/types/story'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { toPreviewType } from '~/stores/entityTabs'
 
@@ -78,6 +77,7 @@ defineEmits<{ 'edit': [beat: StoryBeat], 'toggle-tray': [beat: StoryBeat] }>()
 
 const open = ref(false)
 const store = useStoryBoardStore()
+const looks = useStatusLooks()
 const { t } = useI18n()
 /** First line of the body, without markdown marks, kept short */
 const summary = computed(() => {

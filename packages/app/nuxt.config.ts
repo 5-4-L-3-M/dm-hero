@@ -32,6 +32,7 @@ export default defineNuxtConfig({
     '@/assets/css/spacing.css',
     '@/assets/css/container-grid.css',
     '@/assets/css/text-fit.css',
+    '@/assets/css/tiles.css',
     '@/assets/css/dashboard.css',
     '@/assets/css/emily-theme.css',
     '@/assets/css/music-theme.css',

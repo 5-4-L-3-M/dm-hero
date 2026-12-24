@@ -30,11 +30,9 @@ const warnings = computed(() => revealWarnings(props.beatId, store.truths))
   border-radius: 8px;
   color: inherit;
   text-decoration: none;
-  border-left: 4px solid #9575cd;
   background: color-mix(in srgb, #9575cd 16%, transparent);
 }
 .reveal--ripe {
-  border-left-color: #d19a2a;
   background: color-mix(in srgb, #d19a2a 18%, transparent);
 }
 </style>

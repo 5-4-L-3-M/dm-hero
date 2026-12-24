@@ -75,3 +75,6 @@ export function npcStatusLook(status: string): { icon: string, color: string } {
   if (status === 'missing' || status === 'unknown') return { icon: 'mdi-help-circle', color: STATUS_TONES.warning! }
   return { icon: getNpcStatusIcon(status), color: STATUS_TONES[getNpcStatusColor(status)]! }
 }
+
+/** Nobody has said how they are: an empty outline, so green stays "alive" */
+export const NO_STATUS_LOOK = { icon: 'mdi-account-outline', color: STATUS_TONES.grey! }

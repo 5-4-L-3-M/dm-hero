@@ -1,10 +1,10 @@
 <template>
   <div>
-    <div class="d-flex align-center mb-2">
+    <div v-if="block" class="d-flex align-center mb-2">
       <v-icon size="small" class="mr-1">mdi-sword-cross</v-icon>
       <span class="text-title-small font-weight-bold">{{ $t('statblock.title') }}</span>
       <v-spacer />
-      <v-btn v-if="block" size="x-small" variant="text" prepend-icon="mdi-pencil" @click="openEditor(block)">{{ $t('common.edit') }}</v-btn>
+      <v-btn size="x-small" variant="text" prepend-icon="mdi-pencil" @click="openEditor(block)">{{ $t('common.edit') }}</v-btn>
     </div>
 
     <StatblockView v-if="block" :block="block" compact />

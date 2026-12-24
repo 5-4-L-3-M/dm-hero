@@ -9,6 +9,7 @@
       prepend-icon="mdi-palette"
       :title="rail ? '' : $t('nav.theme')"
     >
+      <LayoutRailTip v-if="rail" :text="$t('nav.theme')" />
       <template v-if="!rail" #append>
         <div class="d-flex align-center ga-1">
           <span

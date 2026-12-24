@@ -1,17 +1,8 @@
 <template>
-  <!-- Always-there button (and Ctrl+K): find anything or ask, without leaving the page -->
-  <v-btn
-    v-if="campaignStore.hasActiveCampaign"
-    class="quick-fab"
-    icon
-    color="primary"
-    size="large"
-    elevation="6"
-    :aria-label="$t('quick.open')"
-    @click="openQuick('find')"
-  >
-    <v-icon>mdi-lightning-bolt</v-icon>
-    <v-tooltip activator="parent" location="left">{{ $t('quick.open') }} (Ctrl+K)</v-tooltip>
+  <!-- Always there, in the bar on top where it covers nothing (and Ctrl+K): find anything or ask, without leaving the page -->
+  <v-btn v-if="campaignStore.hasActiveCampaign" variant="text" icon :aria-label="$t('quick.open')" @click="openQuick('find')">
+    <v-icon color="primary">mdi-lightning-bolt</v-icon>
+    <v-tooltip activator="parent" location="bottom">{{ $t('quick.open') }} (Ctrl+K)</v-tooltip>
   </v-btn>
 
   <v-dialog v-model="open" max-width="760" scrollable>
@@ -178,7 +169,7 @@
       <v-card-text style="max-height: 70vh">
         <div class="d-flex flex-wrap ga-2 mb-3">
           <v-chip size="small" variant="tonal">{{ $t(`story.kind.${beat.kind}`) }}</v-chip>
-          <v-chip size="small" variant="tonal" :color="beat.status === 'played' ? 'success' : undefined">{{ $t(`story.beatStatus.${beat.status}`) }}</v-chip>
+          <SharedStatusPill :model-value="beat.status" :options="looks.beats.value" @update:model-value="setBeat" />
           <v-chip v-if="beat.location_name" size="small" variant="tonal" prepend-icon="mdi-map-marker" @click="beat.location_id && peek('location', beat.location_id)">{{ beat.location_name }}</v-chip>
         </div>
         <SharedFormattedText v-if="beat.body" :text="beat.body" class="text-body-medium" />
@@ -244,6 +235,7 @@ import type { EntityPreviewType } from '~/components/shared/EntityPreviewDialog.
 const { t } = useI18n()
 const campaignStore = useCampaignStore()
 const story = useStoryBoardStore()
+const looks = useStatusLooks()
 const entityPeek = useEntityPeekStore()
 const { refreshAll } = useLiveRefresh()
 
@@ -347,6 +339,9 @@ function peekLinked(e: LinkedEntity) {
 
 // ---- beat pop-up ----
 const beat = ref<StoryBeat | null>(null)
+async function setBeat(status: string) {
+  if (beat.value) beat.value = await story.updateBeat(beat.value.id, { status: status as StoryBeat['status'] })
+}
 const beatOpen = ref(false)
 function openBeat(b: StoryBeat) {
   beat.value = b
@@ -473,12 +468,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <style scoped>
-.quick-fab {
-  position: fixed;
-  right: 24px;
-  bottom: 96px; /* sits above the pages' own "+" buttons */
-  z-index: 1004;
-}
 .quick-card {
   min-height: 420px;
 }

@@ -6,22 +6,15 @@
     </div>
 
     <!-- Defense -->
-    <div class="sb-defense">
-      <div v-if="block.ac != null" class="sb-pill"><v-icon size="16">mdi-shield</v-icon><b>{{ block.ac }}</b><span>AC</span><small v-if="block.ac_note">({{ block.ac_note }})</small></div>
-      <div v-if="block.hp != null" class="sb-pill"><v-icon size="16">mdi-heart</v-icon><b>{{ block.hp }}</b><span>HP</span>
-        <small v-if="block.hp_formula" class="sb-roll" role="button" @click="roll('HP', block.hp_formula)">({{ block.hp_formula }})</small>
-      </div>
-      <div v-if="block.speed" class="sb-pill"><v-icon size="16">mdi-run-fast</v-icon><span>{{ block.speed }}</span></div>
-      <div v-if="block.cr" class="sb-pill"><v-icon size="16">mdi-skull-outline</v-icon><span>CR {{ block.cr }}<template v-if="block.xp"> · {{ block.xp }} XP</template></span></div>
-    </div>
+    <SharedBigNumbers :numbers="numbers" class="mb-3" @roll="n => n.roll && roll(n.label ?? '', n.roll)" />
 
     <!-- Abilities: click one to roll a check -->
     <div v-if="hasAbilities" class="sb-abilities">
-      <div v-for="a in ABILITIES" :key="a" class="sb-ability" role="button" :title="$t('statblock.rollCheck')" @click="roll(a.toUpperCase(), `1d20${fmtMod(abilityMod(block[a]))}`)">
-        <div class="sb-ab-name">{{ a.toUpperCase() }}</div>
-        <div class="sb-ab-score">{{ block[a] ?? 10 }}</div>
-        <div class="sb-ab-mod">{{ fmtMod(abilityMod(block[a])) }}</div>
-      </div>
+      <button v-for="a in ABILITIES" :key="a" type="button" class="bare sb-ability" :style="{ '--ab': tone(ABILITY_COLORS[a]) }" :title="$t('statblock.rollCheck')" @click="roll(a.toUpperCase(), `1d20${fmtMod(abilityMod(block[a]))}`)">
+        <span class="sb-ab-name"><v-icon size="16">{{ ABILITY_ICONS[a] }}</v-icon>{{ a.toUpperCase() }}</span>
+        <strong>{{ fmtMod(abilityMod(block[a])) }}</strong>
+        <small>{{ block[a] ?? 10 }}</small>
+      </button>
     </div>
 
     <!-- Details -->
@@ -43,7 +36,7 @@
       <div class="sb-section">{{ $t(`statblock.sections.${s.key}`) }}</div>
       <div v-for="(f, i) in s.items" :key="i" class="sb-feature">
         <span class="sb-fname">{{ f.name }}.</span>
-        <span class="sb-ftext">{{ f.text }}</span>
+        <span class="sb-ftext"><SharedFormattedInline :parts="marked(f.text)" /></span>
         <div v-if="rollable && rollPartsOf(f.text).length" class="sb-chips">
           <v-chip
             v-for="(p, j) in rollPartsOf(f.text)"
@@ -68,16 +61,43 @@
 
 <script setup lang="ts">
 import { ABILITIES, FEATURE_SECTIONS, abilityMod, fmtMod, rollParts, type StatBlock, type StatFeature } from '~~/types/statblock'
+import { ABILITY_COLORS } from '~~/types/checks'
+import { ABILITY_ICONS } from '~/utils/checkIcons'
 import { rollDice } from '~~/types/rollTable'
+import { parseInline } from '~/utils/formattedText'
+import { decorate } from '~/utils/gameTerms'
 
 /** A 5e stat block that reads at a glance; attacks, checks and HP roll on click. */
 const props = withDefaults(defineProps<{ block: StatBlock, name?: string | null, rollable?: boolean, compact?: boolean }>(), { name: null, rollable: true, compact: false })
 
+const { t } = useI18n()
+const tone = useThemeTone()
 const subtitle = computed(() => [props.block.size, props.block.kind].filter(Boolean).join(' ') + (props.block.alignment ? `, ${props.block.alignment}` : ''))
 const hasAbilities = computed(() => ABILITIES.some(a => props.block[a] != null))
+/** Proficiency isn't written on a stat block; it follows from the challenge rating */
+const proficiency = computed(() => {
+  const cr = props.block.cr ? (props.block.cr.includes('/') ? 0 : Number.parseInt(props.block.cr)) : Number.NaN
+  return Number.isNaN(cr) ? null : 2 + Math.floor(Math.max(0, cr - 1) / 4)
+})
+const numbers = computed(() => {
+  const b = props.block
+  return [
+    { key: 'ac', icon: 'mdi-shield', color: '#4f8fe0', label: 'AC', text: String(b.ac ?? ''), small: b.ac_note ?? undefined },
+    { key: 'hp', icon: 'mdi-heart', color: '#d9534f', label: 'HP', text: String(b.hp ?? ''), small: b.hp_formula ?? undefined, roll: b.hp_formula ?? undefined },
+    { key: 'speed', icon: 'mdi-hexagon', color: '#3fa777', label: t('players.character.speedShort'), text: b.speed?.match(/\d+/)?.[0] ?? '', small: b.speed ?? undefined },
+    { key: 'prof', icon: 'mdi-circle', color: '#b07cd8', label: t('players.character.proficiencyShort'), text: proficiency.value === null ? '' : fmtMod(proficiency.value) },
+    { key: 'cr', icon: 'mdi-pentagon', color: '#a08b76', label: 'CR', text: b.cr ?? '', small: b.xp ? `${b.xp} XP` : undefined },
+    { key: 'dc', icon: 'mdi-octagram', color: '#9575cd', label: t('statblock.fields.spell_dc'), text: String(b.spell_dc ?? '') },
+  ].filter(n => n.text)
+})
 const DETAIL_KEYS = ['saves', 'skills', 'vulnerabilities', 'resistances', 'immunities', 'condition_immunities', 'senses', 'languages'] as const
 const details = computed(() => DETAIL_KEYS.flatMap(k => (props.block[k] ? [{ key: k, value: props.block[k] as string }] : [])))
 const sections = computed(() => FEATURE_SECTIONS.flatMap(k => ((props.block[k] as StatFeature[] | undefined)?.length ? [{ key: k, items: props.block[k] as StatFeature[] }] : [])))
+
+const names = useNameIndex()
+const rules = useRuleNames()
+/** Dice, saves, conditions, spells and names stand out, as in every other text */
+const marked = (text: string) => decorate(parseInline(text), names.value, new Set(), { names: rules.value, seen: new Set() })
 
 const cache = new Map<string, ReturnType<typeof rollParts>>()
 function rollPartsOf(text: string) {
@@ -117,60 +137,40 @@ function roll(label: string, dice: string, d20 = false) {
   opacity: 0.75;
   font-size: 0.9rem;
 }
-.sb-defense {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-.sb-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(var(--v-theme-on-surface), 0.07);
-  font-size: 0.9rem;
-}
-.sb-pill b {
-  font-size: 1.05rem;
-}
-.sb-pill small {
-  opacity: 0.7;
-}
-.sb-roll {
-  cursor: pointer;
-  text-decoration: underline dotted;
-}
 .sb-abilities {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
   gap: 6px;
   margin-bottom: 10px;
 }
 .sb-ability {
-  text-align: center;
-  padding: 4px 2px;
-  border-radius: 8px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 2px 6px;
+  border-top: 3px solid var(--ab);
+  border-radius: 4px 4px 10px 10px;
+  background: color-mix(in srgb, var(--ab) 11%, transparent);
 }
 .sb-ability:hover {
-  border-color: var(--sb-accent);
+  background: color-mix(in srgb, var(--ab) 28%, transparent);
 }
 .sb-ab-name {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  opacity: 0.7;
-}
-.sb-ab-score {
-  font-size: 1.05rem;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  font-size: 0.78rem;
   font-weight: 700;
 }
-.sb-ab-mod {
-  font-size: 0.8rem;
-  opacity: 0.8;
+.sb-ab-name .v-icon {
+  color: var(--ab);
+}
+.sb-ability strong {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+.sb-ability small {
+  opacity: 0.6;
 }
 .sb-details {
   font-size: 0.9rem;
@@ -183,10 +183,8 @@ function roll(label: string, dice: string, d20 = false) {
 .sb-section {
   margin: 12px 0 6px;
   padding-bottom: 2px;
-  font-size: 0.78rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--sb-accent);
   border-bottom: 1px solid rgba(var(--v-theme-primary), 0.4);
 }
@@ -219,7 +217,6 @@ function roll(label: string, dice: string, d20 = false) {
   padding: 6px 10px;
   border-radius: 8px;
   background: rgba(var(--v-theme-primary), 0.14);
-  border-left: 3px solid var(--sb-accent);
   margin-bottom: 4px;
 }
 .sb-rollres--old {

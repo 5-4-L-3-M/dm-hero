@@ -43,6 +43,14 @@ export const QUEST_STATUS_ICONS: Record<QuestStatus, string> = {
   failed: 'mdi-close-octagon',
 }
 
+export const QUEST_STATUS_TONES: Record<QuestStatus, string> = { rumor: '#d19a2a', active: '#4f8fe0', completed: '#3fa777', failed: '#d9534f' }
+export const BEAT_STATUS_LOOKS: Record<BeatStatus, { icon: string, color: string }> = {
+  idea: { icon: 'mdi-lightbulb-outline', color: '#d19a2a' },
+  ready: { icon: 'mdi-circle-slice-8', color: '#4f8fe0' },
+  played: { icon: 'mdi-check-circle', color: '#3fa777' },
+  cut: { icon: 'mdi-content-cut', color: '#8a8f98' },
+}
+
 export interface LinkedEntity {
   id: number
   name: string
@@ -51,6 +59,8 @@ export interface LinkedEntity {
   image_url?: string | null
   /** People: alive, dead, missing… */
   status?: string | null
+  /** Places: tavern, city, shop… */
+  kind?: string | null
 }
 
 export const STORYLINE_KINDS = ['world', 'champion'] as const
@@ -423,6 +433,26 @@ export function nearbyLocationIds(partyLocationId: number | null, locations: { i
     }
   }
   return near
+}
+
+/**
+ * Close enough to walk: the party's place, everything inside it and next to it
+ * (the other shops in the same town). Next to it stops at the big regions, or
+ * the whole world would be around the corner.
+ */
+export function closeLocationIds(partyLocationId: number | null, locations: { id: number, parent_id: number | null }[]): Set<number> {
+  const close = new Set<number>()
+  const parentOf = new Map(locations.map(l => [l.id, l.parent_id]))
+  if (!partyLocationId || !parentOf.has(partyLocationId)) return close
+  const up: number[] = []
+  for (let cur = parentOf.get(partyLocationId); cur && !up.includes(cur); cur = parentOf.get(cur)) up.push(cur)
+  close.add(up.length > 3 ? up[0]! : partyLocationId)
+  // Places inside places: go on until nothing new turns up
+  for (let before = 0; before !== close.size;) {
+    before = close.size
+    for (const l of locations) if (l.parent_id && close.has(l.parent_id)) close.add(l.id)
+  }
+  return close
 }
 
 /** Quest metadata in the entities table → clean values. */

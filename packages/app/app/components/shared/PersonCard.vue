@@ -105,7 +105,8 @@ async function save() {
   flex: 1;
   min-width: 0;
   padding: 0 6px;
-  border-left: 3px solid var(--slot);
+  background: color-mix(in srgb, var(--slot) 11%, transparent);
+  border-radius: 6px;
   text-align: left;
   font-size: 14px;
   line-height: 1.4;

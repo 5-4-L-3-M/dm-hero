@@ -1,7 +1,8 @@
 <template>
-  <v-container>
+  <v-container fluid>
     <UiPageHeader :title="$t('encounters.title')" icon="mdi-sword-cross" color="#d9534f" :count="encounterStore.encounters.length">
       <template #actions>
+        <ClientOnly><SharedPinboard /></ClientOnly>
         <v-btn
           v-show="!encounterStore.isEncounterOpen"
           color="primary"
@@ -13,11 +14,6 @@
       </template>
     </UiPageHeader>
 
-    <!-- Global Campaign Pinboard -->
-    <div class="sticky-pinboard mb-4">
-      <SharedPinboard ref="pinboardRef" />
-    </div>
-
     <!-- Inline Encounter Detail -->
     <EncountersEncounterDetail v-if="encounterStore.isEncounterOpen" class="mb-4" />
 
@@ -28,29 +24,21 @@
       </v-col>
     </v-row>
 
-    <!-- Encounter Cards -->
-    <SharedCardGrid v-if="!encounterStore.isEncounterOpen && !encounterStore.loading && encounterStore.encounters.length > 0">
-      <SharedListCard
-        v-for="encounter in encounterStore.encounters"
-        :key="encounter.id"
-        :name="encounter.name"
-        icon="mdi-sword-cross"
-        :color="STATUS_LOOKS[encounter.status].color"
-        :facts="formatDate(encounter.created_at)"
-        :faded="encounter.status === 'finished'"
-        @open="encounterStore.openEncounter(encounter.id)"
-      >
-        <template #pills>
-          <SharedFact :icon="STATUS_LOOKS[encounter.status].icon" :color="STATUS_LOOKS[encounter.status].color">
-            {{ $t(`encounters.statuses.${encounter.status}`) }}<template v-if="encounter.status === 'active'"> · {{ $t('encounters.round') }} {{ encounter.round }}</template>
-          </SharedFact>
-          <SharedFact v-if="encounter._participantCount" icon="mdi-account-group" :label="$t('encounters.participants')">{{ encounter._participantCount }}</SharedFact>
-        </template>
-        <template #tools>
-          <v-btn icon="mdi-delete" size="x-small" variant="text" :title="$t('common.delete')" :aria-label="$t('common.delete')" @click="startDelete(encounter)" />
-        </template>
-      </SharedListCard>
-    </SharedCardGrid>
+    <!-- Fights as pictures: what's next first, spares apart, the past in a closed pile -->
+    <template v-if="!encounterStore.isEncounterOpen && !encounterStore.loading">
+      <section v-for="g in groups" :key="g.key" class="fights">
+        <h2 v-if="g.key === 'spare'" class="fights__head"><v-icon size="22">mdi-shield-half-full</v-icon>{{ $t('encounters.spare') }}</h2>
+        <div class="fights__grid" :class="{ 'fights__grid--small': g.key === 'spare' }">
+          <EncountersEncounterTile v-for="e in g.list" :key="e.id" :encounter="e" :name="g.key === 'spare' ? spareName(e.name) : e.name" :small="g.key === 'spare'" @open="encounterStore.openEncounter(e.id)" @start="start(e)" @rename="startRename(e)" @delete="startDelete(e)" />
+        </div>
+      </section>
+      <template v-if="finished.length">
+        <StoryPile :label="$t('encounters.statuses.finished')" icon="mdi-flag-checkered" color="#8a94a0" accepts="scene" :count="finished.length" :images="pastImages" :open="pastOpen" @toggle="pastOpen = !pastOpen" />
+        <div v-if="pastOpen" class="fights__grid fights__grid--small mt-3">
+          <EncountersEncounterTile v-for="e in finished" :key="e.id" small :encounter="e" :name="e.name" @open="encounterStore.openEncounter(e.id)" @rename="startRename(e)" @delete="startDelete(e)" />
+        </div>
+      </template>
+    </template>
 
     <!-- Empty State -->
     <ClientOnly v-if="!encounterStore.isEncounterOpen && !encounterStore.loading && encounterStore.encounters.length === 0 && encounterStore.loaded">
@@ -96,6 +84,20 @@
             <v-btn color="primary" :loading="creating" :disabled="!newEncounterName.trim()" @click="createEncounter">
               {{ $t('common.create') }}
             </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+    </ClientOnly>
+
+    <ClientOnly>
+      <v-dialog v-model="renameOpen" max-width="500">
+        <v-card>
+          <v-card-title>{{ $t('encounters.rename') }}</v-card-title>
+          <v-card-text><v-text-field v-model="renameTo" :label="$t('encounters.name')" autofocus hide-details @keyup.enter="saveName" /></v-card-text>
+          <v-card-actions>
+            <v-spacer />
+            <v-btn @click="renameOpen = false">{{ $t('common.cancel') }}</v-btn>
+            <v-btn color="primary" :disabled="!renameTo.trim()" @click="saveName">{{ $t('common.save') }}</v-btn>
           </v-card-actions>
         </v-card>
       </v-dialog>
@@ -185,18 +187,68 @@ async function confirmDelete() {
   }
 }
 
-// Helpers
-const STATUS_LOOKS: Record<Encounter['status'], { icon: string, color: string }> = {
-  setup: { icon: 'mdi-pencil-ruler', color: '#4f8fe0' },
-  initiative: { icon: 'mdi-lightning-bolt', color: '#d19a2a' },
-  active: { icon: 'mdi-sword-cross', color: '#d9534f' },
-  finished: { icon: 'mdi-flag-checkered', color: '#8a94a0' },
+// The running fight, then the ones ready to go. Names that start with "Backup" are spares.
+const isSpare = (e: Encounter) => /^(backup|reserve)\b/i.test(e.name)
+const spareName = (name: string) => name.replace(/^(backup|reserve)\s*[:\-–]?\s*/i, '') || name
+const ORDER: Record<Encounter['status'], number> = { active: 0, initiative: 1, setup: 2, finished: 3 }
+const groups = computed(() => {
+  const open = encounterStore.encounters.filter(e => e.status !== 'finished').sort((a, b) => ORDER[a.status] - ORDER[b.status])
+  return [
+    { key: 'next', list: open.filter(e => !isSpare(e) || e.status !== 'setup') },
+    { key: 'spare', list: open.filter(e => isSpare(e) && e.status === 'setup') },
+  ].filter(g => g.list.length)
+})
+const finished = computed(() => encounterStore.encounters.filter(e => e.status === 'finished'))
+const pastOpen = ref(false)
+const pastImages = computed(() => finished.value.map(e => e.faces?.find(f => !f.player && f.image)?.image).filter((i): i is string => !!i))
+
+/** One click from the picture to rolling initiative; a fight that's going just opens */
+async function start(e: Encounter) {
+  await encounterStore.openEncounter(e.id)
+  if (e.status === 'setup' && encounterStore.isEncounterOpen) await encounterStore.updateEncounterStatus('initiative')
 }
 
-function formatDate(dateStr: string) {
-  return new Date(dateStr).toLocaleDateString()
+const renameOpen = ref(false)
+const renameTo = ref('')
+const renaming = ref<Encounter | null>(null)
+function startRename(e: Encounter) {
+  renaming.value = e
+  renameTo.value = e.name
+  renameOpen.value = true
+}
+async function saveName() {
+  const name = renameTo.value.trim()
+  if (!name || !renaming.value || !activeCampaignId.value) return
+  try {
+    await $fetch(`/api/encounters/${renaming.value.id}` as string, { method: 'PATCH', body: { name } })
+    renameOpen.value = false
+    await encounterStore.fetchEncounters(activeCampaignId.value, true)
+  }
+  catch {
+    snackbarStore.error(t('common.error'))
+  }
 }
 </script>
 
 <style scoped>
+.fights {
+  margin-bottom: 22px;
+}
+.fights__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.fights__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.fights__grid--small {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
 </style>

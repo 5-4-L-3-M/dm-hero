@@ -38,7 +38,7 @@
       @open="onFolderOpen"
       @folder-deleted="onFolderDeleted"
     >
-      <SharedKindFilter v-model="pickedKind" :options="kindOptions" />
+      <SharedListFilter :filter="filter" kind="lore" words="lore" :badges="['npcs', 'players', 'items', 'locations', 'factions', 'documents', 'images']" />
     </SharedFolderRow>
 
     <!-- Folder open view -->
@@ -103,7 +103,7 @@
     </v-row>
 
     <!-- Lore Cards with Search Overlay -->
-    <div v-else-if="!openedFolder && filteredLore && filteredLore.length > 0" class="position-relative">
+    <div v-else-if="!openedFolder && (filter.active.value || filteredLore.length > 0)" class="position-relative">
       <!-- Search Loading Overlay -->
       <v-overlay
         :model-value="searching"
@@ -121,6 +121,9 @@
         </div>
       </v-overlay>
 
+      <v-empty-state v-if="filter.active.value && !shownLore.length" icon="mdi-filter-off-outline" :title="$t('listFilter.none')">
+        <template #actions><v-btn variant="tonal" color="primary" @click="filter.clear()">{{ $t('listFilter.clear') }}</v-btn></template>
+      </v-empty-state>
       <SharedCardGrid>
         <LoreCard
           v-for="loreEntry in shownLore" :key="loreEntry.id"
@@ -551,5 +554,11 @@ async function handleGroupCreated() {
   }
 }
 // Colored pills above the list: one click shows only that kind
-const { picked: pickedKind, options: kindOptions, shown: shownLore } = useKindFilter(() => filteredLore.value, e => (e.metadata?.type ? [e.metadata.type] : []), key => ({ label: te(`lore.types.${key}`) ? t(`lore.types.${key}`) : key, ...loreTypeLook(key) }))
+const filter = useListFilter({
+  list: () => filteredLore.value,
+  all: () => (searchQuery.value?.trim() ? filteredLore.value : [...(lore.value ?? [])].sort((a, b) => a.name.localeCompare(b.name))),
+  kindsOf: e => (e.metadata?.type ? [e.metadata.type] : []),
+  kindLook: key => ({ label: te(`lore.types.${key}`) ? t(`lore.types.${key}`) : key, ...loreTypeLook(key) }),
+})
+const shownLore = filter.shown
 </script>

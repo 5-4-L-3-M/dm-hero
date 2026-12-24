@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { displayWorld, type DisplayWorld } from './displayWorld'
+import { entityInCampaign } from './storyBoard'
 import { isTimeOfDay } from '../../types/time-of-day'
 import { isWeatherType } from '../../types/weather'
 
@@ -10,6 +11,8 @@ export interface NowPatch {
   weather?: { type: string, temperature?: number | null }
   /** Move the calendar: +1 = next day, -1 = the day before */
   days?: number
+  /** Location the party is at; null = nowhere in particular */
+  place?: number | null
 }
 
 interface Calendar { current_year: number, current_month: number, current_day: number, leap_year_interval: number, leap_year_month: number, leap_year_extra_days: number }
@@ -44,6 +47,14 @@ export function shiftDate(cfg: Calendar, months: Array<{ days: number }>, by: nu
 /** Change the time, the weather or the day the party is in; returns what's shown now */
 export function changeNow(db: Database.Database, campaignId: number, patch: NowPatch): DisplayWorld {
   db.transaction(() => {
+    if (patch.place !== undefined) {
+      const place = patch.place === null ? null : entityInCampaign(db, campaignId, patch.place, 'Location')
+      if (patch.place && !place) throw createError({ statusCode: 400, message: 'That location is not in this campaign' })
+      db.prepare(`
+        INSERT INTO story_board_settings (campaign_id, party_location_id) VALUES (?, ?)
+        ON CONFLICT(campaign_id) DO UPDATE SET party_location_id = excluded.party_location_id
+      `).run(campaignId, place)
+    }
     const cfg = db.prepare('SELECT current_year, current_month, current_day, leap_year_interval, leap_year_month, leap_year_extra_days FROM calendar_config WHERE campaign_id = ?').get(campaignId) as Calendar | undefined
     if (patch.time !== undefined) {
       const time = isTimeOfDay(patch.time) ? patch.time : null

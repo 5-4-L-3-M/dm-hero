@@ -14,11 +14,6 @@
         </template>
       </UiPageHeader>
 
-      <div v-if="categories.length" class="d-flex flex-wrap ga-2 mb-4">
-        <v-chip :variant="!category ? 'tonal' : 'outlined'" size="small" @click="category = null">{{ $t('rollTables.all') }} {{ tables.length }}</v-chip>
-        <v-chip v-for="c in categories" :key="c" :variant="category === c ? 'tonal' : 'outlined'" size="small" @click="category = c">{{ c }}</v-chip>
-      </div>
-
       <v-progress-linear v-if="loading" indeterminate class="mb-3" />
       <div v-if="!loading && !shown.length" class="text-center text-medium-emphasis py-12">
         <v-icon size="48" class="mb-2">mdi-dice-multiple-outline</v-icon>
@@ -27,10 +22,12 @@
       </div>
 
       <template v-for="g in groups" :key="g.name">
-        <div class="text-title-medium font-weight-bold mt-4 mb-2">{{ g.name }}</div>
-        <div class="roll-grid">
+        <button type="button" class="bare roll-group" :style="{ '--ab': tone(g.color) }" :aria-expanded="!isOpen(`rolls-folded ${g.name}`)" @click="toggle(`rolls-folded ${g.name}`)">
+          <v-icon size="20">{{ isOpen(`rolls-folded ${g.name}`) ? 'mdi-chevron-right' : 'mdi-chevron-down' }}</v-icon>{{ g.name }}<small>{{ g.tables.length }}</small>
+        </button>
+        <div v-if="search || !isOpen(`rolls-folded ${g.name}`)" class="roll-grid">
           <div v-for="n in columns" :key="n" class="roll-col">
-            <RollTablesCard v-for="tb in g.tables.filter((_, i) => i % columns === n - 1)" :key="tb.id" :table="tb" @edit="openEdit" @delete="remove" />
+            <RollTablesCard v-for="tb in g.tables.filter((_, i) => i % columns === n - 1)" :key="tb.id" :table="tb" :color="g.color" :search="search ?? ''" @edit="openEdit" @delete="remove" @changed="changed" />
           </div>
         </div>
       </template>
@@ -42,15 +39,17 @@
 
 <script setup lang="ts">
 import type { RollTable } from '~~/types/rollTable'
+import { SCREEN_COLORS } from '~/utils/dmScreen'
 
 /** All roll tables: by category, searchable; tag them to quests, places and sessions. */
 const { t } = useI18n()
+const tone = useThemeTone()
+const { isOpen, toggle } = useOpenSections()
 const campaign = useCampaignStore()
 const campaignId = computed(() => campaign.activeCampaignIdNumber)
 const tables = ref<RollTable[]>([])
 const loading = ref(false)
 const search = ref('')
-const category = ref<string | null>(null)
 const editorOpen = ref(false)
 const editing = ref<RollTable | null>(null)
 
@@ -69,15 +68,15 @@ watch(campaignId, load, { immediate: true })
 const categories = computed(() => [...new Set(tables.value.map(x => x.category).filter((x): x is string => !!x))].sort())
 const shown = computed(() => {
   const q = (search.value ?? '').toLowerCase().trim()
-  return tables.value.filter(x => (!category.value || x.category === category.value)
-    && (!q || x.name.toLowerCase().includes(q) || x.rows.some(r => r.result.toLowerCase().includes(q)) || x.tags.some(tg => tg.name.toLowerCase().includes(q))))
+  return tables.value.filter(x => !q || x.name.toLowerCase().includes(q) || x.rows.some(r => r.result.toLowerCase().includes(q)) || x.tags.some(tg => tg.name.toLowerCase().includes(q)))
 })
 const groups = computed(() => {
-  const out: Array<{ name: string, tables: RollTable[] }> = []
+  const out: Array<{ name: string, color: string, tables: RollTable[] }> = []
   for (const tb of shown.value) {
     const name = tb.category || t('rollTables.general')
     let g = out.find(x => x.name === name)
-    if (!g) out.push(g = { name, tables: [] })
+    // By its place among all categories, so searching doesn't change it
+    if (!g) out.push(g = { name, color: SCREEN_COLORS[(categories.value.indexOf(name) + 1) % SCREEN_COLORS.length]!, tables: [] })
     g.tables.push(tb)
   }
   return out
@@ -93,6 +92,9 @@ watch(listEl, (el) => {
 })
 onBeforeUnmount(() => resize?.disconnect())
 
+function changed(tb: RollTable) {
+  tables.value = tables.value.map(x => x.id === tb.id ? tb : x)
+}
 function openNew() {
   editing.value = null
   editorOpen.value = true
@@ -109,6 +111,22 @@ async function remove(tb: RollTable) {
 </script>
 
 <style scoped>
+.roll-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 14px 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--ab) 75%, rgb(var(--v-theme-on-surface)));
+}
+.roll-group small {
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ab) 20%, transparent);
+}
 .roll-grid {
   display: flex;
   align-items: flex-start;

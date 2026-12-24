@@ -13,7 +13,7 @@
     <template v-if="typeCounts.length" #pills>
       <SharedLinkCount v-for="c in typeCounts" :key="c.type" class="mr-2" :n="c.n" :label="$t(`entityTypes.${c.type}`)" :icon="ENTITY_PREVIEW_CONFIG[c.kind].icon" :color="ENTITY_COLORS[c.kind]" @click.stop="$emit('open-tab', group, c.type)" />
     </template>
-    <template v-if="group.description" #text><SharedCardText :text="group.description" /></template>
+    <template v-if="short" #text>{{ short }}</template>
     <template #tools>
       <SharedPinButton :group-id="group.id" size="x-small" />
       <v-btn icon="mdi-pencil" size="x-small" variant="text" :title="$t('common.edit')" :aria-label="$t('common.edit')" @click="$emit('edit', group)" />
@@ -27,6 +27,8 @@
 import type { EntityPreviewType } from '~/components/shared/EntityPreviewDialog.vue'
 import { ENTITY_COLORS } from '~/utils/entityColors'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
+import { cardText } from '~/utils/formattedText'
+import { tagline } from '~~/types/entity-peek'
 import type { EntityGroup, GroupCounts } from '~~/types/group'
 
 interface Props {
@@ -34,6 +36,10 @@ interface Props {
   counts?: GroupCounts | null
   isHighlighted?: boolean
 }
+
+const cards = useCardsStore()
+const { nameOf } = useEntityNames()
+const short = computed(() => tagline(props.group.description, cards.slots, l => cardText(l, nameOf)))
 
 const props = withDefaults(defineProps<Props>(), {
   counts: null,
