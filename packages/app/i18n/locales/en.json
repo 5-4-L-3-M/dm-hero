@@ -58,7 +58,7 @@
       "removeSection": "Remove section (its pages stay)",
       "newSection": "New section"
     },
-    "story": "Story Board",
+    "story": "Stories",
     "roster": "Roster",
     "rollTables": "Roll tables",
     "monsters": "Monsters",
@@ -3416,23 +3416,10 @@
     "open": "Open this entry"
   },
   "story": {
-    "title": "Story Board",
-    "subtitle": "Plan in clusters, catch ideas as sparks, run the session from the tray.",
     "noCampaign": "Choose a campaign first",
     "tabs": {
-      "board": "Board",
       "run": "Run sheet",
-      "world": "World",
-      "timeline": "Timeline",
       "map": "Map"
-    },
-    "colorBy": {
-      "label": "Color by",
-      "storyline": "Storyline",
-      "heat": "Heat",
-      "region": "Region",
-      "status": "Status",
-      "legend": "Colors:"
     },
     "heat": {
       "cold": "Cold",
@@ -3440,9 +3427,9 @@
       "hot": "Hot"
     },
     "clusterStatus": {
-      "active": "Active",
-      "dormant": "Dormant",
-      "resolved": "Resolved"
+      "active": "In play",
+      "dormant": "Simmering",
+      "resolved": "Done"
     },
     "kind": {
       "scene": "Scene",
@@ -3458,25 +3445,22 @@
       "played": "Played",
       "cut": "Cut"
     },
-    "hidePlayed": "Hide played",
     "party": {
       "label": "Party is at",
-      "near": "Near party",
       "onlyNear": "Only near party",
       "unknown": "not set"
     },
     "empty": {
-      "title": "No clusters yet",
-      "text": "A cluster is one thread of the story: a place, a plot, a mystery. Add one and drop beats into it."
+      "title": "No stories yet",
+      "text": "A story is one thread: a place, a plot, a mystery. Add one and put scenes in it."
     },
     "storyline": {
       "label": "Storyline",
       "manage": "Storylines",
-      "manageHint": "Each storyline gets a color from your theme. Clusters and quests use it when you color by storyline.",
+      "manageHint": "Each storyline gets a color from your theme. Its stories and quests wear it.",
       "color": "Color",
       "none": "No storylines yet.",
       "newPlaceholder": "New storyline, e.g. The Drowned Crown",
-      "noneShort": "No storyline",
       "ownColor": "Or any color",
       "useColor": "Use it",
       "savePreset": "Use + save as preset",
@@ -3490,77 +3474,64 @@
         "world": "World",
         "champion": "Champion"
       },
-      "band": {
-        "world": "Main arc",
-        "champion": "Champions"
-      },
       "player": "Player"
     },
     "cluster": {
-      "new": "New cluster",
-      "edit": "Edit cluster",
+      "new": "New story",
+      "edit": "Edit story",
       "title": "Title",
       "heat": "Heat",
-      "status": "Status",
+      "status": "Where it sits",
       "location": "Where it happens",
       "locationHint": "Used for the region colors and the \"party is at\" filter",
       "quest": "Quest",
       "notes": "Notes",
-      "progress": "Played / total beats",
-      "collapse": "Fold",
-      "expand": "Unfold",
-      "dropHere": "Drop beats or sparks here",
-      "deleteTitle": "Delete cluster?",
-      "deleteText": "\"{name}\" will be deleted. Its beats can go back to the sparks shelf.",
-      "deleteKeepBeats": "Delete, keep beats",
-      "deleteWithBeats": "Delete with beats",
+      "deleteTitle": "Delete story?",
+      "deleteText": "\"{name}\" will be deleted. Its scenes can go back to the sparks.",
+      "deleteKeepBeats": "Delete, keep scenes",
+      "deleteWithBeats": "Delete with scenes",
       "involved": "Who and what is involved",
-      "involvedHint": "New beats in this cluster start with these, plus the quest's involved entries. Add or remove per beat."
+      "involvedHint": "New scenes in this story start with these, plus the quest's involved entries. Add or remove per scene."
     },
     "beat": {
-      "new": "New beat",
-      "edit": "Edit beat",
+      "new": "New scene",
+      "edit": "Edit scene",
       "title": "What happens",
       "kind": "Kind",
       "status": "Status",
       "body": "Details",
       "bodyHint": "Formatting: \"## Heading\", \"- bullet\", \"**bold**\", \"Label: text\"",
-      "cluster": "Cluster",
+      "cluster": "Story",
       "location": "Where",
       "entities": "Who and what is involved",
       "playedIn": "Played in session",
-      "quickAdd": "Add a beat…",
+      "quickAdd": "Add a scene…",
       "noDetails": "No details yet — use the pencil to add some."
     },
     "sparks": {
       "title": "Sparks",
-      "hint": "Loose ideas. Drag one into a cluster when it fits.",
       "add": "Catch an idea…",
       "empty": "No sparks"
     },
     "tray": {
-      "title": "Next session",
       "add": "Add to next session",
       "remove": "Remove from next session",
       "inTray": "In the next session",
-      "empty": "Click the calendar icon on a beat to plan it for next session.",
       "openAll": "Open all",
       "foldAll": "Fold all"
     },
     "run": {
-      "open": "Run sheet",
-      "logTo": "Log played beats to",
+      "logTo": "Log played scenes to",
       "played": "Played",
       "skip": "Take off next session",
       "emptyTitle": "Nothing planned yet",
-      "emptyText": "Add beats to the next session on the Board tab.",
+      "emptyText": "Open a story and click the moon on a scene.",
       "playedTitle": "Played this session",
       "restore": "Back to next session",
       "undo": "Undo",
       "markedPlayed": "\"{title}\" marked played",
       "skipped": "\"{title}\" taken off next session",
       "progress": "{left} to go · {played} played",
-      "listHint": "Pick what they visit. Click one to open it.",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "skipNow": "Skip for now (keeps its place)",
@@ -3604,12 +3575,12 @@
     "clocks": {
       "title": "Clocks",
       "add": "Clock",
-      "addForBeat": "Add a clock for this beat",
+      "addForBeat": "Add a clock for this scene",
       "edit": "Edit clock",
       "label": "What's counting down",
       "labelPlaceholder": "e.g. Air runs out",
-      "beat": "Beat (optional)",
-      "beatHint": "Shows the clock next to that beat in the run sheet",
+      "beat": "Scene (optional)",
+      "beatHint": "Shows the clock next to that scene in the run sheet",
       "inTray": "Next session",
       "note": "Note",
       "notePlaceholder": "e.g. Tick on every failed check",
@@ -3624,55 +3595,20 @@
       "empty": "No clocks running. Add a scene or session timer, no faction needed.",
       "wrapClear": "Clear the {n} running clock(s) too"
     },
-    "groupBy": {
-      "label": "Lanes",
-      "storyline": "Storyline",
-      "heat": "Heat",
-      "region": "Region",
-      "status": "Status",
-      "none": "None"
-    },
-    "compact": "Compact",
     "filter": {
       "storylines": "Show storylines",
-      "all": "Show all",
-      "statuses": "Show",
-      "showingAll": "Showing all"
-    },
-    "lane": {
-      "dropHere": "Drag a cluster here",
-      "noPlace": "No place",
-      "all": "All clusters"
-    },
-    "questline": {
-      "new": "New questline",
-      "edit": "Edit questline",
-      "name": "Questline name",
-      "optional": "Optional questline",
-      "defaultsHint": "Major/minor and optional apply to every quest in it unless a quest says otherwise.",
-      "deleteHint": "Its quests stay, just not in a questline"
-    },
-    "timeline": {
-      "hideMinor": "Hide minor",
-      "hideOptional": "Hide optional",
-      "hideDone": "Hide done",
-      "hint": "Drag quests to reorder or move them between questlines.",
-      "emptyTitle": "No questlines yet",
-      "emptyText": "A questline is a chain of quests in order. A storyline can hold several.",
-      "dropHere": "Drag quests here",
-      "loose": "Not in a questline",
-      "looseEmpty": "Every quest is placed"
+      "all": "Show all"
     },
     "map": {
       "kinds": {
         "quest": "Quest",
-        "cluster": "Cluster",
-        "beat": "Beat"
+        "cluster": "Story",
+        "beat": "Scene"
       },
       "kindsPlural": {
         "quest": "Quests",
-        "cluster": "Clusters",
-        "beat": "Beats"
+        "cluster": "Stories",
+        "beat": "Scenes"
       },
       "addTitle": "Add to the map",
       "addHint": "Drag onto the map or click +. Then drag from a card's right dot to another card to connect them.",
@@ -3681,9 +3617,9 @@
       "arrange": "Arrange",
       "fit": "Fit to screen",
       "removeCard": "Take off the map (nothing is deleted)",
-      "beatCount": "{done}/{total} beats",
+      "beatCount": "{done}/{total} scenes",
       "emptyTitle": "Lay out how things connect",
-      "emptyText": "Drag quests, clusters and beats in from the left, then drag from a card's right dot to another card. Click a line to label it (\"if they break in\") or make it a dotted \"connected, any order\" line.",
+      "emptyText": "Drag quests, stories and scenes in from the left, then drag from a card's right dot to another card. Click a line to label it (\"if they break in\") or make it a dotted \"connected, any order\" line.",
       "arrowTitle": "Line between cards",
       "arrowLabel": "Condition (optional)",
       "arrowPlaceholder": "if they side with Evander",
@@ -3695,8 +3631,8 @@
       "noAct": "No act",
       "editActs": "Rename acts",
       "nextSession": "Next session",
-      "nextSessionHint": "Only the beats in the next-session tray, plus the branches that hang off them",
-      "nextSessionEmpty": "None of the beats in the next-session tray are on the map yet. Add them from the Beats list on the left.",
+      "nextSessionHint": "Only the scenes in the next-session tray, plus the branches that hang off them",
+      "nextSessionEmpty": "None of the scenes in the next-session tray are on the map yet. Add them from the Scenes list on the left.",
       "hideList": "Hide this list",
       "showList": "Show the list",
       "biggerMap": "Bigger map",
@@ -3712,17 +3648,17 @@
       "title": "Archive",
       "hint": "Put away, not deleted. Restore anything with one click — nothing lands here on its own.",
       "empty": "The archive is empty.",
-      "clusters": "Clusters",
-      "beats": "Beats & sparks",
+      "clusters": "Stories",
+      "beats": "Scenes & sparks",
       "quests": "Quests",
       "restore": "Restore",
       "put": "Archive",
-      "beatCount": "{n} beats"
+      "beatCount": "{n} scenes"
     },
     "wrap": {
       "open": "Wrap up",
       "title": "Session wrap",
-      "hint": "Go through the next-session list once. Played beats are logged to the session; anything you leave on \"Next time\" stays in the list.",
+      "hint": "Go through the next-session list once. Played scenes are logged to the session; anything you leave on \"Next time\" stays in the list.",
       "newSession": "New session",
       "played": "Played",
       "next": "Next time",
@@ -3735,16 +3671,12 @@
     },
     "places": {
       "title": "Places",
-      "hint": "Who’s where, from your relations, plus a short note per place.",
       "search": "Search places or people",
-      "empty": "No places with people, notes or open beats yet.",
-      "liveBeats": "Open beats here",
+      "empty": "No places with people, notes or open scenes yet.",
+      "liveBeats": "Open scenes here",
       "notePlaceholder": "Hooks, under-the-counter items, what to remember at the table",
       "addNote": "Add note",
       "editNote": "Edit note"
-    },
-    "done": {
-      "title": "Played & cut ({n})"
     },
     "trigger": {
       "title": "Fires when",
@@ -3755,18 +3687,15 @@
       "when": "When",
       "armed": "Armed now:",
       "atPlace": "at {place}",
-      "meets": "meets {name}",
-      "onlyArmed": "Only armed"
+      "meets": "meets {name}"
     },
     "drift": {
       "pin": "Pin heat",
-      "unpin": "Unpin heat",
-      "pinned": "Heat pinned (won’t drift)",
       "moved": "Heat moved:"
     },
     "quest": {
       "make": "Make it a quest",
-      "linkHint": "What the party knows they’re doing. \"Make it a quest\" in the cluster menu creates one for you."
+      "linkHint": "What the party knows they’re doing. \"Make it a quest\" in a story's menu creates one for you."
     },
     "clock": {
       "title": "Clock",
@@ -3776,16 +3705,43 @@
       "label": "What it counts toward",
       "labelPlaceholder": "e.g. Mirelle tells Cassian"
     },
-    "fold": {
-      "more": "{n} more",
-      "less": "Show less"
+    "stage": {
+      "wall": "In play",
+      "simmer": "Simmering",
+      "done": "Done"
     },
-    "focus": {
-      "label": "Focus",
-      "hint": "Only hot clusters, filters tucked away"
+    "stageMove": {
+      "wall": "Put it on the wall",
+      "simmer": "Let it simmer",
+      "done": "It's done"
     },
-    "players": {
-      "label": "Players"
+    "part": {
+      "ready": "Ready to play",
+      "ideas": "Ideas",
+      "played": "Played",
+      "cut": "Cut",
+      "notes": "Notes"
+    },
+    "wall": {
+      "title": "Stories",
+      "view": "View",
+      "wall": "Picture wall",
+      "champions": "By champion",
+      "search": "Find a story, person or scene",
+      "world": "The world",
+      "addFor": "New story for {name}",
+      "tonight": "Has a scene next session",
+      "stage": "Where it sits",
+      "intoStory": "Put it in a story",
+      "newFrom": "Make it a story of its own"
+    },
+    "picture": {
+      "title": "Change the picture",
+      "focus": "Click the spot that should stay in view.",
+      "search": "Any picture in your campaign",
+      "upload": "Upload",
+      "auto": "Pick for me",
+      "saveError": "Couldn't save the picture."
     }
   },
   "quests": {
@@ -3826,7 +3782,7 @@
     "optional": "Optional",
     "required": "Required",
     "searchPlaceholder": "Search words, places, people…",
-    "searchHint": "Looks through quest names, descriptions, rewards, objectives, givers, places and the story beats tied to each quest",
+    "searchHint": "Looks through quest names, descriptions, rewards, objectives, givers, places and the story scenes tied to each quest",
     "peoplePlaces": "People & places"
   },
   "formattingGuide": {
@@ -4022,7 +3978,7 @@
       "turnTitle": "Between sessions",
       "quiet": "A quiet stretch — nothing moved this time.",
       "cooled": "Things cooled down a little in {place}",
-      "sparks": "{n} new sparks are waiting on the Story Board.",
+      "sparks": "{n} new sparks are waiting on the Stories page.",
       "plansAndEvents": "Faction plans & world events"
     },
     "price": {
@@ -4056,7 +4012,7 @@
     "addCard": "Add card",
     "reset": "Start over",
     "remove": "Remove card",
-    "toStory": "Open the story board",
+    "toStory": "Open the stories",
     "cards": {
       "search": {
         "title": "Find anything",
@@ -4486,17 +4442,17 @@
     "open": "Quick access",
     "find": "Find",
     "ask": "Ask",
-    "findPlaceholder": "Search beats, people, places, items, encounters…",
+    "findPlaceholder": "Search scenes, people, places, items, encounters…",
     "tonight": "Next session",
     "nothingPlanned": "Nothing in the next-session tray yet.",
     "party": "Party",
     "encounters": "Encounters",
-    "beats": "Story beats",
+    "beats": "Story scenes",
     "inTray": "Next session",
     "entries": "Entries",
     "noResults": "Nothing found.",
     "askInstead": "Ask Claude instead",
-    "askIntro": "Ask about stats, rules, items, gold, beats or anyone in the campaign — Claude can also look things up on the web. It can add items, people and places too; you confirm each change first.",
+    "askIntro": "Ask about stats, rules, items, gold, scenes or anyone in the campaign — Claude can also look things up on the web. It can add items, people and places too; you confirm each change first.",
     "suggest1": "What's in the party's inventory?",
     "suggest2": "What's the Flood Tide's AC and weapons?",
     "suggest3": "Look up a Flame Tongue and give it to Henry",
@@ -4831,19 +4787,13 @@
       "front": "What the party knows"
     },
     "show": {
-      "label": "Show",
-      "all": "Everything",
-      "ideas": "Ideas",
       "filter": "Filter",
-      "clear": "Clear filters",
-      "hideIdeas": "Hide ideas",
-      "ideasHere": "+{n} idea | +{n} ideas"
+      "clear": "Clear filters"
     },
     "tabs": {
-      "story": "Story",
+      "story": "Stories",
       "secrets": "Secrets",
-      "loose": "Loose ends",
-      "world": "World turn"
+      "loose": "Loose ends"
     },
     "turn": {
       "steps": {
@@ -4883,7 +4833,8 @@
       "rumorDeed": "People are telling the story of \"{deed}\"",
       "rumorTitle": "Rumor: {text}",
       "restart": "Start a new turn",
-      "finish": "Done"
+      "finish": "Done",
+      "open": "Pass time"
     },
     "books": {
       "title": "Books",

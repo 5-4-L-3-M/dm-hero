@@ -25,6 +25,7 @@
           hide-details
           class="session-field"
         />
+        <v-btn variant="tonal" color="primary" prepend-icon="mdi-flag-checkered" :disabled="!store.tray.length" @click="wrapOpen = true">{{ $t('story.wrap.open') }}</v-btn>
       </div>
     </v-card>
 
@@ -163,6 +164,10 @@
         <v-btn color="primary" variant="text" @click="undo">{{ $t('story.run.undo') }}</v-btn>
       </template>
     </v-snackbar>
+    <StorySessionWrap v-model="wrapOpen" @drifted="driftText = $event; driftOpen = true" />
+    <v-snackbar v-model="driftOpen" :timeout="9000" location="bottom">
+      <v-icon start>mdi-thermometer</v-icon>{{ $t('story.drift.moved') }} {{ driftText }}
+    </v-snackbar>
   </div>
 </template>
 
@@ -171,6 +176,7 @@ import { kindColor } from '~/utils/entityColors'
 import RepLogDialog from '~/components/reputation/RepLogDialog.vue'
 import ClockDial from './ClockDial.vue'
 import StoryClocks from './StoryClocks.vue'
+import StorySessionWrap from './StorySessionWrap.vue'
 import StoryClockTile from './StoryClockTile.vue'
 import type { RepSubjectType } from '~~/types/reputation'
 import { BEAT_KIND_ICONS, clusterColor, colorCss, NO_COLOR, type StoryBeat } from '~~/types/story'
@@ -182,6 +188,9 @@ import { trayNumbers } from '~/utils/storyTray'
 const { t } = useI18n()
 const store = useStoryBoardStore()
 const plan = useSessionPlan()
+const wrapOpen = ref(false)
+const driftOpen = ref(false)
+const driftText = ref('')
 const clocksRef = ref<InstanceType<typeof StoryClocks> | null>(null)
 
 const sessions = ref<{ id: number, session_number: number | null, title: string }[]>([])

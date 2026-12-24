@@ -6,6 +6,8 @@ export const BEAT_KINDS = ['scene', 'combat', 'social', 'reveal', 'hook', 'trave
 export const BEAT_STATUSES = ['idea', 'ready', 'played', 'cut'] as const
 export const CLUSTER_HEATS = ['cold', 'warm', 'hot'] as const
 export const CLUSTER_STATUSES = ['active', 'dormant', 'resolved'] as const
+/** Where a story sits on the board: on the wall, on the back burner, or finished */
+export const STORY_STAGES = ['wall', 'simmer', 'done'] as const
 export const COLOR_BY = ['storyline', 'heat', 'region', 'status'] as const
 /** Board lanes: one row per value of this (or one lane for everything) */
 export const GROUP_BY = ['storyline', 'heat', 'region', 'status', 'none'] as const
@@ -19,6 +21,7 @@ export type BeatKind = typeof BEAT_KINDS[number]
 export type BeatStatus = typeof BEAT_STATUSES[number]
 export type ClusterHeat = typeof CLUSTER_HEATS[number]
 export type ClusterStatus = typeof CLUSTER_STATUSES[number]
+export type StoryStage = typeof STORY_STAGES[number]
 export type ColorBy = typeof COLOR_BY[number]
 export type GroupBy = typeof GROUP_BY[number]
 export type QuestStatus = typeof QUEST_STATUSES[number]
@@ -86,6 +89,12 @@ export interface StoryCluster {
   heat_pinned?: boolean
   /** Sessions in a row nothing in this cluster happened (heat drift) */
   idle_sessions?: number
+  /** Put there by hand; null = sorts itself (stageOf) */
+  stage?: StoryStage | null
+  /** Picked by hand; null = one from the people and places in it (storyPictures) */
+  image_url?: string | null
+  /** The spot that stays in view, in percent: "50 20" */
+  image_focus?: string | null
   /** Optional progress clock (null = none) */
   clock_size?: number | null
   clock_filled?: number
@@ -275,6 +284,61 @@ export function colorCss(c: string): string {
 export function cleanHex(v: unknown): string | null {
   const s = typeof v === 'string' ? v.trim() : ''
   return /^#[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : null
+}
+
+/** Where a story sits: by hand, or by itself (something of it was played or is lined up = on the wall) */
+export function stageOf(c: Pick<StoryCluster, 'stage' | 'status'>, beats: Pick<StoryBeat, 'status' | 'tray_order'>[]): StoryStage {
+  if (c.stage) return c.stage
+  if (c.status === 'resolved') return 'done'
+  return beats.some(b => b.status === 'played' || b.tray_order !== null) ? 'wall' : 'simmer'
+}
+
+/** "50 20" (percent across, percent down), or null */
+export function cleanFocus(v: unknown): string | null {
+  const m = typeof v === 'string' ? v.trim().match(/^(\d{1,3}) (\d{1,3})$/) : null
+  return m && Number(m[1]) <= 100 && Number(m[2]) <= 100 ? `${Number(m[1])} ${Number(m[2])}` : null
+}
+
+const PICTURE_TYPES = ['NPC', 'Location', 'Item', 'Faction', 'Lore', 'Quest', 'Player']
+const plainWords = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’]s\b/g, '').split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3).map(w => w.replace(/s$/, ''))
+
+/**
+ * Pictures that fit a story, best first: someone or something its title names,
+ * then whoever and wherever its scenes use most. Players come last, they are in everything.
+ */
+export function storyPictures(
+  c: Pick<StoryCluster, 'title' | 'location_id' | 'quest_id' | 'entities'>,
+  beats: Pick<StoryBeat, 'location_id' | 'entities'>[],
+  all: LinkedEntity[],
+  /** Its storyline's name: "The Champion of Bahamut" brings Bahamut in */
+  line = '',
+): LinkedEntity[] {
+  const score = new Map<number, number>()
+  const add = (id: number | null | undefined, n: number) => id && score.set(id, (score.get(id) ?? 0) + n)
+  const title = new Set(plainWords(c.title))
+  const lineWords = new Set(plainWords(line))
+  for (const e of c.entities) add(e.id, 6)
+  add(c.location_id, 4)
+  add(c.quest_id, 4)
+  for (const b of beats) {
+    for (const e of b.entities) add(e.id, 2)
+    add(b.location_id, 1)
+  }
+  for (const e of all) {
+    const words = plainWords(e.name)
+    if (e.image_url && words.length && words.every(w => lineWords.has(w))) add(e.id, 3)
+  }
+  // Named in the title counts most, if it's part of the story or the name starts that way ("Umberlee's mark")
+  for (const e of all) {
+    const words = plainWords(e.name)
+    if (e.image_url && e.type !== 'Player' && words.some(w => title.has(w)) && (score.has(e.id) || title.has(words[0]!))) add(e.id, 100)
+  }
+  const rank = (e: LinkedEntity) => {
+    const i = PICTURE_TYPES.indexOf(e.type)
+    return i < 0 ? PICTURE_TYPES.length : i
+  }
+  return all.filter(e => e.image_url && score.has(e.id)).sort((a, b) =>
+    Number(a.type === 'Player') - Number(b.type === 'Player') || score.get(b.id)! - score.get(a.id)! || rank(a) - rank(b) || a.id - b.id)
 }
 
 /** Clock segments filled, kept within 0..size. */

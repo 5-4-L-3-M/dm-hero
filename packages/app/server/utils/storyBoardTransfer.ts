@@ -3,6 +3,7 @@ import type { ExportStoryBoard } from '../../types/export'
 import { readQuestMetadata } from '../../types/story'
 
 interface ClusterRow {
+  stage: string | null
   id: number
   storyline_id: number | null
   title: string
@@ -97,6 +98,7 @@ export function exportStoryBoard(
       notes: c.notes,
       heat: c.heat,
       status: c.status,
+      stage: c.stage,
       location: ref(entityRef, c.location_id),
       quest: ref(entityRef, c.quest_id),
       collapsed: !!c.collapsed,
@@ -179,11 +181,11 @@ export function importStoryBoard(
 
   const clusterId = new Map<string, number>()
   const insertCluster = db.prepare(`
-    INSERT INTO story_clusters (campaign_id, storyline_id, title, notes, heat, status, location_id, quest_id, collapsed, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO story_clusters (campaign_id, storyline_id, title, notes, heat, status, location_id, quest_id, collapsed, sort_order, stage)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   for (const c of data.clusters ?? []) {
-    const r = insertCluster.run(campaignId, id(lineId, c.storyline), c.title, c.notes ?? null, c.heat || 'warm', c.status || 'active', id(entityId, c.location), id(entityId, c.quest), c.collapsed ? 1 : 0, c.sort_order || 0)
+    const r = insertCluster.run(campaignId, id(lineId, c.storyline), c.title, c.notes ?? null, c.heat || 'warm', c.status || 'active', id(entityId, c.location), id(entityId, c.quest), c.collapsed ? 1 : 0, c.sort_order || 0, c.stage ?? null)
     clusterId.set(c.ref, Number(r.lastInsertRowid))
     for (const e of c.entities ?? []) {
       const eid = entityId.get(e)

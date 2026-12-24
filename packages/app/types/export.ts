@@ -560,6 +560,7 @@ export interface ExportStoryBoard {
     notes: string | null
     heat: string
     status: string
+    stage?: string | null
     location?: string | null
     quest?: string | null
     collapsed: boolean

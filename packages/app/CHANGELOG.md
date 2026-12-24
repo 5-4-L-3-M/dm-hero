@@ -1,5 +1,16 @@
 # @dm-hero/app
 
+## 1.47.0
+
+### Minor Changes
+
+- **Stories** (was Story Board): every story in play is a picture on a wall. Rest on one for who's in it and how many scenes are left; click to open it at the side with its scenes in folding parts.
+- **By champion**: one switch puts each story under the champion it belongs to, with the world's own stories below. Drag a story into a column to make it theirs.
+- **Closed piles**: stories that aren't in play simmer in a pile, finished ones in another, loose sparks in a third. Drag a story onto a pile, or a spark onto a story.
+- **Pictures find themselves** from the people and places in a story. Change one from anything in your campaign or a file, and click the spot that should stay in view.
+- **Pass time**: the world turn moved to the Calendar.
+- Clusters are now called stories and beats are called scenes. Wrapping up a session is on the run sheet.
+
 ## 1.46.1
 
 ### Patch Changes

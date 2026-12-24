@@ -1,7 +1,7 @@
 <template>
   <div
     class="beat-row d-flex align-start pa-2 rounded"
-    :class="{ 'beat-row--done': beat.status === 'played' || beat.status === 'cut', 'beat-row--cut': beat.status === 'cut', 'beat-row--idea': beat.status === 'idea' }"
+    :class="{ 'beat-row--plain': plain, 'beat-row--done': beat.status === 'played' || beat.status === 'cut', 'beat-row--cut': beat.status === 'cut', 'beat-row--idea': beat.status === 'idea' }"
     role="button"
     tabindex="0"
     :aria-expanded="open"
@@ -18,9 +18,9 @@
         <v-icon v-else-if="beat.status === 'ready'" size="x-small" color="primary" :title="$t('story.beatStatus.ready')">mdi-circle</v-icon>
       </div>
       <!-- Folded: the first line of the details, so you know what it is without opening it -->
-      <div v-if="!open && summary" class="beat-summary text-body-small">{{ summary }}</div>
+      <div v-if="!open && !plain && summary" class="beat-summary text-body-small">{{ summary }}</div>
       <!-- Fires when … (glows when the party is there) -->
-      <div v-if="triggerText" class="beat-trigger text-body-small" :class="{ 'beat-trigger--armed': armed }">
+      <div v-if="triggerText && (!plain || open || armed)" class="beat-trigger text-body-small" :class="{ 'beat-trigger--armed': armed }">
         <v-icon size="x-small" :color="armed ? 'warning' : undefined">mdi-lightning-bolt</v-icon>
         <span>{{ armed ? $t('story.trigger.armed') : $t('story.trigger.when') }} {{ triggerText }}</span>
       </div>
@@ -31,7 +31,7 @@
         <WorldRevealWarnings :beat-id="beat.id" />
         <div class="d-flex align-center"><v-chip size="x-small" variant="tonal" class="mr-1">{{ $t(`story.beatStatus.${beat.status}`) }}</v-chip><SharedMark :id="beat.id" target="beat" /></div>
       </div>
-      <div v-if="beat.location_name || beat.entities.length" class="d-flex flex-wrap ga-1 mt-1">
+      <div v-if="(!plain || open) && (beat.location_name || beat.entities.length)" class="d-flex flex-wrap ga-1 mt-1">
         <v-chip v-if="beat.location_name" size="x-small" variant="tonal" :color="kindColor('location')" @click.stop>
           <v-icon start size="x-small">mdi-map-marker</v-icon>
           <SharedEntityLink :id="beat.location_id" type="Location" :name="beat.location_name" />
@@ -54,12 +54,13 @@
       @click.stop="$emit('edit', beat)"
     />
     <v-btn
-      :icon="beat.tray_order !== null ? 'mdi-calendar-check' : 'mdi-calendar-plus'"
+      icon="mdi-weather-night"
       :color="beat.tray_order !== null ? 'primary' : undefined"
       :title="beat.tray_order !== null ? $t('story.tray.remove') : $t('story.tray.add')"
       :aria-label="beat.tray_order !== null ? $t('story.tray.remove') : $t('story.tray.add')"
       variant="text"
       size="x-small"
+      :class="{ 'beat-edit': beat.tray_order === null }"
       @click.stop="$emit('toggle-tray', beat)"
     />
   </div>
@@ -72,7 +73,7 @@ import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { toPreviewType } from '~/stores/entityTabs'
 
 /** One beat on the board: click to unfold its details, pencil to edit; linked entries open in the side panel. */
-const props = withDefaults(defineProps<{ beat: StoryBeat, maxChips?: number }>(), { maxChips: 3 })
+const props = withDefaults(defineProps<{ beat: StoryBeat, maxChips?: number, /** Just the title until it's opened */ plain?: boolean }>(), { maxChips: 3 })
 defineEmits<{ 'edit': [beat: StoryBeat], 'toggle-tray': [beat: StoryBeat] }>()
 
 const open = ref(false)
@@ -139,6 +140,19 @@ function entityIcon(type: string) {
 }
 .beat-edit {
   opacity: 0.5;
+}
+.beat-row--plain .beat-handle,
+.beat-row--plain .beat-edit {
+  opacity: 0;
+}
+.beat-row--plain:hover .beat-handle,
+.beat-row--plain:focus-within .beat-edit {
+  opacity: 0.6;
+}
+@media (hover: none) {
+  .beat-row--plain .beat-edit {
+    opacity: 0.6;
+  }
 }
 .beat-row:hover .beat-edit {
   opacity: 1;

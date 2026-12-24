@@ -123,14 +123,14 @@
 import { CLUSTER_HEATS, CLUSTER_STATUSES, colorCss, heatColor, storylineColor, type ClusterHeat, type ClusterStatus, type StoryCluster } from '~~/types/story'
 
 /** Create or edit a cluster: its storyline (= color), heat, status, place and quest. */
-const props = defineProps<{ modelValue: boolean, cluster: StoryCluster | null }>()
-const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
+const props = defineProps<{ modelValue: boolean, cluster: StoryCluster | null, /** A new one starts on this storyline */ lineId?: number | null }>()
+const emit = defineEmits<{ 'update:modelValue': [value: boolean], 'created': [cluster: StoryCluster] }>()
 
 const store = useStoryBoardStore()
 const { dockAttrs, dockOutside, dockAccept } = useDockedDialog(620)
 
 interface Form { title: string, storyline_id: number | null, heat: ClusterHeat, status: ClusterStatus, location_id: number | null, quest_id: number | null, notes: string, entity_ids: number[], heat_pinned: boolean, clock_size: number | null, clock_label: string }
-const blank = (): Form => ({ title: '', storyline_id: store.storylines[0]?.id ?? null, heat: 'warm', status: 'active', location_id: null, quest_id: null, notes: '', entity_ids: [], heat_pinned: false, clock_size: null, clock_label: '' })
+const blank = (): Form => ({ title: '', storyline_id: props.lineId ?? store.storylines[0]?.id ?? null, heat: 'warm', status: 'active', location_id: null, quest_id: null, notes: '', entity_ids: [], heat_pinned: false, clock_size: null, clock_label: '' })
 const form = ref<Form>(blank())
 const saving = ref(false)
 
@@ -151,7 +151,7 @@ async function save() {
   try {
     const data = { ...form.value, notes: form.value.notes || null }
     if (props.cluster) await store.updateCluster(props.cluster.id, data)
-    else await store.addCluster(data)
+    else emit('created', await store.addCluster({ ...data, stage: 'wall' }))
     emit('update:modelValue', false)
   }
   finally {

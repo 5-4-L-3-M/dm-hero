@@ -50,8 +50,14 @@
         <v-icon>mdi-cog</v-icon>
         <v-tooltip activator="parent" location="bottom">{{ $t('calendar.settings') }}</v-tooltip>
       </v-btn>
+      <!-- Between sessions: days pass, factions move, talk goes round -->
+      <v-btn size="small" color="primary" :variant="passing ? 'flat' : 'tonal'" prepend-icon="mdi-earth" :aria-pressed="passing" @click="passing = !passing">{{ $t('bigWorld.turn.open') }}</v-btn>
       <v-btn v-if="isConfigured" size="small" color="primary" variant="flat" prepend-icon="mdi-plus" @click="newEvent(selectedDay)">{{ $t('calendar.newEvent') }}</v-btn>
     </div>
+
+    <v-card v-if="passing && campaignStore.activeCampaignIdNumber" class="pa-5 mb-4" border flat>
+      <WorldTurn :campaign-id="campaignStore.activeCampaignIdNumber" />
+    </v-card>
 
     <!-- Calendar not configured -->
     <v-card v-if="!isConfigured" class="pa-8 text-center">
@@ -543,6 +549,8 @@ const validationResult = ref<{
   affectedSessions: Array<{ id: number, title: string, session_number: number | null, issue: string }>
 } | null>(null)
 const router = useRouter()
+/** The world turn, opened above the month */
+const passing = ref(useRoute().query.pass === '1')
 
 // Settings form
 const settingsForm = ref({
