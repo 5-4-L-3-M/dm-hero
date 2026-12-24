@@ -17,11 +17,22 @@
           </v-menu>
         </template>
       </UiPageHeader>
-      <p class="about">{{ $t('bigWorld.books.about') }}</p>
       <v-progress-linear v-if="!world.loaded" indeterminate class="mb-3" />
 
-      <div class="hubs">
-        <button v-for="b in world.books" :key="b.id" type="button" class="bare hub" :class="{ 'hub--open': b.id === open?.id }" :style="{ '--book': tone(tint(b)) }" :aria-pressed="b.id === open?.id" @click="pick(b.id)">
+      <!-- In a hub: the others as one slim row. The first button brings the big pictures back -->
+      <nav v-if="open" class="slim" :aria-label="$t('nav.books')">
+        <button type="button" class="bare slim__all" :aria-label="$t('bigWorld.books.all')" @click="router.replace({ query: { all: 1 } })"><v-icon size="22">mdi-view-grid-outline</v-icon><v-tooltip activator="parent" location="bottom">{{ $t('bigWorld.books.all') }}</v-tooltip></button>
+        <button v-for="b in world.books" :key="b.id" type="button" class="bare slim__hub" :class="{ 'slim__hub--open': b.id === open.id }" :style="{ '--book': tone(tint(b)) }" :aria-pressed="b.id === open.id" @click="pick(b.id)">
+          <img v-if="b.image_url || b.map_image" :src="`/uploads/${b.image_url || b.map_image}`" alt="" />
+          <span v-else class="slim__none"><v-icon size="20">mdi-city-variant-outline</v-icon></span>
+          <span>{{ b.name }}</span>
+          <v-icon v-if="partyIn(b)" size="18" color="success" :aria-label="$t('bigWorld.books.partyHere')">mdi-map-marker<v-tooltip activator="parent" location="bottom">{{ $t('bigWorld.books.partyHere') }}</v-tooltip></v-icon>
+        </button>
+      </nav>
+
+      <p v-if="!open" class="about">{{ $t('bigWorld.books.about') }}</p>
+      <div v-if="!open" class="hubs">
+        <button v-for="b in world.books" :key="b.id" type="button" class="bare hub" :style="{ '--book': tone(tint(b)) }" @click="pick(b.id)">
           <img v-if="b.image_url || b.map_image" :src="`/uploads/${b.image_url || b.map_image}`" alt="" class="hub__pic" />
           <span v-else class="hub__pic hub__pic--none"><v-icon size="56">mdi-city-variant-outline</v-icon></span>
           <span v-if="partyIn(b)" class="hub__here"><v-icon size="16">mdi-map-marker</v-icon>{{ $t('bigWorld.books.partyHere') }}</span>
@@ -161,8 +172,8 @@ onMounted(() => watch(campaignId, async (id) => {
   ])
 }, { immediate: true }))
 
-// The one the party is in opens first
-const open = computed(() => world.books.find(b => b.id === Number(route.query.book)) ?? world.books.find(partyIn) ?? world.books[0] ?? null)
+// The one the party is in opens first; ?all shows every hub as a big picture
+const open = computed(() => (route.query.all ? null : world.books.find(b => b.id === Number(route.query.book)) ?? world.books.find(partyIn) ?? world.books[0] ?? null))
 const pick = (id: number) => router.replace({ query: { book: id } })
 const tint = (b: WorldBook) => b.color ?? BOX_COLORS[world.books.indexOf(b) % BOX_COLORS.length]!
 const tone = useThemeTone()
@@ -285,6 +296,51 @@ async function saveRules() {
   margin: -6px 0 18px;
   opacity: 0.75;
 }
+.slim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.slim__all,
+.slim__hub {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  height: 44px;
+  font-weight: 650;
+  cursor: pointer;
+  background: rgb(var(--v-theme-surface));
+  border-radius: 11px;
+}
+.slim__all {
+  justify-content: center;
+  width: 44px;
+}
+.slim__hub {
+  padding: 4px 13px 4px 4px;
+}
+.slim__hub img,
+.slim__none {
+  display: grid;
+  width: 54px;
+  height: 36px;
+  color: var(--book);
+  object-fit: cover;
+  border-radius: 8px;
+  place-items: center;
+}
+.slim__hub:hover,
+.slim__hub:focus-visible,
+.slim__all:hover,
+.slim__all:focus-visible {
+  box-shadow: 0 0 0 1px rgba(var(--v-theme-on-surface), 0.4);
+}
+.slim__hub--open,
+.slim__hub--open:hover {
+  background: color-mix(in srgb, var(--book) 22%, rgb(var(--v-theme-surface)));
+  box-shadow: 0 0 0 2px var(--book);
+}
 .hubs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
@@ -305,9 +361,6 @@ async function saveRules() {
 .hub:hover,
 .hub:focus-visible {
   box-shadow: 0 0 0 2px var(--book);
-}
-.hub--open {
-  box-shadow: 0 0 0 4px var(--book);
 }
 .hub__pic {
   width: 100%;

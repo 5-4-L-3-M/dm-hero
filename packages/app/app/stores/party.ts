@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import type { Companion } from '~~/types/companion'
 import type { CombatResources } from '~~/types/encounter'
 import { hpAfter, type HpInput, type PartyStatusEntry, type PartyStatusPatch } from '~~/types/party-status'
 import type { TimeOfDay } from '~~/types/time-of-day'
@@ -94,6 +95,16 @@ export const usePartyStore = defineStore('party', {
         ...(pc.max_hp ? { current_hp: pc.max_hp, temp_hp: 0 } : {}),
         resources: { slots: fresh(pc.resources.slots), uses: fresh(pc.resources.uses) },
       })
+    },
+
+    /** Add, change or remove a companion: path '' or '/12'. False = it didn't save */
+    async changeCompanion(path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: Record<string, unknown>): Promise<Companion | false> {
+      this.saving++
+      this.version++
+      const saved = await $fetch<Companion>(`/api/companions${path}` as string, { method, body }).catch(() => false as const)
+      this.saving--
+      if (!this.saving) await this.load(this.campaignId)
+      return saved
     },
 
     async changeNow(patch: { time?: TimeOfDay | null, weather?: { type: string, temperature?: number | null }, days?: number, place?: number | null }): Promise<boolean> {

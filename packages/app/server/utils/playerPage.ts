@@ -1,5 +1,5 @@
-import { stringPath } from '../../types/player-board'
-import { BOARD_CSS, COINS, noteSize } from '../../types/player-board-look'
+import { cardTop, stringPath } from '../../types/player-board'
+import { BOARD_CSS, COINS, noteSize, SHAPES } from '../../types/player-board-look'
 
 /**
  * /display/player: lies over the map in OBS. See-through while the map is on, the board when one is.
@@ -14,8 +14,8 @@ export const PLAYER_PAGE = /* html */ `<!DOCTYPE html>
   html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
   #wall { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; }
   #wall.on { opacity: 1; }
-  /* The board is 16:9; a frame of another shape gets more cork around it */
-  .pb-stage { inset: 0; margin: auto; width: min(100vw, 177.778vh); height: min(56.25vw, 100vh); }
+  /* In OBS the board has the shape of the page; a window of another shape gets more cork around it */
+  .pb-stage { inset: 0; margin: auto; width: min(100vw, 100vh * var(--ratio, 1.778)); height: min(100vh, 100vw / var(--ratio, 1.778)); }
   .pb-card { transition: left .3s, top .3s, width .3s, transform .3s, opacity .3s; }
   .pb-card.new { opacity: 0; }
   #quest { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .35s; }
@@ -24,7 +24,7 @@ ${BOARD_CSS}
 </style>
 </head>
 <body>
-<div id="wall"><div class="pb" id="bg"></div><div class="pb-stage"><div id="cards"></div><svg class="pb-strings" id="strings" viewBox="0 0 100 56.25" preserveAspectRatio="none"></svg></div></div>
+<div id="wall"><div class="pb" id="bg"></div><div class="pb-stage"><div id="cards"></div><svg class="pb-strings" id="strings" preserveAspectRatio="none"></svg></div></div>
 <iframe id="quest" title="" scrolling="no"></iframe>
 <script>
   const params = new URLSearchParams(location.search)
@@ -33,13 +33,15 @@ ${BOARD_CSS}
   const $ = id => document.getElementById(id)
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   const noteSize = ${noteSize.toString()}
+  const cardTop = ${cardTop.toString()}
   const stringPath = ${stringPath.toString()}
-  const lost = () => Object.assign(document.createElement('div'), { className: 'pb-nopic', textContent: '?' })
-  const pic = c => c.picture ? '<img class="pb-pic" alt="" src="' + esc(c.picture) + '" onerror="this.replaceWith(lost())">' : c.blank ? '<div class="pb-nopic">?</div>' : ''
+  const SHAPES = ${JSON.stringify(SHAPES)}
+  const pic = c => c.picture ? '<img class="pb-pic" alt="" src="' + esc(c.picture) + '" onerror="this.outerHTML=SHAPES[' + "'" + c.shape + "'" + ']">' : SHAPES[c.shape]
   const line = (cls, text) => text ? '<div class="' + cls + '">' + esc(text) + '</div>' : ''
+  const labeled = (cls, label, text) => text ? '<div class="' + cls + '"><span class="pb-label">' + label + '</span>' + esc(text) + '</div>' : ''
   const inside = c => '<div class="pb-paper"' + (c.color ? ' style="background:' + esc(c.color) + '"' : '') + '>'
     + (c.kind === 'note' ? line('pb-name ' + noteSize(c.name), c.name)
-      : (c.kind === 'wanted' ? '<div class="pb-head">WANTED</div>' : '') + (c.kind === 'money' ? ${JSON.stringify(COINS)} : pic(c)) + line('pb-name', c.name) + line('pb-amount', c.amount) + line('pb-info', c.info)) + '</div>'
+      : line('pb-head', c.head) + (c.kind === 'money' ? ${JSON.stringify(COINS)} : pic(c)) + line('pb-name', c.name) + line('pb-caption', c.caption) + (c.kind === 'missing' ? labeled('pb-info', 'LAST SEEN', c.info) + labeled('pb-amount', 'REWARD', c.amount) : line('pb-amount', c.amount) + line('pb-info', c.info)) + line('pb-stamp', c.stamp)) + '</div>'
   const cards = new Map()
   let last = ''
   function draw(d) {
@@ -51,6 +53,10 @@ ${BOARD_CSS}
     }
     if (d.show !== 'board') return
     $('bg').className = 'pb pb--' + d.look
+    $('bg').style.background = d.backdrop ? 'url("' + d.backdrop + '") center / cover' : ''
+    const ratio = d.ratio
+    document.body.style.setProperty('--ratio', ratio)
+    $('strings').setAttribute('viewBox', '0 0 100 ' + 100 / ratio)
     const there = new Set(d.cards.map(c => c.id))
     for (const [id, c] of cards) if (!there.has(id)) { c.el.remove(); cards.delete(id) }
     for (const c of d.cards) {
@@ -63,13 +69,14 @@ ${BOARD_CSS}
       }
       const html = inside(c)
       if (card.html !== html) card.el.innerHTML = card.html = html
-      Object.assign(card.el.style, { left: c.x + '%', top: c.y + '%', width: c.w + '%', zIndex: c.z, transform: 'rotate(' + c.turn + 'deg)' })
+      Object.assign(card.el.style, { left: c.x + '%', top: cardTop(c, ratio) + '%', width: c.w + '%', zIndex: c.z, transform: 'rotate(' + c.turn + 'deg)' })
+      card.el.style.setProperty('--pin', c.pin || '')
       const fresh = card.el.className === 'new'
       card.el.className = 'pb-card pb-card--' + c.kind + (fresh ? ' new' : '')
       if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => card.el.classList.remove('new')))
     }
-    const at = new Map(d.cards.map(c => [c.id, c]))
-    $('strings').innerHTML = d.strings.map(s => '<path d="' + stringPath(at.get(s.a), at.get(s.b)) + '"/>').join('')
+    const at = new Map(d.cards.map(c => [c.id, { ...c, y: cardTop(c, ratio) }]))
+    $('strings').innerHTML = d.strings.map(s => '<path d="' + stringPath(at.get(s.a), at.get(s.b), ratio) + '"' + (s.color ? ' style="stroke:' + esc(s.color) + '"' : '') + '/>').join('')
     $('strings').style.zIndex = 1e6
   }
   async function tick() {
@@ -80,6 +87,14 @@ ${BOARD_CSS}
     catch { /* DM Hero is closed or restarting: keep what's there */ }
     setTimeout(tick, 600)
   }
+  // Only OBS says how big it is: a look in a browser changes nothing
+  let told
+  function tell() {
+    clearTimeout(told)
+    if (window.obsstudio && innerWidth > 40 && innerHeight > 40) told = setTimeout(() => fetch('/display/player-size?' + new URLSearchParams({ campaign: params.get('campaign') ?? '', ratio: innerWidth / innerHeight }), { method: 'POST' }).catch(() => { told = setTimeout(tell, 5000) }), 300)
+  }
+  addEventListener('resize', tell)
+  tell()
   tick()
 </script>
 </body>

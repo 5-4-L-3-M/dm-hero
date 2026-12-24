@@ -9,6 +9,13 @@
       <PlayersHpEditor :id="id" />
     </section>
 
+    <section class="champ__part champ__part--comp">
+      <div class="champ__head">
+        <span>{{ $t('companions.title') }}</span>
+      </div>
+      <PlayersCompanions :id="id" />
+    </section>
+
     <!-- Conditions -->
     <section class="champ__part champ__part--cond">
       <div class="champ__head">
@@ -153,6 +160,9 @@ function addSlot() {
 }
 .champ__part--hp {
   --part: rgb(var(--v-theme-success));
+}
+.champ__part--comp {
+  --part: rgb(var(--v-theme-info));
 }
 .champ__part--cond {
   --part: rgb(var(--v-theme-warning));

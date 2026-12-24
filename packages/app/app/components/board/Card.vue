@@ -1,36 +1,57 @@
 <template>
   <!-- One card as the DM sees it: what players don't get is faded with a dashed edge. Same classes as the page in OBS. -->
-  <div class="pb-card" :class="[`pb-card--${card.kind}`, { 'card--mine': !isShown(card) }]">
+  <div class="pb-card" :class="[`pb-card--${card.kind}`, { 'card--mine': !isShown(card) }]" :style="card.pin ? { '--pin': card.pin } : undefined">
     <div class="pb-paper" :style="card.color ? { background: card.color } : undefined">
       <template v-if="card.kind === 'note'">
         <div v-if="name" class="pb-name" :class="noteSize(name)">{{ name }}</div>
         <div v-else class="pb-name off">{{ $t('playerBoard.emptyNote') }}</div>
       </template>
       <template v-else>
-        <div v-if="card.kind === 'wanted'" class="pb-head">WANTED</div>
+        <div v-if="words" class="pb-head">{{ card.head ?? words.head }}</div>
         <!-- eslint-disable-next-line vue/no-v-html -- our own drawing -->
         <div v-if="card.kind === 'money'" v-html="COINS" />
         <img v-else-if="image && broken !== image" class="pb-pic" :class="{ off: !card.show_picture }" :src="`/uploads/${image}`" alt="" draggable="false" @error="broken = image" />
-        <div v-else class="pb-nopic"><v-icon class="card__icon">{{ icon }}</v-icon></div>
+        <!-- eslint-disable-next-line vue/no-v-html -- our own drawing -->
+        <div v-else v-html="SHAPES[cardShape(card)]" />
         <div v-if="name" class="pb-name" :class="{ off: !card.show_name }">{{ name }}</div>
-        <div v-if="card.amount" class="pb-amount" :class="{ off: !card.show_amount }">{{ card.amount }}</div>
-        <div v-if="card.info" class="pb-info" :class="{ off: !card.show_info }">{{ card.info }}</div>
+        <!-- Typed right where players will read it -->
+        <textarea v-if="writing" v-model="caption" class="pb-caption card__write" rows="1" maxlength="200" :placeholder="$t('playerBoard.captionHint')" :aria-label="$t('playerBoard.captionHint')" @pointerdown.stop @dblclick.stop @blur="saveCaption" @keydown.enter.exact.prevent="blur" @keydown.esc.stop="blur" />
+        <div v-else-if="card.caption" class="pb-caption">{{ card.caption }}</div>
+        <template v-if="card.kind === 'missing'">
+          <div v-if="card.info" class="pb-info" :class="{ off: !card.show_info }"><span class="pb-label">LAST SEEN</span>{{ card.info }}</div>
+          <div v-if="card.amount" class="pb-amount" :class="{ off: !card.show_amount }"><span class="pb-label">REWARD</span>{{ card.amount }}</div>
+        </template>
+        <template v-else>
+          <div v-if="card.amount" class="pb-amount" :class="{ off: !card.show_amount }">{{ card.amount }}</div>
+          <div v-if="card.info" class="pb-info" :class="{ off: !card.show_info }">{{ card.info }}</div>
+        </template>
+        <div v-if="words && card.stamp" class="pb-stamp">{{ card.stamp }}</div>
       </template>
       <div v-if="!isShown(card)" class="card__mine"><v-icon size="1.2em">mdi-eye-off</v-icon>{{ $t('playerBoard.onlyYou') }}</div>
+      <slot />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { cardImage, cardName, isShown, type PlayerCard } from '~~/types/player-board'
-import { COINS, noteSize } from '~~/types/player-board-look'
+import { cardImage, cardName, cardShape, isShown, POSTER_WORDS, type PlayerCard } from '~~/types/player-board'
+import { COINS, noteSize, SHAPES } from '~~/types/player-board-look'
 
-const props = defineProps<{ card: PlayerCard }>()
+const props = defineProps<{ card: PlayerCard, writing?: boolean }>()
+const emit = defineEmits<{ caption: [text: string | null] }>()
 const name = computed(() => cardName(props.card))
+const words = computed(() => (props.card.kind === 'wanted' || props.card.kind === 'missing' ? POSTER_WORDS[props.card.kind] : null))
 const image = computed(() => cardImage(props.card))
 /** The file is gone from the uploads folder */
 const broken = ref<string | null>(null)
-const icon = computed(() => ({ NPC: 'mdi-account', Player: 'mdi-account-star', Location: 'mdi-map-marker', Item: 'mdi-sword', Faction: 'mdi-shield', Lore: 'mdi-book-open-variant', Quest: 'mdi-script-text' }[props.card.entity_type ?? ''] ?? 'mdi-account-question'))
+const caption = ref('')
+watch(() => props.card.caption, text => (caption.value = text ?? ''), { immediate: true })
+function saveCaption() {
+  const text = caption.value.trim() || null
+  if (text !== props.card.caption) emit('caption', text)
+}
+onBeforeUnmount(() => props.writing && saveCaption())
+const blur = (e: Event) => (e.target as HTMLElement).blur()
 </script>
 
 <style scoped>
@@ -43,8 +64,24 @@ const icon = computed(() => ({ NPC: 'mdi-account', Player: 'mdi-account-star', L
   outline: 2px dashed rgba(255, 255, 255, 0.8);
   opacity: 0.68;
 }
-.card__icon {
-  font-size: 45cqw;
+.card__write {
+  display: block;
+  width: 100%;
+  padding: 1cqw 2cqw;
+  color: inherit;
+  text-align: center;
+  resize: none;
+  background: rgba(255, 255, 255, 0.55);
+  border: 0;
+  border-radius: 2cqw;
+  outline: 1px dashed rgba(0, 0, 0, 0.4);
+  field-sizing: content;
+}
+.card__write::placeholder {
+  color: rgba(43, 33, 24, 0.6);
+}
+.card__write:focus {
+  outline: 2px solid rgb(var(--v-theme-primary));
 }
 .card__mine {
   display: inline-flex;

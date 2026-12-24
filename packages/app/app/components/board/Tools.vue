@@ -3,13 +3,21 @@
   <div class="tools" @pointerdown.stop>
     <div class="tools__row">
       <button v-for="p in parts" :key="p" type="button" class="bare part" :class="{ 'part--on': card[`show_${p}`] }" :aria-pressed="card[`show_${p}`]" @click="set({ [`show_${p}`]: !card[`show_${p}`] })">
-        <v-icon size="18">{{ card[`show_${p}`] ? 'mdi-eye' : 'mdi-eye-off' }}</v-icon>{{ $t(`playerBoard.parts.${p}`) }}
+        <v-icon size="18">{{ card[`show_${p}`] ? 'mdi-eye' : 'mdi-eye-off' }}</v-icon>{{ $t(card.kind === 'missing' && p === 'info' ? 'playerBoard.lastSeen' : words && p === 'amount' ? 'playerBoard.reward' : `playerBoard.parts.${p}`) }}
       </button>
       <button type="button" class="bare part part--me" :class="{ 'part--mine': card.only_me }" :aria-pressed="card.only_me" @click="set({ only_me: !card.only_me })">
         <v-icon size="18">{{ card.only_me ? 'mdi-eye-off' : 'mdi-eye' }}</v-icon>{{ $t(card.only_me ? 'playerBoard.onlyYou' : 'playerBoard.players') }}
         <v-tooltip activator="parent" location="top">{{ $t(card.only_me ? 'playerBoard.onlyYouHint' : 'playerBoard.playersHint') }}</v-tooltip>
       </button>
       <span class="tools__line" />
+      <div v-if="card.kind !== 'note' && card.kind !== 'money'" class="kinds">
+        <button v-for="k in KINDS" :key="k.key" type="button" class="bare kind" :class="{ 'kind--on': card.kind === k.key }" :aria-pressed="card.kind === k.key" :aria-label="$t(`playerBoard.tools.${k.key}`)" @click="set({ kind: k.key })">
+          <v-icon size="20">{{ k.icon }}</v-icon><v-tooltip activator="parent" location="top">{{ $t(`playerBoard.as.${k.key}`) }}</v-tooltip>
+        </button>
+      </div>
+      <button v-if="words" type="button" class="bare part part--me" :class="{ 'part--on': card.stamp }" :aria-pressed="!!card.stamp" @click="set({ stamp: card.stamp ? null : words.stamp })">
+        <v-icon size="18">mdi-stamper</v-icon>{{ $t('playerBoard.stamp') }}
+      </button>
       <v-btn v-for="a in actions" :key="a.key" :icon="a.icon" size="small" variant="text" :color="a.on ? 'primary' : undefined" :aria-label="$t(`playerBoard.do.${a.key}`)" @click="a.run()">
         <v-icon size="20">{{ a.icon }}</v-icon>
         <v-tooltip activator="parent" location="top">{{ $t(`playerBoard.do.${a.key}`) }}</v-tooltip>
@@ -19,13 +27,17 @@
     <div v-if="editing" class="tools__form">
       <v-textarea v-if="card.kind === 'note'" v-model="form.title" :placeholder="$t('playerBoard.noteText')" autofocus rows="2" auto-grow max-rows="8" variant="outlined" density="compact" hide-details @blur="save" @keydown.esc.stop="done" @keydown.ctrl.enter="done" />
       <template v-else>
+        <div v-if="words" class="d-flex ga-2">
+          <v-text-field v-model="form.head" :label="$t('playerBoard.headline')" :placeholder="words.head" persistent-placeholder maxlength="40" variant="outlined" density="compact" hide-details @blur="save" @keydown.enter="done" @keydown.esc.stop="done" />
+          <v-text-field v-model="form.stamp" :label="$t('playerBoard.stamp')" :placeholder="words.stamp" maxlength="20" variant="outlined" density="compact" hide-details @blur="save" @keydown.enter="done" @keydown.esc.stop="done" />
+        </div>
         <v-text-field v-model="form.title" :label="$t('playerBoard.parts.name')" :autofocus="card.kind !== 'money'" variant="outlined" density="compact" hide-details @blur="save" @keydown.enter="done" @keydown.esc.stop="done" />
-        <v-text-field v-if="card.kind !== 'photo'" v-model="form.amount" :label="$t('playerBoard.parts.amount')" :placeholder="$t('playerBoard.amountHint')" :autofocus="card.kind === 'money'" variant="outlined" density="compact" hide-details @blur="save" @keydown.enter="done" @keydown.esc.stop="done" />
-        <v-textarea v-model="form.info" :label="$t('playerBoard.parts.info')" rows="1" auto-grow max-rows="5" variant="outlined" density="compact" hide-details @blur="save" @keydown.esc.stop="done" />
+        <v-text-field v-if="card.kind !== 'photo'" v-model="form.amount" :label="$t(card.kind === 'missing' ? 'playerBoard.reward' : 'playerBoard.parts.amount')" :placeholder="$t('playerBoard.amountHint')" :autofocus="card.kind === 'money'" variant="outlined" density="compact" hide-details @blur="save" @keydown.enter="done" @keydown.esc.stop="done" />
+        <v-textarea v-model="form.info" :label="$t(card.kind === 'missing' ? 'playerBoard.lastSeen' : 'playerBoard.parts.info')" rows="1" auto-grow max-rows="5" variant="outlined" density="compact" hide-details @blur="save" @keydown.esc.stop="done" />
       </template>
       <div class="tools__colors">
         <button v-for="c in NOTE_COLORS" :key="c" type="button" class="bare dot" :class="{ 'dot--on': card.color === c }" :style="{ background: c }" :aria-label="c" @click="set({ color: card.color === c && card.kind !== 'note' ? null : c })" />
-        <v-btn v-if="card.kind === 'photo' || card.kind === 'wanted'" size="small" variant="text" prepend-icon="mdi-image-edit" @click="$emit('picture')">{{ $t('playerBoard.changePicture') }}</v-btn>
+        <v-btn v-if="card.kind !== 'note' && card.kind !== 'money'" size="small" variant="text" prepend-icon="mdi-image-edit" @click="$emit('picture')">{{ $t('playerBoard.changePicture') }}</v-btn>
         <v-spacer />
         <v-btn size="small" variant="tonal" color="primary" @click="done">{{ $t('common.done') }}</v-btn>
       </div>
@@ -34,13 +46,15 @@
 </template>
 
 <script setup lang="ts">
-import { cardName, NOTE_COLORS, PARTS_OF, type PlayerCard } from '~~/types/player-board'
+import { cardName, NOTE_COLORS, PARTS_OF, POSTER_WORDS, type PlayerCard } from '~~/types/player-board'
 
 const props = defineProps<{ card: PlayerCard, boardId: number | null }>()
 const emit = defineEmits<{ remove: [], picture: [] }>()
 const editing = defineModel<boolean>('editing', { default: false })
 const store = usePlayerBoardStore()
 
+const KINDS = [{ key: 'photo', icon: 'mdi-image' }, { key: 'wanted', icon: 'mdi-account-alert' }, { key: 'missing', icon: 'mdi-account-search' }] as const
+const words = computed(() => (props.card.kind === 'wanted' || props.card.kind === 'missing' ? POSTER_WORDS[props.card.kind] : null))
 const set = (patch: Partial<PlayerCard>) => store.changeCard(props.card.id, patch)
 const parts = computed(() => PARTS_OF[props.card.kind].filter(p => p === 'picture' ? !!(props.card.image ?? props.card.entity_image) : p === 'name' ? !!cardName(props.card) : !!props.card[p]))
 
@@ -56,11 +70,13 @@ const actions = computed(() => [
   { key: 'remove', icon: 'mdi-delete-outline', on: false, run: () => emit('remove') },
 ])
 
-const form = reactive({ title: '', info: '', amount: '' })
-watch(() => [props.card.id, editing.value], () => {
+const form = reactive({ title: '', info: '', amount: '', head: '', stamp: '' })
+watch(() => [props.card.id, props.card.stamp, props.card.kind, editing.value], () => {
   form.title = cardName(props.card)
   form.info = props.card.info ?? ''
   form.amount = props.card.amount ?? ''
+  form.head = props.card.head ?? ''
+  form.stamp = props.card.stamp ?? ''
 }, { immediate: true })
 /** Only what was typed: a name nobody touched keeps following the entry */
 function save() {
@@ -68,6 +84,7 @@ function save() {
   if (form.title.trim() !== cardName(props.card)) patch.title = form.title.trim() || null
   if (form.info.trim() !== (props.card.info ?? '')) patch.info = form.info.trim()
   if (form.amount.trim() !== (props.card.amount ?? '')) patch.amount = form.amount.trim() || null
+  for (const f of ['head', 'stamp'] as const) if (form[f].trim() !== (props.card[f] ?? '')) patch[f] = form[f].trim() || null
   if (Object.keys(patch).length) set(patch)
 }
 function done() {
@@ -80,7 +97,30 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.kinds {
+  display: flex;
+  padding: 2px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  border-radius: 9px;
+}
+.kind {
+  display: grid;
+  width: 34px;
+  height: 30px;
+  border-radius: 7px;
+  opacity: 0.65;
+  place-items: center;
+}
+.kind:hover {
+  opacity: 1;
+}
+.kind--on {
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
+  opacity: 1;
+}
 .tools {
+  position: relative;
   width: max-content;
   max-width: 100%;
   padding: 5px;

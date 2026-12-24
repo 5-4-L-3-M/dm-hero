@@ -168,6 +168,17 @@ export const TAB_PRESETS = {
 } satisfies Record<string, { icon: string, color: string, cards: DashboardCard[] }>
 export type TabPreset = keyof typeof TAB_PRESETS
 
+/** Around the map inside its card: the gap between cards, the border and the title bar */
+const MAP_EDGE = { x: 14, y: 50 }
+/** Columns a map card needs to have its map's shape, without reaching into the card on its right */
+export function mapCardWidth(card: DashboardCard, cards: DashboardCard[], aspect: number, boardWidth: number): number {
+  const right = cards
+    .filter(o => o.i !== card.i && o.x >= card.x + card.w && o.y < card.y + card.h && o.y + o.h > card.y)
+    .reduce((m, o) => Math.min(m, o.x), GRID_COLS)
+  const want = Math.round(((card.h * GRID_ROW - MAP_EDGE.y) * aspect + MAP_EDGE.x) / (boardWidth / GRID_COLS))
+  return Math.min(right - card.x, Math.max(10, want))
+}
+
 /** A layout made safe (unknown cards dropped, numbers clamped) */
 export function cleanLayout(value: unknown): DashboardCard[] {
   if (!Array.isArray(value)) return []

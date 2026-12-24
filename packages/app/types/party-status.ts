@@ -1,4 +1,5 @@
 import type { CombatResources, CombatStatus } from './encounter'
+import type { Companion } from './companion'
 import type { LoadWarning } from './inventory'
 
 export const MAX_INSPIRATION = 2
@@ -21,6 +22,8 @@ export interface PartyStatusEntry {
   resources: CombatResources
   /** What they carry; `warning` is set when it is close to or over a limit */
   load: { carried: number, capacity: number | null, warning: LoadWarning | null }
+  /** Who is at their side; `out` ones are shown */
+  companions: Companion[]
   /** Set while they're in the running fight: changes go to both places */
   fight: { encounter_id: number, participant_id: number, combat_status: CombatStatus } | null
 }

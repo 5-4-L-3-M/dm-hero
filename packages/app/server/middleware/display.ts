@@ -11,7 +11,7 @@ import { displayWorld } from '../utils/displayWorld'
 import { getPartyStatus } from '../utils/partyStatus'
 import { playerBoard } from '../utils/bigWorld'
 import { PLAYER_PAGE } from '../utils/playerPage'
-import { shownBoard, shownPicture } from '../utils/playerBoards'
+import { backdrop, setFrame, shownBoard, shownPicture } from '../utils/playerBoards'
 
 /**
  * Player-safe initiative display for OBS (a browser source on this computer):
@@ -21,7 +21,7 @@ import { shownBoard, shownPicture } from '../utils/playerBoards'
  *   /display/log?campaign=1                  — the fight log; between fights it shows
  *                                              "Where & when" (?idle=hide: nothing, ?idle=show: "No fight running")
  *   /display/world?campaign=1                — "Where & when" on its own: party location, date, weather, moons
- *   /display/party?campaign=1                — party strip: PC portraits; in a fight also HP and conditions
+ *   /display/party?campaign=1                — party strip: PC portraits, companions beside them; in a fight also HP and conditions
  *   /display/board?campaign=1&board=2        — a board marked "for players", as paper pinned to wood
  *   /display/player?campaign=1               — lies over the map: see-through, or the player board that's on
  * No HP numbers, notes, stats or bench. Served from middleware so it stays out
@@ -29,7 +29,7 @@ import { shownBoard, shownPicture } from '../utils/playerBoards'
  */
 export default defineEventHandler((event) => {
   const path = event.path.split('?')[0]
-  if (!['/display/initiative', '/display/initiative.json', '/display/log', '/display/log.json', '/display/world', '/display/world.json', '/display/party', '/display/party.json', '/display/board', '/display/board.json', '/display/player', '/display/player.json', '/display/player-picture'].includes(path!)) return
+  if (!['/display/initiative', '/display/initiative.json', '/display/log', '/display/log.json', '/display/world', '/display/world.json', '/display/party', '/display/party.json', '/display/board', '/display/board.json', '/display/player', '/display/player.json', '/display/player-size', '/display/player-picture'].includes(path!)) return
 
   const q = getQuery(event)
   const pages: Record<string, string> = { '/display/initiative': PAGE, '/display/log': LOG_PAGE, '/display/world': WORLD_PAGE, '/display/party': PARTY_PAGE, '/display/board': BOARD_PAGE, '/display/player': PLAYER_PAGE }
@@ -44,8 +44,9 @@ export default defineEventHandler((event) => {
   if (path === '/display/world.json') return displayWorld(db, campaignId)
   if (path === '/display/board.json') return playerBoard(db, campaignId, Number(q.board) || null)
   if (path === '/display/player.json') return shownBoard(db, campaignId, Number(q.board) || null)
+  if (path === '/display/player-size') return event.method === 'POST' && campaignId ? setFrame(db, campaignId, q.ratio) : { ok: false }
   if (path === '/display/player-picture') {
-    const file = shownPicture(db, q.card)
+    const file = q.board ? backdrop(db, q.board) : shownPicture(db, q.card)
     if (!file || !existsSync(join(getUploadPath(), file))) throw createError({ statusCode: 404, message: 'Not found' })
     const ext = file.split('.').pop()!.toLowerCase()
     setResponseHeader(event, 'Content-Type', ext === 'jpg' ? 'image/jpeg' : `image/${ext}`)
@@ -164,6 +165,8 @@ function partyStrip(db: ReturnType<typeof getDb>, askedCampaign: number | null, 
         status: f?.combat_status ?? (rest.hp && rest.hp.current === 0 ? 'downed' : null),
         tags: f ? conditionTags(f) : rest.tags,
         current: !!f && f.id === turnId,
+        // Pictures only: a name could give something away
+        companions: pc.companions.filter(c => c.out).map(c => (c.image_url ? `/uploads/${c.image_url}` : null)),
       }
     }),
   }
@@ -491,6 +494,11 @@ const PARTY_PAGE = /* html */ `<!DOCTYPE html>
   .pc.cur .pic { box-shadow: 0 0 0 3px var(--accent), 0 0 16px var(--accent); }
   .pc.out .pic { filter: grayscale(1) brightness(.6); }
   .mark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  /* Companions and summons: two high, tucked over the edge of the portrait */
+  .with { position: relative; flex-shrink: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); align-content: center; gap: 2px 3px; margin-left: calc(var(--size) * -.3); }
+  .with.one { grid-template-rows: auto; align-self: flex-end; }
+  .with i { box-sizing: border-box; width: calc(var(--size) * .5); height: calc(var(--size) * .5); border-radius: 50%; border: 2px solid #14141c; box-shadow: 0 0 0 1px rgba(255,255,255,.45); background: #2a2a36 50% 20%/cover no-repeat; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: calc(var(--size) * .24); animation: pop .35s ease-out; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
   .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .name { font-size: 15px; font-weight: 800; line-height: 1.1; text-shadow: 0 1px 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(var(--size) * 1.4); }
   .pc.cur .name { color: var(--accent); }
@@ -532,6 +540,7 @@ ${TAG_JS}
         const tags = p.tags.length ? '<div class="tags">' + tagsHtml(p.tags) + '</div>' : ''
         return '<div class="pc' + (p.current ? ' cur' : '') + (out ? ' out' : '') + '"><div class="pic"' + pic + '>' + (p.image ? '' : esc(p.name.charAt(0)))
           + (out && MARK[p.status] ? '<div class="mark">' + MARK[p.status] + '</div>' : '') + '</div>'
+          + (p.companions.length ? '<div class="with' + (p.companions.length === 1 ? ' one' : '') + '">' + p.companions.map(c => c ? '<i style="background-image:url(' + esc(c) + ')"></i>' : '<i>🐾</i>').join('') + '</div>' : '')
           + '<div class="info"><div class="name">' + esc(p.name.split(' ')[0]) + '</div>' + hp + tags + '</div></div>'
       }).join('')
       // Too wide for the OBS source: shrink the whole strip to fit

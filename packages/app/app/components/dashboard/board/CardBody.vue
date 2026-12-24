@@ -5,7 +5,7 @@
   <SessionQuestsCard v-else-if="card.type === 'sessionQuests'" />
   <NextSessionCard v-else-if="card.type === 'nextSession'" :sessions="sessions" />
   <ReputationCard v-else-if="card.type === 'reputation'" />
-  <MapCard v-else-if="card.type === 'map'" :campaign-id="campaignId" :map-id="Number(card.config?.mapId) || null" @pick="$emit('config', { mapId: $event })" />
+  <MapCard v-else-if="card.type === 'map'" :campaign-id="campaignId" :map-id="Number(card.config?.mapId) || null" @pick="$emit('config', { mapId: $event })" @shape="$emit('shape', $event)" />
   <PinnedCard v-else-if="card.type === 'pinned'" />
   <ClocksCard v-else-if="card.type === 'clocks'" :campaign-id="campaignId" />
   <OpenRolesCard v-else-if="card.type === 'openRoles'" :campaign-id="campaignId" />
@@ -40,5 +40,5 @@ import type { DashboardCard } from '~~/types/dashboard'
 
 /** What's inside a dashboard card, on the board and in the side panel. */
 defineProps<{ card: DashboardCard, campaignId: number, sessions: SessionRow[] }>()
-defineEmits<{ config: [changes: Record<string, unknown>] }>()
+defineEmits<{ config: [changes: Record<string, unknown>], shape: [shape: { mapId: number, aspect: number }] }>()
 </script>

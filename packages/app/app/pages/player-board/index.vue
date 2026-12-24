@@ -2,6 +2,12 @@
   <v-container fluid class="player-board">
     <UiPageHeader :title="$t('nav.playerBoard')" icon="mdi-bulletin-board">
       <template #actions>
+        <v-menu v-if="tabBoard" :close-on-content-click="false" location="bottom end">
+          <template #activator="{ props: menu }">
+            <v-btn v-bind="menu" variant="tonal" class="back"><span class="back__now"><span class="pb" v-bind="boardBack(tabBoard)" /></span>{{ $t('playerBoard.background') }}</v-btn>
+          </template>
+          <BoardBackgrounds :board="tabBoard" @change="patch => run(store.changeBoard(tabBoard!.id, patch))" />
+        </v-menu>
         <v-btn v-if="tab && !store.isLive(tab.kind, tab.board_id)" color="primary" variant="flat" prepend-icon="mdi-cast" @click="show(tab)">{{ $t('playerBoard.showOnStream') }}</v-btn>
         <v-btn v-else-if="store.live" color="primary" variant="flat" prepend-icon="mdi-map" @click="show(null)">{{ $t('playerBoard.backToMap') }}</v-btn>
       </template>
@@ -22,10 +28,7 @@
           </template>
           <v-card width="290" class="pa-3" border elevation="8">
             <v-text-field v-model="naming" :label="$t('playerBoard.boardName')" variant="outlined" density="compact" hide-details maxlength="60" @blur="rename(x)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
-            <div class="looks">
-              <button v-for="l in BOARD_LOOKS" :key="l" type="button" class="bare look" :class="{ 'look--on': x.look === l }" :aria-label="$t(`playerBoard.looks.${l}`)" :title="$t(`playerBoard.looks.${l}`)" @click="store.changeBoard(x.board_id, { look: l })"><span class="pb" :class="`pb--${l}`" /></button>
-            </div>
-            <v-btn size="small" variant="text" color="error" prepend-icon="mdi-delete-outline" @click="removing = x">{{ $t('playerBoard.removeBoard') }}</v-btn>
+            <v-btn class="mt-2" size="small" variant="text" color="error" prepend-icon="mdi-delete-outline" @click="removing = x">{{ $t('playerBoard.removeBoard') }}</v-btn>
           </v-card>
         </v-menu>
       </template>
@@ -67,11 +70,11 @@
 </template>
 
 <script setup lang="ts">
-import { BOARD_LOOKS, type BoardLook, type LiveBoard } from '~~/types/player-board'
+import type { LiveBoard } from '~~/types/player-board'
 import { BOARD_CSS } from '~~/types/player-board-look'
 
 /** What players see on the stream where the map is: boards of photos, notes and strings, put together at the table */
-type Tab = LiveBoard & { name: string, icon: string, look?: BoardLook }
+type Tab = LiveBoard & { name: string, icon: string }
 useHead({ style: [{ key: 'player-board', innerHTML: BOARD_CSS }] })
 const store = usePlayerBoardStore()
 const world = useWorldStore()
@@ -83,10 +86,13 @@ const { t } = useI18n()
 const campaignId = computed(() => campaign.activeCampaignIdNumber)
 const load = () => Promise.all([store.load(campaignId.value, true), world.load(campaignId.value)])
 onMounted(load)
+// Back from OBS, where the board's spot may have changed
+onMounted(() => window.addEventListener('focus', load))
+onBeforeUnmount(() => window.removeEventListener('focus', load))
 watch(campaignId, load)
 
 const tabs = computed<Tab[]>(() => [
-  ...store.boards.map(b => ({ kind: 'board' as const, board_id: b.id, name: b.name, icon: 'mdi-pin', look: b.look })),
+  ...store.boards.map(b => ({ kind: 'board' as const, board_id: b.id, name: b.name, icon: 'mdi-pin' })),
   ...world.boards.filter(b => b.for_players).map(b => ({ kind: 'quest' as const, board_id: b.id, name: b.name, icon: b.icon })),
 ])
 /** The one in the address, else what's on the stream, else the first */
@@ -96,6 +102,7 @@ const tab = computed(() => {
     ?? tabs.value.find(x => x.kind === store.live?.kind && x.board_id === store.live.board_id)
     ?? tabs.value.find(x => x.kind === 'board') ?? null
 })
+const tabBoard = computed(() => (tab.value?.kind === 'board' && store.boards.find(b => b.id === tab.value!.board_id)) || null)
 const isTab = (x: Tab) => tab.value?.kind === x.kind && tab.value.board_id === x.board_id
 const open = (x: LiveBoard) => router.replace({ query: { on: `${x.kind}-${x.board_id}` } })
 
@@ -181,22 +188,15 @@ const finder = ref<{ focus: () => void } | null>(null)
   background: #c0392f;
   border-radius: 20px;
 }
-.looks {
-  display: flex;
-  gap: 8px;
-  margin: 12px 0 8px;
-}
-.look {
+.back__now {
   position: relative;
-  flex: 1;
-  height: 40px;
+  width: 34px;
+  height: 22px;
+  margin-right: 9px;
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: 5px;
 }
-.look--on {
-  box-shadow: 0 0 0 2px rgb(var(--v-theme-surface)), 0 0 0 4px rgb(var(--v-theme-primary));
-}
-.look .pb {
+.back__now .pb {
   box-shadow: none;
 }
 .grid {
@@ -227,7 +227,7 @@ const finder = ref<{ focus: () => void } | null>(null)
 .quest {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: v-bind('store.ratio');
   background: transparent;
   border: 0;
   border-radius: 10px;

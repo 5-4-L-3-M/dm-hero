@@ -4027,7 +4027,9 @@
     "searchList": "Search this map…",
     "showList": "List",
     "hideList": "Hide list",
-    "filterHint": "Click to show only these; none selected = everything"
+    "filterHint": "Click to show only these; none selected = everything",
+    "morePeople": "Show {n} more",
+    "fewerPeople": "Show fewer"
   },
   "dashboardBoards": {
     "tabs": {
@@ -4943,7 +4945,8 @@
       "roster": "Who works where",
       "remove": "Not a hub anymore",
       "removeAsk": "Click again: its people move to {other}",
-      "rulesTitle": "How it works here"
+      "rulesTitle": "How it works here",
+      "all": "All hubs"
     }
   },
   "formattedText": {
@@ -5197,13 +5200,29 @@
       "hideExtra": "Hide the extra one",
       "player": "Player board",
       "whichMap": "Which one is the map?",
-      "whole": "None, on the whole screen"
+      "whole": "None, on the whole screen",
+      "inLog": "In fight log",
+      "hidden": "Hidden",
+      "otherScene": "In another scene",
+      "hide": "Hide it",
+      "takeOut": "Take it out of OBS",
+      "takeOutHint": "You can add it again any time",
+      "addHere": "Add it to this scene",
+      "layOver": "Lay it over another source"
     },
     "owlbear": {
       "title": "Owlbear map follows you",
       "you": "In your Owlbear: open Aevum, click \"Send my view\".",
       "screen": "In the OBS login's Owlbear: open Aevum, click \"Follow the DM's view\". In OBS, right-click the source and pick Interact to get there."
-    }
+    },
+    "board": {
+      "missing": "OBS doesn't have the player board yet, so players still see the map.",
+      "hidden": "The player board is hidden in OBS, so players still see the map.",
+      "elsewhere": "The player board isn't in this OBS scene, so players still see the map.",
+      "show": "Show it"
+    },
+    "connected": "OBS connected",
+    "reconnect": "Reconnect"
   },
   "ruleInfo": {
     "level": "Level {n}",
@@ -5247,7 +5266,7 @@
     "sent": "Sent to {name}",
     "map": "Map",
     "onStream": "ON STREAM",
-    "inPlace": "Where the map is",
+    "inPlace": "Players are looking at",
     "backToMap": "Back to the map",
     "showOnStream": "Show on stream",
     "addBoard": "Board",
@@ -5272,15 +5291,19 @@
     "resize": "Drag to resize",
     "turn": "Drag to turn",
     "undo": "Bring it back",
-    "stringFirst": "Click two cards. Click a string to cut it.",
+    "stringFirst": "Click two cards. Click a string to color or cut it.",
     "stringSecond": "Now the next card",
     "saveError": "That didn't save. Try again.",
     "uploadError": "That picture couldn't be added (8 MB at most).",
     "looks": {
       "cork": "Cork",
+      "wood": "Dark wood",
+      "planks": "Ship planks",
+      "stone": "Stone wall",
+      "parchment": "Parchment",
+      "velvet": "Dark velvet",
       "slate": "Slate",
-      "felt": "Green felt",
-      "parchment": "Parchment"
+      "felt": "Green felt"
     },
     "parts": {
       "picture": "Picture",
@@ -5293,7 +5316,8 @@
       "photo": "Picture",
       "money": "Money",
       "wanted": "Wanted",
-      "string": "String"
+      "string": "String",
+      "missing": "Missing"
     },
     "do": {
       "edit": "Change the text",
@@ -5318,6 +5342,52 @@
         "picture": "Pictures",
         "other": "Everything else"
       }
-    }
+    },
+    "live": "LIVE",
+    "editBoards": "Change boards",
+    "background": "Background",
+    "anyPicture": "Or any picture",
+    "findPicture": "Find a place or picture",
+    "upload": "Upload",
+    "colors": {
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "purple": "Purple",
+      "white": "White",
+      "black": "Black"
+    },
+    "captionHint": "Write here, players see it",
+    "pinColor": "Pin color",
+    "cut": "Cut it",
+    "as": {
+      "photo": "As a photo",
+      "wanted": "As a wanted poster",
+      "missing": "As a missing poster"
+    },
+    "stamp": "Stamp",
+    "headline": "Headline",
+    "lastSeen": "Last seen",
+    "pickHint": "Click a card to change it"
+  },
+  "companions": {
+    "title": "Companions",
+    "add": "Add a companion or summon",
+    "addShort": "Add",
+    "bringOut": "Bring out {name}",
+    "sendOff": "Send {name} off",
+    "edit": "Change {name}",
+    "name": "Name",
+    "unnamed": "No name yet",
+    "changePicture": "Change the picture",
+    "openPage": "Open their page",
+    "earlier": "Move left",
+    "later": "Move right",
+    "remove": "Take off this champion",
+    "upload": "New picture",
+    "search": "Or find someone",
+    "none": "Nobody by that name."
   }
 }
