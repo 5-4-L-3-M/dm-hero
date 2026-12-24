@@ -27,6 +27,7 @@ export const nextWhen = (w: FightWhen | null): FightWhen | null => (w === null ?
 
 export interface StreamPage { key: string, path: string, icon: string, width: number, height: number }
 export const STREAM_PAGES: StreamPage[] = [
+  { key: 'player', path: '/display/player', icon: 'mdi-bulletin-board', width: 1920, height: 1080 },
   { key: 'initiative', path: '/display/initiative', icon: 'mdi-sword-cross', width: 420, height: 900 },
   { key: 'log', path: '/display/log', icon: 'mdi-script-text-outline', width: 420, height: 600 },
   { key: 'world', path: '/display/world', icon: 'mdi-weather-partly-cloudy', width: 420, height: 300 },

@@ -10,6 +10,7 @@
           <span>{{ title }}</span>
           <span v-if="subtitle" class="text-body-small text-medium-emphasis">{{ subtitle }}</span>
         </div>
+        <SharedSendToBoard :image="imageUrl" :title="title" size="default" />
         <v-btn icon="mdi-close" variant="text" @click="$emit('update:model-value', false)" />
       </v-card-title>
 

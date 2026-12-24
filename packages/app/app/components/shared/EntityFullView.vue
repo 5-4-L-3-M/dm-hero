@@ -4,6 +4,7 @@
       <div class="d-flex align-center px-5 pt-4 pb-2">
         <SharedEntityIcon :id="entityId" :type="entityType" class="mr-2" />
         <div class="text-headline-small font-weight-medium text-truncate flex-grow-1">{{ name }}</div>
+        <SharedSendToBoard :entity-id="entityId" size="default" />
         <v-btn icon="mdi-close" variant="text" :aria-label="$t('common.close')" @click="$emit('update:modelValue', false)" />
       </div>
       <div class="d-flex flex-wrap ga-2 px-5 pb-3">

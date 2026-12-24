@@ -1,4 +1,7 @@
+import { createReadStream, existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { getDb } from '../utils/db'
+import { getUploadPath } from '../utils/paths'
 import { loadParticipants } from '../utils/encounterParticipants'
 import { CONDITIONS, CONCENTRATION_COLOR, conditionFor, conditionRank, inkOn } from '../../types/combat-conditions'
 import { CONDITION_PATHS } from '../utils/conditionPaths'
@@ -7,6 +10,8 @@ import { SIDE_COLORS, sideOf, type CombatSide } from '../../types/encounter'
 import { displayWorld } from '../utils/displayWorld'
 import { getPartyStatus } from '../utils/partyStatus'
 import { playerBoard } from '../utils/bigWorld'
+import { PLAYER_PAGE } from '../utils/playerPage'
+import { shownBoard, shownPicture } from '../utils/playerBoards'
 
 /**
  * Player-safe initiative display for OBS (a browser source on this computer):
@@ -18,15 +23,16 @@ import { playerBoard } from '../utils/bigWorld'
  *   /display/world?campaign=1                — "Where & when" on its own: party location, date, weather, moons
  *   /display/party?campaign=1                — party strip: PC portraits; in a fight also HP and conditions
  *   /display/board?campaign=1&board=2        — a board marked "for players", as paper pinned to wood
+ *   /display/player?campaign=1               — lies over the map: see-through, or the player board that's on
  * No HP numbers, notes, stats or bench. Served from middleware so it stays out
  * of the typed API route union (see assistant-chat.ts).
  */
 export default defineEventHandler((event) => {
   const path = event.path.split('?')[0]
-  if (!['/display/initiative', '/display/initiative.json', '/display/log', '/display/log.json', '/display/world', '/display/world.json', '/display/party', '/display/party.json', '/display/board', '/display/board.json'].includes(path!)) return
+  if (!['/display/initiative', '/display/initiative.json', '/display/log', '/display/log.json', '/display/world', '/display/world.json', '/display/party', '/display/party.json', '/display/board', '/display/board.json', '/display/player', '/display/player.json', '/display/player-picture'].includes(path!)) return
 
   const q = getQuery(event)
-  const pages: Record<string, string> = { '/display/initiative': PAGE, '/display/log': LOG_PAGE, '/display/world': WORLD_PAGE, '/display/party': PARTY_PAGE, '/display/board': BOARD_PAGE }
+  const pages: Record<string, string> = { '/display/initiative': PAGE, '/display/log': LOG_PAGE, '/display/world': WORLD_PAGE, '/display/party': PARTY_PAGE, '/display/board': BOARD_PAGE, '/display/player': PLAYER_PAGE }
   if (pages[path!]) {
     setResponseHeader(event, 'Content-Type', 'text/html; charset=utf-8')
     return pages[path!]
@@ -37,6 +43,14 @@ export default defineEventHandler((event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
   if (path === '/display/world.json') return displayWorld(db, campaignId)
   if (path === '/display/board.json') return playerBoard(db, campaignId, Number(q.board) || null)
+  if (path === '/display/player.json') return shownBoard(db, campaignId, Number(q.board) || null)
+  if (path === '/display/player-picture') {
+    const file = shownPicture(db, q.card)
+    if (!file || !existsSync(join(getUploadPath(), file))) throw createError({ statusCode: 404, message: 'Not found' })
+    const ext = file.split('.').pop()!.toLowerCase()
+    setResponseHeader(event, 'Content-Type', ext === 'jpg' ? 'image/jpeg' : `image/${ext}`)
+    return sendStream(event, createReadStream(join(getUploadPath(), file)))
+  }
   const encounterId = Number(q.encounter) || null
   const enc = (encounterId
     ? db.prepare('SELECT id, name, round, current_turn_index, status FROM encounters WHERE id = ? AND deleted_at IS NULL').get(encounterId)

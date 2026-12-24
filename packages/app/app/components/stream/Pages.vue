@@ -12,13 +12,25 @@
         <span v-else class="page__auto"><v-icon size="16">mdi-autorenew</v-icon>{{ $t('stream.pages.byItself') }}</span>
       </template>
       <v-chip v-else-if="stream.on && stream.hasPage(p.url)" size="small" color="success" variant="tonal" prepend-icon="mdi-check">{{ $t('stream.pages.there') }}</v-chip>
+      <!-- The player board belongs exactly on the map: say which source that is and it fits itself -->
+      <v-menu v-else-if="stream.on && p.key === 'player'">
+        <template #activator="{ props: menu }">
+          <v-btn v-bind="menu" size="small" variant="tonal" color="primary" prepend-icon="mdi-plus">{{ $t('stream.pages.add') }}</v-btn>
+        </template>
+        <v-list density="compact">
+          <v-list-subheader>{{ $t('stream.pages.whichMap') }}</v-list-subheader>
+          <v-list-item v-for="i in stream.items" :key="i.id" :prepend-icon="sourceIcon(i.kind)" :title="i.name" @click="run(stream.addPageOver(p.name, p.url, i))" />
+          <v-divider class="my-1" />
+          <v-list-item prepend-icon="mdi-fullscreen" :title="$t('stream.pages.whole')" @click="run(stream.addPage(p.name, p.url, p.width, p.height))" />
+        </v-list>
+      </v-menu>
       <v-btn v-else-if="stream.on" size="small" variant="tonal" color="primary" prepend-icon="mdi-plus" @click="run(stream.addPage(p.name, p.url, p.width, p.height))">{{ $t('stream.pages.add') }}</v-btn>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { STREAM_PAGES } from '~/utils/streamRules'
+import { sourceIcon, STREAM_PAGES } from '~/utils/streamRules'
 
 const stream = useStreamStore()
 const campaign = useCampaignStore()

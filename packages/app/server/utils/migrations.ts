@@ -4027,6 +4027,59 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 103: places on the Tonight page')
     },
   },
+  {
+    version: 104,
+    name: 'player_boards',
+    up: (db) => {
+      // What players see where the map is. board_id NULL = On deck; no row in player_board_live = the map.
+      // Nothing about a card is shown until its show_ column says so.
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS player_boards (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+          name TEXT NOT NULL,
+          look TEXT NOT NULL DEFAULT 'cork',
+          sort_order INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS player_board_items (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+          board_id INTEGER REFERENCES player_boards(id) ON DELETE CASCADE,
+          kind TEXT NOT NULL,
+          entity_id INTEGER REFERENCES entities(id) ON DELETE CASCADE,
+          image TEXT,
+          title TEXT,
+          info TEXT,
+          amount TEXT,
+          color TEXT,
+          x REAL NOT NULL DEFAULT 40,
+          y REAL NOT NULL DEFAULT 20,
+          w REAL NOT NULL DEFAULT 16,
+          turn REAL NOT NULL DEFAULT 0,
+          z INTEGER NOT NULL DEFAULT 0,
+          show_picture INTEGER NOT NULL DEFAULT 1,
+          show_name INTEGER NOT NULL DEFAULT 0,
+          show_info INTEGER NOT NULL DEFAULT 0,
+          show_amount INTEGER NOT NULL DEFAULT 0,
+          only_me INTEGER NOT NULL DEFAULT 0,
+          pinned INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_player_board_items ON player_board_items(campaign_id, board_id);
+        CREATE TABLE IF NOT EXISTS player_board_strings (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          a INTEGER NOT NULL REFERENCES player_board_items(id) ON DELETE CASCADE,
+          b INTEGER NOT NULL REFERENCES player_board_items(id) ON DELETE CASCADE,
+          UNIQUE (a, b)
+        );
+        CREATE TABLE IF NOT EXISTS player_board_live (
+          campaign_id INTEGER PRIMARY KEY REFERENCES campaigns(id) ON DELETE CASCADE,
+          kind TEXT NOT NULL,
+          board_id INTEGER NOT NULL
+        );
+      `)
+      console.log('✅ Migration 104: player boards')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

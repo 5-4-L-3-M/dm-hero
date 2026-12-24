@@ -10,6 +10,7 @@
           </span>
         </template>
         <v-spacer />
+        <SharedSendToBoard :entity-id="entityId" />
         <SharedPinButton :entity-id="entityId" variant="icon" size="small" />
       </v-card-title>
 

@@ -203,6 +203,25 @@ export const useStreamStore = defineStore('stream', {
       for (let n = 2; taken.has(inputName); n++) inputName = `${name} ${n}`
       await this.ask('CreateInput', { sceneName: this.current, inputName, inputKind: 'browser_source', inputSettings: { url, width, height }, sceneItemEnabled: true })
       await Promise.all([this.loadItems(), this.loadPages()])
+      return inputName
+    },
+
+    /** On top of one source and just as big: how the player board covers the map */
+    async addPageOver(name: string, url: string, under: StreamItem) {
+      const sceneName = this.current
+      const { sceneItemTransform: t } = await this.ask<{ sceneItemTransform: Record<string, number | string> }>('GetSceneItemTransform', { sceneName, sceneItemId: under.id })
+      const boxed = t.boundsType !== 'OBS_BOUNDS_NONE'
+      const width = Math.round(Number(boxed ? t.boundsWidth : t.width))
+      const height = Math.round(Number(boxed ? t.boundsHeight : t.height))
+      if (!(width >= 8 && height >= 8)) throw new Error(`${under.name}: 0 × 0`)
+      const inputName = await this.addPage(name, url, width, height)
+      const item = this.items.find(i => i.name === inputName)
+      if (!item) return
+      const { sceneItemIndex } = await this.ask<{ sceneItemIndex: number }>('GetSceneItemIndex', { sceneName, sceneItemId: under.id })
+      await this.ask('SetSceneItemTransform', { sceneName, sceneItemId: item.id, sceneItemTransform: { positionX: t.positionX, positionY: t.positionY, alignment: t.alignment, boundsType: 'OBS_BOUNDS_STRETCH', boundsAlignment: 0, boundsWidth: width, boundsHeight: height } })
+      // Right above the map, so what lies over the map now stays over the board too
+      await this.ask('SetSceneItemIndex', { sceneName, sceneItemId: item.id, sceneItemIndex: sceneItemIndex + 1 })
+      await this.loadItems()
     },
 
     setWhen(source: string, when: FightWhen | null) {

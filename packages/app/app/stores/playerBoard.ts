@@ -1,0 +1,95 @@
+import { defineStore } from 'pinia'
+import type { CardString, LiveBoard, PlayerBoard, PlayerBoards, PlayerCard } from '~~/types/player-board'
+
+/** The boards players see where the map is, and what waits On deck */
+export const usePlayerBoardStore = defineStore('playerBoard', {
+  state: () => ({
+    campaignId: null as number | null,
+    loaded: false,
+    boards: [] as PlayerBoard[],
+    cards: [] as PlayerCard[],
+    strings: [] as CardString[],
+    live: null as LiveBoard | null,
+  }),
+
+  getters: {
+    on: s => (boardId: number) => s.cards.filter(c => c.board_id === boardId),
+    deck: s => s.cards.filter(c => c.board_id === null),
+    isLive: s => (kind: LiveBoard['kind'], id: number) => s.live?.kind === kind && s.live.board_id === id,
+  },
+
+  actions: {
+    async load(campaignId: number | null, force = false) {
+      if (!campaignId || (this.campaignId === campaignId && this.loaded && !force)) return
+      if (this.campaignId !== campaignId) this.$reset()
+      this.campaignId = campaignId
+      const data = await $fetch<PlayerBoards>('/api/player-board' as string, { query: { campaignId } })
+      if (this.campaignId !== campaignId) return
+      Object.assign(this, data)
+      this.loaded = true
+    },
+
+    /** null = the map again */
+    async show(live: LiveBoard | null) {
+      this.live = live
+      const now = await $fetch<{ live: LiveBoard | null }>('/api/player-board/live' as string, { method: 'POST', body: { campaignId: this.campaignId, ...(live ?? { kind: 'map' }) } })
+      this.live = now.live
+    },
+
+    async addBoard(name: string) {
+      const { id } = await $fetch<{ id: number }>('/api/player-board/boards' as string, { method: 'POST', body: { campaignId: this.campaignId, name } })
+      await this.load(this.campaignId, true)
+      return id
+    },
+    async changeBoard(id: number, patch: Partial<PlayerBoard>) {
+      const board = this.boards.find(b => b.id === id)
+      if (board) Object.assign(board, patch)
+      await $fetch(`/api/player-board/boards/${id}` as string, { method: 'PATCH', body: patch })
+    },
+    async removeBoard(id: number) {
+      await $fetch(`/api/player-board/boards/${id}` as string, { method: 'DELETE' })
+      await this.load(this.campaignId, true)
+    },
+
+    async addCard(card: Partial<PlayerCard>) {
+      const made = await $fetch<PlayerCard>('/api/player-board/cards' as string, { method: 'POST', body: { campaignId: this.campaignId, ...card } })
+      this.cards.push(made)
+      return made
+    },
+    /** Shown at once, saved behind it */
+    async changeCard(id: number, patch: Partial<PlayerCard>) {
+      const card = this.cards.find(c => c.id === id)
+      if (!card) return
+      const moved = 'board_id' in patch && patch.board_id !== card.board_id
+      Object.assign(card, patch)
+      if (moved) this.strings = this.strings.filter(s => s.a !== id && s.b !== id)
+      const saved = await $fetch<PlayerCard>(`/api/player-board/cards/${id}` as string, { method: 'PATCH', body: patch })
+      // Only what this save was about: the rest may have moved on by now
+      for (const key of [...Object.keys(patch), ...(moved ? ['x', 'y', 'z'] : [])] as (keyof PlayerCard)[]) Object.assign(card, { [key]: saved[key] })
+    },
+    toDeck(id: number) {
+      return this.changeCard(id, { board_id: null })
+    },
+    /** Hands back what brings it back */
+    async removeCard(id: number): Promise<() => Promise<void>> {
+      const card = this.cards.find(c => c.id === id)!
+      const strings = this.strings.filter(s => s.a === id || s.b === id)
+      this.cards = this.cards.filter(c => c.id !== id)
+      this.strings = this.strings.filter(s => !strings.includes(s))
+      await $fetch(`/api/player-board/cards/${id}` as string, { method: 'DELETE' })
+      return async () => {
+        const back = await this.addCard(card)
+        for (const s of strings) await this.tie(s.a === id ? back.id : s.a, s.b === id ? back.id : s.b)
+      }
+    },
+
+    async tie(a: number, b: number) {
+      const made = await $fetch<CardString>('/api/player-board/strings' as string, { method: 'POST', body: { a, b } })
+      if (!this.strings.some(s => s.id === made.id)) this.strings.push(made)
+    },
+    async cut(id: number) {
+      this.strings = this.strings.filter(s => s.id !== id)
+      await $fetch(`/api/player-board/strings/${id}` as string, { method: 'DELETE' })
+    },
+  },
+})
