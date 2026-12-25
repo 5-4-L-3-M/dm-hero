@@ -443,6 +443,15 @@ describe('heat drift, clocks, triggers and champion lines', () => {
     expect(await heat(idle.id)).toBe('warm')
   })
 
+  it('moves a beat to a part of the run sheet by hand', async () => {
+    const beat = await story<StoryBeat>('POST', 'beats', { campaignId, title: 'The mill', in_tray: true })
+    expect([beat.run_group, beat.run_if]).toEqual([null, null])
+    const maybe = await story<StoryBeat>('PATCH', `beats/${beat.id}`, { run_group: 'maybe', run_if: ' If they go ' })
+    expect([maybe.run_group, maybe.run_if, maybe.tray_order]).toEqual(['maybe', 'If they go', beat.tray_order])
+    const back = await story<StoryBeat>('PATCH', `beats/${beat.id}`, { run_group: 'nonsense', run_if: '' })
+    expect([back.run_group, back.run_if]).toEqual([null, null])
+  })
+
   it('keeps a clock in range, stores beat triggers, and wakes a rumor quest when a beat is played', async () => {
     const c = await story<StoryCluster>('POST', 'clusters', { campaignId, title: 'Mirelle notices Henry' })
     await story('PATCH', `clusters/${c.id}`, { clock_size: 4, clock_filled: 9, clock_label: 'Tells Cassian' })

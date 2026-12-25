@@ -577,6 +577,9 @@ export interface ExportStoryBoard {
     sort_order: number
     tray_order: number | null
     played_session?: string | null
+    /** Its part of the run sheet and the "if" of a maybe, when set by hand */
+    run_group?: string | null
+    run_if?: string | null
     entities: string[]
   }>
   agendas: Array<{ faction: string, goal: string, next_step: string | null, clock_size: number, clock_filled: number, status: string, sort_order: number }>

@@ -4115,7 +4115,18 @@
         "questNotes": "Quest notes",
         "arrange": "Change the order",
         "before": "Scene before",
-        "after": "Scene after"
+        "after": "Scene after",
+        "groups": {
+          "main": "What happens",
+          "maybe": "If…",
+          "place": "Places to wander"
+        },
+        "moveTo": "Move to",
+        "ifLabel": "What has to happen first",
+        "ifPlaceholder": "If they go",
+        "maybeShort": "Maybe",
+        "openSide": "Open in the side tab",
+        "emptyGroup": "Drag a scene here"
       },
       "reputation": {
         "title": "Reputation",

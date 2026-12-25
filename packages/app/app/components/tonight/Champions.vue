@@ -44,7 +44,6 @@
 
 <script setup lang="ts">
 import RunScene from '~/components/dashboard/board/RunScene.vue'
-import { PAGE_KEY } from '~/stores/entityTabs'
 import { BEAT_KIND_ICONS, type StoryBeat } from '~~/types/story'
 
 /** Who has something coming tonight: a glowing ring for a scene, a dashed one for ideas only, faded for nothing yet */
@@ -82,7 +81,7 @@ function openScene(c: Champion, b: StoryBeat) {
   cards.value[c.id] = false
   whose.value = c.id
   openId.value = b.id
-  tabs.activate(PAGE_KEY)
+  tabs.showPage()
 }
 function closeScene(on: boolean) {
   if (!on) openId.value = null

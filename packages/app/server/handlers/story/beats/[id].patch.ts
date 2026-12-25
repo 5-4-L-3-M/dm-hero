@@ -1,12 +1,13 @@
 import { getDb } from '../../../utils/db'
 import { clusterInCampaign, entityInCampaign, loadBeat, nextSortOrder, requireRow, setBeatEntities } from '../../../utils/storyBoard'
-import { BEAT_KINDS, BEAT_STATUSES, oneOf } from '../../../../types/story'
+import { BEAT_KINDS, BEAT_STATUSES, RUN_GROUPS, oneOf } from '../../../../types/story'
 import { setMet } from '../../../utils/reputation'
 
 /**
  * PATCH /api/story/beats/:id — only the fields sent change.
  * in_tray: true/false adds to / removes from the next-session tray.
  * skipped: true greys a tray beat out for now; it keeps its place and its status.
+ * run_group: main / maybe / place on the run sheet, null = worked out from the title. run_if: the "if" of a maybe.
  * played_session_id: logs the beat as played in that session (status → played, leaves the tray).
  */
 export default defineEventHandler(async (event) => {
@@ -72,6 +73,8 @@ export default defineEventHandler(async (event) => {
     if (has('entity_ids')) setBeatEntities(db, campaignId, row.id, body.entity_ids)
     if (has('trigger_location_id')) db.prepare('UPDATE story_beats SET trigger_location_id = ? WHERE id = ?').run(entityInCampaign(db, campaignId, body.trigger_location_id, 'Location'), row.id)
     if (has('trigger_npc_id')) db.prepare('UPDATE story_beats SET trigger_npc_id = ? WHERE id = ?').run(entityInCampaign(db, campaignId, body.trigger_npc_id), row.id)
+    if (has('run_group')) db.prepare('UPDATE story_beats SET run_group = ? WHERE id = ?').run(RUN_GROUPS.find(g => g === body.run_group) ?? null, row.id)
+    if (has('run_if')) db.prepare('UPDATE story_beats SET run_if = ? WHERE id = ?').run(typeof body.run_if === 'string' && body.run_if.trim() ? body.run_if.trim() : null, row.id)
     if (has('trigger_note')) db.prepare('UPDATE story_beats SET trigger_note = ? WHERE id = ?').run(typeof body.trigger_note === 'string' && body.trigger_note.trim() ? body.trigger_note.trim() : null, row.id)
     // Something in the cluster happened: its heat drift starts over, and a rumor quest on it becomes active
     if (status === 'played' && b.status !== 'played' && clusterId) {

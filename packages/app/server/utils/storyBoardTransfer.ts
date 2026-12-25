@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import type { ExportStoryBoard } from '../../types/export'
-import { readQuestMetadata } from '../../types/story'
+import { readQuestMetadata, RUN_GROUPS } from '../../types/story'
 
 interface ClusterRow {
   stage: string | null
@@ -27,6 +27,8 @@ interface BeatRow {
   sort_order: number
   tray_order: number | null
   played_session_id: number | null
+  run_group: string | null
+  run_if: string | null
 }
 
 interface AgendaRow {
@@ -115,6 +117,8 @@ export function exportStoryBoard(
       sort_order: b.sort_order,
       tray_order: b.tray_order,
       played_session: ref(sessionRef, b.played_session_id),
+      ...(b.run_group ? { run_group: b.run_group } : {}),
+      ...(b.run_if ? { run_if: b.run_if } : {}),
       entities: links.filter(l => l.beat_id === b.id).map(l => entityRef.get(l.entity_id)).filter((x): x is string => !!x),
     })),
     agendas: agendas
@@ -194,15 +198,15 @@ export function importStoryBoard(
   }
 
   const insertBeat = db.prepare(`
-    INSERT INTO story_beats (campaign_id, cluster_id, title, body, kind, status, location_id, sort_order, tray_order, played_session_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO story_beats (campaign_id, cluster_id, title, body, kind, status, location_id, sort_order, tray_order, played_session_id, run_group, run_if)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const insertLink = db.prepare('INSERT OR IGNORE INTO story_beat_entities (beat_id, entity_id) VALUES (?, ?)')
   const beatId = new Map<string, number>()
   for (const [i, b] of (data.beats ?? []).entries()) {
     const beat = Number(insertBeat.run(
       campaignId, id(clusterId, b.cluster), b.title, b.body ?? null, b.kind || 'scene', b.status || 'idea',
-      id(entityId, b.location), b.sort_order || 0, b.tray_order ?? null, id(sessionId, b.played_session),
+      id(entityId, b.location), b.sort_order || 0, b.tray_order ?? null, id(sessionId, b.played_session), RUN_GROUPS.find(g => g === b.run_group) ?? null, b.run_if ?? null,
     ).lastInsertRowid)
     beatId.set(`beat:${i + 1}`, beat)
     for (const e of b.entities ?? []) {

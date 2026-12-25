@@ -1,5 +1,16 @@
 # @dm-hero/app
 
+## 1.55.0
+
+### Minor Changes
+
+- **Run sheet in three parts**: **What happens** is the numbered list, **If…** holds the scenes that need something first, each with its condition on a clear label ("If they go"), and **Places to wander** are picture tiles without a number. The app sorts scenes by their titles: "(if they go) The mill" is a maybe, and a scene named after its place is a place.
+- **Move a scene between the parts** by dragging it, with the arrows on its row, or from the open scene, where you can also type the condition. Your order stays as it is.
+- **Scenes open right on the card**: notes, people and sections show inside the Run sheet card, which keeps its size. One button opens the scene in the side tab instead.
+- On a wide card the maybes and places stand beside the main list. On a narrow one the three headings stay in sight, and a click jumps there.
+- **People cards without labels**: when someone's page says who they are and then, after a blank line, how to play them, their card shows that text and its bullets as written.
+- Clicking something on a dashboard card opens it in the side tab again when the panel was closed, another tab was in front, or you had gone back to the list.
+
 ## 1.54.0
 
 ### Minor Changes

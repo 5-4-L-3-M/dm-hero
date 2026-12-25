@@ -4137,6 +4137,16 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 107: shop services and order')
     },
   },
+  {
+    version: 108,
+    name: 'run_sheet_groups',
+    up: (db) => {
+      const there = db.prepare('PRAGMA table_info(story_beats)').all() as { name: string }[]
+      // run_group: main / maybe / place, NULL = worked out from the title. run_if: what has to happen first
+      for (const c of ['run_group', 'run_if']) if (!there.some(x => x.name === c)) db.exec(`ALTER TABLE story_beats ADD COLUMN ${c} TEXT`)
+      console.log('✅ Migration 108: run sheet groups')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {
