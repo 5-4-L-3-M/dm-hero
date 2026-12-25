@@ -139,7 +139,7 @@ export function loadBoard(db: Database.Database, campaignId: number): StoryBoard
 
   const beats = (db.prepare(`
     SELECT b.id, b.cluster_id, b.title, b.body, b.kind, b.status, b.location_id, l.name AS location_name,
-           b.sort_order, b.tray_order, b.played_session_id, b.archived_at, b.skipped, b.tonight_block_id,
+           b.sort_order, b.tray_order, b.played_session_id, b.archived_at, b.skipped, b.tonight_block_id, b.updated_at,
            b.trigger_location_id, tl.name AS trigger_location_name, b.trigger_npc_id, tn.name AS trigger_npc_name, b.trigger_note
     FROM story_beats b
     LEFT JOIN entities l ON l.id = b.location_id AND l.deleted_at IS NULL

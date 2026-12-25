@@ -1,21 +1,22 @@
+import { runOf, type RunSession } from '~~/types/session-run'
 import type { StoryBeat } from '~~/types/story'
 
-/** Mark a scene played (logged to the newest session) or take it off the list, with one step back. */
+/** Mark a scene played (logged to the session it's for) or take it off the list, with one step back. */
 export function usePlayScene() {
   const story = useStoryBoardStore()
   const last = ref<{ id: number, title: string, status: StoryBeat['status'], played_session_id: number | null, tray: number[] } | null>(null)
   const undoOpen = ref(false)
 
-  async function newestSession(): Promise<number | null> {
-    const list = await $fetch<Array<{ id: number, session_number: number | null }>>('/api/sessions', { query: { campaignId: story.campaignId } }).catch(() => [])
-    return [...list].sort((a, b) => (b.session_number ?? 0) - (a.session_number ?? 0) || b.id - a.id)[0]?.id ?? null
+  async function currentSession(): Promise<number | null> {
+    const list = await $fetch<RunSession[]>('/api/sessions', { query: { campaignId: story.campaignId } }).catch(() => [])
+    return runOf(list)?.session?.id ?? null
   }
   function remember(b: StoryBeat) {
     last.value = { id: b.id, title: b.title, status: b.status, played_session_id: b.played_session_id, tray: story.tray.map(x => x.id) }
   }
   async function played(b: StoryBeat) {
     remember(b)
-    const session = await newestSession()
+    const session = await currentSession()
     await story.updateBeat(b.id, session ? { played_session_id: session } : { status: 'played', in_tray: false })
     undoOpen.value = true
   }

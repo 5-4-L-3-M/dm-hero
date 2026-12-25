@@ -1,5 +1,13 @@
 # @dm-hero/app
 
+## 1.52.0
+
+### Minor Changes
+
+- **Roll tables card**: your tables stand in groups by category, each in its own color, with full names and a small picture of the person or place a table is about. What you rolled shows on top, right by the dice. Tables made once per champion ("Cards: Ann", "Cards: Ben") are one button that asks for whom.
+- **Run sheet**: the list of scenes for the session is called Run sheet everywhere now, instead of "Next session". It names the session it is for: once the newest session is over, that's the one after it. Scenes you tick off before that session is written down are added to it when you do, instead of landing in the one before.
+- **Arranging a dashboard**: every card has a lock. A locked card can't be moved or resized, and nothing you drag or add pushes it. "Lock all" does the whole board. A new card goes into the first gap it fits, or below everything, and never moves the others. Near the top or bottom edge the page scrolls slowly and only while you rest there, and the card stays under the pointer.
+
 ## 1.51.0
 
 ### Minor Changes

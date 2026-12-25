@@ -3537,23 +3537,23 @@
       "empty": "No sparks"
     },
     "tray": {
-      "add": "Add to next session",
-      "remove": "Remove from next session",
-      "inTray": "In the next session",
+      "add": "Add to run sheet",
+      "remove": "Remove from run sheet",
+      "inTray": "On the run sheet",
       "openAll": "Open all",
       "foldAll": "Fold all"
     },
     "run": {
       "logTo": "Log played scenes to",
       "played": "Played",
-      "skip": "Take off next session",
+      "skip": "Take off the run sheet",
       "emptyTitle": "Nothing planned yet",
       "emptyText": "Open a story and click the moon on a scene.",
       "playedTitle": "Played this session",
-      "restore": "Back to next session",
+      "restore": "Back on the run sheet",
       "undo": "Undo",
       "markedPlayed": "\"{title}\" marked played",
-      "skipped": "\"{title}\" taken off next session",
+      "skipped": "\"{title}\" taken off the run sheet",
       "progress": "{left} to go · {played} played",
       "moveUp": "Move up",
       "moveDown": "Move down",
@@ -3604,7 +3604,7 @@
       "labelPlaceholder": "e.g. Air runs out",
       "beat": "Scene (optional)",
       "beatHint": "Shows the clock next to that scene in the run sheet",
-      "inTray": "Next session",
+      "inTray": "Run sheet",
       "note": "Note",
       "notePlaceholder": "e.g. Tick on every failed check",
       "full": "Full!",
@@ -3653,19 +3653,19 @@
       "actN": "Act {n}",
       "noAct": "No act",
       "editActs": "Rename acts",
-      "nextSession": "Next session",
-      "nextSessionHint": "Only the scenes in the next-session tray, plus the branches that hang off them",
-      "nextSessionEmpty": "None of the scenes in the next-session tray are on the map yet. Add them from the Scenes list on the left.",
+      "nextSession": "Run sheet",
+      "nextSessionHint": "Only the scenes on the run sheet, plus the branches that hang off them",
+      "nextSessionEmpty": "None of the scenes on the run sheet are on the map yet. Add them from the Scenes list on the left.",
       "hideList": "Hide this list",
       "showList": "Show the list",
       "biggerMap": "Bigger map",
       "smallerMap": "Show side panels",
       "addAct": "Add an act",
       "actsHint": "Acts are stages of the world, not a strict order — cards can skip acts and lines can cross between them.",
-      "intoNext": "Put the whole thing in the next session",
-      "outOfNext": "Take it out of the next session",
-      "inNext": "In next session",
-      "addToNext": "Add to next session"
+      "intoNext": "Put the whole thing on the run sheet",
+      "outOfNext": "Take it off the run sheet",
+      "inNext": "On the run sheet",
+      "addToNext": "Add to run sheet"
     },
     "archive": {
       "title": "Archive",
@@ -3681,7 +3681,7 @@
     "wrap": {
       "open": "Wrap up",
       "title": "Session wrap",
-      "hint": "Go through the next-session list once. Played scenes are logged to the session; anything you leave on \"Next time\" stays in the list.",
+      "hint": "Go through the run sheet once. Played scenes are logged to the session; anything you leave on \"Next time\" stays on it.",
       "newSession": "New session",
       "played": "Played",
       "next": "Next time",
@@ -3753,7 +3753,7 @@
       "search": "Find a story, person or scene",
       "world": "The world",
       "addFor": "New story for {name}",
-      "tonight": "Has a scene next session",
+      "tonight": "Has a scene on the run sheet",
       "stage": "Where it sits",
       "intoStory": "Put it in a story",
       "newFrom": "Make it a story of its own"
@@ -4042,6 +4042,10 @@
     "addCard": "Add card",
     "reset": "Start over",
     "remove": "Remove card",
+    "lock": "Lock in place",
+    "unlock": "Unlock",
+    "lockAll": "Lock all",
+    "unlockAll": "Unlock all",
     "toStory": "Open the stories",
     "cards": {
       "search": {
@@ -4055,7 +4059,7 @@
       },
       "sessionNpcs": {
         "title": "NPCs this session",
-        "empty": "Nobody linked to the next-session tray yet.",
+        "empty": "Nobody linked to the run sheet yet.",
         "met": "Has met the party",
         "notMet": "Hasn't met the party",
         "search": "Search all NPCs…",
@@ -4063,21 +4067,21 @@
       },
       "sessionQuests": {
         "title": "This session's questline",
-        "empty": "The next-session tray is empty.",
+        "empty": "The run sheet is empty.",
         "loose": "Loose sparks"
       },
       "nextSession": {
-        "title": "Next session",
-        "latest": "Latest session",
+        "title": "Run sheet",
         "planned": "Nothing planned | 1 thing planned | {count} things planned",
         "played": "{count} played",
         "runSheet": "Run sheet",
         "sessions": "Sessions",
         "upNext": "Up next",
-        "empty": "Nothing lined up for next session yet.",
+        "empty": "Nothing on the run sheet yet.",
         "markPlayed": "Mark played",
         "markedPlayed": "“{title}” played",
-        "undo": "Undo"
+        "undo": "Undo",
+        "upcoming": "Session {n}"
       },
       "reputation": {
         "title": "Reputation",
@@ -4124,8 +4128,11 @@
       "rollTables": {
         "title": "Roll tables",
         "pick": "Roll any table…",
-        "hint": "Tables tagged to the next session show up here.",
-        "clickDie": "Click a die to roll."
+        "hint": "Tables tagged to someone or something on the run sheet show up here.",
+        "clickDie": "Click a die to roll.",
+        "whom": "For whom?",
+        "others": "Pick someone else",
+        "again": "Roll again"
       },
       "reference": {
         "title": "DM Screen"
@@ -4485,12 +4492,12 @@
     "find": "Find",
     "ask": "Ask",
     "findPlaceholder": "Search scenes, people, places, items, encounters…",
-    "tonight": "Next session",
-    "nothingPlanned": "Nothing in the next-session tray yet.",
+    "tonight": "Run sheet",
+    "nothingPlanned": "Nothing on the run sheet yet.",
     "party": "Party",
     "encounters": "Encounters",
     "beats": "Story scenes",
-    "inTray": "Next session",
+    "inTray": "Run sheet",
     "entries": "Entries",
     "noResults": "Nothing found.",
     "askInstead": "Ask Claude instead",
@@ -5044,8 +5051,8 @@
     "wayHint": "Who, what or where? Names link themselves",
     "only": "Only what's here",
     "hidden": "{n} elsewhere",
-    "toNext": "Put in next session",
-    "inNext": "Added to next session",
+    "toNext": "Put on the run sheet",
+    "inNext": "Added to the run sheet",
     "removeWay": "Remove",
     "kinds": {
       "person": "Person",

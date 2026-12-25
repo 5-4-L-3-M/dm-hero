@@ -1,8 +1,8 @@
 <template>
   <!-- On the card: numbered lines, with who is in them -->
-  <div v-if="!card.full" class="d-flex flex-column h-100">
-    <div v-if="next" class="tn-head">
-      <span class="tn-head__title"><b v-if="next.session_number">#{{ next.session_number }}</b> {{ next.title }}</span>
+  <div v-if="!card.full" class="d-flex flex-column h-100 tn">
+    <div v-if="run" class="tn-head">
+      <span class="tn-head__title"><b>{{ runLabel }}</b><template v-if="run.session && !run.session.title.startsWith(runLabel)"> {{ run.session.title }}</template></span>
       <NuxtLink to="/tonight" class="tn-head__go"><v-icon size="15">mdi-weather-night</v-icon>{{ $t('nav.tonight') }}</NuxtLink>
     </div>
     <!-- Running timers stay in reach: click a slice to fill it -->
@@ -42,12 +42,11 @@
 
   <!-- In the side panel: everything, open any scene to read it -->
   <div v-else class="d-flex flex-column ga-3">
-    <div v-if="next">
-      <div class="text-body-small text-medium-emphasis">{{ $t('dashboardBoards.cards.nextSession.latest') }}</div>
+    <div v-if="run">
       <div class="text-title-medium font-weight-bold">
-        <span v-if="next.session_number">#{{ next.session_number }} · </span>{{ next.title }}
+        {{ runLabel }}<template v-if="run.session && !run.session.title.startsWith(runLabel)"> · {{ run.session.title }}</template>
       </div>
-      <div v-if="next.date" class="text-body-small text-medium-emphasis">{{ formatDate(next.date) }}</div>
+      <div v-if="run.session?.date" class="text-body-small text-medium-emphasis">{{ formatDate(run.session.date) }}</div>
     </div>
 
     <v-alert v-if="lastPlayed" density="compact" variant="tonal" color="success" class="py-1">
@@ -113,20 +112,21 @@ import FitList from './FitList.vue'
 import ClockDial from '~/components/story/ClockDial.vue'
 import StoryClocks from '~/components/story/StoryClocks.vue'
 import type { SessionRow } from '~/composables/useSessionPlan'
+import { runOf } from '~~/types/session-run'
 import type { StoryBeat } from '~~/types/story'
 
-/** The newest session and what's lined up for it, in the order it'll happen. */
+/** The run sheet: what's lined up for the session, in the order it'll happen. */
 const props = defineProps<{ sessions: SessionRow[] }>()
 const plan = useSessionPlan()
 const story = useStoryBoardStore()
 const card = useBoardCard()
 const { t } = useI18n()
 
-/** Played: logged to the newest session and out of the tray. Undo puts it back where it was. */
+/** Played: logged to the session it's for (or to the next one written down) and out of the tray. Undo puts it back where it was. */
 const lastPlayed = ref<{ id: number, title: string, status: StoryBeat['status'], played_session_id: number | null, trayIds: number[] } | null>(null)
 async function markPlayed(b: StoryBeat) {
   lastPlayed.value = { id: b.id, title: b.title, status: b.status, played_session_id: b.played_session_id, trayIds: plan.tray.value.map(x => x.id) }
-  await story.updateBeat(b.id, next.value ? { played_session_id: next.value.id } : { status: 'played', in_tray: false })
+  await story.updateBeat(b.id, run.value?.session ? { played_session_id: run.value.session.id } : { status: 'played', in_tray: false })
 }
 async function undoPlayed() {
   const l = lastPlayed.value
@@ -157,7 +157,8 @@ function subline(b: StoryBeat) {
   return [b.location_name, people.slice(0, 3).join(', ') + (people.length > 3 ? ` +${people.length - 3}` : '')].filter(Boolean).join(' · ')
 }
 
-const next = computed(() => [...props.sessions].sort((a, b) => (b.session_number ?? 0) - (a.session_number ?? 0) || b.id - a.id)[0] ?? null)
+const run = computed(() => runOf(props.sessions))
+const runLabel = computed(() => (run.value?.number ? t('dashboardBoards.cards.nextSession.upcoming', { n: run.value.number }) : ''))
 function formatDate(d: string) {
   const date = new Date(d)
   return Number.isNaN(date.getTime()) ? d : date.toLocaleDateString(locale.value, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
@@ -165,6 +166,9 @@ function formatDate(d: string) {
 </script>
 
 <style scoped>
+.tn {
+  container-type: inline-size;
+}
 .tn-head {
   display: flex;
   align-items: center;
@@ -233,6 +237,7 @@ function formatDate(d: string) {
   font-weight: 700;
 }
 .tn-row {
+  position: relative;
   width: 100%;
   height: 32px;
   display: flex;
@@ -299,10 +304,24 @@ function formatDate(d: string) {
 .tn-row__faces img + img {
   margin-left: -8px;
 }
-/* Skip and played: always there for the next scene, on hover for the rest */
+/* A narrow card keeps its room for the names */
+@container (max-width: 340px) {
+  .tn-row__faces {
+    display: none;
+  }
+}
+/* Skip and played: always there for the next scene, over the faces on hover for the rest */
 .tn-row__do {
+  position: absolute;
+  right: 2px;
   display: flex;
+  border-radius: 8px;
+  background: rgb(var(--v-theme-surface));
   opacity: 0;
+}
+.tn-row--next .tn-row__do {
+  position: static;
+  background: none;
 }
 .tn-row:hover .tn-row__do,
 .tn-row:focus-within .tn-row__do,

@@ -1,7 +1,7 @@
 <template>
-  <section class="dash-card" :class="{ 'dash-card--arrange': arranging, 'dash-card--full': full, 'dash-card--paper': paper }" :style="{ '--card': tone(color ?? '#8a8f98') }">
-    <header v-if="full ? card.searchable : !bare || arranging" class="dash-card__head" :class="{ 'drag-handle': arranging }">
-      <v-icon v-if="arranging" size="16" class="text-medium-emphasis">mdi-drag</v-icon>
+  <section class="dash-card" :class="{ 'dash-card--arrange': arranging, 'dash-card--locked': arranging && locked, 'dash-card--full': full, 'dash-card--paper': paper }" :style="{ '--card': tone(color ?? '#8a8f98') }">
+    <header v-if="full ? card.searchable : !bare || arranging" class="dash-card__head" :class="{ 'drag-handle': arranging && !locked }">
+      <v-icon v-if="arranging && !locked" size="16" class="text-medium-emphasis">mdi-drag</v-icon>
       <template v-if="!full">
         <v-icon size="18" class="dash-card__icon">{{ icon }}</v-icon>
         <h3 class="dash-card__title">{{ title }}</h3>
@@ -23,7 +23,11 @@
       <button v-if="card.searchable && !arranging && !full" type="button" class="bare dash-card__btn" :aria-label="$t('common.search')" @click="searching ? closeSearch() : openSearch()">
         <v-icon size="17">{{ searching ? 'mdi-close' : 'mdi-magnify' }}</v-icon>
       </button>
-      <button v-if="arranging" type="button" class="bare dash-card__btn" :aria-label="$t('dashboardBoards.remove')" @click.stop="$emit('remove')">
+      <button v-if="arranging" type="button" class="bare dash-card__btn" :class="{ 'dash-card__btn--on': locked }" :aria-label="locked ? $t('dashboardBoards.unlock') : $t('dashboardBoards.lock')" :aria-pressed="!!locked" @click.stop="$emit('lock')">
+        <v-icon size="17">{{ locked ? 'mdi-lock' : 'mdi-lock-open-variant-outline' }}</v-icon>
+        <v-tooltip activator="parent" location="top">{{ locked ? $t('dashboardBoards.unlock') : $t('dashboardBoards.lock') }}</v-tooltip>
+      </button>
+      <button v-if="arranging && !locked" type="button" class="bare dash-card__btn" :aria-label="$t('dashboardBoards.remove')" @click.stop="$emit('remove')">
         <v-icon size="17">mdi-close</v-icon>
       </button>
     </header>
@@ -45,6 +49,8 @@ const props = defineProps<{
   icon: string
   color?: string
   arranging?: boolean
+  /** stays put while arranging */
+  locked?: boolean
   /** no padding: the content goes to the edge */
   flush?: boolean
   /** no title bar */
@@ -57,7 +63,7 @@ const props = defineProps<{
   /** looks like a pinned sheet of paper */
   paper?: boolean
 }>()
-const emit = defineEmits<{ remove: [], showAll: [focus: string | number | null] }>()
+const emit = defineEmits<{ remove: [], lock: [], showAll: [focus: string | number | null] }>()
 const tone = useThemeTone()
 
 const card = reactive<BoardCard>({ full: !!props.full, focus: props.focus ?? null, hidden: 0, searchable: false, q: '', showAll: (focus = null) => emit('showAll', focus) })
@@ -116,6 +122,12 @@ onBeforeUnmount(() => {
 .dash-card--arrange {
   outline: 2px dashed rgba(var(--v-theme-primary), 0.5);
   outline-offset: -2px;
+}
+.dash-card--locked {
+  outline: 2px solid rgba(var(--v-theme-on-surface), 0.25);
+}
+.dash-card .dash-card__btn--on {
+  color: rgb(var(--v-theme-primary));
 }
 .dash-card__head {
   display: flex;

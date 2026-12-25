@@ -1,5 +1,6 @@
 import { getDb } from '../../utils/db'
 import { syncSessionMentions } from '../../utils/extract-mentions'
+import { adoptPlayedScenes } from '../../utils/adoptPlayed'
 
 export default defineEventHandler(async (event) => {
   const db = getDb()
@@ -65,6 +66,7 @@ export default defineEventHandler(async (event) => {
 
   // Sync session_mentions from markdown links in notes
   syncSessionMentions(db, sessionId, notes)
+  adoptPlayedScenes(db, campaignId, sessionId)
 
   const session = db
     .prepare(

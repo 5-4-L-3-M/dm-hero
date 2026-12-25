@@ -183,6 +183,7 @@ import { BEAT_KIND_ICONS, clusterColor, colorCss, NO_COLOR, type StoryBeat } fro
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { toPreviewType } from '~/stores/entityTabs'
 import { trayNumbers } from '~/utils/storyTray'
+import { runOf, type RunSession } from '~~/types/session-run'
 
 /** The next-session tray as a clean run sheet: read it at the table, tick beats off as they happen. */
 const { t } = useI18n()
@@ -193,18 +194,21 @@ const driftOpen = ref(false)
 const driftText = ref('')
 const clocksRef = ref<InstanceType<typeof StoryClocks> | null>(null)
 
-const sessions = ref<{ id: number, session_number: number | null, title: string }[]>([])
+const sessions = ref<(RunSession & { created_at: string })[]>([])
 const sessionId = ref<number | null>(null)
 
 onMounted(async () => {
   if (!store.campaignId) return
   sessions.value = await $fetch<typeof sessions.value>('/api/sessions', { query: { campaignId: store.campaignId } }).catch(() => [])
-  // Default: the newest session (highest number)
-  const newest = [...sessions.value].sort((a, b) => (b.session_number ?? 0) - (a.session_number ?? 0) || b.id - a.id)[0]
-  sessionId.value = newest?.id ?? null
+  sessionId.value = runOf(sessions.value)?.session?.id ?? null
 })
 
-const sessionOptions = computed(() => sessions.value.map(s => ({ title: s.session_number ? `#${s.session_number} ${s.title}` : s.title, value: s.id })))
+const sessionOptions = computed(() => {
+  const run = runOf(sessions.value)
+  // Not written down yet: scenes wait and join it once it is
+  const upcoming = run && !run.session && run.number ? [{ title: t('dashboardBoards.cards.nextSession.upcoming', { n: run.number }), value: null }] : []
+  return [...upcoming, ...sessions.value.map(s => ({ title: s.session_number ? `#${s.session_number} ${s.title}` : s.title, value: s.id }))]
+})
 const partyLocation = computed(() => store.locations.find(l => l.id === store.settings.party_location_id) ?? null)
 
 const num = computed(() => trayNumbers(store.tray))
@@ -294,8 +298,11 @@ async function undo() {
   await store.saveOrder({ tray: s.trayIds })
 }
 
-/** Beats logged to the chosen session (or marked played without one) that can go back */
-const playedHere = computed(() => store.beats.filter(b => b.status === 'played' && (sessionId.value ? b.played_session_id === sessionId.value : !b.played_session_id)))
+/** Beats logged to the chosen session that can go back; without one, those played since the last was written down */
+const playedHere = computed(() => {
+  const since = sessions.value.reduce((max, x) => (x.created_at > max ? x.created_at : max), '')
+  return store.beats.filter(b => b.status === 'played' && (sessionId.value ? b.played_session_id === sessionId.value : !b.played_session_id && (b.updated_at ?? '') > since))
+})
 
 async function restore(beat: StoryBeat) {
   await store.updateBeat(beat.id, { status: 'ready', played_session_id: null, in_tray: true })

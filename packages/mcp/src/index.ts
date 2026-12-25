@@ -181,7 +181,7 @@ server.registerTool('what_can_i_do', {
     { area: 'Groups', canDo: 'list groups, create groups (the party, a cult, the villains of a chapter) and add members', askLike: '"Group the three cultists as \'Cult of the Eye\'"' },
     { area: 'Maps', canDo: 'create maps from an image, place NPCs/items as markers and locations as areas (circles) on them', askLike: '"Add the region map from page 3 and place Eichwald and the ruins on it"' },
     { area: 'Encounters', canDo: 'prepare combat encounters with participants (NPCs as monsters) and HP, optionally attached to a session', askLike: '"Prepare the ambush encounter with 4 goblins and the boss"' },
-    { area: 'Story Board', canDo: 'read the board, add beats to a cluster or loose ideas to the sparks shelf, move beats, plan them for the next session, log them as played, create clusters/storylines', askLike: '"Add these three rumors as sparks" / "Mark the ambush as played in session 5" / "What is planned for next session?"' },
+    { area: 'Story Board', canDo: 'read the board, add beats to a cluster or loose ideas to the sparks shelf, move beats, plan them on the run sheet, log them as played, create clusters/storylines', askLike: '"Add these three rumors as sparks" / "Mark the ambush as played in session 5" / "What is planned for next session?"' },
     { area: 'Quests', canDo: 'list, create and update quests (status, giver, place, reward, objectives)', askLike: '"Add the missing-ship quest, given by the harbormaster" / "Tick off the first objective"' },
     { area: 'Clocks', canDo: 'standalone scene / session clocks with no faction: create, tick, tie to a beat, clear after play', askLike: '"Start a 6-segment air clock on the hull beat" / "Tick the air clock" / "Clear tonight\'s clocks"' },
     { area: 'World', canDo: 'faction agendas with progress clocks, dated world events on the in-game calendar', askLike: '"Advance the Tide Court\'s clock by 2" / "On the 3rd of Frostmoon the bridge collapses"' },
@@ -773,7 +773,7 @@ server.registerTool('create_encounter', {
 })
 
 // ---------------------------------------------------------------------------
-// Story Board: clusters of beats, the sparks shelf, the next-session tray
+// Story Board: clusters of beats, the sparks shelf, the run sheet (next-session tray)
 // ---------------------------------------------------------------------------
 
 interface BoardBeat { id: number, cluster_id: number | null, title: string, body: string | null, kind: string, status: string, location_name: string | null, tray_order: number | null, skipped?: boolean, played_session_id: number | null, entities: Array<{ id: number, name: string, type: string }> }
@@ -802,7 +802,7 @@ function compactBeat(b: BoardBeat) {
 }
 
 server.registerTool('get_story_board', {
-  description: 'Read the Story Board of a campaign: storylines, clusters (story threads, each with its beats), the sparks shelf (loose ideas without a cluster), the next-session tray, and where the party is. Use it before adding sparks/beats so you link to the right cluster and don\'t duplicate ideas.',
+  description: 'Read the Story Board of a campaign: storylines, clusters (story threads, each with its beats), the sparks shelf (loose ideas without a cluster), the run sheet (next-session tray), and where the party is. Use it before adding sparks/beats so you link to the right cluster and don\'t duplicate ideas.',
   inputSchema: { campaignId: z.number().int().positive() },
 }, async ({ campaignId }) => {
   const r = await callApi(`/api/story/board?campaignId=${campaignId}`)
@@ -839,7 +839,7 @@ server.registerTool('add_story_beat', {
     clusterId: z.number().int().positive().optional().describe('Cluster to put it in (from get_story_board). Omit for the sparks shelf.'),
     locationId: z.number().int().positive().optional().describe('Where it happens (a Location id).'),
     entityIds: z.array(z.number().int().positive()).optional(),
-    nextSession: z.boolean().optional().describe('Also put it in the next-session tray.'),
+    nextSession: z.boolean().optional().describe('Also put it in the run sheet (next-session tray).'),
   },
 }, async ({ campaignId, title, body, kind, status, clusterId, locationId, entityIds, nextSession }) => {
   const r = await callApi('/api/story/beats', {
@@ -850,7 +850,7 @@ server.registerTool('add_story_beat', {
 })
 
 server.registerTool('update_story_beat', {
-  description: 'Change a beat: edit text, move it to another cluster (clusterId null = back to the sparks shelf), add/remove it from the next-session tray, or log it as played in a session (playedSessionId → status "played", leaves the tray). entityIds REPLACES the linked entries. Get ids from get_story_board / list_sessions.',
+  description: 'Change a beat: edit text, move it to another cluster (clusterId null = back to the sparks shelf), add/remove it from the run sheet (next-session tray), or log it as played in a session (playedSessionId → status "played", leaves the tray). entityIds REPLACES the linked entries. Get ids from get_story_board / list_sessions.',
   inputSchema: {
     beatId: z.number().int().positive(),
     title: z.string().optional(),

@@ -3,41 +3,74 @@
   <div v-if="card.full" class="d-flex flex-column ga-2">
     <RollTablesCard v-for="tb in tables" :key="tb.id" :table="tb" compact :start-open="tb.id === card.focus" />
   </div>
-  <!-- On the card: a die per table. Click it, it rolls. -->
-  <div v-else class="d-flex flex-column h-100">
-    <div ref="box" class="dice" :style="{ '--cols': cols }">
-      <button v-for="tb in shown" :key="tb.id" type="button" class="bare die" :class="{ 'die--on': last?.table.id === tb.id, 'die--rolling': rolling === tb.id }" :disabled="!tb.rows.length" @click="roll(tb)">
-        <span class="die__pic">
-          <v-icon size="42" class="die__line">{{ dieIcon(tableDice(tb)) }}-outline</v-icon>
-          <v-icon size="42" class="die__fill">{{ dieIcon(tableDice(tb)) }}</v-icon>
-        </span>
-        <span class="die__name">{{ tb.name }}</span>
-      </button>
+  <!-- On the card: what came up on top, then a die per table. Click it, it rolls. -->
+  <div v-else class="rolls">
+    <div v-if="asking" class="rolled rolled--who" :style="{ '--ab': colorOf(asking.tables[0]!) }">
+      <b class="rolled__name">{{ $t('dashboardBoards.cards.rollTables.whom') }}</b>
+      <div class="who">
+        <button v-for="(c, i) in asking.who" :key="c.id" type="button" class="bare who__one" @click="roll(asking.tables[i]!, asking, c)">
+          <v-avatar size="46" color="surface-variant"><v-img v-if="c.image_url" :src="`/uploads/${c.image_url}`" cover position="top" /><b v-else>{{ c.name[0] }}</b></v-avatar>
+          <span>{{ c.name.split(' ')[0] }}</span>
+        </button>
+      </div>
     </div>
-    <!-- Always here, so a roll never pushes anything around -->
-    <button type="button" class="bare rolled" :class="{ 'rolled--empty': !last }" :disabled="!last" @click="card.showAll(last!.table.id)">
-      <template v-if="last">
-        <span class="rolled__n">{{ last.total }}</span>
-        <span class="rolled__text">{{ last.text }}</span>
-      </template>
-      <span v-else class="rolled__text">{{ tables.length ? $t('dashboardBoards.cards.rollTables.clickDie') : $t('dashboardBoards.cards.rollTables.hint') }}</span>
-    </button>
+    <div v-else-if="last" class="rolled" :style="{ '--ab': colorOf(last.table) }">
+      <button v-if="last.who" type="button" class="bare" :title="$t('dashboardBoards.cards.rollTables.others')" :aria-label="$t('dashboardBoards.cards.rollTables.others')" @click="asking = last.from">
+        <v-avatar size="46" color="surface-variant"><v-img v-if="last.who.image_url" :src="`/uploads/${last.who.image_url}`" cover position="top" /><b v-else>{{ last.who.name[0] }}</b></v-avatar>
+      </button>
+      <span class="rolled__n">{{ last.total }}</span>
+      <div class="rolled__body" aria-live="polite">
+        <button type="button" class="bare rolled__name" @click="card.showAll(last.table.id)">{{ last.table.name }}</button>
+        <RollTablesCells v-if="last.row" :row="last.row" />
+        <div v-else>{{ $t('rollTables.noRow') }}</div>
+      </div>
+      <v-btn icon="mdi-refresh" size="small" variant="text" :title="$t('dashboardBoards.cards.rollTables.again')" :aria-label="$t('dashboardBoards.cards.rollTables.again')" @click="roll(last.table, last.from, last.who)" />
+    </div>
+    <div v-else class="rolled rolled--empty">{{ tables.length ? $t('dashboardBoards.cards.rollTables.clickDie') : $t('dashboardBoards.cards.rollTables.hint') }}</div>
+
+    <div ref="box" class="groups" :style="{ '--cols': cols }">
+      <section v-for="g in groups" :key="g.name" class="group" :style="{ '--ab': g.color, '--span': g.span }">
+        <h4 class="group__name"><v-icon size="17">{{ groupIcon(g.name) }}</v-icon>{{ g.name }}</h4>
+        <div class="dice">
+          <button v-for="b in g.buttons" :key="b.key" type="button" class="bare die" :class="{ 'die--on': (asking ?? last?.from)?.key === b.key, 'die--rolling': rolling === b.key, 'die--wide': g.wide }" :disabled="!b.tables.some(tb => tb.rows.length)" @click="press(b)">
+            <span class="die__pic">
+              <v-icon size="46" class="die__fill">{{ dieIcon(tableDice(b.tables[0]!)) }}</v-icon>
+              <v-icon size="46">{{ dieIcon(tableDice(b.tables[0]!)) }}-outline</v-icon>
+              <img v-if="b.face?.image" :src="`/uploads/${b.face.image}`" alt="" class="die__face" />
+            </span>
+            <span class="die__name">{{ b.name }}</span>
+          </button>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
-<script setup lang="ts">
+<script lang="ts">
+import type { PartyStatusEntry } from '~~/types/party-status'
+import { dieIcon, faceOf, groupIcon, rollButtons, rollDice, rowFor, tableDice, type RollButton, type RollTable, type RollTableRow } from '~~/types/rollTable'
+import { runOf } from '~~/types/session-run'
 import type { SessionRow } from '~/composables/useSessionPlan'
-import { cellsOf, dieIcon, rollDice, rowFor, tableDice, type RollTable } from '~~/types/rollTable'
+import { SCREEN_COLORS } from '~/utils/dmScreen'
 
-/** Roll tables as dice: the next session's first, then the others A to Z. */
+interface Rolled { table: RollTable, from: RollButton<PartyStatusEntry>, who: PartyStatusEntry | null, total: number, row: RollTableRow | null }
+/** Still there when you come back from another page */
+const last = ref<Rolled | null>(null)
+</script>
+
+<script setup lang="ts">
+/** Roll tables as dice, by category in the colors of the Roll tables page. One table per champion is one button. */
 const props = defineProps<{ campaignId: number, sessions: SessionRow[] }>()
 const { t } = useI18n()
+const tone = useThemeTone()
+const party = usePartyStore()
 const card = useBoardCard()
 card.searchable = true
 const all = ref<RollTable[]>([])
-const next = computed(() => [...props.sessions].sort((a, b) => (b.session_number ?? 0) - (a.session_number ?? 0) || b.id - a.id)[0] ?? null)
+const next = computed(() => runOf(props.sessions)?.session ?? null)
 async function load() {
   all.value = await $fetch<RollTable[]>('/api/roll-tables', { query: { campaignId: props.campaignId } }).catch(() => [])
+  if (last.value && !all.value.some(tb => tb.id === last.value!.table.id)) last.value = null
 }
 const { version } = useLiveRefresh()
 watch([() => props.campaignId, version], load, { immediate: true })
@@ -48,59 +81,131 @@ const tables = computed(() => {
   return [...found.filter(soon), ...found.filter(tb => !soon(tb))]
 })
 
+const categories = computed(() => [...new Set(all.value.map(tb => tb.category).filter((c): c is string => !!c))].sort())
+const colorOf = (tb: RollTable) => tone(SCREEN_COLORS[(categories.value.indexOf(tb.category ?? '') + 1) % SCREEN_COLORS.length]!)
+
 const box = ref<HTMLElement | null>(null)
-const { cols, count } = useFit(box, 86, 92)
-const shown = computed(() => tables.value.slice(0, count.value))
-watchEffect(() => {
-  card.hidden = card.full ? 0 : tables.value.length - shown.value.length
+const fit = useFit(box, 86, 112)
+const groups = computed(() => {
+  const by = new Map<string, RollTable[]>()
+  for (const tb of tables.value) by.set(tb.category ?? '', [...(by.get(tb.category ?? '') ?? []), tb])
+  return [...by].map(([name, list]) => ({
+    name: name || t('rollTables.general'),
+    color: colorOf(list[0]!),
+    buttons: rollButtons(list, party.party).map(b => ({ ...b, face: faceOf(b.tables[0]!) })),
+  })).sort((a, b) => b.buttons.length - a.buttons.length || a.name.localeCompare(b.name))
+    // A lone table lies beside its die, so two such groups share a row
+    .map(g => ({ ...g, wide: g.buttons.length === 1 || cols.value === 1, span: g.buttons.length === 1 ? Math.max(1, Math.min(cols.value, Math.floor(cols.value / 2))) : Math.min(cols.value, g.buttons.length) }))
+})
+// No more columns than the biggest group fills
+const cols = computed(() => {
+  const sizes = new Map<string, number>()
+  for (const tb of tables.value) sizes.set(tb.category ?? '', (sizes.get(tb.category ?? '') ?? 0) + 1)
+  return Math.max(1, Math.min(fit.cols.value, Math.max(4, ...sizes.values())))
 })
 
-const last = ref<{ table: RollTable, total: number, text: string } | null>(null)
-const rolling = ref<number | null>(null)
-function roll(tb: RollTable) {
-  const r = rollDice(tableDice(tb))
-  const row = rowFor(tb.rows, r.total)
-  last.value = { table: tb, total: r.total, text: row ? cellsOf(row.result).filter(Boolean).join(' · ') : t('rollTables.noRow') }
+const asking = ref<RollButton<PartyStatusEntry> | null>(null)
+const rolling = ref<string | null>(null)
+function press(b: RollButton<PartyStatusEntry>) {
+  if (b.who.length) asking.value = asking.value?.key === b.key ? null : b
+  else roll(b.tables[0]!, b, null)
+}
+function roll(tb: RollTable, from: RollButton<PartyStatusEntry>, who: PartyStatusEntry | null) {
+  const { total } = rollDice(tableDice(tb))
+  last.value = { table: tb, from, who, total, row: rowFor(tb.rows, total) }
+  asking.value = null
   rolling.value = null
   requestAnimationFrame(() => {
-    rolling.value = tb.id
+    rolling.value = from.key
   })
 }
 </script>
 
 <style scoped>
-.dice {
+.rolls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  container-type: inline-size;
+}
+.groups {
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  grid-auto-rows: 86px;
-  overflow: clip;
+  align-content: start;
+  gap: 12px 6px;
+  /* Fades out where there's more to scroll to */
+  padding-bottom: 20px;
+  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+}
+.group {
+  grid-column: span var(--span);
+  min-width: 0;
+}
+.group__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--ab) 80%, rgb(var(--v-theme-on-surface)));
+}
+.dice {
+  display: grid;
+  grid-template-columns: repeat(var(--span), minmax(0, 1fr));
+  align-items: start;
+  gap: 6px;
 }
 .die {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding-top: 4px;
+  gap: 4px;
+  min-width: 0;
+  padding: 7px 4px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.die:hover,
+.die:focus-visible {
+  background: color-mix(in srgb, var(--ab) 10%, transparent);
+}
+.die--on {
+  background: color-mix(in srgb, var(--ab) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--ab);
+}
+.die--wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 14px;
+  padding: 7px 12px;
 }
 .die__pic {
   position: relative;
-  width: 42px;
-  height: 42px;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  flex: none;
+  width: 46px;
+  height: 46px;
+  color: var(--ab);
 }
 .die__fill {
   position: absolute;
   inset: 0;
-  color: var(--card);
-  opacity: 0;
-  transition: opacity 0.15s;
+  opacity: 0.16;
 }
-.die:hover .die__fill,
-.die:focus-visible .die__fill,
-.die--on .die__fill {
-  opacity: 1;
+.die__face {
+  position: absolute;
+  right: -10px;
+  bottom: -4px;
+  width: 25px;
+  height: 25px;
+  border: 2px solid rgb(var(--v-theme-surface));
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
 }
 .die--rolling .die__pic {
   animation: roll 0.45s ease-out;
@@ -115,41 +220,91 @@ function roll(tb: RollTable) {
 }
 .die__name {
   max-width: 100%;
-  padding: 0 4px;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
   line-height: 1.2;
   text-align: center;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.die--wide .die__name {
+  text-align: left;
 }
 .rolled {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 10px;
-  height: 44px;
-  flex-shrink: 0;
-  padding: 0 10px;
-  border-radius: 10px;
-  text-align: left;
-  background: color-mix(in srgb, var(--card) 14%, transparent);
+  gap: 12px;
+  height: 86px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ab) 16%, transparent);
 }
 .rolled--empty {
-  opacity: 0.6;
+  font-size: 0.8125rem;
+  opacity: 0.65;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 .rolled__n {
-  font-size: 1.25rem;
+  min-width: 34px;
+  font-size: 2rem;
   font-weight: 800;
-  color: var(--card);
+  line-height: 1;
+  text-align: center;
+  color: var(--ab);
 }
-.rolled__text {
+.rolled__body {
+  flex: 1;
+  min-width: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  font-size: 0.9375rem;
+}
+.rolled__name {
   font-size: 0.8125rem;
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-weight: 700;
+  text-align: left;
+  color: color-mix(in srgb, var(--ab) 80%, rgb(var(--v-theme-on-surface)));
+}
+.who {
+  display: flex;
+  flex: 1;
+  justify-content: space-around;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.who__one {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.who__one:hover,
+.who__one:focus-visible {
+  background: color-mix(in srgb, var(--ab) 25%, transparent);
+}
+/* Too narrow for words beside the number: they go under it */
+@container (max-width: 260px) {
+  .rolled:not(.rolled--empty) {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    height: 148px;
+    gap: 6px 12px;
+  }
+  .rolled .rolled__body {
+    order: 1;
+    flex: 1 0 100%;
+    max-height: 78px;
+  }
+  .rolled__n {
+    flex: 1;
+    text-align: left;
+  }
 }
 </style>

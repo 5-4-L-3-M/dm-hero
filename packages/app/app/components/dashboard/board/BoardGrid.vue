@@ -19,6 +19,9 @@
         {{ freePlace ? $t('dashboardBoards.freePlace') : $t('dashboardBoards.snapUp') }}
         <v-tooltip activator="parent" location="top" max-width="280">{{ $t('dashboardBoards.freePlaceHint') }}</v-tooltip>
       </v-btn>
+      <v-btn v-if="layout.length" size="small" variant="text" :prepend-icon="allLocked ? 'mdi-lock-open-variant-outline' : 'mdi-lock-outline'" @click="lockAll(!allLocked)">
+        {{ allLocked ? $t('dashboardBoards.unlockAll') : $t('dashboardBoards.lockAll') }}
+      </v-btn>
     </div>
     <div v-else-if="loaded && !layout.length" class="board__empty">
       <v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" @click="arranging = true">{{ $t('dashboardBoards.empty') }}</v-btn>
@@ -45,9 +48,12 @@
           :y="c.y"
           :w="c.w"
           :h="c.h"
+          :static="!!c.static"
           :min-w="4"
           :min-h="3"
           drag-allow-from=".drag-handle"
+          @moved="settle(c.i, 'moved')"
+          @resized="settle(c.i, 'resized')"
         >
           <CardFrame
             :title="$t(`dashboardBoards.cards.${c.type}.title`)"
@@ -58,6 +64,9 @@
             :bare="c.type === 'search'"
             :paper="c.type === 'scratchpad'"
             :expandable="CARDS_WITH_MORE.includes(c.type)"
+            :locked="!!c.static"
+            :data-card="c.i"
+            @lock="setLocked(c.i, !c.static)"
             @remove="removeCard(c.i)"
             @show-all="showAll(c.i, $event)"
           >
@@ -87,7 +96,7 @@ import { GridItem, GridLayout } from 'grid-layout-plus'
 import CardFrame from './CardFrame.vue'
 import CardBody from './CardBody.vue'
 import type { SessionRow } from '~/composables/useSessionPlan'
-import { CARD_COLORS, CARD_ICONS, CARD_SIZES, CARD_TYPES, CARDS_WITH_MORE, GRID_COLS, GRID_ROW, mapCardWidth, type CardType, type DashboardCard } from '~~/types/dashboard'
+import { CARD_COLORS, CARD_ICONS, CARD_SIZES, CARD_TYPES, CARDS_WITH_MORE, GRID_COLS, GRID_ROW, besideLocked, freeSpot, mapCardWidth, stopAtLocked, type CardType, type DashboardCard } from '~~/types/dashboard'
 
 /** One arrangeable dashboard: cards on a fine grid, saved per campaign. */
 const props = defineProps<{
@@ -144,7 +153,7 @@ function persist() {
   const board = props.board
   saveTimer = setTimeout(() => {
     saveTimer = null
-    dash.save(board, layout.value.map(({ i, type, x, y, w, h, config }) => ({ i, type, x, y, w, h, ...(config ? { config } : {}) })))
+    dash.save(board, layout.value.map(({ i, type, x, y, w, h, static: locked, config }) => ({ i, type, x, y, w, h, ...(locked ? { static: true } : {}), ...(config ? { config } : {}) })))
   }, 400)
 }
 function onLayoutUpdated() {
@@ -153,10 +162,36 @@ function onLayoutUpdated() {
 
 function addCard(type: CardType) {
   const size = CARD_SIZES[type]
-  const bottom = layout.value.reduce((m, c) => Math.max(m, c.y + c.h), 0)
   let n = 1
   while (layout.value.some(c => c.i === `${type}${n}`)) n++
-  layout.value = [...layout.value, { i: `${type}${n}`, type, x: 0, y: bottom, w: size.w, h: size.h }]
+  layout.value = [...layout.value, { i: `${type}${n}`, type, ...freeSpot(layout.value, size.w, size.h), w: size.w, h: size.h }]
+  persist()
+  // It may have landed out of sight
+  setTimeout(() => {
+    const el = boardEl.value?.querySelector(`[data-card="${type}${n}"]`)
+    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    el?.animate([{ boxShadow: '0 0 0 4px rgb(var(--v-theme-primary))' }, { boxShadow: '0 0 0 4px transparent' }], 1400)
+  }, 250)
+}
+/** Locked cards stay put, whatever is dragged or dropped around them */
+function setLocked(i: string, locked: boolean) {
+  layout.value = layout.value.map(c => (c.i === i ? { ...c, static: locked } : c))
+  persist()
+}
+/** Let go on top of a locked card: it goes right beside it instead of under or over it */
+function settle(i: string, how: 'moved' | 'resized') {
+  // The grid writes the new place down first
+  setTimeout(() => {
+    const c = layout.value.find(x => x.i === i)
+    const change = c && (how === 'moved' ? besideLocked(layout.value, c) : stopAtLocked(layout.value, c))
+    if (!c || !change || Object.entries(change).every(([k, v]) => c[k as 'x'] === v)) return
+    layout.value = layout.value.map(x => (x.i === i ? { ...x, ...change } : x))
+    persist()
+  })
+}
+const allLocked = computed(() => layout.value.length > 0 && layout.value.every(c => c.static))
+function lockAll(locked: boolean) {
+  layout.value = layout.value.map(c => ({ ...c, static: locked }))
   persist()
 }
 function removeCard(i: string) {
@@ -174,10 +209,11 @@ function setConfig(i: string, changes: Record<string, unknown>) {
  * stays, the cards around it aren't pushed, and a size set by hand after that is kept.
  */
 const boardEl = ref<HTMLElement | null>(null)
+useCalmDrag(boardEl, arranging)
 function fitToMap(i: string, { mapId, aspect }: { mapId: number, aspect: number }) {
   const c = layout.value.find(x => x.i === i)
   const width = boardEl.value?.clientWidth
-  if (!c || !width || arranging.value || c.config?.fitted === mapId) return
+  if (!c || !width || arranging.value || c.static || c.config?.fitted === mapId) return
   const w = mapCardWidth(c, layout.value, aspect, width)
   layout.value = layout.value.map(x => (x.i === i ? { ...x, w, config: { ...(x.config ?? {}), fitted: mapId } } : x))
   persist()
