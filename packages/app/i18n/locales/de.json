@@ -3322,7 +3322,6 @@
   },
   "shop": {
     "title": "Laden",
-    "count": "{n} Waren im Angebot",
     "addItem": "Ware hinzufügen",
     "editItem": "Ware bearbeiten",
     "fromItems": "Aus deinen Gegenständen übernehmen (optional)",
@@ -3330,21 +3329,10 @@
     "empty": "Noch nichts im Angebot",
     "emptyHint": "Füge Gegenstände aus deiner Liste oder eigene Waren hinzu.",
     "free": "Gratis",
-    "addToInventory": "Ins Inventar eines Spielers",
-    "sellTitle": "{name} verkaufen",
     "sellTo": "Spieler",
-    "quantity": "Anzahl",
     "priceEach": "Preis pro Stück",
-    "charge": "Geld aus dem Geldbeutel nehmen",
-    "totalCost": "Gesamt",
-    "purseNow": "Geldbeutel jetzt",
-    "purseAfter": "Geldbeutel danach",
     "notEnough": "Nicht genug Münzen",
-    "customNote": "Eigene Waren werden beim ersten Verkauf zu deinen Gegenständen hinzugefügt.",
-    "sold": "Zum Inventar von {name} hinzugefügt",
-    "soldPaid": "Zum Inventar von {name} hinzugefügt · {paid} bezahlt",
     "saveError": "Laden konnte nicht gespeichert werden",
-    "confirmDelete": "{name} aus diesem Laden entfernen?",
     "fields": {
       "name": "Ware",
       "description": "Kurzbeschreibung",
@@ -3367,7 +3355,6 @@
     },
     "blackMarket": {
       "title": "Schwarzmarkt",
-      "hint": "Unter der Theke — nur für Eingeweihte",
       "switch": "Schwarzmarkt (unter der Theke)",
       "toggleHint": "Zeigt, was unter der Theke liegt (neue Einträge landen dort, solange es an ist)",
       "empty": "Noch nichts unter der Theke — was du jetzt hinzufügst, landet hier."
@@ -3377,22 +3364,45 @@
       "placeholder": "z. B. Kontakt zur Diebesgilde, kennt das Passwort",
       "repLock": "Ruf-Sperre (optional): die Gruppe muss mindestens…",
       "who": "Bei NSC, Fraktion oder Ort",
-      "atLeast": "Mindestens",
-      "met": "Die Gruppe erfüllt das",
-      "notMet": "Die Gruppe erfüllt das noch nicht"
+      "atLeast": "Mindestens"
     },
     "buyFrom": {
       "button": "Von Charakter kaufen",
-      "title": "Der Laden kauft Beute",
       "who": "Wer verkauft?",
       "nothing": "Nichts zu verkaufen — das Inventar ist leer.",
       "offer": "Bietet {offer} pro Stück (Wert {value})",
       "noValue": "Kein Wert hinterlegt — Preis eintragen",
       "equipped": "Ausgerüstet",
       "toShelf": "Ins Regal des Ladens legen",
-      "theyGet": "Sie bekommen",
-      "confirm": "Verkaufen",
       "done": "{name} hat {paid} bekommen"
+    },
+    "reallyDelete": "Wirklich löschen?",
+    "service": {
+      "title": "Dienste und Anliegen",
+      "switch": "Ein Dienst oder Anliegen: als Zeile gezeigt, nichts landet in der Tasche"
+    },
+    "deal": {
+      "less": "Preis senken",
+      "more": "Preis erhöhen",
+      "type": "Klicken, um einen Preis einzugeben",
+      "fewer": "Eins weniger",
+      "another": "Eins mehr",
+      "toBag": "In die Tasche",
+      "pick": "Jemanden wählen",
+      "sell": "An {name} verkaufen",
+      "pay": "{name} bezahlt",
+      "buy": "Von {name} kaufen",
+      "purse": "Geldbeutel: {now}, danach {after}",
+      "cheaper": "{pct}% günstiger",
+      "dearer": "{pct}% teurer",
+      "left": "noch {n}",
+      "soldOut": "Ausverkauft",
+      "noValue": "Preis nennen",
+      "editMode": "Bearbeiten",
+      "editHint": "Bearbeiten: Klick ändert etwas, Ziehen sortiert um",
+      "sold": "{name} hat {item} für {paid} gekauft",
+      "paid": "{name} hat {paid} für {item} bezahlt",
+      "given": "{name} hat {item} bekommen"
     }
   },
   "purse": {

@@ -1,503 +1,184 @@
 <template>
-  <div class="pa-2">
-    <div class="d-flex align-center mb-3 ga-2">
-      <div class="text-body-medium text-medium-emphasis">{{ $t('shop.count', { n: items.length }) }}</div>
-      <v-spacer />
-      <v-btn
-        :variant="showSecret ? 'flat' : 'tonal'"
-        :color="showSecret ? 'primary' : undefined"
-        prepend-icon="mdi-incognito"
-        :title="$t('shop.blackMarket.toggleHint')"
-        @click="showSecret = !showSecret"
-      >
-        {{ $t('shop.blackMarket.title') }}
-        <v-chip v-if="secretCount" size="x-small" class="ml-2" variant="tonal">{{ secretCount }}</v-chip>
-      </v-btn>
-      <v-btn variant="tonal" prepend-icon="mdi-hand-coin" @click="openBuy">
-        {{ $t('shop.buyFrom.button') }}
-      </v-btn>
-      <v-btn color="primary" variant="tonal" prepend-icon="mdi-plus" @click="openNew">
-        {{ $t('shop.addItem') }}
-      </v-btn>
-    </div>
-
-    <v-progress-linear v-if="loading" indeterminate class="mb-2" />
-
-    <!-- Prices follow how this place (or its city) feels about the party -->
-    <v-alert v-if="priceAdjust.pct" :type="priceAdjust.pct < 0 ? 'success' : 'warning'" variant="tonal" density="compact" class="mb-3">
-      {{ $t(priceAdjust.pct < 0 ? 'reputation.price.cheaper' : 'reputation.price.dearer', { pct: Math.abs(priceAdjust.pct), from: priceAdjust.from, tier: $t(`reputation.tiers.${priceAdjust.tier}`) }) }}
-    </v-alert>
-
-    <template v-for="section in sections" :key="section.key">
-      <div v-if="section.key === 'secret'" class="black-market-head d-flex align-center ga-2 mt-5 mb-1 px-2">
-        <v-icon size="small">mdi-incognito</v-icon>
-        <span class="font-weight-bold">{{ $t('shop.blackMarket.title') }}</span>
-        <span class="text-body-small text-medium-emphasis">{{ $t('shop.blackMarket.hint') }}</span>
+  <div class="shop">
+    <header class="shop__head">
+      <button v-if="keeper" type="button" class="bare shop__keeper" :aria-label="keeper.name" @click="openEntry('NPC', keeper.id, keeper.name, $event.currentTarget as HTMLElement)" @pointerenter="hover.over('npc', keeper.id, $event.currentTarget as HTMLElement)" @pointerleave="hover.out()">
+        <img v-if="keeper.image" :src="`/uploads/${keeper.image}`" alt="" /><template v-else>{{ keeper.name[0] }}</template>
+      </button>
+      <span v-else class="shop__keeper shop__keeper--none"><v-icon size="26">mdi-store</v-icon></span>
+      <div class="shop__title">
+        <h3 :class="{ shop__place: keeper }">{{ name || $t('shop.title') }}</h3>
+        <span v-if="keeper" class="shop__who">{{ keeper.name }}</span>
+        <span v-if="priceAdjust.pct" class="shop__mood" :class="priceAdjust.pct < 0 ? 'text-success' : 'text-warning'" tabindex="0">
+          <v-icon size="16">{{ priceAdjust.pct < 0 ? 'mdi-tag-heart' : 'mdi-tag-arrow-up' }}</v-icon>{{ $t(priceAdjust.pct < 0 ? 'shop.deal.cheaper' : 'shop.deal.dearer', { pct: Math.abs(priceAdjust.pct) }) }}
+          <v-tooltip activator="parent" location="bottom" max-width="300">{{ $t(priceAdjust.pct < 0 ? 'reputation.price.cheaper' : 'reputation.price.dearer', { pct: Math.abs(priceAdjust.pct), from: priceAdjust.from, tier: $t(`reputation.tiers.${priceAdjust.tier}`) }) }}</v-tooltip>
+        </span>
       </div>
-      <div v-if="section.key === 'secret' && !section.items.length" class="text-body-small text-medium-emphasis px-2 pb-2">{{ $t('shop.blackMarket.empty') }}</div>
-      <v-table v-if="section.items.length > 0" density="comfortable" :class="{ 'black-market': section.key === 'secret' }">
-        <thead>
-          <tr>
-            <th class="icon-col" />
-            <th>{{ $t('shop.fields.name') }}</th>
-            <th class="text-right">{{ $t('shop.fields.weight') }}</th>
-            <th class="text-right">{{ $t('shop.fields.cost') }}</th>
-            <th class="text-center">{{ $t('shop.fields.stock') }}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in section.items" :key="row.id">
-            <td class="icon-col">
-              <!-- The item's picture, or its icon (click to change) -->
-              <button type="button" class="item-icon" :title="$t('icons.change')" @click="openIconPicker(row)">
-                <v-avatar size="46" rounded="lg" :color="CATEGORY_COLORS[row.category ?? 'gear']" variant="tonal">
-                  <v-img v-if="row.item_image && !row.icon" :src="`/uploads/${row.item_image}`" cover />
-                  <SharedGameIcon v-else :name="row.icon_shown" :size="34" />
-                </v-avatar>
-              </button>
-            </td>
-            <td>
-              <div class="py-2">
-                <div class="d-flex align-center flex-wrap ga-2">
-                  <span class="font-weight-medium"><SharedEntityLink v-if="row.item_id" :id="row.item_id" type="item" :name="row.name" /><template v-else>{{ row.name }}</template></span>
-                  <v-chip v-if="row.category" size="x-small" label variant="tonal" :color="CATEGORY_COLORS[row.category]">
-                    {{ $t(`shop.categories.${row.category}`) }}
-                  </v-chip>
-                </div>
-                <div v-if="row.requirement || row.req_subject_id" class="d-flex flex-wrap ga-1 mt-1">
-                  <v-chip v-if="row.requirement" size="x-small" variant="outlined" prepend-icon="mdi-lock-outline">{{ row.requirement }}</v-chip>
-                  <v-chip
-                    v-if="row.req_subject_id && row.req_tier"
-                    size="x-small"
-                    variant="flat"
-                    :color="row.req_met ? 'success' : 'error'"
-                    :prepend-icon="row.req_met ? 'mdi-lock-open-variant' : 'mdi-lock'"
-                    :title="row.req_met ? $t('shop.requirement.met') : $t('shop.requirement.notMet')"
-                  >
-                    {{ row.req_subject_name }} · {{ $t(`reputation.tiers.${row.req_tier}`) }}
-                  </v-chip>
-                </div>
-                <div v-if="row.description" class="text-body-small text-medium-emphasis shop-desc">{{ row.description }}</div>
-              </div>
-            </td>
-            <td class="text-right text-no-wrap">{{ row.weight !== null ? formatWeight(row.weight) : '—' }}</td>
-            <td class="text-right text-no-wrap">
-              <template v-if="priceAdjust.pct && row.price_cp">
-                <span class="text-decoration-line-through text-medium-emphasis mr-1">{{ priceLabel(row) }}</span>
-                <strong :class="priceAdjust.pct < 0 ? 'text-success' : 'text-warning'">{{ formatCoins(adjusted(row.price_cp), denominations) }}</strong>
-              </template>
-              <template v-else>{{ priceLabel(row) }}</template>
-            </td>
-            <td class="text-center">{{ row.stock ?? '∞' }}</td>
-            <td class="text-right text-no-wrap">
-              <v-btn
-                icon="mdi-cart-plus"
-                size="small"
-                variant="text"
-                color="primary"
-                :title="$t('shop.addToInventory')"
-                :disabled="row.stock === 0"
-                @click="openSell(row)"
-              />
-              <v-btn icon="mdi-pencil" size="small" variant="text" :title="$t('common.edit')" @click="openEdit(row)" />
-              <v-btn icon="mdi-delete" size="small" variant="text" color="error" :title="$t('common.delete')" @click="remove(row)" />
-            </td>
-          </tr>
-        </tbody>
-      </v-table>
+      <div class="shop__tools">
+        <button v-for="b in tools" :key="b.key" type="button" class="bare tool tool--wide" :class="{ 'tool--on': b.on }" :aria-label="b.label" :aria-pressed="b.on" @click="b.go">
+          <v-icon size="22">{{ b.icon }}</v-icon>
+          <span v-if="b.count" class="tool__count">{{ b.count }}</span>
+          <v-tooltip activator="parent" location="bottom" max-width="260">{{ b.label }}</v-tooltip>
+        </button>
+        <v-menu location="bottom end">
+          <template #activator="{ props: menu }">
+            <button v-bind="menu" type="button" class="bare tool tool--narrow" :class="{ 'tool--on': tools.some(b => b.on) }" :aria-label="$t('common.moreActions')"><v-icon size="22">mdi-dots-horizontal</v-icon></button>
+          </template>
+          <v-list density="compact">
+            <v-list-item v-for="b in tools" :key="b.key" :prepend-icon="b.icon" :title="b.short" :active="b.on" @click="b.go" />
+          </v-list>
+        </v-menu>
+        <button type="button" class="bare tool tool--add" :aria-label="$t('shop.addItem')" @click="openForm(null)">
+          <v-icon size="24">mdi-plus</v-icon>
+          <v-tooltip activator="parent" location="bottom">{{ $t('shop.addItem') }}</v-tooltip>
+        </button>
+      </div>
+    </header>
+
+    <v-progress-linear v-if="loading && !items.length" indeterminate class="mb-2" />
+
+    <!-- The party sells its loot here -->
+    <template v-if="mode === 'buy'">
+      <div class="shop__line"><v-icon size="18">mdi-hand-coin</v-icon>{{ $t('shop.buyFrom.who') }}</div>
+      <ShopFaces v-model="who" :party="party" :purses="purses" :denoms="denominations" class="shop__faces" />
+      <div v-if="who && !offers.length" class="shop__none">{{ $t('shop.buyFrom.nothing') }}</div>
+      <div v-else-if="who" class="shop__grid">
+        <ShopCard
+          v-for="o in offers"
+          :key="o.relation_id"
+          :name="o.name"
+          :icon="o.icon_shown"
+          :image="o.image"
+          :price="o.offer_cp"
+          :note="o.offer_cp === null ? $t('shop.deal.noValue') : null"
+          :denoms="denominations"
+          :label="o.name"
+          :hint="o.value_cp === null ? $t('shop.buyFrom.noValue') : $t('shop.buyFrom.offer', { offer: formatCoins(o.offer_cp ?? 0, denominations), value: formatCoins(o.value_cp, denominations) })"
+          :on="offer?.relation_id === o.relation_id"
+          @pick="pickOffer(o, $event)"
+        >
+          <span v-if="o.quantity > 1 || o.equipped" class="mark"><v-icon v-if="o.equipped" size="14" :aria-label="$t('shop.buyFrom.equipped')">mdi-shield-sword</v-icon><template v-if="o.quantity > 1">×{{ o.quantity }}</template></span>
+        </ShopCard>
+      </div>
     </template>
 
-    <div v-if="!sorted.length && !loading" class="text-center text-medium-emphasis py-8">
-      <v-icon size="48" class="mb-2">mdi-store-outline</v-icon>
-      <div class="text-title-medium">{{ $t('shop.empty') }}</div>
-      <div class="text-body-medium">{{ $t('shop.emptyHint') }}</div>
-    </div>
+    <template v-else>
+      <section v-for="part in parts" :key="part.key" :class="{ shop__under: part.secret }">
+        <div v-if="part.title" class="shop__line"><v-icon size="18">{{ part.icon }}</v-icon>{{ part.title }}</div>
+        <div v-if="part.secret && !part.items.length" class="shop__none">{{ $t('shop.blackMarket.empty') }}</div>
+        <draggable :model-value="part.items" item-key="id" :disabled="mode !== 'edit'" :animation="160" :group="`shop-${locationId}`" :sort="true" ghost-class="ware-ghost" :class="part.rows ? 'shop__rows' : 'shop__grid'" @update:model-value="reorder(part.key, $event)">
+          <template #item="{ element: row }: { element: ShopItem }">
+            <ShopCard
+              :name="row.name"
+              :icon="row.icon_shown"
+              :image="row.icon ? null : row.item_image"
+              :price="row.price_cp === null ? null : adjusted(row.price_cp)"
+              :was="priceAdjust.pct ? row.price_cp : null"
+              :note="row.price_note"
+              :denoms="denominations"
+              :label="`${row.name}, ${priceLabel(row)}`"
+              :row="part.rows"
+              :on="mode === 'sell' && selling?.id === row.id"
+              :left="row.stock === null ? null : row.stock ? $t('shop.deal.left', { n: row.stock }) : $t('shop.deal.soldOut')"
+              :sold-out="row.stock === 0"
+              :editing="mode === 'edit'"
+              @pick="pick(row, $event)"
+            >
+              <template v-if="row.requirement || row.req_subject_id || RARE[row.category ?? 'gear']" #default>
+                <span v-if="row.requirement || row.req_subject_id" class="mark" :class="row.req_met === null ? '' : row.req_met ? 'text-success' : 'text-error'"><v-icon size="15">{{ row.req_met ? 'mdi-lock-open-variant' : 'mdi-lock' }}</v-icon></span>
+                <span v-if="RARE[row.category ?? 'gear']" class="mark mark--rare" :style="{ color: tone(RARE[row.category!]!) }"><v-icon size="15">mdi-creation</v-icon></span>
+              </template>
+              <template v-if="hasHint(row)" #hint>
+                <div v-if="row.category && row.category !== 'gear'"><b>{{ $t(`shop.categories.${row.category}`) }}</b></div>
+                <div v-if="row.description" class="shop__hint">{{ row.description }}</div>
+                <div v-if="lockText(row)">{{ lockText(row) }}</div>
+                <div v-if="row.weight">{{ formatWeight(row.weight) }}</div>
+              </template>
+            </ShopCard>
+          </template>
+        </draggable>
+      </section>
 
-    <SharedGameIconPicker
-      v-model="iconPickerOpen"
-      :item-name="iconRow?.name ?? ''"
-      :current="iconRow?.icon ?? null"
-      :guess="!iconRow ? 'swap-bag' : iconRow.icon ? guessShopIcon(iconRow.name, iconRow.category) : iconRow.icon_shown"
-      @pick="saveIcon"
-    />
+      <div v-if="!items.length && !loading" class="shop__none shop__none--big">
+        <v-icon size="44">mdi-store-outline</v-icon>
+        <b>{{ $t('shop.empty') }}</b>
+        {{ $t('shop.emptyHint') }}
+      </div>
+    </template>
 
-    <!-- Add / edit an item -->
-    <v-dialog v-model="editOpen" max-width="600">
-      <v-card :title="form.id ? $t('shop.editItem') : $t('shop.addItem')">
-        <v-card-text>
-          <v-autocomplete
-            v-if="!form.id"
-            v-model="copyFromItemId"
-            :items="availableItems"
-            item-title="name"
-            item-value="id"
-            :label="$t('shop.fromItems')"
-            :hint="$t('shop.fromItemsHint')"
-            persistent-hint
-            prepend-inner-icon="mdi-treasure-chest"
-            clearable
-            variant="outlined"
-            density="comfortable"
-            class="mb-4"
-            @update:model-value="copyFromItem"
-          />
-          <v-text-field v-model="form.name" :label="$t('shop.fields.name')" variant="outlined" density="comfortable" />
-          <v-textarea
-            v-model="form.description"
-            :label="$t('shop.fields.description')"
-            rows="2"
-            auto-grow
-            variant="outlined"
-            density="comfortable"
-          />
-          <v-row dense>
-            <v-col cols="6">
-              <v-select
-                v-model="form.category"
-                :items="categoryOptions"
-                :label="$t('shop.fields.category')"
-                clearable
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col cols="6">
-              <v-text-field
-                v-model.number="form.weight"
-                :label="$t('shop.fields.weight')"
-                :suffix="weightUnit"
-                type="number"
-                min="0"
-                step="0.1"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col cols="4">
-              <v-text-field
-                v-model.number="form.priceAmount"
-                :label="$t('shop.fields.cost')"
-                type="number"
-                min="0"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col cols="3">
-              <v-select v-model="form.priceCode" :items="coinCodes" variant="outlined" density="comfortable" />
-            </v-col>
-            <v-col cols="5">
-              <v-text-field
-                v-model="form.priceNote"
-                :label="$t('shop.fields.priceNote')"
-                :placeholder="$t('shop.fields.priceNoteHint')"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col cols="6">
-              <v-text-field
-                v-model.number="form.stock"
-                :label="$t('shop.fields.stock')"
-                :hint="$t('shop.fields.stockHint')"
-                persistent-hint
-                type="number"
-                min="0"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-          </v-row>
+    <!-- Who, for how much, done -->
+    <v-menu v-model="dealOpen" :target="target" :close-on-content-click="false" location="end" offset="10" width="360" max-width="94vw">
+      <ShopDeal v-if="deal" :key="dealKey" v-model="who" :deal="deal" :party="party" :purses="purses" :denoms="denominations" :buying="mode === 'buy'" :busy="saving" @close="dealOpen = false" @go="mode === 'buy' ? confirmBuy($event) : confirmSell($event)" />
+    </v-menu>
 
-          <!-- Under the counter, and what it takes to buy -->
-          <v-switch v-model="form.secret" color="primary" density="compact" hide-details class="mt-2" prepend-icon="mdi-incognito" :label="$t('shop.blackMarket.switch')" />
-          <v-text-field
-            v-model="form.requirement"
-            :label="$t('shop.requirement.label')"
-            :placeholder="$t('shop.requirement.placeholder')"
-            prepend-inner-icon="mdi-lock-outline"
-            variant="outlined"
-            density="comfortable"
-            clearable
-            class="mt-3"
-          />
-          <div class="text-body-small text-medium-emphasis mb-1">{{ $t('shop.requirement.repLock') }}</div>
-          <v-row dense>
-            <v-col cols="7">
-              <v-autocomplete
-                v-model="form.reqSubjectId"
-                :items="repSubjects"
-                item-title="name"
-                item-value="id"
-                :label="$t('shop.requirement.who')"
-                variant="outlined"
-                density="comfortable"
-                clearable
-                hide-details
-              >
-                <template #item="{ props: itemProps, item }">
-                  <v-list-item v-bind="itemProps" :subtitle="$t(`reputation.types.${item.type}`)" />
-                </template>
-              </v-autocomplete>
-            </v-col>
-            <v-col cols="5">
-              <v-select
-                v-model="form.reqTier"
-                :items="tierOptions"
-                :label="$t('shop.requirement.atLeast')"
-                :disabled="!form.reqSubjectId"
-                variant="outlined"
-                density="comfortable"
-                hide-details
-              />
-            </v-col>
-          </v-row>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="editOpen = false">{{ $t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!form.name.trim()" @click="save">
-            {{ $t('common.save') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <ShopItemForm v-model="formOpen" :location-id="locationId" :row="formRow" :secret="showSecret" :denominations="denominations" :currencies="currencies" @saved="load" />
 
-    <!-- Sell to a character -->
-    <v-dialog v-model="sellOpen" max-width="500">
-      <v-card v-if="selling" :title="$t('shop.sellTitle', { name: selling.name })">
-        <v-card-text>
-          <v-select
-            v-model="sell.playerId"
-            :items="playerOptions"
-            item-title="name"
-            item-value="id"
-            :label="$t('shop.sellTo')"
-            variant="outlined"
-            density="comfortable"
-          />
-          <v-row dense>
-            <v-col cols="4">
-              <v-text-field
-                v-model.number="sell.quantity"
-                :label="$t('shop.quantity')"
-                type="number"
-                min="1"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col cols="5">
-              <v-text-field
-                v-model.number="sell.priceAmount"
-                :label="$t('shop.priceEach')"
-                type="number"
-                min="0"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-            <v-col cols="3">
-              <v-select v-model="sell.priceCode" :items="coinCodes" variant="outlined" density="comfortable" />
-            </v-col>
-          </v-row>
-          <v-switch v-model="sell.charge" :label="$t('shop.charge')" color="primary" hide-details density="compact" />
-
-          <v-alert
-            v-if="sell.playerId && purse"
-            :type="sell.charge && !purseAfter ? 'error' : 'info'"
-            variant="tonal"
-            density="compact"
-            class="mt-3"
-          >
-            <div>{{ $t('shop.totalCost') }}: <strong>{{ formatCoins(saleTotal, denominations) }}</strong></div>
-            <div>{{ $t('shop.purseNow') }}: {{ formatCoins(purseTotal(purse, denominations), denominations) }}</div>
-            <div v-if="sell.charge && purseAfter">
-              {{ $t('shop.purseAfter') }}: <strong>{{ formatCoins(purseTotal(purseAfter, denominations), denominations) }}</strong>
-            </div>
-            <div v-else-if="sell.charge">{{ $t('shop.notEnough') }}</div>
-          </v-alert>
-          <div v-if="!selling.item_id" class="text-body-small text-medium-emphasis mt-2">{{ $t('shop.customNote') }}</div>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="sellOpen = false">{{ $t('common.cancel') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="saving" :disabled="!canSell" @click="confirmSell">
-            {{ $t('shop.addToInventory') }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <!-- The shop buys from a character: coin into their purse, item onto the shelf -->
-    <v-dialog v-model="buyOpen" max-width="620" scrollable>
-      <v-card>
-        <v-card-title class="d-flex align-center"><v-icon class="mr-2">mdi-hand-coin</v-icon>{{ $t('shop.buyFrom.title') }}</v-card-title>
-        <v-card-text style="max-height: 70vh">
-          <v-select
-            v-model="buy.playerId"
-            :items="playerOptions"
-            item-title="name"
-            item-value="id"
-            :label="$t('shop.buyFrom.who')"
-            variant="outlined"
-            density="comfortable"
-            hide-details
-            class="mb-3"
-          />
-          <div v-if="buy.playerId && !offers.length" class="text-body-medium text-medium-emphasis">{{ $t('shop.buyFrom.nothing') }}</div>
-          <v-list v-else-if="buy.playerId" density="compact" class="pa-0">
-            <template v-for="o in offers" :key="o.relation_id">
-              <v-list-item :active="buy.relationId === o.relation_id" rounded @click="pickOffer(o)">
-                <v-list-item-title>{{ o.name }} <span v-if="o.quantity > 1" class="text-medium-emphasis">×{{ o.quantity }}</span></v-list-item-title>
-                <v-list-item-subtitle>
-                  <template v-if="o.offer_cp !== null">{{ $t('shop.buyFrom.offer', { offer: formatCoins(o.offer_cp, denominations), value: formatCoins(o.value_cp ?? 0, denominations) }) }}</template>
-                  <template v-else>{{ $t('shop.buyFrom.noValue') }}</template>
-                </v-list-item-subtitle>
-                <template #append>
-                  <v-icon v-if="o.equipped" size="small" class="text-medium-emphasis" :title="$t('shop.buyFrom.equipped')">mdi-shield-sword</v-icon>
-                </template>
-              </v-list-item>
-              <div v-if="buy.relationId === o.relation_id" class="px-4 pb-3">
-                <v-row dense class="mt-1">
-                  <v-col cols="3">
-                    <v-text-field v-model.number="buy.quantity" :label="$t('shop.quantity')" type="number" min="1" :max="o.quantity" variant="outlined" density="compact" hide-details />
-                  </v-col>
-                  <v-col cols="5">
-                    <v-text-field v-model.number="buy.priceAmount" :label="$t('shop.priceEach')" type="number" min="0" variant="outlined" density="compact" hide-details />
-                  </v-col>
-                  <v-col cols="4">
-                    <v-select v-model="buy.priceCode" :items="coinCodes" variant="outlined" density="compact" hide-details />
-                  </v-col>
-                </v-row>
-                <v-switch v-model="buy.addToStock" :label="$t('shop.buyFrom.toShelf')" color="primary" density="compact" hide-details />
-                <div class="d-flex align-center mt-1">
-                  <span class="text-body-medium">{{ $t('shop.buyFrom.theyGet') }} <strong>{{ formatCoins(buyTotal, denominations) }}</strong></span>
-                  <v-spacer />
-                  <v-btn color="primary" variant="flat" :loading="saving" prepend-icon="mdi-hand-coin" @click="confirmBuy">{{ $t('shop.buyFrom.confirm') }}</v-btn>
-                </div>
-              </div>
-            </template>
-          </v-list>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn variant="text" @click="buyOpen = false">{{ $t('common.close') }}</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <v-snackbar v-model="doneOpen" :timeout="9000" location="bottom">
+      {{ doneText }}
+      <template #actions><v-btn color="primary" variant="text" @click="takeBack">{{ $t('story.run.undo') }}</v-btn></template>
+    </v-snackbar>
   </div>
 </template>
 
 <script setup lang="ts">
-import {
-  bestUnit,
-  formatCoins,
-  payFromPurse,
-  purseTotal,
-  toBaseUnits,
-  type Denomination,
-  type Purse,
-} from '~~/types/coins'
-import {
-  isShopCategory,
-  SHOP_CATEGORIES,
-  sortShopItems,
-  type ShopCategory,
-  type ShopItem,
-  type ShopSaleResult,
-} from '~~/types/shop'
-import { guessShopIcon } from '~~/types/shopIcons'
-import { tiersFor, type RepSubjectType } from '~~/types/reputation'
+import draggable from 'vuedraggable'
+import type { DealTerms } from '~/components/shop/Deal.vue'
+import { formatCoins, type Denomination, type Purse } from '~~/types/coins'
+import type { PeopleAt } from '~~/types/entity-peek'
+import { firstName } from '~~/types/names'
+import type { SellOffer, ShopItem, ShopSaleResult } from '~~/types/shop'
 
-const props = defineProps<{ locationId: number }>()
+/** A shop: its things as cards. Tap one, tap a face, sold. */
+const props = defineProps<{ locationId: number, name?: string }>()
 
 const { t } = useI18n()
-const entitiesStore = useEntitiesStore()
 const campaignStore = useCampaignStore()
 const snackbarStore = useSnackbarStore()
-const { weightUnit, formatWeight, weightToDisplay, weightFromDisplay } = useUnits()
+const partyStore = usePartyStore()
+const hover = useHoverCardStore()
+const openEntry = useOpenEntry()
+const tone = useThemeTone()
+const { version } = useLiveRefresh()
+const { formatWeight } = useUnits()
 
-const CATEGORY_COLORS: Record<ShopCategory, string> = {
-  gear: 'grey',
-  common: 'blue-grey',
-  uncommon: 'green',
-  rare: 'blue',
-  very_rare: 'purple',
-  legendary: 'orange',
-  lore: 'amber-darken-2',
-}
-
-interface CurrencyRow {
-  id: number
-  code: string
-  exchange_rate: number
-  is_default: number
-}
+/** Magic things get a sparkle in the color of how rare they are */
+const RARE: Record<string, string> = { common: '#a9b7c9', uncommon: '#5fb878', rare: '#5b9be6', very_rare: '#a873e0', legendary: '#e8933f' }
 
 const items = ref<ShopItem[]>([])
-const currencies = ref<CurrencyRow[]>([])
+const currencies = ref<{ id: number, code: string, exchange_rate: number, is_default: number }[]>([])
+const people = ref<PeopleAt>({ here: [], tied: [] })
 const loading = ref(false)
 const saving = ref(false)
-
-const sorted = computed(() => sortShopItems(items.value))
-// On the shelf, then under the counter (black market)
-const sections = computed(() => [
-  { key: 'shelf', items: sorted.value.filter(i => !i.secret) },
-  { key: 'secret', items: sorted.value.filter(i => i.secret) },
-].filter(x => x.key === 'shelf' || showSecret.value))
-// Black market toggle: shows what's under the counter; new items added meanwhile go there too
-const showSecret = ref(false)
-const secretCount = computed(() => items.value.filter(i => i.secret).length)
 const denominations = computed<Denomination[]>(() =>
   currencies.value
     .map(c => ({ code: c.code, rate: c.exchange_rate, isDefault: c.is_default === 1 }))
     .sort((a, b) => b.rate - a.rate),
 )
-const coinCodes = computed(() => denominations.value.map(d => d.code))
-const mainCode = computed(() => denominations.value.find(d => d.isDefault)?.code ?? coinCodes.value[0] ?? 'GP')
-const categoryOptions = computed(() => SHOP_CATEGORIES.map(c => ({ value: c, title: t(`shop.categories.${c}`) })))
-const availableItems = computed(() =>
-  (entitiesStore.items ?? [])
-    .filter(i => !i.archived_at)
-    .map(i => ({ id: i.id, name: i.name }))
-    .sort((a, b) => a.name.localeCompare(b.name)),
-)
-const playerOptions = computed(() =>
-  (entitiesStore.players ?? []).map(p => ({ id: p.id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name)),
-)
 
-function priceLabel(row: ShopItem): string {
-  const note = row.price_note ?? ''
-  if (row.price_cp === null) return note || '—'
-  if (row.price_cp === 0) return note ? `${t('shop.free')} ${note}` : t('shop.free')
-  return [formatCoins(row.price_cp, denominations.value), note].filter(Boolean).join(' ')
-}
-
-// --- icons ---------------------------------------------------------------
-const iconPickerOpen = ref(false)
-const iconRow = ref<ShopItem | null>(null)
-function openIconPicker(row: ShopItem) {
-  iconRow.value = row
-  iconPickerOpen.value = true
-}
-async function saveIcon(icon: string | null) {
-  if (!iconRow.value) return
-  await $fetch(`/api/shop-items/${iconRow.value.id}`, { method: 'PATCH', body: { icon } })
-  await load()
-}
+// Whoever runs it: its owner, wherever they are now, else the first with a position there. A market of many stalls has nobody on top
+const keeper = computed(() => {
+  const { here, tied } = people.value
+  const owner = [...here, ...tied].find(p => p.status !== 'dead' && p.roles.some(r => /\b(owner|proprietor|inhaber|besitzer)/i.test(r)))
+  const working = here.filter(p => p.roles.length)
+  return owner ?? (working.length > 3 ? undefined : working[0]) ?? (here.length === 1 ? here[0] : undefined)
+})
+const party = computed(() => partyStore.party.map(p => ({ id: p.id, name: firstName(p.name), image: p.image_url })))
 
 async function load() {
   const campaignId = campaignStore.activeCampaignIdNumber
+  const id = props.locationId
   loading.value = true
   try {
-    const [shop, coins] = await Promise.all([
-      $fetch<ShopItem[]>(`/api/locations/${props.locationId}/shop`),
-      campaignId ? $fetch<CurrencyRow[]>('/api/currencies', { query: { campaignId } }) : Promise.resolve([]),
+    const [shop, coins, who, price] = await Promise.all([
+      $fetch<ShopItem[]>(`/api/locations/${id}/shop`),
+      campaignId ? $fetch<typeof currencies.value>('/api/currencies', { query: { campaignId } }) : Promise.resolve([]),
+      $fetch<PeopleAt>(`/api/links/people/${id}` as string).catch(() => ({ here: [], tied: [] })),
+      campaignId ? $fetch<typeof priceAdjust.value>('/api/reputation/price', { query: { campaignId, locationId: id } }).catch(() => NO_ADJUST) : Promise.resolve(NO_ADJUST),
     ])
+    if (id !== props.locationId) return
     items.value = shop
     currencies.value = coins
+    people.value = who
+    priceAdjust.value = price
   }
   catch (error) {
     console.error('Failed to load shop:', error)
@@ -507,297 +188,419 @@ async function load() {
   }
 }
 
-// ---- Add / edit ----
-const editOpen = ref(false)
-const copyFromItemId = ref<number | null>(null)
-const form = ref(blankForm())
-
-function blankForm() {
-  return {
-    id: null as number | null,
-    item_id: null as number | null,
-    name: '',
-    description: '',
-    category: null as ShopCategory | null,
-    weight: null as number | null,
-    priceAmount: null as number | null,
-    priceCode: 'GP',
-    priceNote: '',
-    stock: null as number | null,
-    secret: false,
-    requirement: '' as string | null,
-    reqSubjectId: null as number | null,
-    reqTier: null as string | null,
+// ---- What the page shows ----
+const mode = ref<'sell' | 'edit' | 'buy'>('sell')
+// Black market toggle: shows what's under the counter; new items added meanwhile go there too
+const showSecret = ref(false)
+const secretCount = computed(() => items.value.filter(i => i.secret).length)
+function toggle(to: 'edit' | 'buy') {
+  dealOpen.value = false
+  mode.value = mode.value === to ? 'sell' : to
+  if (mode.value === 'buy') {
+    loadPurses()
+    loadOffers()
   }
 }
-
-function openNew() {
-  form.value = { ...blankForm(), priceCode: mainCode.value, secret: showSecret.value }
-  copyFromItemId.value = null
-  editOpen.value = true
-}
-
-function openEdit(row: ShopItem) {
-  const price = row.price_cp === null ? null : bestUnit(row.price_cp, denominations.value)
-  form.value = {
-    id: row.id,
-    item_id: row.item_id,
-    name: row.name,
-    description: row.description ?? '',
-    category: row.category,
-    weight: weightToDisplay(row.weight),
-    priceAmount: price?.amount ?? null,
-    priceCode: price?.code ?? mainCode.value,
-    priceNote: row.price_note ?? '',
-    stock: row.stock,
-    secret: row.secret,
-    requirement: row.requirement ?? '',
-    reqSubjectId: row.req_subject_id,
-    reqTier: row.req_tier,
-  }
-  editOpen.value = true
-}
-
-function copyFromItem(id: number | null) {
-  const item = (entitiesStore.items ?? []).find(i => i.id === id)
-  if (!item) {
-    form.value.item_id = null
-    return
-  }
-  const meta = (item.metadata ?? {}) as Record<string, unknown>
-  const currency = currencies.value.find(c => c.id === meta.currency_id)
-  const firstParagraph = (item.description ?? '').split(/\n\s*\n/)[0]?.trim() ?? ''
-  form.value = {
-    ...form.value,
-    item_id: item.id,
-    name: item.name,
-    description: firstParagraph.length > 240 ? `${firstParagraph.slice(0, 237)}...` : firstParagraph,
-    category: isShopCategory(meta.rarity) ? meta.rarity : 'gear',
-    weight: typeof meta.weight === 'number' ? weightToDisplay(meta.weight) : form.value.weight,
-    priceAmount: typeof meta.value === 'number' ? meta.value : form.value.priceAmount,
-    priceCode: currency?.code ?? mainCode.value,
-  }
-}
-
-function numberOrNull(value: unknown): number | null {
-  return value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value)
-}
-
-async function save() {
-  const f = form.value
-  const amount = numberOrNull(f.priceAmount)
-  const body = {
-    name: f.name,
-    description: f.description,
-    category: f.category,
-    weight: weightFromDisplay(numberOrNull(f.weight)),
-    price_cp: amount === null ? null : toBaseUnits(amount, f.priceCode, denominations.value),
-    price_note: f.priceNote,
-    stock: numberOrNull(f.stock),
-    item_id: f.item_id,
-    secret: f.secret,
-    requirement: f.requirement ?? null,
-    req_subject_id: f.reqSubjectId,
-    req_tier: f.reqSubjectId ? f.reqTier : null,
-  }
-  saving.value = true
-  try {
-    if (f.id) await $fetch(`/api/shop-items/${f.id}`, { method: 'PATCH', body })
-    else await $fetch(`/api/locations/${props.locationId}/shop`, { method: 'POST', body })
-    editOpen.value = false
-    await load()
-  }
-  catch (error) {
-    console.error('Failed to save shop item:', error)
-    snackbarStore.error(t('shop.saveError'))
-  }
-  finally {
-    saving.value = false
-  }
-}
-
-async function remove(row: ShopItem) {
-  if (!window.confirm(t('shop.confirmDelete', { name: row.name }))) return
-  await $fetch(`/api/shop-items/${row.id}`, { method: 'DELETE' })
-  await load()
-}
-
-// ---- Sell to a character ----
-const sellOpen = ref(false)
-const selling = ref<ShopItem | null>(null)
-const purse = ref<Purse | null>(null)
-const sell = ref({ playerId: null as number | null, quantity: 1, priceAmount: 0, priceCode: 'GP', charge: true })
-
-const saleTotal = computed(() =>
-  toBaseUnits(Number(sell.value.priceAmount) || 0, sell.value.priceCode, denominations.value)
-  * Math.max(1, Math.floor(Number(sell.value.quantity) || 1)),
-)
-const purseAfter = computed(() => (purse.value ? payFromPurse(purse.value, saleTotal.value, denominations.value) : null))
-const canSell = computed(() => {
-  const s = sell.value
-  if (!selling.value || !s.playerId || !(Number(s.quantity) >= 1)) return false
-  if (selling.value.stock !== null && selling.value.stock < Number(s.quantity)) return false
-  return !s.charge || saleTotal.value === 0 || purseAfter.value !== null
+const tools = computed(() => [
+  { key: 'secret', icon: 'mdi-incognito', on: showSecret.value, count: secretCount.value, short: t('shop.blackMarket.title'), label: t('shop.blackMarket.toggleHint'), go: () => (showSecret.value = !showSecret.value) },
+  { key: 'buy', icon: 'mdi-hand-coin', on: mode.value === 'buy', count: 0, short: t('shop.buyFrom.button'), label: t('shop.buyFrom.button'), go: () => toggle('buy') },
+  { key: 'edit', icon: 'mdi-pencil', on: mode.value === 'edit', count: 0, short: t('shop.deal.editMode'), label: t('shop.deal.editHint'), go: () => toggle('edit') },
+])
+const parts = computed(() => {
+  const open = items.value.filter(i => !i.secret)
+  const under = items.value.filter(i => i.secret)
+  const goods = open.filter(i => !i.is_service)
+  const services = open.filter(i => i.is_service)
+  return [
+    { key: 'goods', items: goods, rows: false, secret: false, title: '', icon: '' },
+    { key: 'services', items: services, rows: true, secret: false, title: goods.length ? t('shop.service.title') : '', icon: 'mdi-hand-heart' },
+    { key: 'secret', items: under, rows: false, secret: true, title: t('shop.blackMarket.title'), icon: 'mdi-incognito' },
+  ].filter(p => (p.secret ? showSecret.value : p.items.length || mode.value === 'edit'))
 })
 
-const priceAdjust = ref<{ pct: number, tier: string | null, from: string | null }>({ pct: 0, tier: null, from: null })
-async function loadPriceAdjust() {
-  const campaignId = campaignStore.activeCampaignIdNumber
-  if (!campaignId) return
-  priceAdjust.value = await $fetch<typeof priceAdjust.value>('/api/reputation/price', { query: { campaignId, locationId: props.locationId } }).catch(() => ({ pct: 0, tier: null, from: null }))
+/** Dragged: into another order, or from the cards to the services and under the counter */
+async function reorder(key: string, list: ShopItem[]) {
+  const moved = list.filter(i => (key === 'secret' ? !i.secret : i.secret || i.is_service !== (key === 'services')))
+  for (const i of moved) {
+    const change = key === 'secret' ? { secret: true } : { secret: false, service: key === 'services' }
+    Object.assign(i, change, key === 'secret' ? {} : { is_service: key === 'services' })
+    await $fetch(`/api/shop-items/${i.id}`, { method: 'PATCH', body: change }).catch(() => snackbarStore.error(t('shop.saveError')))
+  }
+  const rest = items.value.filter(i => !list.some(x => x.id === i.id))
+  items.value = key === 'goods' ? [...list, ...rest] : key === 'secret' ? [...rest, ...list] : [...rest.filter(i => !i.secret), ...list, ...rest.filter(i => i.secret)]
+  await $fetch('/api/shop/order' as string, { method: 'POST', body: { locationId: props.locationId, ids: items.value.map(i => i.id) } }).catch(() => snackbarStore.error(t('shop.saveError')))
 }
-watch(() => props.locationId, loadPriceAdjust, { immediate: true })
+
+// Prices follow how this place (or its city) feels about the party
+const NO_ADJUST = { pct: 0, tier: null as string | null, from: null as string | null }
+const priceAdjust = ref(NO_ADJUST)
 const adjusted = (cp: number) => Math.max(0, Math.round(cp * (1 + priceAdjust.value.pct / 100)))
 
-function openSell(row: ShopItem) {
-  const price = bestUnit(adjusted(row.price_cp ?? 0), denominations.value)
-  selling.value = row
-  sell.value = { ...sell.value, quantity: 1, priceAmount: price.amount, priceCode: price.code, charge: true }
-  sellOpen.value = true
-  loadPurse()
+function priceLabel(row: ShopItem): string {
+  const price = row.price_cp === null ? '' : row.price_cp === 0 ? t('shop.free') : formatCoins(adjusted(row.price_cp), denominations.value)
+  return [price, row.price_note].filter(Boolean).join(' ')
+}
+function lockText(row: ShopItem): string {
+  const rep = row.req_subject_id && row.req_tier ? `${row.req_subject_name}: ${t(`reputation.tiers.${row.req_tier}`)}` : ''
+  return [row.requirement, rep].filter(Boolean).join(' · ')
+}
+const hasHint = (row: ShopItem) => !!(row.description || row.weight || lockText(row) || (row.category && row.category !== 'gear'))
+
+// ---- Add / edit ----
+const formOpen = ref(false)
+const formRow = ref<ShopItem | null>(null)
+function openForm(row: ShopItem | null) {
+  dealOpen.value = false
+  formRow.value = row
+  formOpen.value = true
 }
 
-async function loadPurse() {
-  purse.value = null
-  if (!sell.value.playerId) return
-  const result = await $fetch<{ coins: Purse }>(`/api/players/${sell.value.playerId}/coins`)
-  purse.value = result.coins
-}
-
-watch(() => sell.value.playerId, () => {
-  if (sellOpen.value) loadPurse()
+// ---- One thing changes hands ----
+const who = ref<number | null>(null)
+const purses = ref<Record<number, Purse>>({})
+const dealOpen = ref(false)
+const dealKey = ref(0)
+const target = ref<HTMLElement>()
+const deal = ref<DealTerms | null>(null)
+const selling = ref<ShopItem | null>(null)
+const offers = ref<SellOffer[]>([])
+const offer = ref<SellOffer | null>(null)
+watch(dealOpen, (on) => {
+  if (!on) selling.value = offer.value = null
 })
 
-async function confirmSell() {
-  if (!selling.value || !canSell.value) return
-  const s = sell.value
+async function loadPurses() {
+  const all = await Promise.all(party.value.map(p => $fetch<{ coins: Purse }>(`/api/players/${p.id}/coins`).then(r => [p.id, r.coins] as const).catch(() => null)))
+  purses.value = Object.fromEntries(all.filter(x => x !== null))
+}
+function show(d: DealTerms, el: HTMLElement) {
+  deal.value = d
+  target.value = el
+  dealKey.value++
+  dealOpen.value = true
+  loadPurses()
+}
+async function pick(row: ShopItem, el: HTMLElement) {
+  if (mode.value === 'edit') return openForm(row)
+  if (row.stock === 0) return
+  const lock = lockText(row)
+  show({
+    name: row.name,
+    icon: row.icon_shown,
+    image: row.icon ? null : row.item_image,
+    item_id: row.item_id,
+    text: row.description,
+    note: row.price_note,
+    lock: lock ? { text: lock, met: row.req_met } : null,
+    price: row.price_cp === null ? null : adjusted(row.price_cp),
+    max: row.stock ?? 99,
+    keep: !row.is_service,
+  }, el)
+  await nextTick()
+  selling.value = row
+}
+async function pickOffer(o: SellOffer, el: HTMLElement) {
+  show({ name: o.name, icon: o.icon_shown, image: o.image, item_id: o.item_id, price: o.offer_cp, max: o.quantity, keep: true }, el)
+  await nextTick()
+  offer.value = o
+}
+
+/** Said at the bottom for a while, with a way back */
+const doneOpen = ref(false)
+const doneText = ref('')
+let undo: (() => Promise<unknown>) | null = null
+function done(text: string, back: () => Promise<unknown>) {
+  dealOpen.value = false
+  doneText.value = text
+  undo = back
+  doneOpen.value = true
+}
+async function takeBack() {
+  const back = undo
+  undo = null
+  doneOpen.value = false
+  if (!back) return
+  try {
+    await back()
+  }
+  catch {
+    snackbarStore.error(t('shop.saveError'))
+  }
+  await Promise.all([load(), loadPurses(), loadOffers()])
+}
+/** Coins as they were, unless the purse has changed since: then only the amount goes back */
+async function restorePurse(id: number, before: Purse, after: Purse) {
+  const { coins } = await $fetch<{ coins: Purse }>(`/api/players/${id}/coins`)
+  const back = Object.fromEntries(Object.keys(coins).map(c => [c, Math.max(0, (coins[c] ?? 0) + (before[c] ?? 0) - (after[c] ?? 0))]))
+  await $fetch(`/api/players/${id}/coins`, { method: 'PUT', body: { coins: back } })
+}
+
+async function confirmSell({ each, count, keep }: { each: number, count: number, keep: boolean }) {
+  const row = selling.value
+  const id = who.value
+  if (!row || !id || saving.value) return
+  const locationId = props.locationId
+  const before = purses.value[id]
   saving.value = true
   try {
-    const result = await $fetch<ShopSaleResult>(`/api/shop-items/${selling.value.id}/sell`, {
-      method: 'POST',
-      body: {
-        playerId: s.playerId,
-        quantity: s.quantity,
-        priceEachCp: toBaseUnits(Number(s.priceAmount) || 0, s.priceCode, denominations.value),
-        charge: s.charge,
-      },
+    const r = await $fetch<ShopSaleResult>(`/api/shop-items/${row.id}/sell`, { method: 'POST', body: { playerId: id, quantity: count, priceEachCp: each, toBag: keep } })
+    const name = party.value.find(p => p.id === id)?.name ?? ''
+    done(t(r.paid_cp ? (keep ? 'shop.deal.sold' : 'shop.deal.paid') : 'shop.deal.given', { name, item: count > 1 ? `${row.name} ×${count}` : row.name, paid: formatCoins(r.paid_cp, denominations.value) }), async () => {
+      if (r.item_id) {
+        const { offers: bag } = await $fetch<{ offers: SellOffer[] }>('/api/shop/offers', { query: { locationId, playerId: id } })
+        const mine = bag.find(o => o.item_id === r.item_id)
+        if (mine) await $fetch('/api/shop/buy', { method: 'POST', body: { locationId, playerId: id, relationId: mine.relation_id, quantity: count, priceEachCp: 0, addToStock: false } })
+      }
+      if (row.stock !== null) await $fetch(`/api/shop-items/${row.id}`, { method: 'PATCH', body: { stock: (items.value.find(i => i.id === row.id)?.stock ?? 0) + count } })
+      if (before) await restorePurse(id, before, r.purse)
     })
-    const player = playerOptions.value.find(p => p.id === s.playerId)?.name ?? ''
-    snackbarStore.success(
-      result.paid_cp > 0
-        ? t('shop.soldPaid', { name: player, paid: formatCoins(result.paid_cp, denominations.value) })
-        : t('shop.sold', { name: player }),
-    )
-    sellOpen.value = false
     await load()
   }
   catch (error) {
-    console.error('Failed to sell item:', error)
-    const message = (error as { data?: { message?: string } })?.data?.message
-    snackbarStore.error(message === 'Not enough coin' ? t('shop.notEnough') : t('shop.saveError'))
+    fail(error)
   }
   finally {
     saving.value = false
   }
 }
-
-// ---- Reputation lock: who, and how much they must like the party ----
-const story = useStoryBoardStore()
-const repSubjects = computed(() => story.entities
-  .filter(e => e.type === 'NPC' || e.type === 'Faction' || e.type === 'Location')
-  .map(e => ({ id: e.id, name: e.name, type: e.type as RepSubjectType })))
-const tierOptions = computed(() => {
-  const subj = repSubjects.value.find(x => x.id === form.value.reqSubjectId)
-  return subj ? tiersFor(subj.type).map(tier => ({ value: tier.key, title: t(`reputation.tiers.${tier.key}`) })).slice(1) : []
-})
-watch(() => form.value.reqSubjectId, () => {
-  if (form.value.reqSubjectId && !tierOptions.value.some(o => o.value === form.value.reqTier)) form.value.reqTier = tierOptions.value.find(o => ['friendly', 'liked'].includes(o.value))?.value ?? null
-})
+function fail(error: unknown) {
+  const message = (error as { data?: { message?: string } })?.data?.message
+  snackbarStore.error(message === 'Not enough coin' ? t('shop.notEnough') : message ?? t('shop.saveError'))
+}
 
 // ---- Buy from a character (they sell their loot here) ----
-interface SellOffer { relation_id: number, item_id: number, name: string, quantity: number, equipped: boolean, value_cp: number | null, offer_cp: number | null }
-const buyOpen = ref(false)
-const offers = ref<SellOffer[]>([])
-const buy = ref({ playerId: null as number | null, relationId: null as number | null, quantity: 1, priceAmount: 0, priceCode: 'GP', addToStock: true })
-const buyTotal = computed(() => toBaseUnits(Number(buy.value.priceAmount) || 0, buy.value.priceCode, denominations.value) * Math.max(1, Math.floor(Number(buy.value.quantity) || 1)))
-function openBuy() {
-  buy.value = { ...buy.value, relationId: null }
-  buyOpen.value = true
-  loadOffers()
-}
 async function loadOffers() {
-  offers.value = []
-  if (!buy.value.playerId) return
-  const r = await $fetch<{ offers: SellOffer[] }>('/api/shop/offers', { query: { locationId: props.locationId, playerId: buy.value.playerId } }).catch(() => ({ offers: [] }))
-  offers.value = r.offers
+  const id = who.value
+  if (!id || mode.value !== 'buy') {
+    offers.value = []
+    return
+  }
+  const r = await $fetch<{ offers: SellOffer[] }>('/api/shop/offers', { query: { locationId: props.locationId, playerId: id } }).catch(() => ({ offers: [] }))
+  if (who.value === id) offers.value = r.offers
 }
-watch(() => buy.value.playerId, () => {
-  buy.value.relationId = null
-  if (buyOpen.value) loadOffers()
-})
-function pickOffer(o: SellOffer) {
-  const price = bestUnit(o.offer_cp ?? 0, denominations.value)
-  buy.value = { ...buy.value, relationId: o.relation_id, quantity: 1, priceAmount: price.amount, priceCode: price.code }
-}
-async function confirmBuy() {
-  const b = buy.value
-  if (!b.playerId || !b.relationId) return
+watch(who, loadOffers)
+async function confirmBuy({ each, count, keep }: { each: number, count: number, keep: boolean }) {
+  const o = offer.value
+  const id = who.value
+  if (!o || !id || saving.value) return
   saving.value = true
   try {
-    const r = await $fetch<{ paid_cp: number }>('/api/shop/buy', {
-      method: 'POST',
-      body: { locationId: props.locationId, playerId: b.playerId, relationId: b.relationId, quantity: b.quantity, priceEachCp: toBaseUnits(Number(b.priceAmount) || 0, b.priceCode, denominations.value), addToStock: b.addToStock },
-    })
-    const player = playerOptions.value.find(p => p.id === b.playerId)?.name ?? ''
-    snackbarStore.success(t('shop.buyFrom.done', { name: player, paid: formatCoins(r.paid_cp, denominations.value) }))
-    buy.value.relationId = null
-    await Promise.all([loadOffers(), load()])
+    const r = await $fetch<{ paid_cp: number }>('/api/shop/buy', { method: 'POST', body: { locationId: props.locationId, playerId: id, relationId: o.relation_id, quantity: count, priceEachCp: each, addToStock: keep } })
+    dealOpen.value = false
+    snackbarStore.success(t('shop.buyFrom.done', { name: party.value.find(p => p.id === id)?.name ?? '', paid: formatCoins(r.paid_cp, denominations.value) }))
+    await Promise.all([loadOffers(), loadPurses(), load()])
   }
   catch (error) {
-    snackbarStore.error((error as { data?: { message?: string } })?.data?.message ?? t('shop.saveError'))
+    fail(error)
   }
   finally {
     saving.value = false
   }
 }
 
-onMounted(() => {
-  const campaignId = campaignStore.activeCampaignIdNumber
-  story.load(campaignId)
-  if (campaignId) {
-    entitiesStore.fetchItems(campaignId)
-    entitiesStore.fetchPlayers(campaignId)
-  }
-})
-
-watch(() => props.locationId, load, { immediate: true })
+watch(() => props.locationId, () => {
+  items.value = []
+  mode.value = 'sell'
+  showSecret.value = dealOpen.value = false
+  load()
+}, { immediate: true })
+watch(version, load)
 </script>
 
 <style scoped>
-.icon-col {
-  width: 62px;
-  padding-right: 0 !important;
+.shop {
+  padding: 8px;
+  container-type: inline-size;
 }
-.item-icon {
-  display: block;
-  border: 0;
-  background: none;
-  padding: 0;
-  cursor: pointer;
+.shop__head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
 }
-.item-icon:hover {
-  filter: brightness(1.2);
+.shop__keeper {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border: 3px solid rgb(var(--v-theme-success));
+  border-radius: 50%;
+  font-size: 22px;
+  font-weight: 700;
+  background: rgba(var(--v-theme-on-surface), 0.1);
 }
-.black-market-head {
-  border-top: 1px dashed rgba(var(--v-theme-on-surface), 0.25);
-  padding-top: 12px;
+.shop__keeper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
 }
-.black-market {
-  background: rgba(0, 0, 0, 0.28) !important;
+.shop__keeper--none {
+  border-color: rgba(var(--v-theme-on-surface), 0.2);
+}
+.shop__title {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.shop__title h3 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.shop__who {
+  font-size: 14px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+.shop__mood {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.shop__who + .shop__mood {
+  margin-left: 10px;
+}
+.shop__tools {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.tool {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  color: rgba(var(--v-theme-on-surface), 0.8);
+}
+.tool:hover {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+.tool--on {
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.18);
+}
+.tool--narrow {
+  display: none;
+}
+.tool--add {
+  margin-left: 4px;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
+}
+.tool--add:hover {
+  background: rgb(var(--v-theme-primary));
+  filter: brightness(1.08);
+}
+.tool__count {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  min-width: 16px;
+  padding: 0 4px;
   border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
 }
-.shop-desc {
-  max-width: 420px;
-  white-space: pre-line;
+.shop__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 12px;
+  align-items: start;
+  min-height: 24px;
+}
+.shop__rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 10px;
+  align-items: start;
+  min-height: 24px;
+}
+.shop__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), 0.72);
+}
+.shop__faces {
+  max-width: 520px;
+  margin-bottom: 18px;
+}
+.shop__under {
+  margin-top: 20px;
+  padding: 0 14px 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.26);
+}
+.v-theme--light .shop__under {
+  background: rgba(0, 0, 0, 0.07);
+}
+.shop__under .shop__line {
+  margin-top: 0;
+  padding-top: 13px;
+}
+.shop__none {
+  font-size: 14px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+.shop__none--big {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 32px 8px;
+  text-align: center;
+}
+.shop__hint {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  background: rgba(var(--v-theme-background), 0.88);
+}
+.mark--rare {
+  margin-left: auto;
+}
+.ware-ghost {
+  opacity: 0.35;
+}
+@container (max-width: 520px) {
+  .tool--wide {
+    display: none;
+  }
+  .tool--narrow {
+    display: grid;
+  }
+  .shop__title h3 {
+    font-size: 18px;
+  }
+  .shop__keeper {
+    width: 48px;
+    height: 48px;
+  }
+  .shop__grid {
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 10px;
+  }
 }
 </style>

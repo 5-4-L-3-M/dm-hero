@@ -3322,7 +3322,6 @@
   },
   "shop": {
     "title": "Shop",
-    "count": "{n} items for sale",
     "addItem": "Add item",
     "editItem": "Edit item",
     "fromItems": "Copy from your Items (optional)",
@@ -3330,21 +3329,10 @@
     "empty": "Nothing for sale yet",
     "emptyHint": "Add items from your Items list or make custom ones.",
     "free": "Free",
-    "addToInventory": "Add to a player's inventory",
-    "sellTitle": "Sell {name}",
     "sellTo": "Player",
-    "quantity": "Quantity",
     "priceEach": "Price each",
-    "charge": "Take the money from their purse",
-    "totalCost": "Total",
-    "purseNow": "Purse now",
-    "purseAfter": "Purse after",
     "notEnough": "Not enough coin",
-    "customNote": "Custom items are added to your Items list the first time they're sold.",
-    "sold": "Added to {name}'s inventory",
-    "soldPaid": "Added to {name}'s inventory · paid {paid}",
     "saveError": "Couldn't save the shop",
-    "confirmDelete": "Remove {name} from this shop?",
     "fields": {
       "name": "Item",
       "description": "Short description",
@@ -3367,7 +3355,6 @@
     },
     "blackMarket": {
       "title": "Black market",
-      "hint": "Under the counter — only for those in the know",
       "switch": "Black market (under the counter)",
       "toggleHint": "Show what is under the counter (new items go there while it is on)",
       "empty": "Nothing under the counter yet — items you add now go here."
@@ -3377,22 +3364,45 @@
       "placeholder": "e.g. Thieves Guild contact, knows the password",
       "repLock": "Reputation lock (optional): the party must be at least…",
       "who": "With NPC, faction or place",
-      "atLeast": "At least",
-      "met": "The party meets this",
-      "notMet": "The party doesn't meet this yet"
+      "atLeast": "At least"
     },
     "buyFrom": {
       "button": "Buy from a character",
-      "title": "The shop buys loot",
       "who": "Who's selling?",
       "nothing": "Nothing to sell — their inventory is empty.",
       "offer": "Offers {offer} each (worth {value})",
       "noValue": "No value set — name a price",
       "equipped": "Equipped",
       "toShelf": "Put it on the shop's shelf",
-      "theyGet": "They get",
-      "confirm": "Sell",
       "done": "{name} got {paid}"
+    },
+    "reallyDelete": "Really delete?",
+    "service": {
+      "title": "Services and asks",
+      "switch": "A service or an ask: shown as a row, and nothing goes into a bag"
+    },
+    "deal": {
+      "less": "Lower the price",
+      "more": "Raise the price",
+      "type": "Click to type a price",
+      "fewer": "One less",
+      "another": "One more",
+      "toBag": "Into their bag",
+      "pick": "Pick someone",
+      "sell": "Sell to {name}",
+      "pay": "{name} pays",
+      "buy": "Buy from {name}",
+      "purse": "Purse: {now} to {after}",
+      "cheaper": "{pct}% cheaper",
+      "dearer": "{pct}% dearer",
+      "left": "{n} left",
+      "soldOut": "Sold out",
+      "noValue": "name a price",
+      "editMode": "Edit",
+      "editHint": "Edit: click a thing to change it, drag to reorder",
+      "sold": "{name} bought {item} for {paid}",
+      "paid": "{name} paid {paid} for {item}",
+      "given": "{name} got {item}"
     }
   },
   "purse": {

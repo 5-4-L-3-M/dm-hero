@@ -12,6 +12,7 @@ const RULES: Array<[RegExp, string]> = [
   [/\bring\b/, 'diamond-ring'],
   [/gemstone/, 'gems'],
   [/trinket|curio/, 'jigsaw-box'],
+  [/ferry|\bboats?\b|rowboat/, 'sailboat'],
   // Potions, poisons, alchemy
   [/healing|heal/, 'health-potion'],
   [/mind reading/, 'magic-potion'],
@@ -183,4 +184,25 @@ export function guessShopIcon(name: string, category: string | null, has: (icon:
     if (hit) return hit
   }
   return BY_CATEGORY[category ?? 'gear'] ?? 'swap-bag'
+}
+
+/** What a thing's picture is drawn in, by what it is; anything else keeps one of a few colors of its own */
+const TINTS: Array<[RegExp, string]> = [
+  [/jar|honey/, '#e2b84f'],
+  [/health|heart|fire|flame|bomb|meat|ruby/, '#e0647a'],
+  [/poison|skull|crystal|orb|wand|wizard|rune|magic|spell|tarot|sparkles/, '#a48be0'],
+  [/vial|flask|potion|cloak|donkey|direction|map|compass|return/, '#7fc9a0'],
+  [/herb|wheat|plant|leaf|leather|knapsack|backpack/, '#8fbf5f'],
+  [/first-aid|mug|teapot|bread|meal|brandy|pipe|saddle|horse|donkey|boot|wagon/, '#dd9560'],
+  [/flower|perfume|necklace|earring|cloth|robe|sewing|wine|lips/, '#e08fbc'],
+  [/coin|beer|candle|lantern|torch|key|trophy|wanted|crown|ring|holy|scroll|purse|note/, '#e2b84f'],
+  [/water|bath|bed|bunk|boat|sail|ship|gem|pearl|book|ink|quill|bag|talk|swap/, '#62b5dc'],
+  [/sword|dagger|axe|hammer|anvil|shield|mail|plate|bow|arrow|bullet|gun|stone|tomb|lock|house|iron/, '#a9b7c9'],
+]
+const LEFT_OVER = ['#62b5dc', '#7fc9a0', '#e2b84f', '#e08fbc', '#a48be0', '#dd9560']
+
+export function iconTint(icon: string): string {
+  const hit = TINTS.find(([re]) => re.test(icon))
+  if (hit) return hit[1]
+  return LEFT_OVER[[...icon].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % LEFT_OVER.length]!
 }

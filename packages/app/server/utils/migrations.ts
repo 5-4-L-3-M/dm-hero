@@ -4116,6 +4116,27 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 106: player board backgrounds, captions, colors, posters and shape')
     },
   },
+  {
+    version: 107,
+    name: 'shop_services_and_order',
+    up: (db) => {
+      const there = db.prepare('PRAGMA table_info(shop_items)').all() as { name: string }[]
+      // NULL = guessed from the price
+      if (!there.some(c => c.name === 'service')) db.exec('ALTER TABLE shop_items ADD COLUMN service INTEGER')
+      // The app used to group by kind when showing a shop. That order is now the shop's own, so it can be dragged
+      const kinds = ['gear', 'common', 'uncommon', 'rare', 'very_rare', 'legendary', 'lore']
+      const rows = db.prepare('SELECT id, location_id, category, sort_order FROM shop_items').all() as { id: number, location_id: number, category: string | null, sort_order: number }[]
+      const rank = (c: string | null) => Math.max(0, kinds.indexOf(c ?? 'gear'))
+      rows.sort((a, b) => a.location_id - b.location_id || rank(a.category) - rank(b.category) || a.sort_order - b.sort_order || a.id - b.id)
+      const set = db.prepare('UPDATE shop_items SET sort_order = ? WHERE id = ?')
+      let at = 0
+      rows.forEach((r, i) => {
+        at = i && rows[i - 1]!.location_id === r.location_id ? at + 1 : 0
+        set.run(at, r.id)
+      })
+      console.log('✅ Migration 107: shop services and order')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

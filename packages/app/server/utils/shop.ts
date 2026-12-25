@@ -12,7 +12,7 @@ import {
 import { serializeInventoryNotes } from '~~/types/inventory'
 import { priceAdjustment } from './reputation'
 import { tiersFor } from '~~/types/reputation'
-import { isShopCategory, type ShopItem, type ShopItemInput, type ShopSaleResult } from '~~/types/shop'
+import { guessService, isShopCategory, type SellOffer, type ShopItem, type ShopItemInput, type ShopSaleResult } from '~~/types/shop'
 import { getInventoryEntries } from './inventory'
 
 /** Thrown for bad input / not found; endpoints turn it into an HTTP error. */
@@ -22,15 +22,16 @@ export class ShopError extends Error {
   }
 }
 
-interface ShopItemRow extends Omit<ShopItem, 'category' | 'secret' | 'req_met' | 'icon_shown'> {
+interface ShopItemRow extends Omit<ShopItem, 'category' | 'secret' | 'req_met' | 'icon_shown' | 'service' | 'is_service'> {
   category: string | null
   secret: number
+  service: number | null
   campaign_id: number
 }
 
 const SHOP_COLUMNS = `s.id, s.location_id, s.item_id, s.name, s.description, s.category, s.weight, s.price_cp, s.price_note, s.stock, s.sort_order,
   s.secret, s.requirement, s.req_subject_id, s.req_tier, re.name AS req_subject_name, ret.name AS req_subject_type, l.campaign_id,
-  s.icon, it.image_url AS item_image`
+  s.icon, s.service, it.image_url AS item_image`
 const SHOP_FROM = `shop_items s
   JOIN entities l ON l.id = s.location_id
   LEFT JOIN entities it ON it.id = s.item_id AND it.deleted_at IS NULL
@@ -55,6 +56,8 @@ function toShopItem(db: Database.Database, row: ShopItemRow): ShopItem {
     ...rest,
     category: isShopCategory(row.category) ? row.category : null,
     secret: !!row.secret,
+    service: row.service === null ? null : !!row.service,
+    is_service: row.service === null ? guessService(row) : !!row.service,
     req_subject_name: row.req_subject_id ? row.req_subject_name : null,
     req_subject_type: row.req_subject_id ? row.req_subject_type : null,
     req_met: requirementMet(db, row),
@@ -142,6 +145,7 @@ export function shopItemValues(db: Database.Database, input: ShopItemInput, { re
   if (input.price_note !== undefined) values.price_note = optionalText(input.price_note)
   if (input.stock !== undefined) values.stock = optionalNumber(input.stock, 'Stock', { integer: true })
   if (input.secret !== undefined) values.secret = input.secret ? 1 : 0
+  if (input.service !== undefined) values.service = input.service === null ? null : input.service ? 1 : 0
   if (input.icon !== undefined) values.icon = /^[a-z0-9-]{1,60}$/.test(String(input.icon ?? '')) ? String(input.icon) : null
   if (input.requirement !== undefined) values.requirement = optionalText(input.requirement)?.slice(0, 120) ?? null
   if (input.req_subject_id !== undefined) {
@@ -182,6 +186,14 @@ export function updateShopItem(db: Database.Database, id: number, input: ShopIte
   return getShopItem(db, id)!
 }
 
+/** The order the DM dragged things into; anything not named keeps its place after them */
+export function orderShopItems(db: Database.Database, locationId: number, ids: number[]) {
+  const known = (db.prepare('SELECT id FROM shop_items WHERE location_id = ? ORDER BY sort_order, id').all(locationId) as { id: number }[]).map(r => r.id)
+  const first = [...new Set(ids.map(Number))].filter(id => known.includes(id))
+  const set = db.prepare('UPDATE shop_items SET sort_order = ? WHERE id = ?')
+  db.transaction(() => [...first, ...known.filter(id => !first.includes(id))].forEach((id, at) => set.run(at, id)))()
+}
+
 /** The Items-list entry a shop row sells (creates one for custom rows). */
 function ensureItemEntity(db: Database.Database, row: ShopItem, campaignId: number, denoms: Denomination[]): number {
   if (row.item_id && getEntityCampaignId(db, row.item_id, 'Item') !== null) return row.item_id
@@ -213,6 +225,8 @@ export interface SellOptions {
   priceEachCp?: number | null
   /** Take the money out of the character's purse (default true) */
   charge?: boolean
+  /** Put it into the character's bag (default true); false = a service: only paid */
+  toBag?: boolean
 }
 
 /** Buy from a shop: pay from the purse, add to the character's inventory, lower stock. */
@@ -242,21 +256,24 @@ export function sellShopItem(db: Database.Database, options: SellOptions): ShopS
       purse = after
     }
 
-    const itemId = ensureItemEntity(db, row, campaignId, denoms)
-    const existing = getInventoryEntries(db, options.playerId).find(e => e.item_id === itemId)
-    if (existing) {
-      db.prepare('UPDATE entity_relations SET notes = ? WHERE id = ?').run(
-        serializeInventoryNotes({ quantity: existing.quantity + quantity, equipped: existing.equipped, text: existing.text, missing: existing.missing }),
-        existing.relation_id,
-      )
-    }
-    else {
-      db.prepare('INSERT INTO entity_relations (from_entity_id, to_entity_id, relation_type, notes) VALUES (?, ?, ?, ?)').run(
-        options.playerId,
-        itemId,
-        'bought',
-        serializeInventoryNotes({ quantity, equipped: false, text: null }),
-      )
+    let itemId: number | null = null
+    if (options.toBag !== false) {
+      itemId = ensureItemEntity(db, row, campaignId, denoms)
+      const existing = getInventoryEntries(db, options.playerId).find(e => e.item_id === itemId)
+      if (existing) {
+        db.prepare('UPDATE entity_relations SET notes = ? WHERE id = ?').run(
+          serializeInventoryNotes({ quantity: existing.quantity + quantity, equipped: existing.equipped, text: existing.text, missing: existing.missing }),
+          existing.relation_id,
+        )
+      }
+      else {
+        db.prepare('INSERT INTO entity_relations (from_entity_id, to_entity_id, relation_type, notes) VALUES (?, ?, ?, ?)').run(
+          options.playerId,
+          itemId,
+          'bought',
+          serializeInventoryNotes({ quantity, equipped: false, text: null }),
+        )
+      }
     }
 
     let stock = row.stock
@@ -304,24 +321,13 @@ export function itemValueCp(db: Database.Database, itemId: number, campaignId: n
   return Math.round(value * rate)
 }
 
-export interface SellOffer {
-  relation_id: number
-  item_id: number
-  name: string
-  quantity: number
-  equipped: boolean
-  /** One item's listed worth (base coin), null when the item has no value */
-  value_cp: number | null
-  /** What this shop pays for one: half the value, moved by how they feel about the party */
-  offer_cp: number | null
-}
-
 /** A character's sellable items with this shop's offer for each */
 export function sellOffers(db: Database.Database, locationId: number, playerId: number): { pct: number, offers: SellOffer[] } {
   const campaignId = getEntityCampaignId(db, locationId, 'Location')
   if (campaignId === null) throw new ShopError(404, 'Shop not found')
   if (getEntityCampaignId(db, playerId, 'Player') !== campaignId) throw new ShopError(404, 'Player not found')
   const { pct } = priceAdjustment(db, campaignId, locationId)
+  const picture = db.prepare('SELECT image_url FROM entities WHERE id = ?').pluck()
   const offers = getInventoryEntries(db, playerId)
     .filter(e => !e.missing && e.quantity > 0)
     .map((e) => {
@@ -335,6 +341,8 @@ export function sellOffers(db: Database.Database, locationId: number, playerId: 
         value_cp: value,
         // Friendly shops pay a little more, unfriendly ones less
         offer_cp: value === null ? null : Math.max(0, Math.round((value / 2) * (1 - pct / 100))),
+        image: (picture.get(e.item_id) as string | null | undefined) ?? null,
+        icon_shown: shownIcon(null, e.name, null),
       }
     })
   return { pct, offers }
