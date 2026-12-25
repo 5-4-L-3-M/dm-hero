@@ -9,6 +9,7 @@
 - **Run sheet and "This session's questline" are one card**: each scene has the picture of its place, a number in its quest's color, and the faces in it. A switch in the corner shows the same scenes in order or by quest, with the quest's notes one click away. A dashboard that had the questline card keeps it as a run sheet by quest.
 - **Scene notes you can read**: a scene opens by itself with its place on top. Every heading in the notes is a section with the place's picture and the faces of who is named there, and first names link to their people. Arrows go to the scene before and after.
 - **Roll tables card**: every table is its own soft button in its group's color.
+- **Places on the Tonight page** show as many faces as there is room for, all the same width. If some don't fit, the last spot is a full-size +N that names them when you rest on it.
 
 ## 1.52.0
 
