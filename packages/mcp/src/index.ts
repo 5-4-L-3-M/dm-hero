@@ -776,7 +776,7 @@ server.registerTool('create_encounter', {
 // Story Board: clusters of beats, the sparks shelf, the run sheet (next-session tray)
 // ---------------------------------------------------------------------------
 
-interface BoardBeat { id: number, cluster_id: number | null, title: string, body: string | null, kind: string, status: string, location_name: string | null, tray_order: number | null, skipped?: boolean, played_session_id: number | null, entities: Array<{ id: number, name: string, type: string }> }
+interface BoardBeat { id: number, cluster_id: number | null, title: string, body: string | null, kind: string, status: string, location_name: string | null, tray_order: number | null, skipped?: boolean, run_group?: string | null, run_if?: string | null, played_session_id: number | null, entities: Array<{ id: number, name: string, type: string }> }
 interface Board {
   settings: { color_by: string, party_location_id: number | null }
   storylines: Array<{ id: number, name: string, color: number }>
@@ -798,6 +798,8 @@ function compactBeat(b: BoardBeat) {
     ...(b.entities.length ? { involves: b.entities.map(e => `${e.name} (${e.type} #${e.id})`) } : {}),
     ...(b.tray_order !== null ? { nextSession: true } : {}),
     ...(b.skipped ? { skipped: true } : {}),
+    ...(b.run_group ? { runGroup: b.run_group } : {}),
+    ...(b.run_if ? { runIf: b.run_if } : {}),
   }
 }
 
@@ -861,14 +863,18 @@ server.registerTool('update_story_beat', {
     locationId: z.number().int().positive().nullable().optional(),
     entityIds: z.array(z.number().int().positive()).optional(),
     nextSession: z.boolean().optional(),
+    runGroup: z.enum(['main', 'maybe', 'place']).nullable().optional().describe('Its part of the run sheet: main = what happens (numbered), maybe = only if something happens first (see runIf), place = somewhere to wander into. null = the app works it out from the title.'),
+    runIf: z.string().nullable().optional().describe('For a maybe: the condition, as shown on its label, e.g. "If they go"'),
     skipped: z.boolean().optional().describe('Skip this scene for now: it stays in its place on the next-session list, greyed out'),
     playedSessionId: z.number().int().positive().optional(),
   },
-}, async ({ beatId, clusterId, locationId, entityIds, nextSession, playedSessionId, ...rest }) => {
+}, async ({ beatId, clusterId, locationId, entityIds, nextSession, playedSessionId, runGroup, runIf, ...rest }) => {
   const changes: Record<string, unknown> = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined))
   if (clusterId !== undefined) changes.cluster_id = clusterId
   if (locationId !== undefined) changes.location_id = locationId
   if (entityIds !== undefined) changes.entity_ids = entityIds
+  if (runGroup !== undefined) changes.run_group = runGroup
+  if (runIf !== undefined) changes.run_if = runIf
   if (nextSession !== undefined) changes.in_tray = nextSession
   if (playedSessionId !== undefined) changes.played_session_id = playedSessionId
   const r = await callApi(`/api/story/beats/${beatId}`, { method: 'PATCH', body: JSON.stringify(changes) })

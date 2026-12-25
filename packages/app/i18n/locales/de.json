@@ -4115,7 +4115,18 @@
         "questNotes": "Notizen zur Quest",
         "arrange": "Reihenfolge ändern",
         "before": "Szene davor",
-        "after": "Szene danach"
+        "after": "Szene danach",
+        "groups": {
+          "main": "Was passiert",
+          "maybe": "Falls…",
+          "place": "Orte zum Umsehen"
+        },
+        "moveTo": "Verschieben nach",
+        "ifLabel": "Was vorher passieren muss",
+        "ifPlaceholder": "Falls sie hingehen",
+        "maybeShort": "Vielleicht",
+        "openSide": "Im Seitentab öffnen",
+        "emptyGroup": "Szene hierher ziehen"
       },
       "reputation": {
         "title": "Ruf",

@@ -46,7 +46,10 @@
         {{ allOpen ? $t('story.tray.foldAll') : $t('story.tray.openAll') }}
       </v-btn>
     </div>
-    <template v-for="beat in store.tray" :key="beat.id">
+    <template v-for="(beat, i) in listed" :key="beat.id">
+      <h3 v-if="runGroupOf(beat) !== (listed[i - 1] && runGroupOf(listed[i - 1]!))" class="run-group" :style="{ color: groupTone(runGroupOf(beat)) }">
+        <v-icon size="20">{{ RUN_GROUP_LOOK[runGroupOf(beat)].icon }}</v-icon>{{ $t(`dashboardBoards.cards.nextSession.groups.${runGroupOf(beat)}`) }}
+      </h3>
       <!-- Short row: click to open the full card -->
       <div
         v-if="!isOpen(beat.id)"
@@ -58,9 +61,10 @@
         @click="toggleOpen(beat.id)"
         @keydown.enter="toggleOpen(beat.id)"
       >
-        <span class="run-row__num">{{ num.get(beat.id) }}</span>
+        <span class="run-row__num">{{ numbers.get(beat.id) }}</span>
         <v-icon size="small" class="run-row__icon">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
         <span class="run-row__title">{{ beat.title }}</span>
+        <v-chip v-if="runGroupOf(beat) === 'maybe' && beat.run_if" size="x-small" variant="tonal" :style="{ color: groupTone('maybe') }">{{ beat.run_if }}</v-chip>
         <v-chip v-if="beat.skipped" size="x-small" variant="outlined">{{ $t('story.run.skippedTag') }}</v-chip>
         <span class="run-row__who">{{ [clusterName(beat), whoOf(beat)].filter(Boolean).join(' · ') }}</span>
         <span v-for="c in store.clocksOfBeat(beat.id)" :key="c.id" class="run-row__clock">
@@ -68,14 +72,15 @@
           <v-tooltip activator="parent" location="top">{{ c.label }} · {{ c.clock_filled }} / {{ c.clock_size }}</v-tooltip>
         </span>
         <!-- Put it where it happens in the session -->
-        <v-btn icon variant="text" size="x-small" :disabled="num.get(beat.id) === 1" @click.stop="move(beat, -1)">
+        <v-btn icon variant="text" size="x-small" :disabled="!neighbor(beat, -1)" @click.stop="move(beat, -1)">
           <v-icon>mdi-arrow-up</v-icon>
           <v-tooltip activator="parent" location="top">{{ $t('story.run.moveUp') }}</v-tooltip>
         </v-btn>
-        <v-btn icon variant="text" size="x-small" :disabled="num.get(beat.id) === store.tray.length" @click.stop="move(beat, 1)">
+        <v-btn icon variant="text" size="x-small" :disabled="!neighbor(beat, 1)" @click.stop="move(beat, 1)">
           <v-icon>mdi-arrow-down</v-icon>
           <v-tooltip activator="parent" location="top">{{ $t('story.run.moveDown') }}</v-tooltip>
         </v-btn>
+        <RunMove :beat="beat" />
         <v-btn icon variant="text" size="small" @click.stop="store.setSkipped(beat, !beat.skipped)">
           <v-icon>{{ beat.skipped ? 'mdi-restore' : 'mdi-debug-step-over' }}</v-icon>
           <v-tooltip activator="parent" location="top">{{ beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow') }}</v-tooltip>
@@ -91,7 +96,7 @@
       <v-card v-else class="mb-2 run-beat" :style="{ '--beat-color': colorCss(beatColor(beat)) }" variant="outlined">
         <div class="pa-3">
           <div class="d-flex align-center ga-2 mb-1">
-            <span class="run-num">{{ num.get(beat.id) }}</span>
+            <span v-if="numbers.has(beat.id)" class="run-num">{{ numbers.get(beat.id) }}</span>
             <v-icon size="small">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
             <span class="text-title-medium font-weight-bold run-title cursor-pointer" @click="toggleOpen(beat.id)">{{ beat.title }}</span>
             <v-spacer />
@@ -179,10 +184,11 @@ import StoryClocks from './StoryClocks.vue'
 import StorySessionWrap from './StorySessionWrap.vue'
 import StoryClockTile from './StoryClockTile.vue'
 import type { RepSubjectType } from '~~/types/reputation'
-import { BEAT_KIND_ICONS, clusterColor, colorCss, NO_COLOR, type StoryBeat } from '~~/types/story'
+import { BEAT_KIND_ICONS, clusterColor, colorCss, NO_COLOR, RUN_GROUPS, type StoryBeat } from '~~/types/story'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { toPreviewType } from '~/stores/entityTabs'
-import { trayNumbers } from '~/utils/storyTray'
+import RunMove from '~/components/dashboard/board/RunMove.vue'
+import { RUN_GROUP_LOOK } from '~/utils/runGroups'
 import { runOf, type RunSession } from '~~/types/session-run'
 
 /** The next-session tray as a clean run sheet: read it at the table, tick beats off as they happen. */
@@ -211,7 +217,13 @@ const sessionOptions = computed(() => {
 })
 const partyLocation = computed(() => store.locations.find(l => l.id === store.settings.party_location_id) ?? null)
 
-const num = computed(() => trayNumbers(store.tray))
+// What happens, the maybes, the places: each in your order
+const { parts, numbers, colorOf: groupTone, runGroupOf } = useRunGroups()
+const listed = computed(() => RUN_GROUPS.flatMap(g => parts.value[g]))
+function neighbor(beat: StoryBeat, dir: -1 | 1) {
+  const part = parts.value[runGroupOf(beat)]
+  return part[part.indexOf(beat) + dir]
+}
 const clusterOf = (beat: StoryBeat) => (beat.cluster_id ? store.clusters.find(c => c.id === beat.cluster_id) ?? null : null)
 const clusterName = (beat: StoryBeat) => clusterOf(beat)?.title ?? ''
 const beatColor = (beat: StoryBeat) => {
@@ -273,12 +285,12 @@ async function markPlayed(beat: StoryBeat) {
   await store.updateBeat(beat.id, sessionId.value ? { played_session_id: sessionId.value } : { status: 'played', in_tray: false })
 }
 
-/** Move a beat one place up or down in the session order */
+/** Move a beat one place up or down in its part of the run sheet */
 async function move(beat: StoryBeat, dir: -1 | 1) {
   const ids = store.tray.map(b => b.id)
   const i = ids.indexOf(beat.id)
-  const j = i + dir
-  if (i < 0 || j < 0 || j >= ids.length) return
+  const j = ids.indexOf(neighbor(beat, dir)?.id ?? -1)
+  if (i < 0 || j < 0) return
   ;[ids[i], ids[j]] = [ids[j]!, ids[i]!]
   await store.saveOrder({ tray: ids })
 }
@@ -310,6 +322,13 @@ async function restore(beat: StoryBeat) {
 </script>
 
 <style scoped>
+.run-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 8px;
+  font-size: 1rem;
+}
 .run-people {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));

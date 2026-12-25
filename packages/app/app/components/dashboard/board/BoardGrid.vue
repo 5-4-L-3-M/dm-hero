@@ -77,7 +77,7 @@
       <!-- "Show all": the same card, with everything on it -->
       <SharedSidePage v-if="opened" :key="opened.i" :model-value="true" :title="$t(`dashboardBoards.cards.${opened.type}.title`)" :icon="CARD_ICONS[opened.type]" :color="CARD_COLORS[opened.type]" @update:model-value="v => { if (!v) openedId = null }">
         <CardFrame
-          :key="`${opened.i}-${openedAt}`"
+          :key="`${opened.i}-${openedTimes}`"
           full
           :focus="openedAt"
           :title="$t(`dashboardBoards.cards.${opened.type}.title`)"
@@ -225,10 +225,15 @@ async function resetBoard() {
 
 const openedId = ref<string | null>(null)
 const openedAt = ref<string | number | null>(null)
+const openedTimes = ref(0)
+const tabs = useEntityTabsStore()
 const opened = computed(() => layout.value.find(c => c.i === openedId.value) ?? null)
 function showAll(i: string, focus: string | number | null) {
   openedAt.value = focus
   openedId.value = i
+  // Asked for again: start over there, and in front of whatever tab is open by now
+  openedTimes.value++
+  tabs.showPage()
 }
 </script>
 

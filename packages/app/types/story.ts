@@ -111,6 +111,10 @@ export interface StoryCluster {
   clock_label?: string | null
 }
 
+/** The run sheet's three parts: what happens, what might, and places to wander into */
+export const RUN_GROUPS = ['main', 'maybe', 'place'] as const
+export type RunGroup = typeof RUN_GROUPS[number]
+
 export interface StoryBeat {
   id: number
   cluster_id: number | null // null = on the sparks shelf
@@ -127,6 +131,10 @@ export interface StoryBeat {
   archived: boolean
   /** Set aside for tonight: greyed out on the session list, but still there */
   skipped?: boolean
+  /** Its part of the run sheet, once chosen by hand (null = worked out from its title) */
+  run_group?: RunGroup | null
+  /** What has to happen first: "If they go" */
+  run_if?: string | null
   /** The Tonight page list it was moved to by hand (null = it sorts itself) */
   tonight_block_id?: number | null
   entities: LinkedEntity[]

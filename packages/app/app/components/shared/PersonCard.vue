@@ -30,7 +30,9 @@
         <span v-for="(l, i) in lines[s.key]!.split('\n')" :key="i" class="d-block"><SharedFormattedInline :parts="parseInline(l)" /></span>
       </button>
     </div>
-    <div v-if="empty.length" class="person__add">
+    <!-- Written in plain sentences on their page; there it already stands below -->
+    <SharedFormattedText v-if="play && !plain && !editing" :text="play" class="person__play" />
+    <div v-if="empty.length && (!play || editing)" class="person__add">
       <button v-for="s in empty" :key="s.key" type="button" class="bare person__chip" :style="{ '--slot': s.color }" @click="edit(s.key)">+ {{ s.label }}</button>
     </div>
     <SharedNotYet :entity-id="id" :can-add="!!plain" class="person__notyet" />
@@ -50,6 +52,7 @@ onMounted(() => store.load(campaign.activeCampaignIdNumber))
 
 const lines = computed(() => store.cards[props.id] ?? {})
 const editing = ref<string | null>(null)
+const play = computed(() => (Object.values(lines.value).some(Boolean) ? '' : store.plays[props.id] ?? ''))
 const draft = ref('')
 const shown = computed(() => store.slots.filter(s => lines.value[s.key] || editing.value === s.key))
 const empty = computed(() => store.slots.filter(s => !lines.value[s.key] && editing.value !== s.key))
@@ -86,6 +89,10 @@ async function save() {
   min-width: 0;
   font-weight: 700;
   text-decoration: none;
+}
+.person__play {
+  font-size: 14px;
+  line-height: 1.45;
 }
 .person__line {
   display: flex;

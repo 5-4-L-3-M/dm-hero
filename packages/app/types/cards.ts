@@ -31,6 +31,8 @@ export interface NotYet {
 export interface CardData {
   slots: CardSlot[]
   cards: Record<number, CardLines>
+  /** How to play the ones without card lines, from their description */
+  plays: Record<number, string>
   notYet: NotYet[]
 }
 
@@ -89,6 +91,23 @@ export function cardFromDescription(text: string | null | undefined, slots: Card
     return line.slice(0, hits[0]!.index! + hits[0]![1]!.trimEnd().length).trimEnd()
   })
   return { lines, rest: rest.join('\n').replace(/\n{3,}/g, '\n\n').trim() }
+}
+
+/** Longer than this and it's their story, not a note on how to play them */
+const PLAY_MAX = 320
+const isBullet = (l: string) => /^\s*[-*•]\s+/.test(l)
+
+/**
+ * A description written as "who they are", a blank line, "how to play them", and maybe
+ * a few bullets ("- **Wants** to win"): the second part and its bullets, for their card.
+ */
+export function playFromDescription(text: string | null | undefined): string {
+  const blocks = (text ?? '').replace(/\r/g, '').split(/\n\s*\n/).map(b => b.trim()).filter(Boolean)
+  const [first, ...more] = (blocks[1] ?? '').split('\n')
+  // A heading or a "Label: ..." list is something else
+  if (!first || first.length > PLAY_MAX || isBullet(first) || /^#|:$/.test(first) || HEADING.test(first) || /^\p{Lu}[^\s:]*(?:\s[^\s:]+)?:\s/u.test(first) || !more.every(isBullet)) return ''
+  const after = blocks[2]?.split('\n') ?? []
+  return [first, ...(more.length || !after.every(isBullet) ? more : after)].join('\n')
 }
 
 const HEADING = /^[^\p{Ll}]*\p{Lu}[^\p{Ll}]*$/u

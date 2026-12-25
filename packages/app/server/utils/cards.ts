@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import { MAX_CARD_LINE, addLine, cardFromDescription, cardsFromScene, cleanSlots, type CardData, type CardLines, type CardSlot, type NotYet } from '../../types/cards'
+import { MAX_CARD_LINE, addLine, cardFromDescription, cardsFromScene, cleanSlots, playFromDescription, type CardData, type CardLines, type CardSlot, type NotYet } from '../../types/cards'
 
 /** A small per-campaign list or setting, kept as JSON */
 export function getOption(db: Database.Database, campaignId: number, key: string): unknown {
@@ -42,11 +42,16 @@ export function getCards(db: Database.Database, campaignId: number): CardData {
     WHERE e.campaign_id = ? AND e.deleted_at IS NULL
   `).all(campaignId) as Array<{ id: number, description: string | null, lines: string | null }>
   const cards: CardData['cards'] = {}
+  const plays: CardData['plays'] = {}
   for (const r of rows) {
     const lines = { ...cardFromDescription(r.description, slots).lines, ...(parse(r.lines) ?? {}) as CardLines }
     if (Object.values(lines).some(Boolean)) cards[r.id] = lines
+    else {
+      const play = playFromDescription(r.description)
+      if (play) plays[r.id] = play
+    }
   }
-  return { slots, cards, notYet: getNotYet(db, campaignId) }
+  return { slots, cards, plays, notYet: getNotYet(db, campaignId) }
 }
 
 /**

@@ -8,6 +8,7 @@ export const useCardsStore = defineStore('cards', {
     loaded: false,
     slots: DEFAULT_CARD_SLOTS as CardSlot[],
     cards: {} as Record<number, CardLines>,
+    plays: {} as Record<number, string>,
     notYet: [] as NotYet[],
   }),
 
@@ -18,7 +19,7 @@ export const useCardsStore = defineStore('cards', {
   actions: {
     async load(campaignId: number | null, force = false) {
       if (!campaignId || (this.loaded && this.campaignId === campaignId && !force)) return
-      if (this.campaignId !== campaignId) Object.assign(this, { cards: {}, notYet: [], slots: DEFAULT_CARD_SLOTS })
+      if (this.campaignId !== campaignId) Object.assign(this, { cards: {}, plays: {}, notYet: [], slots: DEFAULT_CARD_SLOTS })
       this.campaignId = campaignId
       this.loaded = true
       const data = await $fetch<CardData>('/api/cards', { query: { campaignId } }).catch(() => null)

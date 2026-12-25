@@ -148,6 +148,12 @@ export const useEntityTabsStore = defineStore('entityTabs', {
       this.activeKey = PAGE_KEY
       this.panelOpen = true
     },
+    /** The page's tab is there already: bring it to the front, and the panel with it */
+    showPage() {
+      if (!this.page) return
+      this.activeKey = PAGE_KEY
+      this.panelOpen = true
+    },
     /** Back to the entries; the panel closes when there are none */
     closePage() {
       this.page = null

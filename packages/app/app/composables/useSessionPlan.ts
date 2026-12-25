@@ -1,3 +1,4 @@
+import { runGroupOf } from '~/utils/runGroups'
 import type { LinkedEntity, StoryBeat, StoryCluster } from '~~/types/story'
 
 /** What the next session looks like, from the story board's tray. */
@@ -29,8 +30,8 @@ export function useSessionPlan() {
   })
   const npcs = computed(() => linked.value.filter(e => e.type === 'NPC').sort((a, b) => a.name.localeCompare(b.name)))
 
-  /** The first scene that's still to come (skipped ones wait where they are) */
-  const upNext = computed(() => tray.value.find(b => b.status !== 'played' && !b.skipped) ?? null)
+  /** The first scene that's still to come (skipped ones wait where they are; maybes and places have no turn) */
+  const upNext = computed(() => tray.value.find(b => b.status !== 'played' && !b.skipped && runGroupOf(b) === 'main') ?? null)
 
   return { tray, upNext, groups, linked, npcs }
 }
