@@ -2,8 +2,9 @@
   <v-app>
     <ClientOnly>
       <NavigationDrawer
-        v-model="drawer"
-        v-model:rail="rail"
+        v-model="menuShown"
+        v-model:rail="menuNarrow"
+        :phone="phone"
         :has-active-campaign="hasActiveCampaign"
         :active-campaign-name="activeCampaignName"
         :is-search-active="showSearch"
@@ -15,6 +16,7 @@
       :current-locale="currentLocale"
       @change-locale="changeLocale"
       @search-click="showSearch = true"
+      @menu-click="menuOpen = !menuOpen"
     />
 
     <!-- The party on every page: HP, conditions, time and weather -->
@@ -97,7 +99,7 @@
 </template>
 
 <script setup lang="ts">
-import { useLocale } from 'vuetify'
+import { useDisplay, useLocale } from 'vuetify'
 import { isAppLocale, toVuetifyLocale, type AppLocale } from '~~/types/locale'
 import NavigationDrawer from '~/components/layout/NavigationDrawer.vue'
 import AppBar from '~/components/layout/AppBar.vue'
@@ -105,8 +107,22 @@ import GlobalSearch from '~/components/layout/GlobalSearch.vue'
 
 const vuetifyLocale = useLocale()
 const { locale, setLocale } = useI18n()
-const drawer = ref(true)
 const rail = useState<boolean>('navRail', () => false) // shared so the story map can fold it
+// On a phone the menu lies over the page: open from the top bar, gone after picking a page
+const { width } = useDisplay()
+const phone = computed(() => width.value < 700)
+const menuOpen = ref(false)
+const menuShown = computed({
+  get: () => !phone.value || menuOpen.value,
+  set: open => (menuOpen.value = open),
+})
+const menuNarrow = computed({
+  get: () => !phone.value && rail.value,
+  set: (narrow) => {
+    if (phone.value) menuOpen.value = !narrow
+    else rail.value = narrow
+  },
+})
 const showSearch = ref(false)
 const searchQuery = ref('')
 const searchResults = ref<
@@ -141,6 +157,7 @@ const entityPeek = useEntityPeekStore()
 const activeCampaignName = computed(() => campaignStore.currentCampaign?.name || null)
 const musicPlayer = useMusicPlayer()
 const route = useRoute()
+watch(() => route.fullPath, () => (menuOpen.value = false))
 const hasActiveCampaign = computed(() => campaignStore.hasActiveCampaign)
 
 // Language
@@ -360,6 +377,7 @@ html {
 
 .v-application {
   height: 100vh;
+  height: 100dvh; /* a phone browser's own bars */
   overflow: hidden;
 }
 
@@ -368,6 +386,7 @@ html {
   overflow: hidden !important;
   /* --v-layout-top = AppBar + party bar; --v-layout-bottom = music player bar when visible */
   height: calc(100vh - var(--v-layout-top, 64px) - var(--v-layout-bottom, 0px));
+  height: calc(100dvh - var(--v-layout-top, 64px) - var(--v-layout-bottom, 0px));
 }
 
 /* Inner container scrolls - scrollbar starts below AppBar */

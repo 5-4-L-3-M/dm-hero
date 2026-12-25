@@ -399,4 +399,10 @@ async function remove(withBeats: boolean) {
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   }
 }
+@media (max-width: 699.98px) {
+  .wall,
+  .champions {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}
 </style>

@@ -29,14 +29,19 @@ const run = useStreamAction()
 const { t } = useI18n()
 
 const origin = useRequestURL().origin
-onMounted(() => world.load(campaign.activeCampaignIdNumber))
+// An online DM Hero has a lock: OBS gets in with its own key in the address
+const key = ref('')
+onMounted(async () => {
+  world.load(campaign.activeCampaignIdNumber)
+  key.value = await $fetch<{ key?: string } | null>('/api/online/obs').then(r => (r?.key ? `&key=${r.key}` : ''), () => '')
+})
 watch(() => campaign.activeCampaignIdNumber, id => world.load(id))
 
 const pages = computed(() => {
   const c = campaign.activeCampaignIdNumber
   return [
-    ...STREAM_PAGES.map(p => ({ ...p, name: t(`stream.pages.${p.key}`), url: `${origin}${p.path}?campaign=${c}` })),
-    ...world.boards.filter(b => b.for_players).map(b => ({ key: 'board', name: b.name, icon: 'mdi-bulletin-board', width: 1200, height: 800, url: `${origin}/display/board?campaign=${c}&board=${b.id}` })),
+    ...STREAM_PAGES.map(p => ({ ...p, name: t(`stream.pages.${p.key}`), url: `${origin}${p.path}?campaign=${c}${key.value}` })),
+    ...world.boards.filter(b => b.for_players).map(b => ({ key: 'board', name: b.name, icon: 'mdi-bulletin-board', width: 1200, height: 800, url: `${origin}/display/board?campaign=${c}&board=${b.id}${key.value}` })),
   ]
 })
 const logThere = computed(() => {

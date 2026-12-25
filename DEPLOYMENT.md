@@ -160,3 +160,17 @@ You can manually trigger a build via GitHub Actions UI:
 
 **Port already in use:**
 - Change port in `docker-compose.yml`: `'ANOTHER_PORT:3000'`
+
+## Running it on the internet
+
+DM Hero has no accounts. Before a copy can be reached from outside, give it these:
+
+| Variable | What it does |
+| --- | --- |
+| `DM_HERO_ONLINE=1` | Refuses every request until a password is set |
+| `DM_HERO_PASSWORD` | What the DM signs in with (at least 12 characters). Changing it signs out every device |
+| `DM_HERO_KEY` | Optional, at least 24 characters: lets the MCP connector in. Set the same value in the connector's environment |
+
+- Put it behind HTTPS.
+- OBS pages carry their own key; copy their addresses from the **Stream** page. That key only opens `/display/…` and pictures.
+- `GET /healthz` answers without signing in, for the host's health check.

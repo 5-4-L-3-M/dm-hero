@@ -12,6 +12,18 @@ html[data-spacing='roomy'] {
   --room: 18px;
   --room-page: 36px;
 }
+@media (max-width: 699.98px) {
+  html:root {
+    --room-page: 12px;
+  }
+  /* These would lie over half a phone screen, buttons included */
+  .feature-bubble.feature-bubble {
+    display: none;
+  }
+  .v-dialog .v-card-title {
+    white-space: normal;
+  }
+}
 .content-scrollable > .v-container {
   padding: var(--room-page);
 }
