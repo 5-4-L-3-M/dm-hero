@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
-import { cellsOf, parseHeader, parseRows, rollDice, rowFor, tableDice, type RollTable } from '../../types/rollTable'
+import { cellsOf, faceOf, parseHeader, parseRows, rollButtons, rollDice, rowFor, tableDice, type RollTable } from '../../types/rollTable'
 
 let db: Database.Database
 vi.mock('../../server/utils/db', async (importOriginal) => {
@@ -67,5 +67,28 @@ describe('roll tables', () => {
     expect((await call<RollTable>('PATCH', String(t.id), { columns: [] })).columns).toEqual([])
     await call('DELETE', String(t.id))
     expect(await call<RollTable[]>('GET', '', undefined, { campaignId, entityId: docks })).toEqual([])
+  })
+})
+
+describe('dice on the dashboard', () => {
+  const table = (id: number, name: string, tags: RollTable['tags'] = [], category = 'Fortunes') => ({ id, name, category, tags, rows: [] }) as unknown as RollTable
+  const champions = [{ name: 'Ann Reed' }, { name: 'Ben' }]
+
+  it('makes one button of a table per champion', () => {
+    const out = rollButtons([table(1, 'Cards: Ann'), table(2, 'Cards: Ben'), table(3, 'Docks: Night')], champions)
+    expect(out.map(b => b.name)).toEqual(['Cards', 'Docks: Night'])
+    expect(out[0]!.tables.map(x => x.id)).toEqual([1, 2])
+    expect(out[0]!.who.map(x => x.name)).toEqual(['Ann Reed', 'Ben'])
+  })
+  it('leaves a single one alone, and other categories apart', () => {
+    expect(rollButtons([table(1, 'Cards: Ann')], champions)).toMatchObject([{ name: 'Cards: Ann', who: [] }])
+    expect(rollButtons([table(1, 'Cards: Ann'), table(2, 'Cards: Ben', [], 'Loot')], champions).map(b => b.name)).toEqual(['Cards: Ann', 'Cards: Ben'])
+  })
+  it('shows who or what the title names, not everything it is tagged to', () => {
+    const tag = (type: string, name: string) => ({ kind: 'entity' as const, ref_id: 1, type, name })
+    expect(faceOf(table(1, 'Drinks with Mo', [tag('Location', 'The Old Inn'), tag('NPC', 'Ann Reed'), tag('NPC', 'Mo Hale')]))?.name).toBe(undefined)
+    expect(faceOf(table(1, 'Mona\'s stories', [tag('NPC', 'Ann Reed'), tag('NPC', 'Mona Hale')]))?.name).toBe('Mona Hale')
+    expect(faceOf(table(1, 'Old Inn at night', [tag('Location', 'The Old Inn')]))?.name).toBe('The Old Inn')
+    expect(faceOf(table(1, 'City life', [tag('Location', 'Bigtown')]))).toBeNull()
   })
 })

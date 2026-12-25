@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
-import { BUILT_IN_TABS, DEFAULT_LAYOUTS, cleanLayout, type DashboardCard, type DashboardTab } from '../../types/dashboard'
+import { BUILT_IN_TABS, DEFAULT_LAYOUTS, besideLocked, cleanLayout, freeSpot, stopAtLocked, type DashboardCard, type DashboardTab } from '../../types/dashboard'
 
 // Customisable dashboards: defaults until saved, saved per board, reset back
 let db: Database.Database
@@ -75,5 +75,29 @@ describe('dashboards', () => {
       { i: 'b', type: 'nope', x: 0, y: 0, w: 4, h: 4 },
     ])).toEqual([{ i: 'a', type: 'party', x: 47, y: 0, w: 48, h: 3 }])
     expect(cleanLayout('junk')).toEqual([])
+  })
+
+  it('keeps a lock, and only a real one', () => {
+    const at = { type: 'party', x: 0, y: 0, w: 8, h: 8 }
+    expect(cleanLayout([{ i: 'a', ...at, static: true }, { i: 'b', ...at, static: false }, { i: 'c', ...at, static: 'yes' }]).map(c => c.static)).toEqual([true, undefined, undefined])
+  })
+
+  it('finds room for a new card without touching the others', () => {
+    const at = (x: number, y: number, w: number, h: number): DashboardCard => ({ i: `${x}-${y}`, type: 'party', x, y, w, h })
+    expect(freeSpot([], 16, 30)).toEqual({ x: 0, y: 0 })
+    expect(freeSpot([at(0, 0, 16, 30), at(32, 0, 16, 30)], 16, 30)).toEqual({ x: 16, y: 0 })
+    // The gap is too low for it
+    expect(freeSpot([at(0, 0, 16, 30), at(32, 0, 16, 30), at(16, 10, 16, 30)], 16, 30)).toEqual({ x: 0, y: 30 })
+    expect(freeSpot([at(0, 0, 48, 30)], 16, 30)).toEqual({ x: 0, y: 30 })
+  })
+
+  it('puts a card let go on a locked one right beside it, and stops a resize at its edge', () => {
+    const lock: DashboardCard = { i: 'l', type: 'map', x: 0, y: 0, w: 20, h: 30, static: true }
+    const mine: DashboardCard = { i: 'm', type: 'party', x: 17, y: 4, w: 10, h: 20 }
+    expect(besideLocked([lock, mine], mine)).toEqual({ x: 20, y: 4 })
+    expect(besideLocked([{ ...lock, static: false }, mine], mine)).toBeNull()
+    const wide: DashboardCard = { i: 'm', type: 'party', x: 0, y: 30, w: 30, h: 20 }
+    const right: DashboardCard = { ...lock, x: 24, y: 30 }
+    expect(stopAtLocked([right, wide], wide)).toEqual({ w: 24, h: 20 })
   })
 })

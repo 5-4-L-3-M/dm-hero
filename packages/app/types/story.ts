@@ -136,6 +136,8 @@ export interface StoryBeat {
   trigger_npc_id?: number | null
   trigger_npc_name?: string | null
   trigger_note?: string | null
+  /** UTC, as the database writes it */
+  updated_at?: string
 }
 
 export interface StoryBoardSettings {

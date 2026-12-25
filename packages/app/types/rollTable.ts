@@ -15,6 +15,7 @@ export interface RollTableTag {
   name: string
   /** Entity type (Quest, Location, NPC …) or 'Session' */
   type: string
+  image?: string | null
 }
 
 export interface RollTable {
@@ -132,4 +133,54 @@ export function rowHeight(rows: RollTableRow[], row: RollTableRow): number {
 export function dieIcon(dice: string): string {
   const sides = parseDice(dice)?.sides ?? 20
   return `mdi-dice-d${[4, 6, 8, 10, 12, 20].find(n => sides <= n) ?? 10}` // d100 is rolled with d10s
+}
+
+/** The person or place a table is about: tagged to it, and named in its title */
+export function faceOf(t: Pick<RollTable, 'name' | 'tags'>): RollTableTag | null {
+  const title = t.name.toLowerCase()
+  const says = (word: string) => word.length > 2 && title.includes(word.toLowerCase())
+  return t.tags.find(g => g.type === 'NPC' && says(g.name.split(' ')[0]!))
+    ?? t.tags.find(g => g.kind === 'entity' && g.type !== 'NPC' && says(g.name.replace(/^the /i, '')))
+    ?? null
+}
+
+export interface RollButton<P> {
+  key: string
+  name: string
+  tables: RollTable[]
+  /** One table per champion: the champions, in the order of the tables */
+  who: P[]
+}
+
+/** "Cards: Ann", "Cards: Ben" → one button "Cards" that asks for whom; everything else stays as it is */
+export function rollButtons<P extends { name: string }>(tables: RollTable[], champions: P[]): RollButton<P>[] {
+  const mine = (t: RollTable) => {
+    const m = t.name.match(/^(.+?)\s*[:–-]\s+(.+)$/)
+    const who = m && champions.find(c => [c.name, c.name.split(' ')[0]].some(n => n!.toLowerCase() === m[2]!.trim().toLowerCase()))
+    return who ? { set: m[1]!.trim(), who } : null
+  }
+  const out: RollButton<P>[] = []
+  for (const t of tables) {
+    const m = mine(t)
+    const key = `${m?.set.toLowerCase()}|${t.category ?? ''}`
+    const known = m && out.find(b => b.key === key)
+    if (known) {
+      known.tables.push(t)
+      known.who.push(m.who)
+    }
+    else {
+      out.push({ key: m ? key : `${t.id}`, name: m ? m.set : t.name, tables: [t], who: m ? [m.who] : [] })
+    }
+  }
+  // Only one of them: nothing to choose
+  return out.map(b => (b.who.length === 1 ? { key: `${b.tables[0]!.id}`, name: b.tables[0]!.name, tables: b.tables, who: [] } : b))
+}
+
+const GROUP_ICONS: [RegExp, string][] = [
+  [/chall|contest|game|drink/i, 'mdi-trophy-outline'], [/social|gossip|rumou?r|talk|chat|overheard/i, 'mdi-chat-outline'], [/city|town|street|village/i, 'mdi-city-variant-outline'],
+  [/fortune|tarot|card|omen|proph/i, 'mdi-cards-playing-outline'], [/loot|treasure|reward|item/i, 'mdi-treasure-chest-outline'], [/encounter|combat|fight|monster/i, 'mdi-sword-cross'],
+  [/sea|ship|sail|ocean|water/i, 'mdi-sail-boat'], [/weather|sky|storm/i, 'mdi-weather-partly-cloudy'], [/travel|road|wild|forest/i, 'mdi-map-outline'], [/name|people|npc/i, 'mdi-account-outline'],
+]
+export function groupIcon(category: string): string {
+  return GROUP_ICONS.find(([re]) => re.test(category))?.[1] ?? 'mdi-dice-multiple-outline'
 }

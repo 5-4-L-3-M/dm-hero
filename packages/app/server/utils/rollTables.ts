@@ -20,7 +20,7 @@ function tagsOf(db: Database.Database, tableIds: number[]): Map<number, RollTabl
     SELECT t.table_id, t.kind, t.ref_id,
       CASE WHEN t.kind = 'session' THEN COALESCE(s.title, 'Session') ELSE e.name END AS name,
       CASE WHEN t.kind = 'session' THEN 'Session' ELSE et.name END AS type,
-      s.session_number
+      s.session_number, e.image_url AS image
     FROM roll_table_tags t
     LEFT JOIN entities e ON t.kind = 'entity' AND e.id = t.ref_id AND e.deleted_at IS NULL
     LEFT JOIN entity_types et ON et.id = e.type_id
@@ -30,7 +30,7 @@ function tagsOf(db: Database.Database, tableIds: number[]): Map<number, RollTabl
   for (const r of rows) {
     if (!r.name) continue
     const list = out.get(r.table_id) ?? []
-    list.push({ kind: r.kind, ref_id: r.ref_id, type: r.type, name: r.kind === 'session' && r.session_number ? `#${r.session_number} ${r.name}` : r.name })
+    list.push({ kind: r.kind, ref_id: r.ref_id, type: r.type, name: r.kind === 'session' && r.session_number ? `#${r.session_number} ${r.name}` : r.name, ...(r.image ? { image: r.image } : {}) })
     out.set(r.table_id, list)
   }
   return out

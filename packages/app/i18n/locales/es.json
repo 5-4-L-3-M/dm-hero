@@ -4035,7 +4035,6 @@
       },
       "nextSession": {
         "title": "Next session",
-        "latest": "Latest session",
         "planned": "Nothing planned | 1 thing planned | {count} things planned",
         "played": "{count} played",
         "runSheet": "Run sheet",

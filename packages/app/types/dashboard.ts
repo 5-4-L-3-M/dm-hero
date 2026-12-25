@@ -126,6 +126,8 @@ export interface DashboardCard {
   y: number
   w: number
   h: number
+  /** Locked: can't be moved or resized, and nothing pushes it (the grid's own word for it) */
+  static?: boolean
   /** Per-card settings (which map, scratchpad text …) */
   config?: Record<string, unknown>
 }
@@ -179,6 +181,45 @@ export function mapCardWidth(card: DashboardCard, cards: DashboardCard[], aspect
   return Math.min(right - card.x, Math.max(10, want))
 }
 
+const overlap = (a: Pick<DashboardCard, 'x' | 'y' | 'w' | 'h'>, b: DashboardCard) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/** A card let go on top of a locked one: the closest place that's free, or null if it's fine where it is */
+export function besideLocked(cards: DashboardCard[], card: DashboardCard): { x: number, y: number } | null {
+  const others = cards.filter(c => c.i !== card.i)
+  if (!others.some(c => c.static && overlap(card, c))) return null
+  const { w, h } = card
+  const xs = [card.x, ...others.flatMap(c => [c.x - w, c.x + c.w])].filter(x => x >= 0 && x + w <= GRID_COLS)
+  const ys = [card.y, ...others.flatMap(c => [c.y - h, c.y + c.h])].filter(y => y >= 0)
+  const far = (p: { x: number, y: number }) => Math.abs(p.x - card.x) * 2 + Math.abs(p.y - card.y)
+  return xs.flatMap(x => ys.map(y => ({ x, y })))
+    .filter(p => !others.some(c => overlap({ ...p, w, h }, c)))
+    .sort((a, b) => far(a) - far(b))[0] ?? null
+}
+
+/** A card pulled wider or taller into a locked one stops at its edge */
+export function stopAtLocked(cards: DashboardCard[], card: DashboardCard): { w: number, h: number } {
+  let { w, h } = card
+  for (const c of cards) {
+    if (c.i === card.i || !c.static || !overlap({ ...card, w, h }, c)) continue
+    const side = c.x - card.x
+    const under = c.y - card.y
+    if (side > 0 && (under <= 0 || side / w >= under / h)) w = side
+    else if (under > 0) h = under
+  }
+  return { w, h }
+}
+
+/** Where a new card goes without moving any other: the first gap beside or under a card, or below them all */
+export function freeSpot(cards: DashboardCard[], w: number, h: number): { x: number, y: number } {
+  const free = (x: number, y: number) => x + w <= GRID_COLS && !cards.some(c => overlap({ x, y, w, h }, c))
+  const xs = [...new Set([0, ...cards.map(c => c.x), ...cards.map(c => c.x + c.w)])].sort((a, b) => a - b)
+  const ys = [...new Set([0, ...cards.map(c => c.y), ...cards.map(c => c.y + c.h)])].sort((a, b) => a - b)
+  for (const y of ys) {
+    for (const x of xs) if (free(x, y)) return { x, y }
+  }
+  return { x: 0, y: cards.reduce((m, c) => Math.max(m, c.y + c.h), 0) }
+}
+
 /** A layout made safe (unknown cards dropped, numbers clamped) */
 export function cleanLayout(value: unknown): DashboardCard[] {
   if (!Array.isArray(value)) return []
@@ -195,6 +236,7 @@ export function cleanLayout(value: unknown): DashboardCard[] {
       y: n(c.y, 0, 3000, 0),
       w: n(c.w, 4, GRID_COLS, 16),
       h: n(c.h, 3, 200, 24),
+      ...(c.static === true ? { static: true } : {}),
       ...(c.config && typeof c.config === 'object' ? { config: c.config } : {}),
     }]
   })
