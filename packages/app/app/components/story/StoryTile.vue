@@ -60,6 +60,9 @@ function drop(e: DragEvent) {
 
 <style scoped>
 .tile {
+  /* The dashboard's .tile is small with a fixed width: this one fills its place on the wall */
+  width: 100%;
+  padding: 0;
   position: relative;
   aspect-ratio: 1.03;
   overflow: hidden;

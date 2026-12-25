@@ -1,6 +1,8 @@
 <template>
   <v-app-bar border class="app-bar-draggable">
-    <v-app-bar-title>
+    <v-btn icon="mdi-menu" class="phone-only" :aria-label="$t('nav.openMenu')" @click="$emit('menu-click')" />
+
+    <v-app-bar-title class="wide-only">
       <v-icon icon="mdi-dice-d20" class="mr-2" />
       DM Hero
       <v-chip size="x-small" variant="outlined" class="ml-2 version-badge-inline">
@@ -15,7 +17,7 @@
       </span>
     </v-app-bar-title>
 
-    <v-spacer />
+    <v-spacer class="wide-only" />
 
     <!-- Game table status of the active campaign (hidden if there is no game) -->
     <ClientOnly>
@@ -35,12 +37,12 @@
     </ClientOnly>
 
     <!-- How to format description text (headings, labels, bullets) -->
-    <FormattingGuide />
+    <span class="wide-only"><FormattingGuide /></span>
 
     <!-- Language Switcher with Flags -->
     <v-menu>
       <template #activator="{ props: menuProps }">
-        <v-btn v-bind="menuProps" variant="text" class="mr-2">
+        <v-btn v-bind="menuProps" variant="text" class="mr-2 wide-only">
           <Icon :icon="currentLocaleData!.flagIcon" width="20" height="15" class="mr-2" />
           <span class="text-uppercase">{{ currentLocale }}</span>
           <v-icon end>mdi-chevron-down</v-icon>
@@ -125,6 +127,7 @@ const props = defineProps<Props>()
 defineEmits<{
   'change-locale': [locale: string]
   'search-click': []
+  'menu-click': []
 }>()
 
 const version = packageJson.version
@@ -203,6 +206,21 @@ if (import.meta.client && window.electronAPI?.isElectron) {
   letter-spacing: 0.5px;
   opacity: 0.9;
   vertical-align: middle;
+}
+
+/* A phone has room for the buttons used at the table; the rest is in Settings or on the PC */
+@media (max-width: 699.98px) {
+  .app-bar-draggable :deep(.wide-only) {
+    display: none;
+  }
+  .app-bar-draggable :deep(.v-toolbar__content) {
+    justify-content: space-between;
+  }
+}
+@media (min-width: 700px) {
+  .app-bar-draggable :deep(.phone-only) {
+    display: none;
+  }
 }
 
 /* Make app bar draggable in Electron (allows window dragging) */

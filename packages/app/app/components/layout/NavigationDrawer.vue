@@ -2,7 +2,8 @@
   <v-navigation-drawer
     :model-value="modelValue"
     :rail="rail"
-    permanent
+    :permanent="!phone"
+    :temporary="phone"
     :class="{ 'nav-rail': rail }"
     @click="openFrom"
     @update:model-value="$emit('update:model-value', $event)"
@@ -224,6 +225,8 @@ const hasCombatActive = computed(() =>
 interface Props {
   modelValue: boolean
   rail: boolean
+  /** Lies over the page instead of beside it */
+  phone?: boolean
   hasActiveCampaign: boolean
   activeCampaignName?: string | null
   isSearchActive: boolean

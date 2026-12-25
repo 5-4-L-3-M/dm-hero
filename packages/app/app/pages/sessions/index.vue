@@ -1463,6 +1463,19 @@ function closeDialog() {
   width: 100%;
   min-width: 350px;
 }
+@media (max-width: 699.98px) {
+  .sessions-timeline {
+    grid-template-columns: 78px min-content minmax(0, 1fr) !important;
+  }
+  .sessions-timeline :deep(.v-timeline-item__opposite),
+  .sessions-timeline :deep(.v-timeline-item__body) {
+    min-width: 0;
+    padding-inline: 6px !important;
+  }
+  .session-card {
+    min-width: 0;
+  }
+}
 
 .markdown-content {
   line-height: 1.6;

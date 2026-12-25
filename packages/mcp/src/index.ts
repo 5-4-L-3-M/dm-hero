@@ -22,6 +22,9 @@ import apiRoutes from './routes.generated.json'
  */
 const baseUrl = (process.argv[2] || process.env.DM_HERO_URL || 'http://127.0.0.1:3456').replace(/\/+$/, '')
 
+/** A DM Hero that runs online wants its key (DM_HERO_KEY there, DM_HERO_KEY here) */
+const keyHeader: Record<string, string> = process.env.DM_HERO_KEY ? { Authorization: `Bearer ${process.env.DM_HERO_KEY}` } : {}
+
 interface ApiResult { ok: boolean, status: number, body: unknown }
 
 // Candidate base URLs to try in order. Node's fetch resolves `localhost` to
@@ -34,7 +37,7 @@ const baseCandidates = [baseUrl, baseUrl.replace('localhost', '127.0.0.1')]
 async function fetchJson(url: string, init?: RequestInit): Promise<ApiResult> {
   const res = await fetch(url, {
     ...init,
-    headers: { 'Content-Type': 'application/json', 'x-dm-hero-client': 'connector', ...(init?.headers ?? {}) },
+    headers: { 'Content-Type': 'application/json', 'x-dm-hero-client': 'connector', ...keyHeader, ...(init?.headers ?? {}) },
   })
   let body: unknown
   const text = await res.text()
@@ -69,7 +72,7 @@ async function callApiForm(path: string, form: FormData): Promise<ApiResult> {
   let lastErr: Error | null = null
   for (const base of baseCandidates) {
     try {
-      const res = await fetch(`${base}${path}`, { method: 'POST', body: form, headers: { 'x-dm-hero-client': 'connector' } })
+      const res = await fetch(`${base}${path}`, { method: 'POST', body: form, headers: { 'x-dm-hero-client': 'connector', ...keyHeader } })
       const text = await res.text()
       let body: unknown
       try {

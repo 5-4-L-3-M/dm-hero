@@ -1,5 +1,17 @@
 # @dm-hero/app
 
+## 1.56.0
+
+### Minor Changes
+
+- **DM Hero on a phone**: the menu folds away behind one button, the top bar keeps only what you use at the table, and pages take the full width. On a normal window nothing changes.
+- **Home screen**: added to a phone's home screen it opens like an app.
+- **Ready to run online**: a copy on a server can be locked with a password (`DM_HERO_ONLINE=1`, `DM_HERO_PASSWORD`). Claude's connector gets its own key (`DM_HERO_KEY`), and the OBS pages get one that opens nothing else. The desktop app has no lock, as before.
+
+### Patch Changes
+
+- **Stories** fill their place on the wall again instead of shrinking to small squares.
+
 ## 1.55.1
 
 ### Patch Changes
