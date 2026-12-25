@@ -1,5 +1,6 @@
 import { CONDITIONS } from '~~/types/combat-conditions'
 import type { RuleRef } from '~~/types/abilities'
+import { firstName } from '~~/types/names'
 import type { RuleNames } from './rules'
 import type { InlinePart } from './formattedText'
 
@@ -84,9 +85,9 @@ const EVERYDAY = new Set(['Will', 'May', 'Hope', 'Grace', 'Rose', 'Faith', 'Merc
 
 /**
  * Everything that has a page, ready to be found in text. Champions are also
- * found by their first name. A name two entries share is left alone.
+ * found by their first name, and so is the `cast` of a scene. A name two entries share is left alone.
  */
-export function buildNameIndex(entities: Array<{ id: number, name: string, type: string }>): NameIndex {
+export function buildNameIndex(entities: Array<{ id: number, name: string, type: string }>, cast: Array<{ id: number, name: string, type: string }> = []): NameIndex {
   const find = new Map<string, { type: string, id: number }>()
   const twice = new Set<string>()
   const add = (name: string, e: { id: number, type: string }) => {
@@ -98,6 +99,11 @@ export function buildNameIndex(entities: Array<{ id: number, name: string, type:
   for (const e of entities) {
     const first = e.name.trim().split(/\s+/)[0]!
     if (e.type === 'Player' && first !== e.name.trim() && !find.has(first)) add(first, e)
+  }
+  const taken = new Set(find.keys())
+  for (const e of cast) {
+    const first = firstName(e.name).split(' ').at(-1)!
+    if (e.type === 'NPC' && !taken.has(first)) add(first, e)
   }
   for (const n of twice) find.delete(n)
   const names = [...find.keys()].sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))

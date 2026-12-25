@@ -1,11 +1,18 @@
 <template>
   <div class="formatted-text">
-    <component :is="s.tone ? 'section' : 'div'" v-for="(s, n) in sections" :key="n" :class="{ 'formatted-text__block': s.tone, 'formatted-text__block--fold': s.fold }" :style="s.tone ? { '--tone': tone(s.tone.color) } : undefined">
+    <component :is="s.tone ? 'section' : 'div'" v-for="(s, n) in sections" :key="n" :class="{ 'formatted-text__block': s.tone, 'formatted-text__block--fold': s.fold, 'formatted-text__block--scene': s.scene }" :style="s.tone ? { '--tone': tone(s.tone.color) } : undefined">
       <!-- Folded: the heading and the first words; click to open -->
       <button v-if="s.fold" type="button" class="bare formatted-text__fold" :aria-expanded="isOpen(s.fold)" @click="toggle(s.fold)">
-        <v-icon size="18">{{ s.tone!.icon }}</v-icon>
-        <span class="formatted-text__title">{{ s.fold }}</span>
-        <span v-if="!isOpen(s.fold)" class="formatted-text__peek">{{ s.peek }}</span>
+        <template v-if="s.scene">
+          <span class="formatted-text__pic" :class="{ 'formatted-text__pic--person': s.scene.person }"><img v-if="s.scene.image" :src="`/uploads/${s.scene.image}`" alt="" loading="lazy" /><v-icon v-else size="19">{{ s.tone!.icon }}</v-icon></span>
+          <span class="formatted-text__place"><b>{{ s.scene.title }}</b><small v-if="s.scene.note || !isOpen(s.fold)">{{ s.scene.note || s.peek }}</small></span>
+          <span class="formatted-text__faces"><img v-for="p in s.scene.people" :key="p.id" :src="`/uploads/${p.image}`" :alt="p.name" :title="p.name" loading="lazy" /></span>
+        </template>
+        <template v-else>
+          <v-icon size="18">{{ s.tone!.icon }}</v-icon>
+          <span class="formatted-text__title">{{ s.fold }}</span>
+          <span v-if="!isOpen(s.fold)" class="formatted-text__peek">{{ s.peek }}</span>
+        </template>
         <v-icon size="18" class="ml-auto">{{ isOpen(s.fold) ? 'mdi-chevron-up' : 'mdi-chevron-down' }}</v-icon>
       </button>
       <template v-for="(block, i) in s.fold && !isOpen(s.fold) ? [] : s.blocks" :key="i">
@@ -37,9 +44,11 @@
 
 <script setup lang="ts">
 import { parseFormattedText, type InlinePart, type TextBlock } from '~/utils/formattedText'
-import { decorate } from '~/utils/gameTerms'
+import { buildNameIndex, decorate } from '~/utils/gameTerms'
+import { capital, headingCase, samePlace } from '~/utils/sceneHeadings'
 import { entryTone, sceneTone, type SceneTone } from '~/utils/sceneBlocks'
 import { OWN_ENTRY } from '~/composables/useNameIndex'
+import type { LinkedEntity } from '~~/types/story'
 
 /**
  * Plain text shown with headings, bold labels and bullets (see parseFormattedText).
@@ -53,16 +62,22 @@ const props = defineProps<{
   about?: string
   /** Text that explains rules: conditions and advantage stand out too */
   rules?: boolean
+  /** A scene's notes, with who is in it: each heading is a section with its place's picture and its people's faces */
+  cast?: LinkedEntity[]
 }>()
 const tone = useThemeTone()
-const names = useNameIndex()
+const story = useStoryBoardStore()
+const everyone = useNameIndex()
+const names = computed(() => (props.cast?.length ? buildNameIndex(story.entities, props.cast) : everyone.value))
 const ruleNames = useRuleNames()
 const own = inject(OWN_ENTRY, ref(null))
 
 const { t } = useI18n()
+const PLAIN: SceneTone = { key: 'other', color: '#8a8f98', icon: 'mdi-text', match: /./ }
+const folds = computed(() => props.fold || !!props.cast)
 const ABOUT: SceneTone = { key: 'about', color: '#8a9bb0', icon: 'mdi-text-account', match: /./ }
 
-interface Section { tone: SceneTone | null, blocks: TextBlock[], fold?: string, peek?: string }
+interface Section { tone: SceneTone | null, blocks: TextBlock[], fold?: string, peek?: string, scene?: { title: string, note: string, image: string | null, person: boolean, people: Array<{ id: number, name: string, image: string }> } }
 
 const words = (parts: InlinePart[]) => parts.map(p => p.text).join('')
 function firstWords(blocks: TextBlock[]): string {
@@ -72,6 +87,31 @@ function firstWords(blocks: TextBlock[]): string {
   if (b.kind === 'bullets') return words(b.items[0]!)
   if (b.kind === 'labeled') return `${b.label}: ${words(b.parts)}`
   return ''
+}
+
+/** Everything written in a section, to see who is named there */
+function allWords(blocks: TextBlock[]): string {
+  return blocks.map((b) => {
+    if (b.kind === 'paragraph') return b.lines.map(words).join(' ')
+    if (b.kind === 'bullets') return b.items.map(words).join(' ')
+    if (b.kind === 'labeled') return `${b.label} ${words(b.parts)}`
+    if (b.kind === 'ladder') return b.steps.map(s => s.text).join(' ')
+    return ''
+  }).join(' ')
+}
+function sceneOf(heading: string, blocks: TextBlock[]): Section['scene'] {
+  const [, name = heading, note = ''] = heading.match(/^(.*?)\s*\((.+)\)\s*$/) ?? []
+  const called = headingCase(name, names.value.find.keys())
+  const about = story.entities.find(e => e.type === 'Location' && samePlace(e.name, name)) ?? story.entityById(names.value.find.get(called)?.id)
+  const text = `${headingCase(heading, names.value.find.keys())} ${allWords(blocks)}`
+  const ids = new Set(names.value.match ? [...text.matchAll(names.value.match)].map(m => names.value.find.get(m[0])!.id) : [])
+  return {
+    title: about?.name ?? called,
+    note: capital(headingCase(note, names.value.find.keys())),
+    image: about?.image_url ?? null,
+    person: about?.type === 'NPC' || about?.type === 'Player',
+    people: [...ids].map(id => story.entityById(id)!).filter(e => e?.type === 'NPC' && e.image_url && e.id !== about?.id).slice(0, 4).map(e => ({ id: e.id, name: e.name, image: e.image_url! })),
+  }
 }
 
 const blocks = computed(() => {
@@ -93,11 +133,11 @@ const sections = computed(() => {
     const last = out.at(-1)
     if (block.kind === 'heading') {
       const heading = words(block.parts)
-      const found = props.fold ? entryTone(heading) ?? { key: 'other', color: '#8a8f98', icon: 'mdi-text', match: /./ } : sceneTone(heading)
+      const found = props.cast ? sceneTone(heading) ?? PLAIN : props.fold ? entryTone(heading) ?? PLAIN : sceneTone(heading)
       if (found || last?.tone) {
         // The gap in front of a coloured block is its own margin
         if (last?.blocks.at(-1)?.kind === 'gap') last.blocks.pop()
-        out.push(props.fold ? { tone: found, blocks: [], fold: heading } : { tone: found, blocks: [block] })
+        out.push(folds.value ? { tone: found, blocks: [], fold: heading } : { tone: found, blocks: [block] })
         continue
       }
     }
@@ -114,11 +154,26 @@ const sections = computed(() => {
       out.splice(1, 0, { tone: ABOUT, blocks: rest.filter((b, i) => i || b.kind !== 'gap'), fold: t('formattedText.about') })
     }
   }
-  for (const s of out) if (s.fold) s.peek = firstWords(s.blocks)
+  for (const s of out) {
+    if (!s.fold) continue
+    s.peek = firstWords(s.blocks)
+    if (props.cast) s.scene = sceneOf(s.fold, s.blocks)
+  }
   return out
 })
 
-const { isOpen, toggle } = useOpenSections()
+// Entries remember which headings are open. A scene starts with the first one open, or all if there are few.
+const saved = useOpenSections()
+const flipped = reactive(new Set<string>())
+function isOpen(heading: string) {
+  if (!props.cast) return saved.isOpen(heading)
+  const folded = sections.value.filter(s => s.fold)
+  return (folded.length <= 3 || folded[0]!.fold === heading) !== flipped.has(heading)
+}
+function toggle(heading: string) {
+  if (!props.cast) saved.toggle(heading)
+  else if (!flipped.delete(heading)) flipped.add(heading)
+}
 </script>
 
 <style scoped>
@@ -185,6 +240,74 @@ const { isOpen, toggle } = useOpenSections()
 .formatted-text__block--fold > :last-child:not(.formatted-text__fold) {
   margin-bottom: 0;
   padding-bottom: 10px;
+}
+.formatted-text__block--scene {
+  margin: 8px 0;
+  padding: 0 12px 0 8px;
+  border-radius: 12px;
+}
+.formatted-text__block--scene > .formatted-text__fold {
+  gap: 12px;
+  min-height: 56px;
+}
+.formatted-text__block--scene > :not(.formatted-text__fold) {
+  margin-left: 6px;
+}
+.formatted-text__pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.formatted-text__pic--person {
+  width: 42px;
+  height: 42px;
+  margin: 0 7px;
+  border-radius: 50%;
+}
+.formatted-text__pic--person img {
+  object-position: top;
+}
+.formatted-text__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.formatted-text__place {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+.formatted-text__place b {
+  display: block;
+  font-size: 0.9375rem;
+}
+.formatted-text__place small {
+  display: block;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.65;
+}
+.formatted-text__faces {
+  display: flex;
+  flex: none;
+}
+.formatted-text__faces img {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  object-position: top;
+  border: 2px solid rgb(var(--v-theme-surface));
+  border-radius: 50%;
+}
+.formatted-text__faces img + img {
+  margin-left: -10px;
 }
 .formatted-text__ladder {
   margin: 0.4em 0 0.75em;

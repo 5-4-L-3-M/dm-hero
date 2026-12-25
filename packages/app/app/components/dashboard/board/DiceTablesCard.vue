@@ -157,7 +157,6 @@ function roll(tb: RollTable, from: RollButton<PartyStatusEntry>, who: PartyStatu
 .dice {
   display: grid;
   grid-template-columns: repeat(var(--span), minmax(0, 1fr));
-  align-items: start;
   gap: 6px;
 }
 .die {
@@ -166,23 +165,28 @@ function roll(tb: RollTable, from: RollButton<PartyStatusEntry>, who: PartyStatu
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding: 7px 4px;
+  padding: 8px 6px;
   border-radius: 12px;
+  background: color-mix(in srgb, var(--ab) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ab) 16%, transparent);
   cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
 }
 .die:hover,
 .die:focus-visible {
-  background: color-mix(in srgb, var(--ab) 10%, transparent);
+  background: color-mix(in srgb, var(--ab) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ab) 55%, transparent);
 }
-.die--on {
-  background: color-mix(in srgb, var(--ab) 16%, transparent);
+.die--on,
+.die--on:hover {
+  background: color-mix(in srgb, var(--ab) 22%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--ab);
 }
 .die--wide {
   grid-column: 1 / -1;
   flex-direction: row;
   gap: 14px;
-  padding: 7px 12px;
+  padding: 7px 14px;
 }
 .die__pic {
   position: relative;
@@ -290,6 +294,16 @@ function roll(tb: RollTable, from: RollButton<PartyStatusEntry>, who: PartyStatu
   background: color-mix(in srgb, var(--ab) 25%, transparent);
 }
 /* Too narrow for words beside the number: they go under it */
+@container (max-width: 130px) {
+  .die--wide {
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 4px;
+  }
+  .die--wide .die__name {
+    text-align: center;
+  }
+}
 @container (max-width: 260px) {
   .rolled:not(.rolled--empty) {
     flex-wrap: wrap;

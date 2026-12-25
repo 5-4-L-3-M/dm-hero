@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import type { RepEvent, RepRipple, Reputation } from '../../types/reputation'
+import { standingOf } from '../../types/reputation'
 
 // Reputation: logged changes, hidden points, tiers, ripples, world reactions
 let db: Database.Database
@@ -123,5 +124,18 @@ describe('reputation', () => {
     expect(priceAdjustment(db, campaignId, shop)).toMatchObject({ pct: -10, tier: 'liked', from: 'Vaelrun City' })
     await rep('POST', 'events', { campaignId, subject_id: shop, delta: -10, reason: 'Stole a curio' })
     expect(priceAdjustment(db, campaignId, shop)).toMatchObject({ pct: 20, tier: 'disliked', from: 'Nonesuch' })
+  })
+})
+
+describe('standingOf', () => {
+  const track = (player_id: number, points: number, kind: 'rep' | 'notoriety' = 'rep') => ({ subject_id: 1, subject_name: 'Ada', subject_type: 'NPC' as const, player_id, player_name: player_id ? `P${player_id}` : null, kind, points, last_change: null })
+  it('is the party\'s bar, or the strongest feeling about one of them', () => {
+    expect(standingOf([track(0, 12), track(1, -12)], 'NPC')).toMatchObject({ side: 'good', with: null, points: 12 })
+    expect(standingOf([track(0, 0), track(1, 6), track(2, -12)], 'NPC')).toMatchObject({ side: 'bad', with: 'P2' })
+    expect(standingOf([track(0, 0), track(1, 0)], 'NPC')).toMatchObject({ side: 'none', with: null })
+    expect(standingOf([track(0, 0, 'notoriety')], 'NPC')).toMatchObject({ side: 'none', points: 0 })
+  })
+  it('is one champion\'s own when asked for', () => {
+    expect(standingOf([track(0, 12), track(1, -12)], 'NPC', 1)).toMatchObject({ side: 'bad', points: -12 })
   })
 })

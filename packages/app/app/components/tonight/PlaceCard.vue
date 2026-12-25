@@ -1,5 +1,5 @@
 <template>
-  <article class="place" :class="{ 'place--next': next, 'place--open': open, 'place--into': into, 'place--off': off }" @dragover="over" @dragleave="into = false" @drop.prevent="drop">
+  <article ref="root" class="place" :class="{ 'place--next': next, 'place--open': open, 'place--into': into, 'place--off': off }" @dragover="over" @dragleave="into = false" @drop.prevent="drop">
     <a class="place__pic" role="button" tabindex="0" :aria-label="title" :style="image ? { backgroundImage: `url(/uploads/${image})` } : {}" @click="emit('open')" @keydown.enter="emit('open')">
       <v-icon v-if="!image" size="44" class="place__blank">{{ icon }}</v-icon>
       <span class="place__kind"><v-icon size="18">{{ icon }}</v-icon></span>
@@ -14,13 +14,16 @@
         <StoryFace :entity="{ ...c.who, name: `${firstName(c.who.name)}: ${c.scenes.map(b => b.title).join(', ')}`, image_url: story.entityById(c.who.id)?.image_url }" :size="32" />
       </button>
     </span>
-    <div v-if="place.there.length || place.connected.length" class="place__who">
-      <TonightPerson v-for="p in place.there.slice(0, ROOM)" :key="p.id" :person="p" :block-id="blockId" :place-id="place.placeId" />
+    <div v-if="place.there.length || place.connected.length" class="place__who" :style="{ '--slot': `${slot}px` }">
+      <TonightPerson v-for="p in shownThere" :key="p.id" :person="p" :block-id="blockId" :place-id="place.placeId" />
       <template v-if="shownFar.length">
         <span v-if="place.there.length" class="place__line"><v-tooltip activator="parent" location="top">{{ $t('tonight.places.connected') }}</v-tooltip></span>
         <TonightPerson v-for="p in shownFar" :key="p.id" far :person="p" :block-id="blockId" :place-id="place.placeId" :why="whyOf(p)" />
       </template>
-      <button v-if="hidden" type="button" class="bare place__more" :aria-label="$t('tonight.showAll')" @click="emit('open')">+{{ hidden }}</button>
+      <button v-if="hidden.length" type="button" class="bare place__more" :aria-label="$t('tonight.showAll')" @click="emit('open')">
+        <span>+{{ hidden.length }}</span>
+        <v-tooltip activator="parent" location="top" max-width="300">{{ hidden.map(p => p.name).join(', ') }}</v-tooltip>
+      </button>
     </div>
   </article>
 </template>
@@ -41,11 +44,17 @@ const { title, image, icon, whyOf } = useTonightPlace(() => props.place)
 
 const warned = computed(() => props.place.scenes.some(b => revealWarnings(b.id, world.truths).length > 0))
 const off = computed(() => props.place.scenes.length > 0 && props.place.scenes.every(b => b.skipped))
-// One row of faces; whoever doesn't fit is behind the +
-const ROOM = 4
-const total = computed(() => props.place.there.length + props.place.connected.length)
-const shownFar = computed(() => props.place.connected.slice(0, Math.max(0, ROOM - props.place.there.length)))
-const hidden = computed(() => total.value - Math.min(props.place.there.length, ROOM) - shownFar.value.length)
+// One row of faces, as many as this width has room for. If someone doesn't fit, the last spot is the +
+const root = ref<HTMLElement | null>(null)
+const { width } = useFit(root, 1)
+const inside = computed(() => (width.value || 300) - 12 - (props.place.there.length && props.place.connected.length ? 9 : 0))
+const slots = computed(() => Math.max(2, Math.floor(inside.value / 70)))
+const slot = computed(() => Math.min(84, Math.floor(inside.value / slots.value)))
+const everyone = computed(() => [...props.place.there, ...props.place.connected])
+const room = computed(() => (everyone.value.length > slots.value ? slots.value - 1 : slots.value))
+const shownThere = computed(() => props.place.there.slice(0, room.value))
+const shownFar = computed(() => props.place.connected.slice(0, Math.max(0, room.value - props.place.there.length)))
+const hidden = computed(() => everyone.value.slice(room.value))
 
 const into = ref(false)
 function over(e: DragEvent) {
@@ -132,13 +141,20 @@ function drop(e: DragEvent) {
 }
 .place__who {
   display: flex;
-  gap: 2px;
   align-items: flex-start;
   height: 96px;
   padding: 10px 6px 0;
   overflow: hidden;
 }
+.place__who > :not(.place__line) {
+  flex: none;
+  width: var(--slot);
+  min-width: 0;
+  max-width: none;
+  padding: 0 3px;
+}
 .place__line {
+  flex: none;
   align-self: center;
   width: 1px;
   height: 56px;
@@ -147,15 +163,18 @@ function drop(e: DragEvent) {
 }
 .place__more {
   display: grid;
+  justify-items: center;
+}
+.place__more span {
+  display: grid;
   place-items: center;
-  min-width: 36px;
-  height: 44px;
-  margin: 4px 0 0 auto;
+  width: 56px;
+  height: 56px;
   font-weight: 700;
   background: rgba(var(--v-theme-on-surface), 0.08);
-  border-radius: 22px;
+  border-radius: 50%;
 }
-.place__more:hover {
+.place__more:hover span {
   background: rgba(var(--v-theme-on-surface), 0.18);
 }
 </style>

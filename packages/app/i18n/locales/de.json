@@ -3995,7 +3995,9 @@
       "session": "Sitzung",
       "ripples": "Die Welt reagiert mit",
       "save": "Eintragen",
-      "worldReacted": "Die Welt reagiert: {list}"
+      "worldReacted": "Die Welt reagiert: {list}",
+      "reasonShort": "Was sie getan haben (optional)",
+      "more": "Mehr Optionen"
     },
     "world": {
       "title": "Die Welt bewegt sich",
@@ -4012,7 +4014,26 @@
     "price": {
       "cheaper": "Preise hier {pct}% günstiger – {from}: {tier}.",
       "dearer": "Preise hier {pct}% teurer – {from}: {tier}."
-    }
+    },
+    "better": "Besser",
+    "worse": "Schlechter",
+    "everyone": "Alle",
+    "addChampion": "Champion hinzufügen",
+    "withOne": "zu {name}",
+    "emptyWith": "Niemand sieht {name} bisher anders.",
+    "groups": {
+      "good": "Gutes Verhältnis",
+      "goodWith": "Mag {name}",
+      "bad": "Schlechtes Verhältnis",
+      "badWith": "Hat ein Problem mit {name}",
+      "none": "Keine starken Gefühle",
+      "noneWith": "Keine starken Gefühle",
+      "dead": "Tot",
+      "deadWith": "Tot"
+    },
+    "leanUp": "Mag {name} etwas mehr",
+    "leanDown": "Mag {name} etwas weniger",
+    "partyInline": "die Gruppe"
   },
   "places": {
     "category": "Kategorie",
@@ -4065,11 +4086,6 @@
         "search": "Alle NSCs durchsuchen…",
         "noMatch": "Kein NSC mit diesem Namen."
       },
-      "sessionQuests": {
-        "title": "Questline dieser Sitzung",
-        "empty": "Der Ablaufplan ist leer.",
-        "loose": "Lose Funken"
-      },
       "nextSession": {
         "title": "Ablaufplan",
         "planned": "Nichts geplant | 1 Sache geplant | {count} Sachen geplant",
@@ -4081,7 +4097,15 @@
         "markPlayed": "Gespielt",
         "markedPlayed": "„{title}“ gespielt",
         "undo": "Rückgängig",
-        "upcoming": "Sitzung {n}"
+        "upcoming": "Sitzung {n}",
+        "inOrder": "Der Reihe nach",
+        "byQuest": "Nach Quest",
+        "loose": "Lose Funken",
+        "scenes": "{count} Szene | {count} Szenen",
+        "questNotes": "Notizen zur Quest",
+        "arrange": "Reihenfolge ändern",
+        "before": "Szene davor",
+        "after": "Szene danach"
       },
       "reputation": {
         "title": "Ruf",

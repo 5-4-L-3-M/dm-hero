@@ -92,6 +92,8 @@ const props = defineProps<{
   subjectId?: number | null
   reason?: string | null
   kind?: RepKind
+  /** Toward this champion instead of the party */
+  player?: number
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: boolean], 'logged': [reactions: string[]] }>()
 
@@ -122,7 +124,7 @@ watch(() => props.modelValue, async (open) => {
   await rep.load(useCampaignStore().activeCampaignIdNumber)
   pickedId.value = props.subjectId ?? props.subjects[0]?.id ?? null
   logKind.value = props.kind ?? 'rep'
-  playerId.value = 0
+  playerId.value = props.player ?? 0
   preset.value = null
   delta.value = 0
   reasonText.value = props.reason ?? ''

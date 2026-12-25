@@ -37,5 +37,5 @@ export function useFit(el: Ref<HTMLElement | null>, row: number, col = 0) {
   onBeforeUnmount(() => observer?.disconnect())
   const cols = computed(() => (col ? Math.max(1, Math.floor(width.value / col)) : 1))
   const count = computed(() => cols.value * Math.max(1, Math.floor(height.value / row)))
-  return { cols, count }
+  return { cols, count, width, height }
 }

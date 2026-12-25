@@ -53,7 +53,9 @@ export function loadReputation(db: Database.Database, campaignId: number, subjec
   const rows = db.prepare(`
     SELECT x.subject_id, x.player_id, x.kind, e.name AS subject_name, et.name AS subject_type, p.name AS player_name,
       (SELECT COALESCE(SUM(delta), 0) FROM rep_events r WHERE r.campaign_id = x.campaign_id AND r.subject_id = x.subject_id AND r.player_id = x.player_id AND r.kind = x.kind) AS points,
-      (SELECT MAX(created_at) FROM rep_events r WHERE r.campaign_id = x.campaign_id AND r.subject_id = x.subject_id AND r.player_id = x.player_id AND r.kind = x.kind) AS last_change
+      (SELECT MAX(created_at) FROM rep_events r WHERE r.campaign_id = x.campaign_id AND r.subject_id = x.subject_id AND r.player_id = x.player_id AND r.kind = x.kind) AS last_change,
+      (SELECT r.reason FROM rep_events r WHERE r.campaign_id = x.campaign_id AND r.subject_id = x.subject_id AND r.player_id = x.player_id AND r.kind = x.kind ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS last_reason,
+      (SELECT r.preset FROM rep_events r WHERE r.campaign_id = x.campaign_id AND r.subject_id = x.subject_id AND r.player_id = x.player_id AND r.kind = x.kind ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS last_preset
     FROM (
       SELECT campaign_id, subject_id, player_id, kind FROM rep_events WHERE campaign_id = ?
       UNION SELECT campaign_id, subject_id, player_id, kind FROM rep_tracks WHERE campaign_id = ?
