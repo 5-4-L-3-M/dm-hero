@@ -4030,11 +4030,6 @@
         "search": "Cerca tutti i PNG…",
         "noMatch": "Nessun PNG con quel nome."
       },
-      "sessionQuests": {
-        "title": "This session's questline",
-        "empty": "The next-session tray is empty.",
-        "loose": "Loose sparks"
-      },
       "nextSession": {
         "title": "Next session",
         "planned": "Nothing planned | 1 thing planned | {count} things planned",

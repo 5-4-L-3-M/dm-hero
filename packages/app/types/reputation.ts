@@ -88,6 +88,37 @@ export interface RepTrack {
   points: number
   tier: string
   last_change: string | null
+  /** What it was about, the last time it moved */
+  last_reason?: string | null
+  last_preset?: string | null
+}
+
+export type RepSide = 'good' | 'bad' | 'none'
+/** The colour of a tier before the theme's tone; null = the plain text colour */
+export const REP_COLORS: Record<string, string | null> = { 'red': '#dd5a52', 'orange': '#e2963c', 'deep-orange': '#dd6b3f', 'amber': '#d9a93a', 'light-green': '#78c257', 'green': '#36b597', 'teal': '#36b597', 'grey': null }
+
+export interface RepStanding {
+  points: number
+  tier: RepTier
+  side: RepSide
+  /** Neutral about the party, but not about this champion */
+  with: string | null
+}
+/**
+ * Where someone stands: with one champion, or (player 0) with everybody. Then the
+ * party's own bar counts, and if that says nothing, the strongest feeling about one of them.
+ */
+export function standingOf(tracks: RepTrack[], type: RepSubjectType, playerId = 0): RepStanding {
+  const rep = tracks.filter(t => t.kind === 'rep')
+  const make = (points: number, name: string | null = null): RepStanding => {
+    const tier = tierOf(points, type)
+    return { points, tier, side: tier.color === 'grey' ? 'none' : points > 0 ? 'good' : 'bad', with: name }
+  }
+  const own = make(rep.find(t => t.player_id === playerId)?.points ?? 0)
+  if (playerId || own.side !== 'none') return own
+  const strongest = rep.filter(t => t.player_id).sort((a, b) => Math.abs(b.points) - Math.abs(a.points))[0]
+  const theirs = strongest ? make(strongest.points, strongest.player_name) : own
+  return theirs.side === 'none' ? own : theirs
 }
 
 export interface RepEvent {

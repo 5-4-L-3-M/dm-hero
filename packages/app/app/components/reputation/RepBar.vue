@@ -1,12 +1,12 @@
 <template>
   <!-- One line: a thin bar with a dot where they stand, and the word -->
-  <div v-if="line" class="rep-line" :style="{ '--tier': `rgb(var(--v-theme-${themeColor}))` }">
+  <div v-if="line" class="rep-line" :style="{ '--tier': color }">
     <span class="rep-line__track" :class="{ 'rep-line__track--from-left': kind === 'notoriety' }"><i :style="{ left: `${dot}%` }" /></span>
     <span class="rep-line__word">{{ $t(`reputation.tiers.${tier.key}`) }}</span>
   </div>
   <div v-else class="rep-bar" :class="{ 'rep-bar--small': small }">
     <div class="d-flex align-center ga-2">
-      <span class="rep-bar__tier" :style="{ color: `rgb(var(--v-theme-${themeColor}))` }">
+      <span class="rep-bar__tier" :style="{ color }">
         <v-icon size="x-small" class="mr-1">{{ icon }}</v-icon>{{ $t(`reputation.tiers.${tier.key}`) }}
       </span>
       <span v-if="label" class="text-body-small text-medium-emphasis text-truncate">{{ label }}</span>
@@ -20,16 +20,18 @@
 </template>
 
 <script setup lang="ts">
-import { barRange, tierOf, type RepKind, type RepSubjectType } from '~~/types/reputation'
+import { REP_COLORS, barRange, tierOf, type RepKind, type RepSubjectType } from '~~/types/reputation'
 
 /** A reputation bar: the word on top, red-to-green fill below. Points stay hidden. */
 const props = withDefaults(defineProps<{ points: number, type: RepSubjectType, kind?: RepKind, label?: string | null, small?: boolean, line?: boolean }>(), { kind: 'rep', label: null, small: false, line: false })
 
 const tier = computed(() => tierOf(props.points, props.type, props.kind))
 const positive = computed(() => props.kind === 'notoriety' ? false : props.points > 0)
-// Vuetify palette names → theme-ish colors that read on light and dark
-const PALETTE: Record<string, string> = { 'red': 'error', 'orange': 'warning', 'grey': 'on-surface', 'light-green': 'success', 'green': 'success', 'teal': 'info', 'amber': 'warning', 'deep-orange': 'error' }
-const themeColor = computed(() => PALETTE[tier.value.color] ?? 'on-surface')
+const tone = useThemeTone()
+const color = computed(() => {
+  const c = REP_COLORS[tier.value.color]
+  return c ? tone(c) : 'rgb(var(--v-theme-on-surface))'
+})
 const icon = computed(() => {
   if (props.kind === 'notoriety') return props.points > 0 ? 'mdi-shield-alert' : 'mdi-shield-outline'
   return props.points > 0 ? 'mdi-arrow-up-bold' : props.points < 0 ? 'mdi-arrow-down-bold' : 'mdi-minus'

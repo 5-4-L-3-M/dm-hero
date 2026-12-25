@@ -48,7 +48,7 @@ export function cleanTabs(value: unknown): DashboardTab[] {
 }
 
 export const CARD_TYPES = [
-  'search', 'party', 'sessionNpcs', 'sessionQuests', 'nextSession', 'reputation', 'map',
+  'search', 'party', 'sessionNpcs', 'nextSession', 'reputation', 'map',
   'pinned', 'clocks', 'openRoles', 'scratchpad', 'recap', 'calendar', 'music', 'todos', 'rollTables', 'reference',
 ] as const
 export type CardType = typeof CARD_TYPES[number]
@@ -57,7 +57,6 @@ export const CARD_ICONS: Record<CardType, string> = {
   search: 'mdi-magnify',
   party: 'mdi-account-group',
   sessionNpcs: 'mdi-account-star',
-  sessionQuests: 'mdi-script-text',
   nextSession: 'mdi-calendar-star',
   reputation: 'mdi-scale-balance',
   map: 'mdi-map',
@@ -74,7 +73,7 @@ export const CARD_ICONS: Record<CardType, string> = {
 }
 
 /** Cards that show what fits and open the rest in the side panel */
-export const CARDS_WITH_MORE: readonly CardType[] = ['party', 'sessionNpcs', 'sessionQuests', 'nextSession', 'reputation', 'pinned', 'clocks', 'openRoles', 'recap', 'todos', 'rollTables']
+export const CARDS_WITH_MORE: readonly CardType[] = ['party', 'sessionNpcs', 'nextSession', 'reputation', 'pinned', 'clocks', 'openRoles', 'recap', 'todos', 'rollTables']
 
 /** One colour per kind of card: people, story, world, tools */
 const PEOPLE = '#e5704b'
@@ -84,7 +83,7 @@ const TOOLS = '#d19a2a'
 export const CARD_COLORS: Record<CardType, string> = {
   search: TOOLS, scratchpad: TOOLS, todos: TOOLS, rollTables: TOOLS, reference: TOOLS, music: TOOLS,
   party: PEOPLE, sessionNpcs: PEOPLE, openRoles: PEOPLE, reputation: PEOPLE,
-  nextSession: STORY, sessionQuests: STORY, clocks: STORY, recap: STORY,
+  nextSession: STORY, clocks: STORY, recap: STORY,
   map: WORLD, calendar: WORLD, pinned: WORLD,
 }
 
@@ -103,7 +102,6 @@ export const CARD_SIZES: Record<CardType, { w: number, h: number }> = {
   search: size(12, 1),
   party: size(4, 5),
   sessionNpcs: size(4, 5),
-  sessionQuests: size(4, 5),
   nextSession: size(4, 5),
   reputation: size(4, 5),
   map: size(8, 7),
@@ -142,8 +140,7 @@ export const DEFAULT_LAYOUTS: Record<string, DashboardCard[]> = {
   table: [
     card('search', 'search', 0, 0),
     card('npcs', 'sessionNpcs', 0, 1),
-    card('quests', 'sessionQuests', 4, 1),
-    card('next', 'nextSession', 8, 1),
+    card('next', 'nextSession', 4, 1, 8),
     card('map', 'map', 0, 6),
     card('music', 'music', 8, 6),
   ],
@@ -224,8 +221,14 @@ export function freeSpot(cards: DashboardCard[], w: number, h: number): { x: num
 export function cleanLayout(value: unknown): DashboardCard[] {
   if (!Array.isArray(value)) return []
   const seen = new Set<string>()
+  // "This session's questline" was a card of its own; the run sheet shows the same by quest
+  let hasRunSheet = value.some(v => v?.type === 'nextSession')
   return value.flatMap((v) => {
-    const c = v as Partial<DashboardCard>
+    let c = v as Partial<DashboardCard>
+    if ((c?.type as string) === 'sessionQuests' && !hasRunSheet) {
+      hasRunSheet = true
+      c = { ...c, type: 'nextSession', config: { view: 'byQuest' } }
+    }
     if (!c || typeof c.i !== 'string' || seen.has(c.i) || !(CARD_TYPES as readonly unknown[]).includes(c.type)) return []
     seen.add(c.i)
     const n = (x: unknown, min: number, max: number, d: number) => (Number.isFinite(Number(x)) ? Math.min(max, Math.max(min, Math.round(Number(x)))) : d)

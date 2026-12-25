@@ -77,6 +77,12 @@ describe('dashboards', () => {
     expect(cleanLayout('junk')).toEqual([])
   })
 
+  it('turns the old questline card into a run sheet by quest, unless there is one already', () => {
+    const at = { x: 4, y: 6, w: 16, h: 30 }
+    expect(cleanLayout([{ i: 'q', type: 'sessionQuests', ...at, static: true }])).toEqual([{ i: 'q', type: 'nextSession', ...at, static: true, config: { view: 'byQuest' } }])
+    expect(cleanLayout([{ i: 'q', type: 'sessionQuests', ...at }, { i: 'n', type: 'nextSession', ...at }]).map(c => c.i)).toEqual(['n'])
+  })
+
   it('keeps a lock, and only a real one', () => {
     const at = { type: 'party', x: 0, y: 0, w: 8, h: 8 }
     expect(cleanLayout([{ i: 'a', ...at, static: true }, { i: 'b', ...at, static: false }, { i: 'c', ...at, static: 'yes' }]).map(c => c.static)).toEqual([true, undefined, undefined])

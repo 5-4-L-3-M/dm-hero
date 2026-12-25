@@ -3995,7 +3995,9 @@
       "session": "Session",
       "ripples": "The world reacts too",
       "save": "Log it",
-      "worldReacted": "The world reacted: {list}"
+      "worldReacted": "The world reacted: {list}",
+      "reasonShort": "What they did (optional)",
+      "more": "More options"
     },
     "world": {
       "title": "The world moves",
@@ -4012,6 +4014,22 @@
     "price": {
       "cheaper": "Prices here are {pct}% lower — {from} is {tier} toward the party.",
       "dearer": "Prices here are {pct}% higher — {from} is {tier} toward the party."
+    },
+    "better": "Better",
+    "worse": "Worse",
+    "everyone": "Everyone",
+    "addChampion": "Add a champion",
+    "withOne": "with {name}",
+    "emptyWith": "Nobody feels differently about {name} yet.",
+    "groups": {
+      "good": "On good terms",
+      "goodWith": "Likes {name}",
+      "bad": "On bad terms",
+      "badWith": "Has a problem with {name}",
+      "none": "No strong feelings",
+      "noneWith": "No strong feelings",
+      "dead": "Dead",
+      "deadWith": "Dead"
     }
   },
   "places": {
@@ -4065,11 +4083,6 @@
         "search": "Search all NPCs…",
         "noMatch": "No NPC by that name."
       },
-      "sessionQuests": {
-        "title": "This session's questline",
-        "empty": "The run sheet is empty.",
-        "loose": "Loose sparks"
-      },
       "nextSession": {
         "title": "Run sheet",
         "planned": "Nothing planned | 1 thing planned | {count} things planned",
@@ -4081,7 +4094,15 @@
         "markPlayed": "Mark played",
         "markedPlayed": "“{title}” played",
         "undo": "Undo",
-        "upcoming": "Session {n}"
+        "upcoming": "Session {n}",
+        "inOrder": "In order",
+        "byQuest": "By quest",
+        "loose": "Loose sparks",
+        "scenes": "{count} scene | {count} scenes",
+        "questNotes": "Quest notes",
+        "arrange": "Change the order",
+        "before": "Scene before",
+        "after": "Scene after"
       },
       "reputation": {
         "title": "Reputation",

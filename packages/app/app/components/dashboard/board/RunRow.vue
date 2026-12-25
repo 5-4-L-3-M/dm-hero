@@ -1,0 +1,191 @@
+<template>
+  <div class="run-row" :class="{ 'run-row--next': next, 'run-row--skipped': beat.skipped || played }" :style="{ '--quest': color }">
+    <button type="button" class="bare run-row__open" :title="look.title === beat.title ? undefined : beat.title" @click="$emit('open')">
+      <span class="run-row__pic">
+        <img v-if="look.image" :src="`/uploads/${look.image}`" alt="" loading="lazy" />
+        <v-icon v-else size="20">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
+        <span class="run-row__n"><v-icon v-if="played" size="13">mdi-check</v-icon><template v-else>{{ number }}</template></span>
+      </span>
+      <span class="run-row__text">
+        <b>{{ look.title }}</b>
+        <small v-if="look.note">{{ look.note }}</small>
+      </span>
+      <span class="run-row__faces">
+        <img v-for="e in look.faces.slice(0, 3)" :key="e.id" :src="`/uploads/${e.image}`" :alt="e.name" :title="e.name" loading="lazy" />
+      </span>
+    </button>
+    <span v-if="!played" class="run-row__do">
+      <button type="button" class="bare" :aria-label="beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow')" @click="story.setSkipped(beat, !beat.skipped)">
+        <v-icon size="19">{{ beat.skipped ? 'mdi-restore' : 'mdi-debug-step-over' }}</v-icon>
+        <v-tooltip activator="parent" location="top">{{ beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow') }}</v-tooltip>
+      </button>
+      <button type="button" class="bare run-row__check" :aria-label="$t('dashboardBoards.cards.nextSession.markPlayed')" @click="$emit('played')">
+        <v-icon size="20">mdi-check</v-icon>
+        <v-tooltip activator="parent" location="top">{{ $t('dashboardBoards.cards.nextSession.markPlayed') }}</v-tooltip>
+      </button>
+    </span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { BEAT_KIND_ICONS, type StoryBeat } from '~~/types/story'
+
+/** One scene on the run sheet: where it is, its number in its quest's color, and who is in it. */
+const props = defineProps<{ beat: StoryBeat, number: number, color: string, next?: boolean }>()
+defineEmits<{ open: [], played: [] }>()
+const story = useStoryBoardStore()
+const { lookOf } = useSceneLook()
+const look = computed(() => lookOf(props.beat))
+const played = computed(() => props.beat.status === 'played')
+</script>
+
+<style scoped>
+.run-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 52px;
+  border-radius: 11px;
+}
+.run-row:hover,
+.run-row:focus-within {
+  background: rgba(var(--v-theme-on-surface), 0.05);
+}
+.run-row--next {
+  background: color-mix(in srgb, var(--quest) 13%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--quest) 55%, transparent);
+}
+.run-row--skipped .run-row__open {
+  opacity: 0.45;
+}
+.run-row--skipped b {
+  text-decoration: line-through;
+}
+.run-row__open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  text-align: left;
+}
+.run-row__pic {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 40px;
+  border: 1.5px solid var(--quest);
+  border-radius: 9px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+.run-row__pic img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.run-row__n {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: rgb(var(--v-theme-surface));
+  background: var(--quest);
+  box-shadow: 0 0 0 2px rgb(var(--v-theme-surface));
+}
+.run-row__text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.22;
+}
+.run-row__text b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.run-row__text small {
+  display: block;
+  overflow: hidden;
+  font-size: 0.6875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.65;
+}
+.run-row__faces {
+  display: flex;
+}
+.run-row__faces img {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  object-position: top;
+  border: 2px solid rgb(var(--v-theme-surface));
+  border-radius: 50%;
+}
+.run-row__faces img + img {
+  margin-left: -10px;
+}
+/* Skip and played: always there for the next scene, over the faces on hover for the rest */
+.run-row__do {
+  position: absolute;
+  right: 4px;
+  display: flex;
+  border-radius: 8px;
+  background: rgb(var(--v-theme-surface));
+  opacity: 0;
+}
+.run-row--next .run-row__do {
+  position: static;
+  padding-right: 4px;
+  background: none;
+}
+.run-row:hover .run-row__do,
+.run-row:focus-within .run-row__do,
+.run-row--next .run-row__do {
+  opacity: 1;
+}
+.run-row__do button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  border-radius: 8px;
+}
+.run-row__do button:hover {
+  background: rgba(var(--v-theme-on-surface), 0.1);
+}
+.run-row__check {
+  color: rgb(var(--v-theme-success));
+}
+@container (max-width: 360px) {
+  .run-row__faces {
+    display: none;
+  }
+}
+@container (max-width: 250px) {
+  .run-row--next .run-row__do {
+    position: absolute;
+    padding: 0;
+    background: rgb(var(--v-theme-surface));
+    opacity: 0;
+  }
+  .run-row--next:hover .run-row__do,
+  .run-row--next:focus-within .run-row__do {
+    opacity: 1;
+  }
+}
+</style>

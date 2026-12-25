@@ -2,8 +2,7 @@
   <SearchCard v-if="card.type === 'search'" />
   <PartyCard v-else-if="card.type === 'party'" :campaign-id="campaignId" />
   <SessionNpcsCard v-else-if="card.type === 'sessionNpcs'" />
-  <SessionQuestsCard v-else-if="card.type === 'sessionQuests'" />
-  <NextSessionCard v-else-if="card.type === 'nextSession'" :sessions="sessions" />
+  <NextSessionCard v-else-if="card.type === 'nextSession'" :sessions="sessions" :view="card.config?.view" @view="$emit('config', { view: $event })" />
   <ReputationCard v-else-if="card.type === 'reputation'" />
   <MapCard v-else-if="card.type === 'map'" :campaign-id="campaignId" :map-id="Number(card.config?.mapId) || null" @pick="$emit('config', { mapId: $event })" @shape="$emit('shape', $event)" />
   <PinnedCard v-else-if="card.type === 'pinned'" />
@@ -24,7 +23,6 @@ import SearchCard from './SearchCard.vue'
 import PartyCard from './PartyCard.vue'
 import PinnedCard from './PinnedCard.vue'
 import SessionNpcsCard from './SessionNpcsCard.vue'
-import SessionQuestsCard from './SessionQuestsCard.vue'
 import NextSessionCard from './NextSessionCard.vue'
 import ReputationCard from './ReputationCard.vue'
 import MapCard from './MapCard.vue'
