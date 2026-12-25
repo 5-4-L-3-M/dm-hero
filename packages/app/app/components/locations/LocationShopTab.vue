@@ -154,8 +154,13 @@ const denominations = computed<Denomination[]>(() =>
     .sort((a, b) => b.rate - a.rate),
 )
 
-// Whoever runs it: the first with a position at the place, else the only one there
-const keeper = computed(() => people.value.here.find(p => p.roles.length) ?? (people.value.here.length === 1 ? people.value.here[0] : undefined))
+// Whoever runs it: its owner, wherever they are now, else the first with a position there. A market of many stalls has nobody on top
+const keeper = computed(() => {
+  const { here, tied } = people.value
+  const owner = [...here, ...tied].find(p => p.status !== 'dead' && p.roles.some(r => /\b(owner|proprietor|inhaber|besitzer)/i.test(r)))
+  const working = here.filter(p => p.roles.length)
+  return owner ?? (working.length > 3 ? undefined : working[0]) ?? (here.length === 1 ? here[0] : undefined)
+})
 const party = computed(() => partyStore.party.map(p => ({ id: p.id, name: firstName(p.name), image: p.image_url })))
 
 async function load() {
