@@ -174,3 +174,4 @@ DM Hero has no accounts. Before a copy can be reached from outside, give it thes
 - Put it behind HTTPS.
 - OBS pages carry their own key; copy their addresses from the **Stream** page. That key only opens `/display/…` and pictures.
 - `GET /healthz` answers without signing in, for the host's health check.
+- `render.yaml` sets all of this up on Render: a small Docker service with a 3 GB disk for the database and pictures. Render asks for the password once and makes the connector key itself. It updates only when told to, so never in the middle of a game.

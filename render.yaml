@@ -1,0 +1,28 @@
+# DM Hero as one online copy on Render (see DEPLOYMENT.md, "Running it on the internet")
+services:
+  - type: web
+    name: dm-hero
+    runtime: docker
+    plan: starter
+    region: ohio
+    healthCheckPath: /healthz
+    # An update restarts the app: only when asked for, never in the middle of a game
+    autoDeployTrigger: "off"
+    disk:
+      name: dm-hero-data
+      mountPath: /app/persist
+      sizeGB: 3
+    envVars:
+      - key: DATABASE_PATH
+        value: /app/persist/data/dm-hero.db
+      - key: UPLOAD_PATH
+        value: /app/persist/uploads
+      - key: DM_HERO_ONLINE
+        value: "1"
+      # Typed in on Render, never kept here
+      - key: DM_HERO_PASSWORD
+        sync: false
+      - key: DM_HERO_KEY
+        generateValue: true
+      - key: NITRO_HOST
+        value: 0.0.0.0
