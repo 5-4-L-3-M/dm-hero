@@ -1,7 +1,7 @@
 <template>
   <div class="scene" :style="{ '--quest': color }">
     <div class="scene__nav">
-      <v-btn size="small" variant="text" prepend-icon="mdi-arrow-left" @click="$emit('back')">{{ $t('dashboardBoards.cards.nextSession.runSheet') }}</v-btn>
+      <v-btn v-if="!alone" size="small" variant="text" prepend-icon="mdi-arrow-left" @click="$emit('back')">{{ $t('dashboardBoards.cards.nextSession.runSheet') }}</v-btn>
       <v-spacer />
       <v-btn icon="mdi-chevron-left" size="small" variant="text" :disabled="!before" :title="before?.title" :aria-label="$t('dashboardBoards.cards.nextSession.before')" @click="$emit('go', before!.id)" />
       <v-btn icon="mdi-chevron-right" size="small" variant="text" :disabled="!after" :title="after?.title" :aria-label="$t('dashboardBoards.cards.nextSession.after')" @click="$emit('go', after!.id)" />
@@ -46,7 +46,7 @@ import { firstName } from '~~/types/names'
 import type { StoryBeat } from '~~/types/story'
 
 /** One scene to run from: its place, its notes in sections, and who else is around. */
-const props = defineProps<{ beat: StoryBeat, quest?: string | null, color: string, before?: StoryBeat | null, after?: StoryBeat | null }>()
+const props = defineProps<{ beat: StoryBeat, quest?: string | null, color: string, before?: StoryBeat | null, after?: StoryBeat | null, /** Not opened from the run sheet: no way back to it */ alone?: boolean }>()
 defineEmits<{ back: [], go: [id: number], played: [] }>()
 const story = useStoryBoardStore()
 const { lookOf } = useSceneLook()
