@@ -195,7 +195,7 @@ interface DisplayRow {
   effects: Array<{ name: string, duration_type: string, remaining_rounds: number | null }>
 }
 
-/** Condition labels, shared by the initiative and party pages: icon and full name. More than three: the worst two stay, the others take turns */
+/** Condition labels, for the initiative page: icon and full name. More than three: the worst two stay, the others take turns */
 const TAG_CSS = `
   .tags { display: flex; flex-direction: column; gap: 3px; }
   .tag { display: flex; align-items: center; gap: 4px; box-sizing: border-box; height: 20px; padding: 0 7px 0 4px; font-size: 12px; font-weight: 700; border-radius: 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
@@ -499,13 +499,17 @@ const PARTY_PAGE = /* html */ `<!DOCTYPE html>
   .with.one { grid-template-rows: auto; align-self: flex-end; }
   .with i { box-sizing: border-box; width: calc(var(--size) * .5); height: calc(var(--size) * .5); border-radius: 50%; border: 2px solid #14141c; box-shadow: 0 0 0 1px rgba(255,255,255,.45); background: #2a2a36 50% 20%/cover no-repeat; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: calc(var(--size) * .24); animation: pop .35s ease-out; }
   @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
-  .info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .name { font-size: 15px; font-weight: 800; line-height: 1.1; text-shadow: 0 1px 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(var(--size) * 1.4); }
   .pc.cur .name { color: var(--accent); }
   .hp { position: relative; width: calc(var(--size) * 1.2); height: 7px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
   .hp i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; transition: width .4s; }
   .hpn { font-size: 12px; font-weight: 700; opacity: .8; text-shadow: 0 1px 2px #000; }
-${TAG_CSS}
+  /* Conditions: one row of dots with their symbols, never wider than a champion or taller than the portrait */
+  .dots { display: flex; gap: 2px; }
+  .dots i { box-sizing: border-box; flex-shrink: 0; width: calc(var(--size) * .29); height: calc(var(--size) * .29); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: calc(var(--size) * .16); font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  .dots svg { width: 74%; height: 74%; fill: currentColor; }
+  .dots .more { background: #4a4d5a; color: #fff; }
 </style>
 </head>
 <body>
@@ -520,12 +524,17 @@ ${TAG_CSS}
   const health = params.get('health') || 'numbers'
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   const MARK = { downed: '💔', stable: '🛌', dead: '💀' }
-${TAG_JS}
+  // The worst come first; what doesn't fit is counted in the last dot
+  function dots(tags) {
+    const shown = tags.length > 4 ? tags.slice(0, 3) : tags
+    const more = tags.length - shown.length
+    return '<div class="dots">' + shown.map(t => '<i style="background:' + t.color + ';color:' + t.ink + '">' + (t.icon ? '<svg viewBox="0 0 24 24"><path d="' + t.icon + '"/></svg>' : esc(t.label.charAt(0))) + '</i>').join('') + (more ? '<i class="more">+' + more + '</i>' : '') + '</div>'
+  }
   let last = ''
   async function tick() {
     try {
       const d = await (await fetch('/display/party.json?' + q.toString(), { cache: 'no-store' })).json()
-      const key = JSON.stringify(d) + rotates(d.party || [])
+      const key = JSON.stringify(d)
       if (key === last) return
       last = key
       document.getElementById('wrap').innerHTML = d.party.map(p => {
@@ -537,7 +546,7 @@ ${TAG_JS}
           hp = '<div class="hp"><i style="width:' + Math.max(0, Math.min(100, f * 100)) + '%;background:' + (f > .5 ? '#66BB6A' : f > .25 ? '#FFA726' : '#EF5350') + '"></i></div>'
           if (health !== 'bar') hp += '<div class="hpn">' + p.hp.current + ' / ' + p.hp.max + (p.hp.temp ? ' <span style="color:#4FC3F7">+' + p.hp.temp + '</span>' : '') + '</div>'
         }
-        const tags = p.tags.length ? '<div class="tags">' + tagsHtml(p.tags) + '</div>' : ''
+        const tags = p.tags.length ? dots(p.tags) : ''
         return '<div class="pc' + (p.current ? ' cur' : '') + (out ? ' out' : '') + '"><div class="pic"' + pic + '>' + (p.image ? '' : esc(p.name.charAt(0)))
           + (out && MARK[p.status] ? '<div class="mark">' + MARK[p.status] + '</div>' : '') + '</div>'
           + (p.companions.length ? '<div class="with' + (p.companions.length === 1 ? ' one' : '') + '">' + p.companions.map(c => c ? '<i style="background-image:url(' + esc(c) + ')"></i>' : '<i>🐾</i>').join('') + '</div>' : '')

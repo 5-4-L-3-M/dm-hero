@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.55.1
+
+### Patch Changes
+
+- **Party strip on stream**: conditions are small round dots with their symbol, in one row under the HP, so nothing is cut off at the edge of the frame. With more than four, the last dot says how many more. The initiative list keeps the full names.
+
 ## 1.55.0
 
 ### Minor Changes
