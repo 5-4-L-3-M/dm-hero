@@ -4030,7 +4030,10 @@
       "noneWith": "No strong feelings",
       "dead": "Dead",
       "deadWith": "Dead"
-    }
+    },
+    "leanUp": "Warming to {name}",
+    "leanDown": "Cooling on {name}",
+    "partyInline": "the party"
   },
   "places": {
     "category": "Category",

@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- **Reputation, by person**: everyone is one row with their face, their name and one word for how they feel, sorted into good terms, bad terms and no strong feelings. Click a row for the party's bar and one for each champion, with the last thing that moved it. Plus and minus open a short list of what happened, so a change takes two clicks. Pick a champion at the top to see only who feels differently about them.
+- **Reputation, by person**: everyone is one row with their face, their name and one word for how they feel, sorted into good terms, bad terms and no strong feelings. A small arrow shows who is warming up or cooling off. Click a row for the party's bar and one for each champion, with the last thing that moved it. Plus and minus open a short list of what happened, so a change takes two clicks. Pick a champion at the top to see only who feels differently about them.
 - **Reputation card** on the dashboard: one line each, and people from tonight's run sheet come first.
 - **Run sheet and "This session's questline" are one card**: each scene has the picture of its place, a number in its quest's color, and the faces in it. A switch in the corner shows the same scenes in order or by quest, with the quest's notes one click away. A dashboard that had the questline card keeps it as a run sheet by quest.
 - **Scene notes you can read**: a scene opens by itself with its place on top. Every heading in the notes is a section with the place's picture and the faces of who is named there, and first names link to their people. Arrows go to the scene before and after.

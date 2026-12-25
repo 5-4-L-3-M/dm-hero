@@ -6,6 +6,8 @@ export interface RepRowData extends RepStanding {
   type: RepSubjectType
   image: string | null
   dead: boolean
+  /** Not enough to change the word yet, but which way it's going (name = with one champion, null = the party) */
+  lean: { up: boolean, name: string | null } | null
   /** The party's bar and each champion's, strongest first */
   tracks: RepTrack[]
 }
@@ -22,6 +24,8 @@ export function useRepBoard() {
   }
   function rowOf(e: { id: number, name: string }, type: RepSubjectType, playerId = 0): RepRowData {
     const all = rep.tracks.filter(t => t.subject_id === e.id)
+    const moved = all.filter(t => t.kind === 'rep' && t.points && (!playerId || t.player_id === playerId))
+    const most = moved.find(t => !t.player_id) ?? moved.sort((a, b) => Math.abs(b.points) - Math.abs(a.points))[0]
     const known = story.entityById(e.id)
     return {
       ...standingOf(all, type, playerId),
@@ -30,6 +34,7 @@ export function useRepBoard() {
       type,
       image: known?.image_url ?? null,
       dead: type === 'NPC' && known?.status === 'dead',
+      lean: most ? { up: most.points > 0, name: most.player_name } : null,
       tracks: [...all].sort((a, b) => (a.player_id ? 1 : 0) - (b.player_id ? 1 : 0) || Math.abs(b.points) - Math.abs(a.points)),
     }
   }
@@ -39,7 +44,7 @@ export function useRepBoard() {
     const all = type === 'Location' ? story.locations : story.entities.filter(e => e.type === type)
     const listed = (e: { id: number, parent_id?: number | null }) => tracked.has(e.id) || (!playerId && (type === 'Faction' || (type === 'Location' ? !e.parent_id : rep.isMet(e.id))))
     return all.filter(listed).map(e => rowOf(e, type, playerId))
-      .sort((a, b) => Math.abs(b.points) - Math.abs(a.points) || a.name.localeCompare(b.name))
+      .sort((a, b) => Math.abs(b.points) - Math.abs(a.points) || Number(!!b.lean) - Number(!!a.lean) || a.name.localeCompare(b.name))
   }
   return { rows, rowOf, colorOf }
 }

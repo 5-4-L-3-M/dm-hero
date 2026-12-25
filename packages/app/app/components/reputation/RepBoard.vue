@@ -34,6 +34,7 @@
         <RepPerson v-if="g.rows.some(r => r.id === openId)" :row="g.rows.find(r => r.id === openId)!" open :player-id="who" class="mb-2" @toggle="openId = null" />
         <div v-if="g.rows.length" class="faces">
           <button v-for="r in g.rows.filter(r => r.id !== openId)" :key="r.id" type="button" class="bare small" @click="openId = r.id" @pointerenter="peek(r, $event)" @pointerleave="hover.out()">
+            <v-icon v-if="r.lean && !r.dead" size="15" class="small__lean" :style="{ color: tone(r.lean.up ? '#78c257' : '#e2963c') }" :title="$t(r.lean.up ? 'reputation.leanUp' : 'reputation.leanDown', { name: r.lean.name ? firstName(r.lean.name) : $t('reputation.partyInline') })">{{ r.lean.up ? 'mdi-arrow-up-bold' : 'mdi-arrow-down-bold' }}</v-icon>
             <span class="small__pic" :class="{ 'small__pic--dead': r.dead }" :style="{ '--tier': colorOf(r.tier) }"><img v-if="r.image" :src="`/uploads/${r.image}`" alt="" loading="lazy" /><b v-else>{{ plain(r.name)[0] }}</b></span>
             <span class="small__name">{{ section === 'NPC' ? firstName(r.name) : r.name }}</span>
           </button>
@@ -206,6 +207,7 @@ async function track(id: number | null) {
   gap: 10px 4px;
 }
 .small {
+  position: relative;
   display: grid;
   justify-items: center;
   align-content: start;
@@ -219,6 +221,15 @@ async function track(id: number | null) {
 .small:hover,
 .small:focus-visible {
   background: rgba(var(--v-theme-on-surface), 0.06);
+}
+.small__lean {
+  position: absolute;
+  top: 36px;
+  left: calc(50% + 10px);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-surface));
 }
 .small__pic {
   width: 48px;

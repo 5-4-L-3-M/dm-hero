@@ -4030,7 +4030,10 @@
       "noneWith": "Keine starken Gefühle",
       "dead": "Tot",
       "deadWith": "Tot"
-    }
+    },
+    "leanUp": "Mag {name} etwas mehr",
+    "leanDown": "Mag {name} etwas weniger",
+    "partyInline": "die Gruppe"
   },
   "places": {
     "category": "Kategorie",
