@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
-import { bestUnit, DEFAULT_DENOMINATIONS as D, formatCoins, payFromPurse, purseTotal } from '../../types/coins'
-import { isShopLocationType } from '../../types/shop'
-import { buyFromPlayer, createShopItem, getPurse, listShopItems, sellOffers, ShopError, sellShopItem, setPurse, updateShopItem } from '../../server/utils/shop'
+import { bestUnit, DEFAULT_DENOMINATIONS as D, coinParts, formatCoins, haggleStep, parseCoins, payFromPurse, purseTotal } from '../../types/coins'
+import { guessService, isShopLocationType } from '../../types/shop'
+import { buyFromPlayer, createShopItem, getPurse, listShopItems, orderShopItems, sellOffers, ShopError, sellShopItem, setPurse, updateShopItem } from '../../server/utils/shop'
 import { getPlayerInventory } from '../../server/utils/inventory'
 
 describe('coins', () => {
@@ -20,6 +20,23 @@ describe('coins', () => {
     expect(payFromPurse({ GP: 0, SP: 3, CP: 0, PP: 0 }, 25, D)).toEqual({ PP: 0, GP: 0, SP: 0, CP: 5 })
     expect(payFromPurse({ PP: 1, GP: 0, SP: 0, CP: 0 }, 150, D)).toEqual({ PP: 0, GP: 8, SP: 5, CP: 0 })
     expect(payFromPurse({ GP: 1 }, 150, D)).toBeNull()
+  })
+
+  it('reads a typed price, haggles in round steps and finds coins in words', () => {
+    expect(parseCoins('45', 'GP', D)).toBe(4500)
+    expect(parseCoins('4 gp 5 sp', 'GP', D)).toBe(450)
+    expect(parseCoins('1,200 gp', 'GP', D)).toBe(120000)
+    expect(parseCoins('2.5', 'SP', D)).toBe(25)
+    expect(parseCoins('a promise', 'GP', D)).toBeNull()
+    expect([5000, 500, 7, 200000, 55000].map(haggleStep)).toEqual([500, 50, 1, 10000, 5000])
+    expect(coinParts('1 cp to 5 sp a head', D)).toEqual([{ text: '1 cp', code: 'CP' }, { text: ' to ', code: null }, { text: '5 sp', code: 'SP' }, { text: ' a head', code: null }])
+    expect(coinParts('double fare', D)).toEqual([{ text: 'double fare', code: null }])
+  })
+
+  it('tells services from things', () => {
+    expect(guessService({ price_cp: null, price_note: 'ask quietly' })).toBe(true)
+    expect(guessService({ price_cp: 50, price_note: 'per night' })).toBe(true)
+    expect(guessService({ price_cp: 20, price_note: 'a sheet' })).toBe(false)
   })
 
   it('treats shops, taverns and inns as places that sell', () => {
@@ -48,6 +65,21 @@ describe('selling from a shop', () => {
     )
     shopId = entity('Location', 'Foxglove & Fennel')
     playerId = entity('Player', 'Lyra')
+    setPurse(db, playerId, { GP: 200, SP: 0, CP: 0, PP: 0 })
+  })
+
+  it('takes only the money for a service, and keeps the dragged order', () => {
+    const lodge = createShopItem(db, shopId, { name: 'Bed for the night', price_cp: 100, price_note: 'per night' })
+    const cup = createShopItem(db, shopId, { name: 'Tin cup', price_cp: 5 })
+    expect([lodge.is_service, lodge.service]).toEqual([true, null])
+    expect(updateShopItem(db, cup.id, { service: true }).is_service).toBe(true)
+    const before = getPlayerInventory(db, playerId).items.length
+    const paid = sellShopItem(db, { shopItemId: lodge.id, playerId, toBag: false })
+    expect([paid.item_id, paid.paid_cp]).toEqual([null, 100])
+    expect(getPlayerInventory(db, playerId).items.length).toBe(before)
+    orderShopItems(db, shopId, [cup.id])
+    expect(listShopItems(db, shopId).map(i => i.id)).toEqual([cup.id, lodge.id])
+    db.prepare('DELETE FROM shop_items').run()
     setPurse(db, playerId, { GP: 200, SP: 0, CP: 0, PP: 0 })
   })
 

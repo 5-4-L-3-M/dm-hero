@@ -38,6 +38,10 @@ export interface ShopItem {
   icon_shown: string
   /** The linked item's own picture, shown instead of an icon when there is one */
   item_image: string | null
+  /** A service or an ask (a row under the goods, not a card); null = guessed from the price */
+  service: boolean | null
+  /** The one that counts: picked by hand, or the guess */
+  is_service: boolean
 }
 
 export interface ShopItemInput {
@@ -54,10 +58,27 @@ export interface ShopItemInput {
   req_subject_id?: number | null
   req_tier?: string | null
   icon?: string | null
+  service?: boolean | null
+}
+
+/** One thing a character could sell to a shop */
+export interface SellOffer {
+  relation_id: number
+  item_id: number
+  name: string
+  quantity: number
+  equipped: boolean
+  /** One item's listed worth (base coin), null when the item has no value */
+  value_cp: number | null
+  /** What this shop pays for one: half the value, moved by how they feel about the party */
+  offer_cp: number | null
+  image: string | null
+  icon_shown: string
 }
 
 export interface ShopSaleResult {
-  item_id: number
+  /** null = nothing went into the bag (a service) */
+  item_id: number | null
   quantity: number
   paid_cp: number
   purse: Record<string, number>
@@ -74,8 +95,7 @@ export function isShopCategory(value: unknown): value is ShopCategory {
   return typeof value === 'string' && (SHOP_CATEGORIES as readonly string[]).includes(value)
 }
 
-/** Gear first, then magic by rarity, then story items, like the festival price lists. */
-export function sortShopItems(items: ShopItem[]): ShopItem[] {
-  const rank = (c: ShopCategory | null) => (c ? SHOP_CATEGORIES.indexOf(c) : 0)
-  return [...items].sort((a, b) => rank(a.category) - rank(b.category) || a.sort_order - b.sort_order || a.id - b.id)
+/** No price of its own, or paid by the night, the ride, the piece of work: something they do, not something you carry */
+export function guessService(item: { price_cp: number | null, price_note: string | null }): boolean {
+  return item.price_cp === null || /^\s*per (night|ride|trip|hour|day|week|person|garment|item|weapon)\b/i.test(item.price_note ?? '')
 }

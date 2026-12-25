@@ -3,7 +3,7 @@
     <v-progress-linear v-if="loading && !entity" indeterminate class="mb-3" />
 
     <template v-if="entity">
-      <PlacesPeople v-if="type === 'location' && entityId" :id="entityId" />
+      <PlacesPeople v-if="type === 'location' && entityId && previewTab !== 'shop'" :id="entityId" />
       <v-tabs v-if="showShopTab" v-model="previewTab" density="compact" class="mb-3">
         <v-tab value="overview">
           <v-icon start>mdi-information</v-icon>
@@ -16,7 +16,7 @@
       </v-tabs>
 
       <WorldOnEntry v-if="entityId && previewTab !== 'shop'" :entity-id="entityId" can-mark :place="type === 'location'" />
-      <LocationShopTab v-if="showShopTab && previewTab === 'shop'" :location-id="entityId!" />
+      <LocationShopTab v-if="showShopTab && previewTab === 'shop'" :location-id="entityId!" :name="entity.name" />
 
       <div v-else>
         <!-- NPC Details: everything at a glance -->

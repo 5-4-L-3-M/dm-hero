@@ -129,3 +129,33 @@ export function purseAfter(purse: Purse, code: string, text: string, denoms: Den
   if (next >= 0) return { ...now, [code]: next }
   return payFromPurse(now, -n * coin.rate, denoms)
 }
+
+/** What was typed as a price: "45" (in `code`), "4.5 gp", "4 gp 5 sp". null = not a price */
+export function parseCoins(text: string, code: string, denoms: Denomination[]): number | null {
+  const clean = text.trim().toLowerCase().replace(/(\d),(?=\d{3}\b)/g, '$1').replace(',', '.')
+  if (!/^(\d+(\.\d+)?\s*[a-z]*\s*)+$/.test(clean)) return null
+  let total = 0
+  for (const [, n, unit] of clean.matchAll(/(\d+(?:\.\d+)?)\s*([a-z]*)/g)) {
+    const d = denoms.find(x => x.code.toLowerCase() === (unit || code.toLowerCase()))
+    if (!d) return null
+    total += Number(n) * d.rate
+  }
+  return Math.round(total)
+}
+
+/** One notch of haggling: about a tenth of the price, in a round number of coins */
+export function haggleStep(price: number): number {
+  const tenth = Math.max(1, price / 10)
+  const ten = 10 ** Math.floor(Math.log10(tenth) + 1e-9)
+  return ten * (tenth / ten >= 5 ? 5 : 1)
+}
+
+/** "1 cp to 5 sp a head" → the words and the amounts in them, so amounts can wear their coin's color */
+export function coinParts(text: string, denoms: Denomination[]): { text: string, code: string | null }[] {
+  const codes = denoms.map(d => d.code.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean)
+  if (!codes.length) return [{ text, code: null }]
+  return text.split(new RegExp(`(\\d[\\d.,\u2013-]*\\+?\\s*(?:${codes.join('|')})(?![\\p{L}\\p{N}]))`, 'iu')).filter(Boolean).map((part) => {
+    const code = codes.find(c => new RegExp(`^\\d[\\d.,\u2013-]*\\+?\\s*${c}$`, 'i').test(part))
+    return { text: part, code: code ?? null }
+  })
+}

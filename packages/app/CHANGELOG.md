@@ -1,5 +1,16 @@
 # @dm-hero/app
 
+## 1.54.0
+
+### Minor Changes
+
+- **Shops, made for the table**: everything for sale is a card with its picture in a color of its own, its name and its price in gold, silver or copper. Tap a thing, tap a face, sold: the coins leave the purse, the thing lands in the bag, and Undo takes both back.
+- **Haggling**: plus and minus move the price by about a tenth, or click it and type what you agreed on ("45", "4 gp 5 sp"). The old price stays beside it, struck through, and you see what is left in the purse before you sell. Every face shows what they have.
+- **Services and asks** stand apart as slim rows: a room, a ride, a favor. They take the money and put nothing into a bag, unless you say so. The app sorts them out by itself, and a switch on each thing changes it.
+- **Buying loot from the party** works the same way: pick who sells, tap one of their things, settle the price.
+- **Arrange a shop**: the pencil turns on editing. Click a thing to change it, drag it to another spot, into the services or under the counter. The buttons fold into one menu when the side tab is narrow.
+- Whoever runs the shop is on top with their face, and discounts or grudges are one short line with the reason on hover.
+
 ## 1.53.0
 
 ### Minor Changes
