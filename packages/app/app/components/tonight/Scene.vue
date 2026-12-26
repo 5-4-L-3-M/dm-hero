@@ -4,7 +4,7 @@
       <v-icon class="tscene__drag" size="18">mdi-drag-vertical</v-icon>
       <button type="button" class="bare tscene__main" :aria-expanded="open" @click="open = !open">
         <span class="tscene__num">{{ number }}</span>
-        <v-icon size="18" class="tscene__kind">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
+        <StoryKind :kind="beat.kind" />
         <span class="tscene__title">
           {{ beat.title }}
           <span v-if="!open && who" class="tscene__sub">{{ who }}</span>
@@ -33,14 +33,11 @@
       <div v-if="people.length" class="tscene__people">
         <SharedPersonCard v-for="p in people" :id="p.id" :key="p.id" :name="p.name" :image="imageOf(p.id)" />
       </div>
+      <StoryLeadsTo :id="beat.id" kind="beat" />
       <SharedNotYet v-if="beat.location_id" :entity-id="beat.location_id" class="mb-2" />
       <div class="d-flex flex-wrap align-center ga-1">
-        <v-chip v-if="beat.location_name" size="small" variant="tonal" color="success" prepend-icon="mdi-map-marker">
-          <SharedEntityLink :id="beat.location_id" type="Location" :name="beat.location_name" />
-        </v-chip>
-        <v-chip v-for="e in others" :key="e.id" size="small" variant="tonal">
-          <SharedEntityLink :id="e.id" :type="e.type" :name="e.name" />
-        </v-chip>
+        <SharedEntityLink v-if="beat.location_name" :id="beat.location_id" pill type="Location" :name="beat.location_name" />
+        <SharedEntityLink v-for="e in others" :id="e.id" :key="e.id" pill :type="e.type" :name="e.name" />
         <v-spacer />
         <v-btn size="small" variant="text" prepend-icon="mdi-calendar-remove" @click="emit('takeOff')">{{ $t('tonight.scenes.takeOff') }}</v-btn>
         <v-btn size="small" variant="tonal" prepend-icon="mdi-pencil" @click="emit('edit')">{{ $t('common.edit') }}</v-btn>
@@ -52,7 +49,7 @@
 <script setup lang="ts">
 import ClockDial from '~/components/story/ClockDial.vue'
 import { cardsFromScene } from '~~/types/cards'
-import { BEAT_KIND_ICONS, type StoryBeat } from '~~/types/story'
+import type { StoryBeat } from '~~/types/story'
 import { revealWarnings } from '~~/types/bigWorld'
 
 /** A scene: one short row, everything needed to run it when it's open. */
@@ -145,9 +142,6 @@ async function putBack() {
   text-align: right;
   font-weight: 700;
   opacity: 0.5;
-}
-.tscene__kind {
-  opacity: 0.65;
 }
 .tscene__title {
   flex: 1;

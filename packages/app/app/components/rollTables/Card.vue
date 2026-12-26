@@ -37,7 +37,7 @@
       <RollTablesChart v-if="table.rows.length" :rows="table.rows" :columns="table.columns" :hit="last?.row ?? null" :find="search" starrable @star="star" />
       <div v-else class="text-body-small text-medium-emphasis">{{ $t('rollTables.noRows') }}</div>
       <div v-if="!compact && table.tags.length" class="rcard__tags">
-        <span v-for="t in table.tags" :key="`${t.kind}${t.ref_id}`"><SharedEntityLink v-if="t.kind === 'entity'" :id="t.ref_id" :type="t.type" :name="t.name" /><template v-else><v-icon size="15" class="mr-1">mdi-calendar-star</v-icon>{{ t.name }}</template></span>
+        <span v-for="t in table.tags" :key="`${t.kind}${t.ref_id}`"><SharedEntityLink v-if="t.kind === 'entity'" pill :id="t.ref_id" :type="t.type" :name="t.name" /><template v-else><v-icon size="15" class="mr-1">mdi-calendar-star</v-icon>{{ t.name }}</template></span>
       </div>
     </div>
   </article>

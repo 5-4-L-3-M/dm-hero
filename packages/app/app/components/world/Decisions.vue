@@ -1,12 +1,13 @@
 <template>
   <div>
     <div class="dec-list" :class="{ 'dec-list--wide': wide }">
-      <article v-for="d in store.waiting" :key="d.id" class="dec">
+      <article v-for="d in store.waiting" :key="d.id" class="dec" :class="{ 'dec--pic': wide && imageOf(d) }">
+        <img v-if="wide && imageOf(d)" :src="`/uploads/${imageOf(d)}`" alt="" loading="lazy" class="dec__pic" />
         <div class="dec__q">
           <span class="flex-grow-1">{{ d.question }}</span>
           <v-btn icon="mdi-pencil" size="x-small" variant="text" :aria-label="$t('common.edit')" @click="edit(d)" />
         </div>
-        <SharedEntityLink v-if="d.entity_id && d.entity_type && d.entity_name" :id="d.entity_id" :type="d.entity_type" :name="d.entity_name" class="text-body-small" />
+        <SharedEntityLink v-if="d.entity_id && d.entity_type && d.entity_name" :id="d.entity_id" pill :type="d.entity_type" :name="d.entity_name" class="mb-2" />
         <div class="dec__answers">
           <button v-for="o in d.options.length ? d.options : [$t('common.yes'), $t('common.no')]" :key="o" type="button" class="bare dec__a" @click="answer(d, o)">{{ o }}</button>
           <input class="bare dec__own" :placeholder="$t('bigWorld.decisions.own')" maxlength="300" :aria-label="$t('bigWorld.decisions.own')" @keydown.enter="answer(d, ($event.target as HTMLInputElement).value)" />
@@ -55,6 +56,7 @@ const story = useStoryBoardStore()
 const campaign = useCampaignStore()
 onMounted(() => store.load(campaign.activeCampaignIdNumber))
 
+const imageOf = (d: Decision) => story.entityById(d.entity_id)?.image_url
 const listOf = (s: 'later' | 'done') => store.decisions.filter(d => d.state === s)
 const showing = ref<'later' | 'done' | null>(null)
 const question = ref('')
@@ -91,13 +93,27 @@ async function remove() {
   gap: 8px;
 }
 .dec-list--wide {
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
   align-items: start;
 }
 .dec {
-  padding: 10px 12px 12px;
-  border-radius: 10px;
+  padding: 12px 14px 14px;
+  border-radius: 14px;
   background: color-mix(in srgb, #4f8fe0 9%, transparent);
+}
+.dec--pic {
+  position: relative;
+  min-height: 160px;
+  padding-left: 156px;
+}
+.dec__pic {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 140px;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  border-radius: 14px 0 0 14px;
 }
 .dec__q {
   display: flex;
@@ -116,10 +132,10 @@ async function remove() {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 14px;
+  padding: 6px 16px;
   font-weight: 600;
   text-align: left;
-  border-radius: 8px;
+  border-radius: 17px;
   background: color-mix(in srgb, #4f8fe0 26%, transparent);
   cursor: pointer;
 }
@@ -135,8 +151,8 @@ async function remove() {
 .dec__own {
   flex: 1;
   min-width: 90px;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 5px 14px;
+  border-radius: 17px;
   border: 1px dashed rgba(var(--v-theme-on-surface), 0.25);
 }
 .add {

@@ -57,7 +57,7 @@
                 </button>
               </div>
               <div v-if="notes === q.key" class="run-quest__notes">
-                <SharedEntityLink v-if="q.cluster?.quest_id" :id="q.cluster.quest_id" type="Quest" :name="q.cluster.quest_name ?? ''" />
+                <SharedEntityLink v-if="q.cluster?.quest_id" :id="q.cluster.quest_id" pill type="Quest" :name="q.cluster.quest_name ?? ''" />
                 <SharedFormattedText v-if="q.cluster?.notes" :text="q.cluster.notes" />
               </div>
             </div>

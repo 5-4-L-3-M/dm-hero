@@ -1,5 +1,23 @@
 # @dm-hero/app
 
+## 1.57.0
+
+### Minor Changes
+
+- **The party rests together**: Short rest and Long rest on the party card. See what everyone gets back, tap a face to leave someone out, type hit dice healing for a short rest, and undo it if it was a mistake.
+- **Clocks card**: the dashboard's Faction clocks card is now Clocks and shows every clock: timers on their own, a story's clock and the faction plans.
+- **Missed objectives**: a quest's objective can be marked missed, with a reason if you like. It shows in red on the quest's progress pills and in the count, and doesn't keep the quest from being finished.
+
+### Patch Changes
+
+- **Party card**: a name that doesn't fit turns into the first name instead of being cut off.
+- **Linked names under a scene** are small pills in the color of their kind, here and wherever such links stand in a row. Rest on one for the card, click to open it.
+- **Arranging a dashboard**: Add card, Lock all and Done stay on screen while you scroll, and fade while you drag a card.
+- **Run sheet**: the "If…" group is called "If they go".
+- **Ready board**: one column, "How to play them", instead of Look and Talk. It counts plain notes as well as card lines, so people with notes are no longer shown as missing.
+- **Quest pins**: the color is the storyline, and resting on a pin names it. Quests without a storyline have a grey pin.
+- Leftover German text on the edit screens is translated.
+
 ## 1.56.0
 
 ### Minor Changes

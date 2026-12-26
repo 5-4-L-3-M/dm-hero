@@ -7,7 +7,7 @@
     </div>
 
     <template v-else>
-      <UiPageHeader :title="$t('roster.title')" icon="mdi-account-box-multiple" :color="ENTITY_COLORS.npc">
+      <UiPageHeader :title="$t('roster.title')" icon="mdi-account-box-multiple" :color="ENTITY_COLORS.npc" help="roster">
         <v-text-field v-model="search" :placeholder="$t('roster.search')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable />
         <template #actions>
           <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="addPlaceOpen = true">{{ $t('roster.addPlace') }}</v-btn>

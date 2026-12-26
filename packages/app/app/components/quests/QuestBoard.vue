@@ -34,7 +34,6 @@
 import draggable from 'vuedraggable'
 import QuestPoster from './Poster.vue'
 import StoryArchiveDialog from '~/components/story/StoryArchiveDialog.vue'
-import { ENTITY_COLORS } from '~/utils/entityColors'
 import { QUEST_STATUSES, type Quest, type QuestStatus } from '~~/types/story'
 
 /** The quests being played as posters, the rest in piles below. Drag to sort, or onto a pile. */
@@ -45,6 +44,8 @@ const looks = useStatusLooks()
 const posterOf = useQuestPosters()
 const tone = useThemeTone()
 
+/** A quest on no storyline: a quiet pin, so every colored one says something */
+const NO_LINE = '#8a94a0'
 const sorted = computed(() => [...props.quests].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)))
 const of = (status: QuestStatus) => sorted.value.filter(q => q.status === status)
 const piles = computed(() => looks.quests.value.filter(s => s.key !== 'active').map(s => ({ ...s, status: s.key as QuestStatus, quests: of(s.key as QuestStatus) })).filter(p => p.quests.length))
@@ -66,10 +67,11 @@ const looksOf = computed(() => new Map(props.quests.map((q) => {
     statuses: looks.quests.value,
     image: look.image,
     focus: look.focus,
-    color: look.color ?? ENTITY_COLORS.quest,
+    color: look.color ?? NO_LINE,
     star: q.importance === 'major',
     faces: look.givers,
-    steps: q.objectives.map(o => o.done),
+    steps: q.objectives,
+    line: look.line,
     reward: q.reward,
   }]
 })))

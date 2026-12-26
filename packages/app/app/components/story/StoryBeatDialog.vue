@@ -2,7 +2,7 @@
   <v-dialog :model-value="modelValue" v-bind="dockAttrs" scrollable @click:outside="dockOutside" @update:model-value="v => dockAccept(v) && $emit('update:modelValue', v)">
     <v-card>
       <v-card-title class="d-flex align-center">
-        <v-icon class="mr-2">{{ BEAT_KIND_ICONS[form.kind] }}</v-icon>
+        <v-icon class="mr-2" :color="tone(BEAT_KIND_COLORS[form.kind])">{{ BEAT_KIND_ICONS[form.kind] }}</v-icon>
         {{ beat ? $t('story.beat.edit') : $t('story.beat.new') }}
       </v-card-title>
       <v-card-text>
@@ -11,7 +11,7 @@
         <div class="text-body-small text-medium-emphasis mb-1">{{ $t('story.beat.kind') }}</div>
         <v-btn-toggle v-model="form.kind" mandatory density="comfortable" variant="outlined" divided class="mb-3 flex-wrap">
           <v-btn v-for="k in BEAT_KINDS" :key="k" :value="k" size="small">
-            <v-icon start>{{ BEAT_KIND_ICONS[k] }}</v-icon>{{ $t(`story.kind.${k}`) }}
+            <v-icon start :color="tone(BEAT_KIND_COLORS[k])">{{ BEAT_KIND_ICONS[k] }}</v-icon>{{ $t(`story.kind.${k}`) }}
           </v-btn>
         </v-btn-toggle>
 
@@ -100,6 +100,7 @@
             />
           </v-col>
         </v-row>
+        <StoryLeadsTo v-if="beat" :id="beat.id" kind="beat" always />
         <!-- Fires when: the board marks it "armed" once the party is at (or near) the place -->
         <div class="text-body-small text-medium-emphasis mt-4 mb-2 d-flex align-center ga-1">
           <v-icon size="small" color="warning">mdi-lightning-bolt</v-icon>{{ $t('story.trigger.title') }}
@@ -150,7 +151,7 @@
 </template>
 
 <script setup lang="ts">
-import { BEAT_KINDS, BEAT_KIND_ICONS, BEAT_STATUSES, type BeatKind, type BeatStatus, type StoryBeat } from '~~/types/story'
+import { BEAT_KINDS, BEAT_KIND_COLORS, BEAT_KIND_ICONS, BEAT_STATUSES, type BeatKind, type BeatStatus, type StoryBeat } from '~~/types/story'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { toPreviewType } from '~/stores/entityTabs'
 
@@ -160,6 +161,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 const { t } = useI18n()
 const store = useStoryBoardStore()
+const tone = useThemeTone()
 const { dockAttrs, dockOutside, dockAccept } = useDockedDialog(720)
 
 interface Form {

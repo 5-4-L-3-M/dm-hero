@@ -36,6 +36,7 @@ export default defineEventHandler(async (event) => {
   }
   if (has('image_url')) db.prepare('UPDATE story_clusters SET image_url = ?, image_focus = NULL WHERE id = ?').run(typeof body.image_url === 'string' && /^[\w.-]+$/.test(body.image_url) ? body.image_url : null, row.id)
   if (has('image_focus')) db.prepare('UPDATE story_clusters SET image_focus = ? WHERE id = ?').run(cleanFocus(body.image_focus), row.id)
+  if (has('side')) db.prepare('UPDATE story_clusters SET side = ? WHERE id = ?').run(body.side ? 1 : 0, row.id)
   // Pin / clock
   if (has('heat_pinned')) db.prepare('UPDATE story_clusters SET heat_pinned = ? WHERE id = ?').run(body.heat_pinned ? 1 : 0, row.id)
   if (has('clock_size')) {

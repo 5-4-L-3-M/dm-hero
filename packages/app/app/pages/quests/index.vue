@@ -6,7 +6,7 @@
       <v-btn color="primary" size="large" to="/campaigns" prepend-icon="mdi-arrow-right">{{ $t('nav.chooseCampaign') }}</v-btn>
     </div>
     <template v-else>
-      <UiPageHeader :title="$t('quests.title')" icon="mdi-script-text" :color="ENTITY_COLORS.quest">
+      <UiPageHeader :title="$t('quests.title')" icon="mdi-script-text" :color="ENTITY_COLORS.quest" help="quests">
         <template v-if="!board" #actions>
           <v-text-field v-if="searching" v-model="search" autofocus density="compact" variant="solo-filled" flat hide-details clearable rounded="pill" prepend-inner-icon="mdi-magnify" :placeholder="$t('quests.searchPlaceholder')" class="find" @blur="searching = !!search" />
           <v-btn v-else icon="mdi-magnify" size="small" variant="text" :aria-label="$t('common.search')" @click="searching = true" />

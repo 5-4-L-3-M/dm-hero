@@ -2,11 +2,8 @@
   <!-- In the side panel: where they stand with their god, and the ways in around here -->
   <SharedPreviewSection v-if="path || goals.length" id="champion" :title="god?.name ?? $t('champions.path')" icon="mdi-shield-crown">
     <div v-if="path?.covered" class="covered"><v-icon size="16">mdi-eye-off</v-icon>{{ $t('champions.covered') }}</div>
-    <template v-if="path?.steps.length">
-      <ChampionsTrack :path="path" class="mb-2" />
-      <ChampionsLoud :path="path" class="mb-3" />
-    </template>
-    <ChampionsGoals v-if="goals.length" :player-id="id" here />
+    <ChampionsLoud v-if="path?.steps.length" :path="path" class="mb-3" />
+    <ChampionsRoad :player-id="id" here compact />
     <v-btn size="small" variant="text" append-icon="mdi-arrow-right" :to="`/champions?who=${id}`">{{ $t('champions.openPage') }}</v-btn>
   </SharedPreviewSection>
 </template>

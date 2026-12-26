@@ -4,6 +4,7 @@ import { readQuestMetadata, RUN_GROUPS } from '../../types/story'
 
 interface ClusterRow {
   stage: string | null
+  side: number
   id: number
   storyline_id: number | null
   title: string
@@ -29,6 +30,7 @@ interface BeatRow {
   played_session_id: number | null
   run_group: string | null
   run_if: string | null
+  loose: number
 }
 
 interface AgendaRow {
@@ -101,6 +103,7 @@ export function exportStoryBoard(
       heat: c.heat,
       status: c.status,
       stage: c.stage,
+      ...(c.side ? { side: true } : {}),
       location: ref(entityRef, c.location_id),
       quest: ref(entityRef, c.quest_id),
       collapsed: !!c.collapsed,
@@ -119,6 +122,7 @@ export function exportStoryBoard(
       played_session: ref(sessionRef, b.played_session_id),
       ...(b.run_group ? { run_group: b.run_group } : {}),
       ...(b.run_if ? { run_if: b.run_if } : {}),
+      ...(b.loose ? { loose: true } : {}),
       entities: links.filter(l => l.beat_id === b.id).map(l => entityRef.get(l.entity_id)).filter((x): x is string => !!x),
     })),
     agendas: agendas
@@ -185,11 +189,11 @@ export function importStoryBoard(
 
   const clusterId = new Map<string, number>()
   const insertCluster = db.prepare(`
-    INSERT INTO story_clusters (campaign_id, storyline_id, title, notes, heat, status, location_id, quest_id, collapsed, sort_order, stage)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO story_clusters (campaign_id, storyline_id, title, notes, heat, status, location_id, quest_id, collapsed, sort_order, stage, side)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   for (const c of data.clusters ?? []) {
-    const r = insertCluster.run(campaignId, id(lineId, c.storyline), c.title, c.notes ?? null, c.heat || 'warm', c.status || 'active', id(entityId, c.location), id(entityId, c.quest), c.collapsed ? 1 : 0, c.sort_order || 0, c.stage ?? null)
+    const r = insertCluster.run(campaignId, id(lineId, c.storyline), c.title, c.notes ?? null, c.heat || 'warm', c.status || 'active', id(entityId, c.location), id(entityId, c.quest), c.collapsed ? 1 : 0, c.sort_order || 0, c.stage ?? null, c.side ? 1 : 0)
     clusterId.set(c.ref, Number(r.lastInsertRowid))
     for (const e of c.entities ?? []) {
       const eid = entityId.get(e)
@@ -198,15 +202,15 @@ export function importStoryBoard(
   }
 
   const insertBeat = db.prepare(`
-    INSERT INTO story_beats (campaign_id, cluster_id, title, body, kind, status, location_id, sort_order, tray_order, played_session_id, run_group, run_if)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO story_beats (campaign_id, cluster_id, title, body, kind, status, location_id, sort_order, tray_order, played_session_id, run_group, run_if, loose)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
   const insertLink = db.prepare('INSERT OR IGNORE INTO story_beat_entities (beat_id, entity_id) VALUES (?, ?)')
   const beatId = new Map<string, number>()
   for (const [i, b] of (data.beats ?? []).entries()) {
     const beat = Number(insertBeat.run(
       campaignId, id(clusterId, b.cluster), b.title, b.body ?? null, b.kind || 'scene', b.status || 'idea',
-      id(entityId, b.location), b.sort_order || 0, b.tray_order ?? null, id(sessionId, b.played_session), RUN_GROUPS.find(g => g === b.run_group) ?? null, b.run_if ?? null,
+      id(entityId, b.location), b.sort_order || 0, b.tray_order ?? null, id(sessionId, b.played_session), RUN_GROUPS.find(g => g === b.run_group) ?? null, b.run_if ?? null, b.loose ? 1 : 0,
     ).lastInsertRowid)
     beatId.set(`beat:${i + 1}`, beat)
     for (const e of b.entities ?? []) {

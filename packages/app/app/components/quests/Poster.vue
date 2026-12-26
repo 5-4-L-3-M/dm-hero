@@ -2,7 +2,7 @@
   <article class="poster" :class="{ 'poster--small': small, 'poster--dim': dim, 'poster--lit': highlight }" :style="{ '--c': color.startsWith('#') ? tone(color) : colorCss(color) }" role="button" tabindex="0" :aria-label="title" @click="emit('open')" @keydown.enter.self="emit('open')">
     <img v-if="image" :src="`/uploads/${image}`" alt="" loading="lazy" draggable="false" class="poster__pic" :style="{ objectPosition: focus }" />
     <span v-else class="poster__pic poster__pic--none"><v-icon :size="small ? 44 : 72">{{ icon }}</v-icon></span>
-    <span class="poster__pin" />
+    <span class="poster__pin"><v-tooltip activator="parent" location="top">{{ line ?? $t('quests.noLine') }}</v-tooltip></span>
     <span v-if="star" class="poster__star"><v-icon size="18">mdi-star</v-icon></span>
     <span class="poster__status"><SharedStatusPill dot :model-value="status" :options="statuses" @update:model-value="emit('status', $event)" /></span>
     <div class="poster__foot">
@@ -10,7 +10,7 @@
       <span v-if="text && !small" class="poster__text">{{ text }}</span>
       <div v-if="faces.length || steps?.length || reward" class="poster__row">
         <span v-if="faces.length" class="poster__faces"><SharedFace v-for="f in faces.slice(0, 3)" :id="f.id" :key="f.id" :name="f.name" :type="f.type" :image="f.image_url" :size="small ? 28 : 36" bare /></span>
-        <span v-if="steps?.length" class="poster__steps" :aria-label="$t('quests.objectivesDone', { done: steps.filter(Boolean).length, total: steps.length })"><i v-for="(on, i) in steps" :key="i" :class="{ on }" /></span>
+        <QuestsSteps v-if="steps?.length" :objectives="steps" class="poster__steps" />
         <span v-if="reward" class="poster__gold"><v-icon size="16">mdi-treasure-chest</v-icon><span>{{ reward }}</span></span>
       </div>
     </div>
@@ -18,7 +18,7 @@
 </template>
 
 <script setup lang="ts">
-import { colorCss, type LinkedEntity } from '~~/types/story'
+import { colorCss, type LinkedEntity, type QuestObjective } from '~~/types/story'
 import type { StatusOption } from '~/composables/useStatusLooks'
 
 /** Something pinned to a board, as a picture: a quest, someone wanted, a job */
@@ -33,13 +33,14 @@ withDefaults(defineProps<{
   star?: boolean
   text?: string
   faces?: LinkedEntity[]
-  /** One per thing to do, true = done */
-  steps?: boolean[]
+  steps?: QuestObjective[]
+  /** The storyline its pin color stands for */
+  line?: string | null
   reward?: string | null
   small?: boolean
   dim?: boolean
   highlight?: boolean
-}>(), { image: null, focus: '50% 25%', icon: 'mdi-script-text', text: '', faces: () => [], steps: undefined, reward: null })
+}>(), { image: null, focus: '50% 25%', icon: 'mdi-script-text', text: '', faces: () => [], steps: undefined, line: null, reward: null })
 const emit = defineEmits<{ open: [], status: [status: string] }>()
 const tone = useThemeTone()
 </script>
@@ -166,20 +167,8 @@ const tone = useThemeTone()
   margin-left: -10px;
 }
 .poster__steps {
-  display: flex;
   flex: 1;
-  gap: 4px;
   min-width: 60px;
-}
-.poster__steps i {
-  flex: 1;
-  max-width: 26px;
-  height: 7px;
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 4px;
-}
-.poster__steps .on {
-  background: var(--c);
 }
 .poster__gold {
   display: inline-flex;

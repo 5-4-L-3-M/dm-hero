@@ -128,9 +128,10 @@
         />
 
         <div class="text-body-small text-medium-emphasis mb-1">{{ $t('quests.objectives') }}</div>
-        <div v-for="(o, i) in form.objectives" :key="i" class="d-flex align-center ga-1">
-          <v-checkbox-btn v-model="o.done" density="compact" class="flex-grow-0" />
-          <v-text-field v-model="o.text" variant="underlined" density="compact" hide-details class="flex-grow-1" />
+        <div v-for="(o, i) in form.objectives" :key="i" class="d-flex align-start ga-1">
+          <QuestsObjective :objective="o" class="flex-grow-1" @change="Object.assign(o, $event)">
+            <v-text-field v-model="o.text" variant="underlined" density="compact" hide-details />
+          </QuestsObjective>
           <v-btn icon="mdi-close" variant="text" size="small" :aria-label="$t('common.delete')" @click="form.objectives.splice(i, 1)" />
         </div>
         <v-text-field

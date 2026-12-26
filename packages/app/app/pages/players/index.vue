@@ -1,6 +1,6 @@
 <template>
   <v-container>
-    <UiPageHeader :title="$t('players.title')" icon="mdi-account-star" :color="ENTITY_COLORS.player" :count="filteredPlayers.length">
+    <UiPageHeader :title="$t('players.title')" icon="mdi-account-star" :color="ENTITY_COLORS.player" :count="filteredPlayers.length" help="players">
       <SharedTagSearchField
         v-model="searchQuery"
         :placeholder="$t('common.search')"

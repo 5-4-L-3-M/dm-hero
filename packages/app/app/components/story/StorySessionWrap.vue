@@ -24,7 +24,7 @@
         <div v-for="(beat, i) in beats" :key="beat.id" class="wrap-row">
           <div class="d-flex align-center flex-wrap ga-2">
             <span class="wrap-row__num">{{ i + 1 }}</span>
-            <v-icon size="small">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
+            <StoryKind :kind="beat.kind" />
             <span class="wrap-row__title">{{ beat.title }}</span>
             <v-spacer />
             <v-btn-toggle v-model="choice[beat.id]" mandatory density="compact" variant="outlined" divided>
@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import { BEAT_KIND_ICONS, type StoryBeat } from '~~/types/story'
+import type { StoryBeat } from '~~/types/story'
 
 /**
  * Session wrap: walk the next-session tray once after a session.

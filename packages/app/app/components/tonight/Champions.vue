@@ -18,7 +18,7 @@
           <span><b>{{ c.first }}</b><small>{{ c.plan }}</small><small>{{ c.last }}</small></span>
         </div>
         <button v-for="b in c.scenes" :key="b.id" type="button" class="bare pop__line" @click="openScene(c, b)">
-          <span class="pop__pic"><img v-if="lookOf(b).image" :src="`/uploads/${lookOf(b).image}`" alt="" /><v-icon v-else size="20">{{ BEAT_KIND_ICONS[b.kind] }}</v-icon></span>
+          <span class="pop__pic"><img v-if="lookOf(b).image" :src="`/uploads/${lookOf(b).image}`" alt="" /><StoryKind v-else :kind="b.kind" short :size="20" /></span>
           <span class="pop__text"><b>{{ lookOf(b).title }}</b><small v-if="lookOf(b).note">{{ lookOf(b).note }}</small></span>
           <v-icon size="18" class="pop__go">mdi-chevron-right</v-icon>
         </button>
@@ -44,7 +44,7 @@
 
 <script setup lang="ts">
 import RunScene from '~/components/dashboard/board/RunScene.vue'
-import { BEAT_KIND_ICONS, type StoryBeat } from '~~/types/story'
+import type { StoryBeat } from '~~/types/story'
 
 /** Who has something coming tonight: a glowing ring for a scene, a dashed one for ideas only, faded for nothing yet */
 const spotlight = useSpotlight()

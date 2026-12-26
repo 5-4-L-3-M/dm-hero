@@ -4147,6 +4147,42 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 108: run sheet groups')
     },
   },
+  {
+    version: 109,
+    name: 'search_index_triggers',
+    up: (db) => {
+      // The index only points at entities, so it has to be told the OLD words to forget them. A plain UPDATE or
+      // DELETE reads the new ones instead, which leaves dead words behind until a save fails with "malformed"
+      db.exec(`
+        DROP TRIGGER IF EXISTS entities_ad;
+        DROP TRIGGER IF EXISTS entities_au;
+        CREATE TRIGGER entities_ad AFTER DELETE ON entities BEGIN
+          INSERT INTO entities_fts(entities_fts, rowid, name, description, metadata)
+          VALUES ('delete', old.id, old.name, old.description, old.metadata);
+        END;
+        CREATE TRIGGER entities_au AFTER UPDATE ON entities BEGIN
+          INSERT INTO entities_fts(entities_fts, rowid, name, description, metadata)
+          VALUES ('delete', old.id, old.name, old.description, old.metadata);
+          INSERT INTO entities_fts(rowid, name, description, metadata)
+          VALUES (new.id, new.name, new.description, new.metadata);
+        END;
+        INSERT INTO entities_fts(entities_fts) VALUES ('rebuild');
+      `)
+      console.log('✅ Migration 109: search index triggers')
+    },
+  },
+  {
+    version: 110,
+    name: 'side_stories_and_loose_ends',
+    up: (db) => {
+      // side: a smaller story beside the main ones. loose: it already happened and still needs an answer
+      for (const [table, column] of [['story_clusters', 'side'], ['story_beats', 'loose']]) {
+        const there = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+        if (!there.some(c => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} INTEGER NOT NULL DEFAULT 0`)
+      }
+      console.log('✅ Migration 110: side stories and loose ends')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

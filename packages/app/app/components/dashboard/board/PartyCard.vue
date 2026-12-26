@@ -1,5 +1,6 @@
 <template>
   <div v-if="party.party.length" class="d-flex flex-column ga-2">
+    <PlayersPartyRest />
     <v-sheet v-for="pc in party.party" :key="pc.id" border rounded="lg" class="pa-2">
       <div class="d-flex align-center ga-3">
         <button type="button" class="bare pc-open" @click="tabs.open('player', pc.id, pc.name)">
@@ -7,7 +8,7 @@
             <v-img v-if="pc.image_url" :src="`/uploads/${pc.image_url}`" cover />
             <v-icon v-else size="22">mdi-account-star</v-icon>
           </v-avatar>
-          <span class="font-weight-medium text-truncate">{{ pc.name }}</span>
+          <SharedFitName :name="pc.name" class="font-weight-medium" />
         </button>
         <v-chip v-if="loadOf(pc.id)" size="x-small" :color="loadStatusColor(loadOf(pc.id)!)" variant="flat">{{ $t(`inventory.status.${loadOf(pc.id)}`) }}</v-chip>
 

@@ -14,6 +14,8 @@
             <v-chip v-if="counts[x.key]" size="x-small" :color="x.key === 'secrets' ? '#d19a2a' : 'primary'" class="ml-2">{{ counts[x.key] }}</v-chip>
           </v-tab>
         </v-tabs>
+        <v-spacer />
+        <UiHelp :topic="tab" />
       </div>
 
       <v-progress-linear v-if="store.loading && !store.board" indeterminate class="mb-3" />
@@ -21,18 +23,8 @@
       <template v-if="store.board">
         <StoryRunSheet v-if="tab === 'run'" />
         <TonightReady v-else-if="tab === 'ready' && tonight.ready" :block="tonight.ready" />
-        <StoryMapTab v-else-if="tab === 'map'" />
         <WorldTruths v-else-if="tab === 'secrets'" />
-        <div v-else-if="tab === 'loose'" class="loose">
-          <section>
-            <h2><v-icon color="#4f8fe0" class="mr-2">mdi-help-rhombus-outline</v-icon>{{ $t('tonight.boxes.decisions') }}</h2>
-            <WorldDecisions wide />
-          </section>
-          <section>
-            <h2><v-icon color="#3fa777" class="mr-2">mdi-sprout</v-icon>{{ $t('tonight.boxes.harvest') }}</h2>
-            <WorldHarvest wide />
-          </section>
-        </div>
+        <StoryLooseEnds v-else-if="tab === 'loose'" />
         <StoryWall v-else />
       </template>
     </template>
@@ -42,7 +34,6 @@
 <script setup lang="ts">
 import StoryWall from '~/components/story/StoryWall.vue'
 import StoryRunSheet from '~/components/story/StoryRunSheet.vue'
-import StoryMapTab from '~/components/story/StoryMapTab.vue'
 import { isRipe } from '~~/types/bigWorld'
 
 /** Everything the DM plans with: the story, the run sheet, secrets and loose ends. */
@@ -59,7 +50,6 @@ const TABS = [
   { key: 'board', icon: 'mdi-view-grid', title: 'bigWorld.tabs.story' },
   { key: 'run', icon: 'mdi-format-list-numbered', title: 'story.tabs.run' },
   { key: 'ready', icon: 'mdi-checkbox-marked-circle-outline', title: 'story.tabs.ready' },
-  { key: 'map', icon: 'mdi-vector-polyline', title: 'story.tabs.map' },
   { key: 'secrets', icon: 'mdi-eye-off', title: 'bigWorld.tabs.secrets' },
   { key: 'loose', icon: 'mdi-help-rhombus-outline', title: 'bigWorld.tabs.loose' },
 ]
@@ -68,14 +58,15 @@ if (route.query.tab === 'world') await navigateTo('/calendar?pass=1', { replace:
 // Quests and the DM's own boards share the Quests page
 const moved = String(route.query.tab ?? '').match(/^(?:quests|board-(\d+))$/)
 if (moved) await navigateTo(moved[1] ? `/quests?board=${moved[1]}` : '/quests', { replace: true })
-const tab = ref(typeof route.query.tab === 'string' ? route.query.tab : 'board')
+const tabOf = (v: unknown) => TABS.find(x => x.key === v)?.key ?? 'board'
+const tab = ref(tabOf(route.query.tab))
 watch(tab, t => router.replace({ query: { ...route.query, tab: t === 'board' ? undefined : t, truth: t === 'secrets' ? route.query.truth : undefined } }))
 // A link to another tab while this page is open
-watch(() => route.query.tab, t => (tab.value = typeof t === 'string' ? t : 'board'))
+watch(() => route.query.tab, t => (tab.value = tabOf(t)))
 const counts = computed<Record<string, number>>(() => ({
   run: store.tray.length,
   secrets: world.truths.filter(isRipe).length,
-  loose: world.waiting.length + world.fresh.length,
+  loose: store.looseEnds.length + world.waiting.length + world.fresh.length,
 }))
 
 onMounted(() => watch(campaignId, (id) => {
@@ -96,13 +87,5 @@ onMounted(() => watch([campaignId, tab], async ([id, t]) => {
   min-height: 48px;
   min-width: 0;
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-}
-.loose {
-  display: grid;
-  gap: 32px;
-}
-.loose h2 {
-  margin-bottom: 12px;
-  font-size: 20px;
 }
 </style>

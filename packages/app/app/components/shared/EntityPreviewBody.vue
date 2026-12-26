@@ -52,8 +52,8 @@
             <SharedFact v-if="questStoryline" :color="storylineColor(questStoryline)" icon="mdi-timeline-text">{{ questStoryline.name }}</SharedFact>
             <SharedFact v-if="entity.giver_hidden" icon="mdi-eye-off">{{ $t('quests.giverHiddenShort') }}</SharedFact>
           </SharedWho>
-          <div v-if="questInvolved.length" class="d-flex flex-wrap ga-3 mb-3">
-            <span v-for="e in questInvolved" :key="e.id" class="d-inline-flex align-center ga-1"><SharedEntityIcon :id="e.id" :type="e.type" size="16" /><SharedEntityLink :id="e.id" :type="e.type" :name="e.name" /></span>
+          <div v-if="questInvolved.length" class="d-flex flex-wrap ga-2 mb-3">
+            <SharedEntityLink v-for="e in questInvolved" :id="e.id" :key="e.id" pill :type="e.type" :name="e.name" />
           </div>
 
           <SharedFormattedText v-if="entity.description" :text="entity.description" fold class="text-body-medium mb-3" />
@@ -62,13 +62,10 @@
             <div class="d-flex align-center mb-1">
               <strong>{{ $t('quests.objectives') }}</strong>
               <v-spacer />
-              <span class="text-body-small text-medium-emphasis">{{ $t('quests.objectivesDone', { done: questDone, total: quest.objectives.length }) }}</span>
+              <span class="text-body-small text-medium-emphasis">{{ stepsText(quest.objectives) }}</span>
             </div>
-            <v-progress-linear :model-value="(questDone / quest.objectives.length) * 100" :color="undefined" :style="{ color: tone(QUEST_STATUS_TONES[quest.status]) }" height="6" rounded class="mb-2" />
-            <div v-for="(o, i) in quest.objectives" :key="i" class="d-flex align-center">
-              <v-checkbox-btn :model-value="o.done" density="compact" class="flex-grow-0" @update:model-value="toggleObjective(i, !!$event)" />
-              <span :class="{ 'text-decoration-line-through text-medium-emphasis': o.done }">{{ o.text }}</span>
-            </div>
+            <QuestsSteps :objectives="quest.objectives" :style="{ '--c': tone(QUEST_STATUS_TONES[quest.status]) }" class="mb-2" />
+            <QuestsObjective v-for="(o, i) in quest.objectives" :key="i" :objective="o" @change="changeObjective(i, $event)" />
           </template>
 
           <!-- The quest and its story are one thing: what's planned behind it -->
@@ -348,7 +345,7 @@ const liveSheet = computed(() => (type.value === 'player' ? (text: string) => li
 
 // Quests: status + objectives (tick them off right here)
 const quest = computed(() => readQuestMetadata(entity.value ?? {}))
-const questDone = computed(() => quest.value.objectives.filter(o => o.done).length)
+const stepsText = useQuestSteps()
 const questInvolved = computed(() => (Array.isArray(entity.value?.involved) ? entity.value.involved as LinkedEntity[] : []))
 const storyStore = useStoryBoardStore()
 const questStoryline = computed(() => storyStore.storylines.find(l => l.id === quest.value.storyline_id) ?? null)
@@ -366,9 +363,9 @@ const questGivers = computed(() => {
   if (Array.isArray(list)) return list
   return entity.value?.giver_id && entity.value?.giver_name ? [{ id: Number(entity.value.giver_id), name: String(entity.value.giver_name), type: String(entity.value.giver_type ?? 'NPC') }] : []
 })
-async function toggleObjective(index: number, done: boolean) {
+async function changeObjective(index: number, patch: Partial<QuestObjective>) {
   if (!entity.value) return
-  const objectives: QuestObjective[] = quest.value.objectives.map((o, i) => (i === index ? { ...o, done } : o))
+  const objectives: QuestObjective[] = quest.value.objectives.map((o, i) => (i === index ? { ...o, ...patch } : o))
   entity.value = { ...entity.value, objectives }
   await $fetch(`/api/quests/${entity.value.id}`, { method: 'PATCH', body: { objectives } })
 }

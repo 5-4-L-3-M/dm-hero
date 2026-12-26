@@ -1,6 +1,6 @@
 <template>
   <v-container fluid class="stream-page">
-    <UiPageHeader :title="$t('nav.stream')" icon="mdi-broadcast">
+    <UiPageHeader :title="$t('nav.stream')" icon="mdi-broadcast" help="stream">
       <v-menu v-if="stream.on">
         <template #activator="{ props: menu }">
           <v-chip v-bind="menu" size="small" variant="tonal" color="success" prepend-icon="mdi-lan-connect" append-icon="mdi-chevron-down">{{ $t('stream.connected') }}</v-chip>

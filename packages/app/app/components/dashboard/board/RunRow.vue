@@ -3,13 +3,16 @@
     <button type="button" class="bare run-row__open" :title="look.title === beat.title ? undefined : beat.title" @click="$emit('open')">
       <span class="run-row__pic">
         <img v-if="look.image" :src="`/uploads/${look.image}`" alt="" loading="lazy" />
-        <v-icon v-else size="20">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
+        <StoryKind v-else :kind="beat.kind" short :size="22" />
         <span v-if="number || played" class="run-row__n"><v-icon v-if="played" size="13">mdi-check</v-icon><template v-else>{{ number }}</template></span>
       </span>
       <span class="run-row__text">
         <b>{{ look.title }}</b>
-        <span v-if="condition" class="run-row__if" :style="{ '--if': colorOf('maybe') }"><v-icon size="13">mdi-source-branch</v-icon>{{ condition }}</span>
-        <small v-else-if="where"><v-icon size="13" :style="{ color: colorOf('place') }">mdi-map-marker</v-icon>{{ where }}</small>
+        <span class="run-row__sub">
+          <StoryKind :kind="beat.kind" :size="14" />
+          <span v-if="condition" class="run-row__if" :style="{ '--if': colorOf('maybe') }"><v-icon size="13">mdi-source-branch</v-icon>{{ condition }}</span>
+          <small v-else-if="where"><v-icon size="13" :style="{ color: colorOf('place') }">mdi-map-marker</v-icon>{{ where }}</small>
+        </span>
       </span>
       <span class="run-row__faces">
         <img v-for="e in look.faces.slice(0, 3)" :key="e.id" :src="`/uploads/${e.image}`" :alt="e.name" :title="e.name" loading="lazy" />
@@ -32,7 +35,7 @@
 <script setup lang="ts">
 import RunMove from './RunMove.vue'
 import { samePlace } from '~/utils/sceneHeadings'
-import { BEAT_KIND_ICONS, type StoryBeat } from '~~/types/story'
+import type { StoryBeat } from '~~/types/story'
 
 /** One scene on the run sheet: its number in its quest's color, where it is or what has to happen first, and who is in it. */
 const props = defineProps<{ beat: StoryBeat, /** Only what happens for sure has one */ number?: number, color: string, next?: boolean }>()
@@ -122,8 +125,15 @@ const played = computed(() => props.beat.status === 'played')
   display: block;
   font-size: 0.8125rem;
 }
+.run-row__sub {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
 .run-row__text small {
   display: block;
+  min-width: 0;
   overflow: hidden;
   font-size: 0.75rem;
   text-overflow: ellipsis;
@@ -137,8 +147,8 @@ const played = computed(() => props.beat.status === 'played')
   align-items: center;
   gap: 4px;
   max-width: 100%;
+  min-width: 0;
   height: 19px;
-  margin-top: 2px;
   padding: 0 8px;
   overflow: hidden;
   border-radius: 10px;

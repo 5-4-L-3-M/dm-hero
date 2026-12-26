@@ -1,6 +1,6 @@
 import { storylineColor, type LinkedEntity, type Quest } from '~~/types/story'
 
-export interface QuestPoster { image: string | null, focus?: string, /** Its storyline's color */ color: string | null, givers: LinkedEntity[] }
+export interface QuestPoster { image: string | null, focus?: string, /** Its storyline's color */ color: string | null, line: string | null, givers: LinkedEntity[] }
 
 /** What a quest looks like pinned up: its own picture, its story's, the place, or who asked for it */
 export function useQuestPosters() {
@@ -25,6 +25,7 @@ export function useQuestPosters() {
     return {
       image: own ?? chosen?.image ?? pictureAt(q.location_id) ?? (story && tileOf(story)?.image) ?? givers.find(g => g.image_url)?.image_url ?? null,
       focus: own ? undefined : chosen?.focus,
+      line: line?.name ?? null,
       color: line ? storylineColor(line) : null,
       givers,
     }

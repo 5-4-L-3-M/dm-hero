@@ -779,11 +779,11 @@ server.registerTool('create_encounter', {
 // Story Board: clusters of beats, the sparks shelf, the run sheet (next-session tray)
 // ---------------------------------------------------------------------------
 
-interface BoardBeat { id: number, cluster_id: number | null, title: string, body: string | null, kind: string, status: string, location_name: string | null, tray_order: number | null, skipped?: boolean, run_group?: string | null, run_if?: string | null, played_session_id: number | null, entities: Array<{ id: number, name: string, type: string }> }
+interface BoardBeat { id: number, cluster_id: number | null, title: string, body: string | null, kind: string, status: string, location_name: string | null, tray_order: number | null, skipped?: boolean, loose?: boolean, run_group?: string | null, run_if?: string | null, played_session_id: number | null, entities: Array<{ id: number, name: string, type: string }> }
 interface Board {
   settings: { color_by: string, party_location_id: number | null }
   storylines: Array<{ id: number, name: string, color: number }>
-  clusters: Array<{ id: number, storyline_id: number | null, title: string, notes: string | null, heat: string, status: string, location_name: string | null, quest_name: string | null }>
+  clusters: Array<{ id: number, storyline_id: number | null, title: string, notes: string | null, heat: string, status: string, side?: boolean, location_name: string | null, quest_name: string | null }>
   beats: BoardBeat[]
 }
 
@@ -801,6 +801,7 @@ function compactBeat(b: BoardBeat) {
     ...(b.entities.length ? { involves: b.entities.map(e => `${e.name} (${e.type} #${e.id})`) } : {}),
     ...(b.tray_order !== null ? { nextSession: true } : {}),
     ...(b.skipped ? { skipped: true } : {}),
+    ...(b.loose ? { looseEnd: true } : {}),
     ...(b.run_group ? { runGroup: b.run_group } : {}),
     ...(b.run_if ? { runIf: b.run_if } : {}),
   }
@@ -823,11 +824,13 @@ server.registerTool('get_story_board', {
       storyline: line(c.storyline_id),
       heat: c.heat,
       status: c.status,
+      ...(c.side ? { side: true } : {}),
       ...(c.location_name ? { where: c.location_name } : {}),
       ...(c.quest_name ? { quest: c.quest_name } : {}),
       ...(c.notes ? { notes: c.notes } : {}),
       beats: b.beats.filter(x => x.cluster_id === c.id).map(compactBeat),
     })),
+    // Ideas, and with looseEnd: true what already happened and still needs an answer
     sparks: b.beats.filter(x => x.cluster_id === null).map(compactBeat),
     nextSession: b.beats.filter(x => x.tray_order !== null).sort((x, y) => x.tray_order! - y.tray_order!).map(x => ({ id: x.id, title: x.title })),
   })
@@ -845,11 +848,12 @@ server.registerTool('add_story_beat', {
     locationId: z.number().int().positive().optional().describe('Where it happens (a Location id).'),
     entityIds: z.array(z.number().int().positive()).optional(),
     nextSession: z.boolean().optional().describe('Also put it in the run sheet (next-session tray).'),
+    looseEnd: z.boolean().optional().describe('Without a cluster: it already happened and still needs an answer or payoff. Shows on the Loose ends tab instead of with the ideas.'),
   },
-}, async ({ campaignId, title, body, kind, status, clusterId, locationId, entityIds, nextSession }) => {
+}, async ({ campaignId, title, body, kind, status, clusterId, locationId, entityIds, nextSession, looseEnd }) => {
   const r = await callApi('/api/story/beats', {
     method: 'POST',
-    body: JSON.stringify({ campaignId, title, body, kind, status, cluster_id: clusterId, location_id: locationId, entity_ids: entityIds, in_tray: nextSession }),
+    body: JSON.stringify({ campaignId, title, body, kind, status, cluster_id: clusterId, location_id: locationId, entity_ids: entityIds, in_tray: nextSession, loose: looseEnd }),
   })
   return asText(r.ok ? compactBeat(r.body as BoardBeat) : r.body)
 })
@@ -869,13 +873,15 @@ server.registerTool('update_story_beat', {
     runGroup: z.enum(['main', 'maybe', 'place']).nullable().optional().describe('Its part of the run sheet: main = what happens (numbered), maybe = only if something happens first (see runIf), place = somewhere to wander into. null = the app works it out from the title.'),
     runIf: z.string().nullable().optional().describe('For a maybe: the condition, as shown on its label, e.g. "If they go"'),
     skipped: z.boolean().optional().describe('Skip this scene for now: it stays in its place on the next-session list, greyed out'),
+    looseEnd: z.boolean().optional().describe('Without a cluster: true = it already happened and still needs an answer (Loose ends tab), false = an idea'),
     playedSessionId: z.number().int().positive().optional(),
   },
-}, async ({ beatId, clusterId, locationId, entityIds, nextSession, playedSessionId, runGroup, runIf, ...rest }) => {
+}, async ({ looseEnd, beatId, clusterId, locationId, entityIds, nextSession, playedSessionId, runGroup, runIf, ...rest }) => {
   const changes: Record<string, unknown> = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined))
   if (clusterId !== undefined) changes.cluster_id = clusterId
   if (locationId !== undefined) changes.location_id = locationId
   if (entityIds !== undefined) changes.entity_ids = entityIds
+  if (looseEnd !== undefined) changes.loose = looseEnd
   if (runGroup !== undefined) changes.run_group = runGroup
   if (runIf !== undefined) changes.run_if = runIf
   if (nextSession !== undefined) changes.in_tray = nextSession
@@ -895,9 +901,10 @@ server.registerTool('create_story_cluster', {
     notes: z.string().optional(),
     locationId: z.number().int().positive().optional(),
     questId: z.number().int().positive().optional(),
+    side: z.boolean().optional().describe('A smaller side story; main stories show big on the board'),
     entityIds: z.array(z.number().int().positive()).optional().describe('Entries involved in the whole cluster; new beats in it start with these'),
   },
-}, async ({ campaignId, title, storyline, heat, status, notes, locationId, questId, entityIds }) => {
+}, async ({ campaignId, title, storyline, heat, status, notes, locationId, questId, side, entityIds }) => {
   let storylineId: number | undefined
   if (storyline) {
     const b = await callApi(`/api/story/board?campaignId=${campaignId}`)
@@ -912,7 +919,7 @@ server.registerTool('create_story_cluster', {
   }
   const r = await callApi('/api/story/clusters', {
     method: 'POST',
-    body: JSON.stringify({ campaignId, title, storyline_id: storylineId, heat, status, notes, location_id: locationId, quest_id: questId, entity_ids: entityIds }),
+    body: JSON.stringify({ campaignId, title, storyline_id: storylineId, heat, status, notes, location_id: locationId, quest_id: questId, side, entity_ids: entityIds }),
   })
   return asText(r.body)
 })
@@ -922,7 +929,7 @@ server.registerTool('create_story_cluster', {
 // ---------------------------------------------------------------------------
 
 const questStatuses = z.enum(['rumor', 'active', 'completed', 'failed'])
-const objectiveSchema = z.object({ text: z.string(), done: z.boolean().optional() })
+const objectiveSchema = z.object({ text: z.string(), done: z.boolean().optional(), missed: z.boolean().optional().describe('It can no longer be done'), why: z.string().optional().describe('Why it was missed') })
 
 server.registerTool('list_quests', {
   description: 'List the quests of a campaign with status (rumor/active/completed/failed), giver, place, reward and objectives.',
@@ -955,7 +962,7 @@ server.registerTool('create_quest', {
 })
 
 server.registerTool('update_quest', {
-  description: 'Edit a quest: move it along (status), tick objectives off, change giver/place/reward. objectives REPLACES the list — read it with list_quests first and send the full updated list.',
+  description: 'Edit a quest: move it along (status), tick objectives off or mark them missed, change giver/place/reward. objectives REPLACES the list — read it with list_quests first and send the full updated list.',
   inputSchema: {
     questId: z.number().int().positive(),
     name: z.string().optional(),
@@ -1428,18 +1435,18 @@ server.registerTool('save_god', {
 }, async ({ campaignId, godId, remove, entityId, ...f }) => saveWorldRow('gods', godId, remove, { campaignId, ...f, entity_id: entityId }))
 
 server.registerTool('save_champion_path', {
-  description: 'A champion\'s track with their god (playerId = the player character\'s entity id): godId, covered (the champion doesn\'t know who it is), steps (name + loud: 0 silence, 1 a sign, 2 a dream, 3 a voice; replaces the list, the last step is being a champion again), at (steps reached). The DM names the steps and decides when someone moves: suggest a move, and only save it once they say yes.',
+  description: 'A champion\'s track with their god (playerId = the player character\'s entity id): godId, covered (the champion doesn\'t know who it is), steps (id + name + loud: 0 silence, 1 a sign, 2 a dream, 3 a voice; replaces the list, so send each step\'s id back or its clues lose it; the last step is being a champion again), at (how many steps are done; they\'re working on the next one). The DM names the steps and decides when someone moves: suggest a move, and only save it once they say yes.',
   inputSchema: {
     playerId: z.number().int().positive(),
     godId: z.number().int().positive().nullable().optional(),
     covered: z.boolean().optional(),
-    steps: z.array(z.object({ name: z.string(), loud: z.number().int().min(0).max(3) })).max(12).optional(),
+    steps: z.array(z.object({ id: z.number().int().positive().optional(), name: z.string(), loud: z.number().int().min(0).max(3) })).max(12).optional(),
     at: z.number().int().min(0).optional(),
   },
 }, async ({ playerId, godId, ...f }) => asText((await callApi('/api/world/paths', { method: 'PUT', body: JSON.stringify(given({ ...f, player_id: playerId, god_id: godId })) })).body))
 
 server.registerTool('save_champion_goal', {
-  description: 'Something a champion is after (playerId + title), or change one (goalId): done, ways = four to six ways to get there, of different kinds (kind person / place / record / sign / dream / roll; text; state open / hinted / used / closed; entity_id of the person or place, so it shows when the party is near; replaces the list, so send all of them).',
+  description: 'Something a champion is after (playerId + title), or change one (goalId): done, ways = four to six ways to get there, of different kinds (kind person / place / record / sign / dream / roll; text; state open / hinted / used / closed; entity_id of the person or place, so it shows when the party is near; step = the id of the step on their track it helps with, null = any time; replaces the list, so send all of them).',
   inputSchema: {
     campaignId: z.number().int().positive(),
     goalId: z.number().int().positive().optional(),
@@ -1451,6 +1458,7 @@ server.registerTool('save_champion_goal', {
       text: z.string(),
       state: z.enum(['open', 'hinted', 'used', 'closed']).optional(),
       entity_id: z.number().int().positive().nullable().optional(),
+      step: z.number().int().positive().nullable().optional(),
     })).max(12).optional(),
     remove: z.boolean().optional(),
   },

@@ -20,7 +20,8 @@ export interface God {
 export const LOUD = ['quiet', 'sign', 'dream', 'voice'] as const
 export const LOUD_ICONS = ['mdi-minus', 'mdi-bird', 'mdi-weather-night', 'mdi-account-voice'] as const
 
-export interface PathStep { name: string, loud: number }
+/** `id` stays the same when steps are moved, so clues keep to their step */
+export interface PathStep { id: number, name: string, loud: number }
 export interface ChampionPath {
   player_id: number
   god_id: number | null
@@ -28,7 +29,7 @@ export interface ChampionPath {
   covered: boolean
   /** Named by the DM; the last one is being a champion again */
   steps: PathStep[]
-  /** How many steps they've reached */
+  /** How many steps are done: they're working on the one after */
   at: number
 }
 
@@ -47,7 +48,7 @@ export type WayState = typeof WAY_STATES[number]
 export const WAY_STATE_ICONS: Record<WayState, string> = {
   open: 'mdi-circle-outline', hinted: 'mdi-circle-half-full', used: 'mdi-check-circle', closed: 'mdi-close-circle-outline',
 }
-export interface Way { kind: WayKind, text: string, state: WayState, entity_id: number | null }
+export interface Way { kind: WayKind, text: string, state: WayState, entity_id: number | null, /** The step it helps with; null = any time */ step: number | null }
 export interface Goal { id: number, player_id: number, title: string, done: boolean, ways: Way[], sort_order: number }
 
 /** A god's hold on a place, a person or anything else: 1 a touch, 2 firm, 3 theirs */
@@ -64,13 +65,25 @@ const text = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
 const clamp = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(Number(v)) || 0))
 const rows = (v: unknown) => (Array.isArray(v) ? v : []).filter(x => x && typeof x === 'object') as Array<Record<string, unknown>>
 
-export const cleanSteps = (v: unknown): PathStep[] => rows(v).slice(0, 12).map(s => ({ name: text(s.name, 60), loud: clamp(s.loud, 3) }))
+const count = (v: unknown) => (Number(v) > 0 ? Math.round(Number(v)) : null)
+export function cleanSteps(v: unknown): PathStep[] {
+  const list = rows(v).slice(0, 12)
+  const used = new Set<number>()
+  let next = Math.max(0, ...list.map(s => count(s.id) ?? 0))
+  return list.map((s) => {
+    const own = count(s.id)
+    const id = own && !used.has(own) ? own : ++next
+    used.add(id)
+    return { id, name: text(s.name, 60), loud: clamp(s.loud, 3) }
+  })
+}
 export const cleanWays = (v: unknown): Way[] => rows(v)
   .map(w => ({
     kind: WAY_KINDS.find(k => k === w.kind) ?? 'person',
     text: text(w.text, 400),
     state: WAY_STATES.find(s => s === w.state) ?? 'open',
-    entity_id: Number(w.entity_id) > 0 ? Math.round(Number(w.entity_id)) : null,
+    entity_id: count(w.entity_id),
+    step: count(w.step),
   }))
   .filter(w => w.text || w.entity_id).slice(0, 12)
 /** Only web addresses: the link is opened as it is */
@@ -90,9 +103,9 @@ export function veilAt(id: number | null | undefined, veils: Veil[], parents: Ma
   return 0
 }
 
-/** How loud the god may be now: what the step allows, one more where the veil is thin (2 or 3) */
+/** How loud the god may be now: what the step they're on allows, one more where the veil is thin (2 or 3) */
 export function loudness(path: Pick<ChampionPath, 'steps' | 'at'>, thin: number): number {
-  const step = path.at > 0 ? path.steps[path.at - 1]?.loud ?? 0 : 0
+  const step = path.steps[Math.min(path.at, path.steps.length - 1)]?.loud ?? 0
   return Math.min(LOUD.length - 1, step + (thin >= 2 ? 1 : 0))
 }
 

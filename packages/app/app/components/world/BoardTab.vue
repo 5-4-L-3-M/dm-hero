@@ -43,7 +43,7 @@
         <v-card-text>
           <SharedFormattedText v-if="reading.body" :text="reading.body" class="mb-3" />
           <div v-if="reading.reward" class="pin__reward"><v-icon size="18">mdi-treasure-chest</v-icon>{{ reading.reward }}</div>
-          <div v-if="reading.entity_id && reading.entity_type && reading.entity_name" class="mt-3"><SharedEntityLink :id="reading.entity_id" :type="reading.entity_type" :name="reading.entity_name" /></div>
+          <div v-if="reading.entity_id && reading.entity_type && reading.entity_name" class="mt-3"><SharedEntityLink :id="reading.entity_id" pill :type="reading.entity_type" :name="reading.entity_name" /></div>
         </v-card-text>
         <v-card-actions>
           <v-btn variant="tonal" prepend-icon="mdi-pencil" @click="edit(reading)">{{ $t('common.edit') }}</v-btn>

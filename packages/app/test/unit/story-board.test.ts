@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import {
-  clampClock, clusterColor, isArmed, nearbyLocationIds, nextStoryColor, readQuestMetadata, stageOf, storyPictures,
+  clampClock, clusterColor, isArmed, nearbyLocationIds, nextStoryColor, countObjectives, readQuestMetadata, stageOf, storyPictures,
   type FactionAgenda, type StoryClock, type Quest, type Questline, type StoryBeat, type PlaceKit, type StoryBoard, type StoryCluster, type StoryLine, type StoryMap, type StoryMapEdge, type StoryMapNode,
 } from '../../types/story'
 import { matchSubRoute } from '../../server/utils/subRouter'
@@ -289,6 +289,12 @@ describe('quests API', () => {
     expect(moved.status).toBe('active')
     expect(moved.giver_name).toBe('Harbormaster') // untouched fields stay
     expect(moved.objectives).toEqual([{ text: 'Ask at the docks', done: true }])
+    // Missed is neither done nor open, keeps its reason, and doesn't hold the quest back
+    const missed = await quests<Quest>('PATCH', String(q.id), { status: 'completed', objectives: [{ text: 'Ask at the docks', done: true }, { text: 'Search the reef', done: true, missed: true, why: ' The tide took it ' }] })
+    expect(missed).toMatchObject({ status: 'completed', objectives: [{ text: 'Ask at the docks', done: true }, { text: 'Search the reef', done: false, missed: true, why: 'The tide took it' }] })
+    expect(countObjectives(missed.objectives)).toEqual({ done: 1, missed: 1, left: 0, total: 2 })
+    const back = await quests<Quest>('PATCH', String(q.id), { status: 'active', objectives: [{ text: 'Ask at the docks', done: true }, { text: 'Search the reef', missed: false, why: 'The tide took it' }] })
+    expect(back.objectives[1]).toEqual({ text: 'Search the reef', done: false })
 
     // Entries involved in the quest are relations, so they show up as connections both ways
     const ship = entity('Location', 'The Seawind')

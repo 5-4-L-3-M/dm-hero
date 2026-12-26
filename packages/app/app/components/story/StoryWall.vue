@@ -38,9 +38,18 @@
     </div>
 
     <!-- Everything in play, as pictures -->
-    <div v-else-if="view === 'wall'" class="wall" @dragover.prevent>
-      <StoryTile v-for="c in on('wall')" :key="c.id" :cluster="c" :look="tileOf(c)!" :selected="opened === c.id" @open="open(c)" @menu="menuAt(c, $event)" @drop-on="dropOn(c)" />
-    </div>
+    <template v-else-if="view === 'wall'">
+      <h2 v-if="sides.length" class="part part--main"><v-icon size="24">mdi-crown</v-icon>{{ $t('story.wall.main') }}<v-tooltip activator="parent" location="top start">{{ $t('story.wall.mainHint') }}</v-tooltip></h2>
+      <div class="wall" :class="{ 'wall--main': sides.length }" @dragover.prevent>
+        <StoryTile v-for="c in mains" :key="c.id" :cluster="c" :look="tileOf(c)!" :selected="opened === c.id" :main="sides.length > 0" @open="open(c)" @menu="menuAt(c, $event)" @drop-on="dropOn(c)" @side="store.updateCluster(c.id, { side: true })" />
+      </div>
+      <template v-if="sides.length">
+        <h2 class="part"><v-icon size="22">mdi-compass-outline</v-icon>{{ $t('story.wall.sides') }}<v-tooltip activator="parent" location="top start">{{ $t('story.wall.sidesHint') }}</v-tooltip></h2>
+        <div class="wall wall--side" @dragover.prevent>
+          <StoryTile v-for="c in sides" :key="c.id" small :cluster="c" :look="tileOf(c)!" :selected="opened === c.id" @open="open(c)" @menu="menuAt(c, $event)" @drop-on="dropOn(c)" @side="store.updateCluster(c.id, { side: false })" />
+        </div>
+      </template>
+    </template>
 
     <!-- The same by champion; dropping a story in a column makes it theirs -->
     <template v-else>
@@ -48,26 +57,28 @@
         <section v-for="p in columns" :key="p.id" class="champion" :class="{ 'champion--into': into === p.id }" :style="{ '--line': colorCss(p.color) }" @dragover="overColumn($event, p.id)" @dragleave="into = null" @drop.prevent="dropColumn(p)">
           <a role="button" tabindex="0" class="champion__face" @click="openEntry('Player', p.id, p.name)" @keydown.enter="openEntry('Player', p.id, p.name)"><StoryFace :entity="p" :size="104" /></a>
           <strong>{{ p.first }}</strong>
-          <StoryTile v-for="c in p.stories" :key="c.id" small :cluster="c" :look="tileOf(c)!" :selected="opened === c.id" @open="open(c)" @menu="menuAt(c, $event)" @drop-on="dropOn(c)" />
+          <StoryTile v-for="c in p.stories" :key="c.id" small champion :cluster="c" :look="tileOf(c)!" :selected="opened === c.id" @open="open(c)" @menu="menuAt(c, $event)" @drop-on="dropOn(c)" />
           <button type="button" class="bare champion__add" :class="{ 'champion__add--big': !p.stories.length }" :aria-label="$t('story.wall.addFor', { name: p.first })" @click="newStory(p)"><v-icon :size="p.stories.length ? 20 : 30">mdi-plus</v-icon></button>
         </section>
       </div>
       <h2 class="world"><v-icon size="22">mdi-earth</v-icon>{{ $t('story.wall.world') }}</h2>
       <div class="champions" :style="{ '--n': Math.max(columns.length, 5) }">
-        <StoryTile v-for="c in worldStories" :key="c.id" small :cluster="c" :look="tileOf(c)!" :selected="opened === c.id" @open="open(c)" @menu="menuAt(c, $event)" @drop-on="dropOn(c)" />
+        <StoryTile v-for="c in worldStories" :key="c.id" small champion :cluster="c" :look="tileOf(c)!" :selected="opened === c.id" @open="open(c)" @menu="menuAt(c, $event)" @drop-on="dropOn(c)" />
       </div>
     </template>
 
     <!-- What isn't in play stays closed until you want it -->
-    <div v-if="store.clusters.length || store.sparks.length" class="piles">
+    <template v-if="store.clusters.length || store.ideas.length">
+      <h2 class="part part--ideas"><v-icon size="22">mdi-lightbulb-on-outline</v-icon>{{ $t('story.sparks.title') }}<em>{{ sparks.length }}</em><v-tooltip activator="parent" location="top start">{{ $t('story.sparks.hint') }}</v-tooltip></h2>
+      <StorySparks :beats="sparks" @edit="editBeat" @make-story="makeStory" />
+    </template>
+    <div v-if="store.clusters.length" class="piles">
       <StoryPile :label="$t('story.stage.simmer')" v-bind="STAGE_LOOKS.simmer" accepts="story" :count="on('simmer').length" :images="images('simmer')" :open="pile === 'simmer'" @toggle="toggle('simmer')" @drop-on="putDragged('simmer')" />
-      <StoryPile :label="$t('story.sparks.title')" icon="mdi-lightbulb-on-outline" color="#e3c04f" accepts="scene" :count="sparks.length" :open="pile === 'sparks'" @toggle="toggle('sparks')" />
       <StoryPile :label="$t('story.stage.done')" v-bind="STAGE_LOOKS.done" accepts="story" :count="on('done').length" :images="images('done')" :open="pile === 'done'" @toggle="toggle('done')" @drop-on="putDragged('done')" />
     </div>
     <div v-if="pile" ref="pileBox" class="pile-in">
-      <StorySparks v-if="pile === 'sparks'" :beats="sparks" @edit="editBeat" @make-story="makeStory" />
-      <div v-else class="champions" style="--n: 6">
-        <StoryTile v-for="c in on(pile)" :key="c.id" small :cluster="c" :look="tileOf(c)!" :selected="opened === c.id" @open="open(c)" @menu="menuAt(c, $event)" @drop-on="dropOn(c)" />
+      <div class="champions" style="--n: 6">
+        <StoryTile v-for="c in on(pile)" :key="c.id" small champion :cluster="c" :look="tileOf(c)!" :selected="opened === c.id" @open="open(c)" @menu="menuAt(c, $event)" @drop-on="dropOn(c)" />
       </div>
     </div>
 
@@ -77,6 +88,7 @@
     <v-menu v-model="menuOpen" :target="menuSpot">
       <v-list v-if="menuFor" density="compact" min-width="220">
         <v-list-item v-for="s in STORY_STAGES.filter(s => s !== tileOf(menuFor!)?.stage)" :key="s" :prepend-icon="STAGE_LOOKS[s].icon" :title="$t(`story.stageMove.${s}`)" @click="store.updateCluster(menuFor!.id, { stage: s })" />
+        <v-list-item :prepend-icon="menuFor.side ? 'mdi-crown' : 'mdi-compass-outline'" :title="$t(menuFor.side ? 'story.wall.makeMain' : 'story.wall.makeSide')" @click="store.updateCluster(menuFor!.id, { side: !menuFor!.side })" />
         <v-list-item prepend-icon="mdi-weather-night" :title="tileOf(menuFor)?.tonight ? $t('story.map.outOfNext') : $t('story.map.intoNext')" @click="store.clusterToTray(menuFor!.id, !tileOf(menuFor!)?.tonight)" />
         <v-divider class="my-1" />
         <v-list-item prepend-icon="mdi-image-edit-outline" :title="$t('story.picture.title')" @click="picture(menuFor!)" />
@@ -158,7 +170,9 @@ function fits(c: StoryCluster) {
 const shown = computed(() => store.clusters.filter(fits))
 const on = (stage: StoryStage) => shown.value.filter(c => tileOf(c)?.stage === stage)
 const images = (stage: StoryStage) => on(stage).map(c => tileOf(c)?.image).filter((x): x is string => !!x)
-const sparks = computed(() => store.sparks.filter(b => (b.status === 'idea' || b.status === 'ready') && (!search.value?.trim() || has(b.title) || b.entities.some(e => has(e.name)))))
+const mains = computed(() => on('wall').filter(c => !c.side))
+const sides = computed(() => on('wall').filter(c => c.side))
+const sparks = computed(() => store.ideas.filter(b => !search.value?.trim() || has(b.title) || b.entities.some(e => has(e.name))))
 
 // --- by champion -------------------------------------------------------------
 interface Column extends LinkedEntity { first: string, color: string, lineId: number | null, stories: StoryCluster[] }
@@ -209,6 +223,7 @@ async function dropOn(target: StoryCluster) {
   const changes: Partial<StoryCluster> = {}
   const stage = tileOf(target)!.stage
   if (tileOf(moved)!.stage !== stage) changes.stage = stage
+  if (view.value === 'wall' && !moved.side !== !target.side) changes.side = !!target.side
   // Under a champion the column decides whose it is
   if (view.value === 'champions' && columns.value.some(p => p.stories.includes(target)) && moved.storyline_id !== target.storyline_id) changes.storyline_id = target.storyline_id
   const ids = store.clusters.map(c => c.id)
@@ -225,7 +240,7 @@ async function putDragged(stage: StoryStage) {
 }
 
 // --- piles ------------------------------------------------------------------------
-type Pile = 'simmer' | 'sparks' | 'done'
+type Pile = 'simmer' | 'done'
 const pile = ref<Pile | null>(null)
 const pileBox = ref<HTMLElement | null>(null)
 async function toggle(p: Pile) {
@@ -329,6 +344,36 @@ async function remove(withBeats: boolean) {
   grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
   gap: 14px;
   padding: 6px 2px;
+}
+.wall--main {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 480px));
+}
+.wall--side {
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+}
+.part {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: fit-content;
+  margin: 26px 0 10px;
+  font-size: 18px;
+}
+.part--main {
+  margin-top: 6px;
+  font-size: 20px;
+  color: rgb(var(--v-theme-primary));
+}
+.part--ideas {
+  color: #e3c04f;
+}
+.v-theme--light .part--ideas {
+  color: #8a6a10;
+}
+.part em {
+  font-size: 14px;
+  font-style: normal;
+  opacity: 0.7;
 }
 .champions {
   display: grid;

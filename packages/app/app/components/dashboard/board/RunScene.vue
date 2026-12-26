@@ -11,6 +11,7 @@
     <header class="hero" :class="{ 'hero--pic': look.image }">
       <img v-if="look.image" :src="`/uploads/${look.image}`" alt="" />
       <div class="hero__text">
+        <StoryKind :kind="beat.kind" class="hero__kind" />
         <span v-if="quest" class="hero__quest"><v-icon size="15">mdi-script-text</v-icon>{{ quest }}</span>
         <h3 :title="beat.title">{{ look.title }}</h3>
         <span v-if="where || note || when" class="hero__sub">
@@ -44,8 +45,9 @@
       <SharedFace v-for="p in people" :id="p.id" :key="p.id" :name="p.name" :type="p.type" :image="story.entityById(p.id)?.image_url" :size="52" />
     </div>
     <div v-if="things.length" class="scene__things">
-      <SharedEntityLink v-for="e in things" :id="e.id" :key="e.id" :type="e.type" :name="e.name" />
+      <SharedEntityLink v-for="e in things" :id="e.id" :key="e.id" pill :type="e.type" :name="e.name" />
     </div>
+    <StoryLeadsTo :id="beat.id" kind="beat" />
     <StoryBeatDialog v-model="editing" :beat="beat" />
   </div>
 </template>
@@ -204,6 +206,8 @@ const things = computed(() => unnamed.value.filter(e => e.type !== 'NPC' && e.ty
   flex-wrap: wrap;
   gap: 8px 12px;
   margin-top: 14px;
-  font-size: 0.875rem;
+}
+.scene__things {
+  gap: 6px;
 }
 </style>

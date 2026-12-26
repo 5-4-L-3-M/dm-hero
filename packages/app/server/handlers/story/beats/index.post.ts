@@ -3,7 +3,7 @@ import { clusterDefaultEntityIds, clusterInCampaign, entityInCampaign, loadBeat,
 import { BEAT_KINDS, BEAT_STATUSES, oneOf } from '../../../../types/story'
 
 /**
- * POST /api/story/beats { campaignId, title, body?, kind?, status?, cluster_id?, location_id?, entity_ids?, in_tray? }
+ * POST /api/story/beats { campaignId, title, body?, kind?, status?, cluster_id?, location_id?, entity_ids?, in_tray?, loose? }
  * No cluster_id → the beat lands on the sparks shelf. Without entity_ids a beat in a
  * cluster starts with the cluster's entries (and its quest's involved entries).
  */
@@ -41,6 +41,7 @@ export default defineEventHandler(async (event) => {
       typeof body.trigger_note === 'string' && body.trigger_note.trim() ? body.trigger_note.trim() : null,
       beatId,
     )
+    if (body.loose) db.prepare('UPDATE story_beats SET loose = 1 WHERE id = ?').run(beatId)
     return beatId
   })()
   return loadBeat(db, id)

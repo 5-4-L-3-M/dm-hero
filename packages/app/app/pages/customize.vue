@@ -1,6 +1,6 @@
 <template>
   <v-container fluid>
-    <UiPageHeader :title="$t('customize.title')" icon="mdi-brush" color="#c05f8e" />
+    <UiPageHeader :title="$t('customize.title')" icon="mdi-brush" color="#c05f8e" help="customize" />
 
     <section v-for="s in SECTIONS" :id="s.key" :key="s.key" class="fold" :style="{ '--kind': tone(s.color) }">
       <button type="button" class="bare fold__head" :aria-expanded="isOpen(s.key)" @click="toggle(s.key)">

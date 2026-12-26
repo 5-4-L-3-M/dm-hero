@@ -112,7 +112,7 @@ export function loadBoard(db: Database.Database, campaignId: number): StoryBoard
     WHERE c.campaign_id = ?
     ORDER BY c.sort_order, c.id
   `).all(campaignId) as Array<Omit<StoryCluster, 'collapsed' | 'archived' | 'heat_pinned'> & { collapsed: number, heat_pinned: number, archived_at: string | null, campaign_id?: number, created_at?: string, updated_at?: string }>)
-    .map(({ campaign_id: _c, created_at: _a, updated_at: _u, archived_at, ...c }): StoryCluster => ({ ...c, entities: [], collapsed: !!c.collapsed, heat_pinned: !!c.heat_pinned, archived: !!archived_at, quest_id: c.quest_name ? c.quest_id : null }))
+    .map(({ campaign_id: _c, created_at: _a, updated_at: _u, archived_at, ...c }): StoryCluster => ({ ...c, entities: [], collapsed: !!c.collapsed, heat_pinned: !!c.heat_pinned, side: !!c.side, archived: !!archived_at, quest_id: c.quest_name ? c.quest_id : null }))
 
   const clusterLinks = db.prepare(`
     SELECT ce.cluster_id, e.id, e.name, et.name AS type
@@ -139,7 +139,7 @@ export function loadBoard(db: Database.Database, campaignId: number): StoryBoard
 
   const beats = (db.prepare(`
     SELECT b.id, b.cluster_id, b.title, b.body, b.kind, b.status, b.location_id, l.name AS location_name,
-           b.sort_order, b.tray_order, b.played_session_id, b.archived_at, b.skipped, b.run_group, b.run_if, b.tonight_block_id, b.updated_at,
+           b.sort_order, b.tray_order, b.played_session_id, b.archived_at, b.skipped, b.loose, b.run_group, b.run_if, b.tonight_block_id, b.updated_at,
            b.trigger_location_id, tl.name AS trigger_location_name, b.trigger_npc_id, tn.name AS trigger_npc_name, b.trigger_note
     FROM story_beats b
     LEFT JOIN entities l ON l.id = b.location_id AND l.deleted_at IS NULL
@@ -151,6 +151,7 @@ export function loadBoard(db: Database.Database, campaignId: number): StoryBoard
     ...b,
     archived: !!archived_at,
     skipped: !!b.skipped,
+    loose: !!b.loose,
     kind: oneOf(BEAT_KINDS, b.kind, 'scene'),
     status: oneOf(BEAT_STATUSES, b.status, 'idea'),
     entities: linksByBeat.get(b.id) ?? [],

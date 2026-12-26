@@ -54,8 +54,8 @@ const ticks = computed(() => props.block.config.ticks ?? {})
 const columns = computed(() => {
   const npc = (r: Row) => r.type === 'npc'
   const list = [
-    // The first two slots: how they look and how they talk, unless they've been renamed
-    ...cards.slots.slice(0, 2).map(s => ({ key: `slot-${s.key}`, label: s.label, own: false, applies: npc, has: (r: Row) => !!cards.cards[r.id]?.[s.key] })),
+    // Lines on their card, or notes in their description
+    { key: 'play', label: t('tonight.ready.play'), own: false, applies: npc, has: (r: Row) => Object.values(cards.cards[r.id] ?? {}).some(Boolean) || !!cards.plays[r.id] },
     { key: 'picture', label: t('tonight.ready.picture'), own: false, applies: () => true, has: (r: Row) => !!r.image },
     { key: 'pin', label: t('tonight.ready.pin'), own: false, applies: (r: Row) => !npc(r), has: (r: Row) => store.pinned.includes(r.id) },
     { key: 'prices', label: t('tonight.ready.prices'), own: false, applies: (r: Row) => store.stocked.includes(r.id), has: (r: Row) => store.stocked.includes(r.id) },

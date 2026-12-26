@@ -62,7 +62,7 @@
         @keydown.enter="toggleOpen(beat.id)"
       >
         <span class="run-row__num">{{ numbers.get(beat.id) }}</span>
-        <v-icon size="small" class="run-row__icon">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
+        <StoryKind :kind="beat.kind" class="run-row__kind" />
         <span class="run-row__title">{{ beat.title }}</span>
         <v-chip v-if="runGroupOf(beat) === 'maybe' && beat.run_if" size="x-small" variant="tonal" :style="{ color: groupTone('maybe') }">{{ beat.run_if }}</v-chip>
         <v-chip v-if="beat.skipped" size="x-small" variant="outlined">{{ $t('story.run.skippedTag') }}</v-chip>
@@ -97,7 +97,7 @@
         <div class="pa-3">
           <div class="d-flex align-center ga-2 mb-1">
             <span v-if="numbers.has(beat.id)" class="run-num">{{ numbers.get(beat.id) }}</span>
-            <v-icon size="small">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
+            <StoryKind :kind="beat.kind" />
             <span class="text-title-medium font-weight-bold run-title cursor-pointer" @click="toggleOpen(beat.id)">{{ beat.title }}</span>
             <v-spacer />
             <div class="run-actions">
@@ -132,15 +132,10 @@
             <SharedPersonCard v-for="e in beat.entities.filter(e => e.type === 'NPC')" :id="e.id" :key="e.id" :name="e.name" :image="store.entities.find(x => x.id === e.id)?.image_url" />
           </div>
           <div v-if="beat.location_name || beat.entities.length" class="d-flex flex-wrap ga-1">
-            <v-chip v-if="beat.location_name" size="small" variant="tonal" :color="kindColor('location')">
-              <v-icon start size="small">mdi-map-marker</v-icon>
-              <SharedEntityLink :id="beat.location_id" type="Location" :name="beat.location_name" />
-            </v-chip>
-            <v-chip v-for="e in beat.entities.filter(e => e.type !== 'NPC')" :key="e.id" size="small" variant="tonal">
-              <v-icon start size="small">{{ iconFor(e.type) }}</v-icon>
-              <SharedEntityLink :id="e.id" :type="e.type" :name="e.name" />
-            </v-chip>
+            <SharedEntityLink v-if="beat.location_name" :id="beat.location_id" pill type="Location" :name="beat.location_name" />
+            <SharedEntityLink v-for="e in beat.entities.filter(e => e.type !== 'NPC')" :id="e.id" :key="e.id" pill :type="e.type" :name="e.name" />
           </div>
+          <StoryLeadsTo :id="beat.id" kind="beat" />
         </div>
       </v-card>
     </template>
@@ -154,7 +149,7 @@
       </div>
       <v-card v-for="beat in playedHere" :key="beat.id" variant="tonal" class="mb-2 played-beat">
         <div class="d-flex align-center pa-2 ga-2">
-          <v-icon size="small">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
+          <StoryKind :kind="beat.kind" />
           <span class="flex-grow-1 text-body-medium">{{ beat.title }}</span>
           <v-btn size="small" variant="text" prepend-icon="mdi-restore" @click="restore(beat)">{{ $t('story.run.restore') }}</v-btn>
         </div>
@@ -177,16 +172,13 @@
 </template>
 
 <script setup lang="ts">
-import { kindColor } from '~/utils/entityColors'
 import RepLogDialog from '~/components/reputation/RepLogDialog.vue'
 import ClockDial from './ClockDial.vue'
 import StoryClocks from './StoryClocks.vue'
 import StorySessionWrap from './StorySessionWrap.vue'
 import StoryClockTile from './StoryClockTile.vue'
 import type { RepSubjectType } from '~~/types/reputation'
-import { BEAT_KIND_ICONS, clusterColor, colorCss, NO_COLOR, RUN_GROUPS, type StoryBeat } from '~~/types/story'
-import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
-import { toPreviewType } from '~/stores/entityTabs'
+import { clusterColor, colorCss, NO_COLOR, RUN_GROUPS, type StoryBeat } from '~~/types/story'
 import RunMove from '~/components/dashboard/board/RunMove.vue'
 import { RUN_GROUP_LOOK } from '~/utils/runGroups'
 import { runOf, type RunSession } from '~~/types/session-run'
@@ -247,11 +239,6 @@ function whoOf(beat: StoryBeat) {
   const shown = people.slice(0, 3).join(', ') + (people.length > 3 ? ` +${people.length - 3}` : '')
   return shown
 }
-function iconFor(type: string) {
-  const p = toPreviewType(type)
-  return p ? ENTITY_PREVIEW_CONFIG[p].icon : 'mdi-link'
-}
-
 // Reputation nudges for the people / factions / places in a beat
 const repOpen = ref(false)
 const repFor = ref<Array<{ id: number, name: string, type: RepSubjectType }>>([])

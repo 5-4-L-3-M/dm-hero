@@ -42,6 +42,7 @@ export const plainRace = (race: string) => race.replace(/^(.+?)\s*\((\p{Lu}[\p{L
  */
 export function useEntityFacts() {
   const { t, te } = useI18n()
+  const stepsText = useQuestSteps()
   const { raceName, classNames } = useReferenceNames()
   const { look } = useCustomize()
   const { relationLabel } = useRelationLabel()
@@ -143,7 +144,7 @@ export function useEntityFacts() {
       if (q.reward) marks.push({ key: 'reward', text: q.reward, icon: 'mdi-treasure-chest', color: '#d19a2a', label: t('quests.reward') })
       for (const g of src.givers ?? []) facts.push({ key: `giver-${g.id}`, text: g.name, icon: 'mdi-account-voice', iconColor: ENTITY_COLORS.npc, label: t('quests.giver'), link: { id: g.id, type: g.type ?? 'NPC' } })
       place()
-      if (q.objectives.length) facts.push({ key: 'steps', text: t('quests.objectivesDone', { done: q.objectives.filter(o => o.done).length, total: q.objectives.length }), icon: 'mdi-format-list-checks' })
+      if (q.objectives.length) facts.push({ key: 'steps', text: stepsText(q.objectives), icon: 'mdi-format-list-checks' })
     }
     return { numbers, line: line.filter(Boolean).join(' · '), marks, facts }
   }
