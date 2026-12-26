@@ -3550,12 +3550,9 @@
     "tray": {
       "add": "Auf den Ablaufplan",
       "remove": "Vom Ablaufplan entfernen",
-      "inTray": "Auf dem Ablaufplan",
-      "openAll": "Alle öffnen",
-      "foldAll": "Alle einklappen"
+      "inTray": "Auf dem Ablaufplan"
     },
     "run": {
-      "logTo": "Gespielte Szenen eintragen in",
       "played": "Gespielt",
       "skip": "Vom Ablaufplan nehmen",
       "emptyTitle": "Noch nichts geplant",
@@ -3565,12 +3562,18 @@
       "undo": "Rückgängig",
       "markedPlayed": "„{title}“ als gespielt markiert",
       "skipped": "„{title}“ vom Ablaufplan genommen",
-      "progress": "{left} offen · {played} gespielt",
+      "progress": "{played} gespielt, {left} offen",
       "moveUp": "Nach oben",
       "moveDown": "Nach unten",
       "skipNow": "Vorerst überspringen (behält den Platz)",
       "bringBack": "Zurückholen",
-      "skippedTag": "Übersprungen"
+      "partyIn": "Die Gruppe ist in",
+      "noSession": "Sitzung noch nicht angelegt",
+      "pickSession": "Gespielte Szenen werden bei dieser Sitzung vermerkt",
+      "timer": "Timer hinzufügen",
+      "oldTimers": "Weggelegte Timer ({n})",
+      "more": "Mehr",
+      "logTo": "Gespielte Szenen eintragen in"
     },
     "world": {
       "today": "Heute in der Welt",
@@ -5595,5 +5598,15 @@
       "do2": "Es ändert sich überall zugleich.",
       "do3": "Du kannst immer zurück zum Ursprung."
     }
+  },
+  "reading": {
+    "play": "So spielst du sie",
+    "look": "So sehen sie aus",
+    "about": "Über sie",
+    "hidden": "Verborgen",
+    "wants": "Will",
+    "move": "Gehört woandershin",
+    "wantsHint": "Was wollen sie?",
+    "notYetHint": "Etwas, das sie noch nicht verraten dürfen"
   }
 }

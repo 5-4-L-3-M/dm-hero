@@ -32,10 +32,10 @@
     </div>
     <!-- Written in plain sentences on their page; there it already stands below -->
     <SharedFormattedText v-if="play && !plain && !editing" :text="play" class="person__play" />
-    <div v-if="empty.length && (!play || editing)" class="person__add">
+    <div v-if="!bare && empty.length && (!play || editing)" class="person__add">
       <button v-for="s in empty" :key="s.key" type="button" class="bare person__chip" :style="{ '--slot': s.color }" @click="edit(s.key)">+ {{ s.label }}</button>
     </div>
-    <SharedNotYet :entity-id="id" :can-add="!!plain" class="person__notyet" />
+    <SharedNotYet :entity-id="id" :can-add="!!plain && !bare" class="person__notyet" />
   </v-sheet>
 </template>
 
@@ -43,7 +43,7 @@
 import { parseInline } from '~/utils/formattedText'
 
 /** One person in a few lines. Click a line to change it; it changes everywhere they show up. */
-const props = defineProps<{ id: number, name?: string, image?: string | null, plain?: boolean }>()
+const props = defineProps<{ id: number, name?: string, image?: string | null, plain?: boolean, /** Only what's written: adding happens elsewhere on the page */ bare?: boolean }>()
 const store = useCardsStore()
 const snackbar = useSnackbarStore()
 const campaign = useCampaignStore()

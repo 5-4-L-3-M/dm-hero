@@ -1,6 +1,6 @@
 <template>
   <div v-if="notes.length || canAdd" class="not-yet">
-    <div v-for="n in notes" :key="n.id" class="not-yet__note">
+    <div v-for="n in onlyAdd ? [] : notes" :key="n.id" class="not-yet__note">
       <v-icon size="16" color="error">mdi-hand-back-left</v-icon>
       <input
         :value="n.text"
@@ -29,7 +29,7 @@
 import type { NotYet } from '~~/types/cards'
 
 /** "Not yet": things this person or place mustn't give away. Red edge, right where you're looking. */
-const props = defineProps<{ entityId: number, canAdd?: boolean }>()
+const props = defineProps<{ entityId: number, canAdd?: boolean, /** The list itself stands somewhere else on the page */ onlyAdd?: boolean }>()
 const store = useCardsStore()
 const campaign = useCampaignStore()
 onMounted(() => store.load(campaign.activeCampaignIdNumber))

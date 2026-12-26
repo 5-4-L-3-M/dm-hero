@@ -1,5 +1,5 @@
 <template>
-  <div class="run-row" :class="{ 'run-row--next': next, 'run-row--skipped': beat.skipped || played, 'run-row--maybe': !!condition }" :style="{ '--quest': color }">
+  <div class="run-row" :class="{ 'run-row--next': next, 'run-row--skipped': beat.skipped || played, 'run-row--maybe': !!condition, 'run-row--big': big }" :style="{ '--quest': color }">
     <button type="button" class="bare run-row__open" :title="look.title === beat.title ? undefined : beat.title" @click="$emit('open')">
       <span class="run-row__pic">
         <img v-if="look.image" :src="`/uploads/${look.image}`" alt="" loading="lazy" />
@@ -10,16 +10,17 @@
         <b>{{ look.title }}</b>
         <span class="run-row__sub">
           <StoryKind :kind="beat.kind" :size="14" />
-          <span v-if="condition" class="run-row__if" :style="{ '--if': colorOf('maybe') }"><v-icon size="13">mdi-source-branch</v-icon>{{ condition }}</span>
-          <small v-else-if="where"><v-icon size="13" :style="{ color: colorOf('place') }">mdi-map-marker</v-icon>{{ where }}</small>
+          <span v-if="condition" class="run-row__if" :style="{ '--if': tone(conditionLook(condition).color) }"><v-icon size="13">{{ conditionLook(condition).icon }}</v-icon>{{ condition }}</span>
+          <small v-if="where && (big || !condition)"><v-icon size="13" :style="{ color: colorOf('place') }">mdi-map-marker</v-icon>{{ where }}</small>
         </span>
       </span>
+      <slot name="extra" />
       <span class="run-row__faces">
         <img v-for="e in look.faces.slice(0, 3)" :key="e.id" :src="`/uploads/${e.image}`" :alt="e.name" :title="e.name" loading="lazy" />
       </span>
     </button>
     <span v-if="!played" class="run-row__do">
-      <RunMove :beat="beat" />
+      <slot name="more"><RunMove :beat="beat" /></slot>
       <button type="button" class="bare" :aria-label="beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow')" @click="story.setSkipped(beat, !beat.skipped)">
         <v-icon size="19">{{ beat.skipped ? 'mdi-restore' : 'mdi-debug-step-over' }}</v-icon>
         <v-tooltip activator="parent" location="top">{{ beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow') }}</v-tooltip>
@@ -34,14 +35,16 @@
 
 <script setup lang="ts">
 import RunMove from './RunMove.vue'
+import { conditionLook } from '~/utils/runGroups'
 import { samePlace } from '~/utils/sceneHeadings'
 import type { StoryBeat } from '~~/types/story'
 
 /** One scene on the run sheet: its number in its quest's color, where it is or what has to happen first, and who is in it. */
-const props = defineProps<{ beat: StoryBeat, /** Only what happens for sure has one */ number?: number, color: string, next?: boolean }>()
+const props = defineProps<{ beat: StoryBeat, /** Only what happens for sure has one */ number?: number, color: string, next?: boolean, /** On its own page, with room */ big?: boolean }>()
 defineEmits<{ open: [], played: [] }>()
 const story = useStoryBoardStore()
 const { t } = useI18n()
+const tone = useThemeTone()
 const { lookOf } = useSceneLook()
 const { colorOf, runConditionOf, runGroupOf } = useRunGroups()
 const look = computed(() => lookOf(props.beat))
@@ -206,6 +209,71 @@ const played = computed(() => props.beat.status === 'played')
 }
 .run-row__check {
   color: rgb(var(--v-theme-success));
+}
+.run-row--big {
+  min-height: 80px;
+  border-radius: 14px;
+  background: color-mix(in srgb, rgb(var(--v-theme-on-surface)) 5%, rgb(var(--v-theme-background)));
+}
+.run-row--big:hover,
+.run-row--big:focus-within {
+  background: color-mix(in srgb, rgb(var(--v-theme-on-surface)) 9%, rgb(var(--v-theme-background)));
+}
+.run-row--big.run-row--next {
+  background: color-mix(in srgb, var(--quest) 16%, rgb(var(--v-theme-background)));
+}
+.run-row--big .run-row__open {
+  gap: 16px;
+  min-height: 80px;
+  padding: 8px 14px 8px 12px;
+}
+.run-row--big .run-row__pic {
+  width: 94px;
+  height: 58px;
+  border-width: 2px;
+  border-radius: 11px;
+}
+.run-row--big .run-row__pic img {
+  border-radius: 8px;
+}
+.run-row--big .run-row__n {
+  top: -9px;
+  left: -9px;
+  min-width: 26px;
+  height: 26px;
+  font-size: 13px;
+  border-radius: 13px;
+  box-shadow: 0 0 0 3px rgb(var(--v-theme-background));
+}
+.run-row--big .run-row__text b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.run-row--big .run-row__sub {
+  margin-top: 4px;
+}
+.run-row--big .run-row__text small {
+  font-size: 13px;
+}
+.run-row--big .run-row__if {
+  height: 23px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: 12px;
+}
+.run-row--big .run-row__faces img {
+  width: 36px;
+  height: 36px;
+}
+.run-row--big .run-row__do {
+  right: 10px;
+  background: color-mix(in srgb, rgb(var(--v-theme-on-surface)) 9%, rgb(var(--v-theme-background)));
+}
+.run-row--big.run-row--next .run-row__do {
+  background: none;
 }
 @container (max-width: 360px) {
   .run-row__faces {

@@ -3550,12 +3550,9 @@
     "tray": {
       "add": "Add to run sheet",
       "remove": "Remove from run sheet",
-      "inTray": "On the run sheet",
-      "openAll": "Open all",
-      "foldAll": "Fold all"
+      "inTray": "On the run sheet"
     },
     "run": {
-      "logTo": "Log played scenes to",
       "played": "Played",
       "skip": "Take off the run sheet",
       "emptyTitle": "Nothing planned yet",
@@ -3565,12 +3562,18 @@
       "undo": "Undo",
       "markedPlayed": "\"{title}\" marked played",
       "skipped": "\"{title}\" taken off the run sheet",
-      "progress": "{left} to go · {played} played",
+      "progress": "{played} played, {left} to go",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "skipNow": "Skip for now (keeps its place)",
       "bringBack": "Bring back",
-      "skippedTag": "Skipped"
+      "partyIn": "The party is in",
+      "noSession": "Session not written down yet",
+      "pickSession": "Played scenes are written down under this session",
+      "timer": "Add a timer",
+      "oldTimers": "Put-away timers ({n})",
+      "more": "More",
+      "logTo": "Log played scenes to"
     },
     "world": {
       "today": "Today in the world",
@@ -5595,5 +5598,15 @@
       "do2": "It changes everywhere at once.",
       "do3": "You can always go back to how it was."
     }
+  },
+  "reading": {
+    "play": "How to play them",
+    "look": "How they look",
+    "about": "About",
+    "hidden": "Hidden",
+    "wants": "Wants",
+    "move": "Belongs somewhere else",
+    "wantsHint": "What do they want?",
+    "notYetHint": "Something they must not give away yet"
   }
 }

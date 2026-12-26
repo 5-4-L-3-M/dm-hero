@@ -15,7 +15,7 @@
         </v-tab>
       </v-tabs>
 
-      <WorldOnEntry v-if="entityId && previewTab !== 'shop'" :entity-id="entityId" can-mark :place="type === 'location'" />
+      <WorldOnEntry v-if="entityId && type !== 'npc' && previewTab !== 'shop'" :entity-id="entityId" can-mark :place="type === 'location'" />
       <LocationShopTab v-if="showShopTab && previewTab === 'shop'" :location-id="entityId!" :name="entity.name" />
 
       <div v-else>
@@ -25,11 +25,19 @@
             <SharedStatusPill :model-value="npcStatus" :empty="$t('listFilter.noStatus')" :options="statusLooks.people.value" @update:model-value="setNpcStatus" />
           </SharedWho>
 
-          <!-- How they look, talk, what they want: the same card every scene shows -->
-          <SharedPersonCard v-if="entityId" :id="entityId" plain class="mb-4" />
-          <!-- Stat block before the story: attacks and checks roll on click -->
-          <StatblockNpcSection v-if="entityId" :entity-id="entityId" :name="entity.name" class="mb-4" @notes-changed="load()" />
-          <SharedFormattedText v-if="npcStory" :text="npcStory" fold class="text-body-medium mb-3" />
+          <!-- Card lines, where someone still has them -->
+          <SharedPersonCard v-if="entityId" :id="entityId" plain bare class="mb-3" />
+          <SharedReading v-if="npcStory" :text="npcStory" :chosen="readingChosen" class="mb-3" @move="moveReading" />
+          <div class="adds">
+            <input v-if="adding === 'wants'" v-model="wants" autofocus class="bare adds__text" :placeholder="$t('reading.wantsHint')" :aria-label="$t('reading.wantsHint')" maxlength="500" @keydown.enter="addWants" @keydown.esc="adding = null" @blur="addWants" />
+            <SharedNotYet v-if="adding === 'notYet' && entityId" :entity-id="entityId" can-add only-add class="adds__text" />
+            <button type="button" class="bare" @click="adding = 'wants'"><v-icon size="17">mdi-plus</v-icon>{{ $t('reading.wants') }}<v-tooltip activator="parent" location="top">{{ $t('reading.wantsHint') }}</v-tooltip></button>
+            <button type="button" class="bare" @click="adding = adding === 'notYet' ? null : 'notYet'"><v-icon size="17">mdi-plus</v-icon>{{ $t('notYet.title') }}<v-tooltip activator="parent" location="top" max-width="260">{{ $t('reading.notYetHint') }}</v-tooltip></button>
+            <button v-if="statRef && !statRef.block" type="button" class="bare" @click="statRef.add()"><v-icon size="17">{{ statRef.found ? 'mdi-auto-fix' : 'mdi-plus' }}</v-icon>{{ statRef.found ? $t('statblock.fromNotes') : $t('statblock.title') }}</button>
+          </div>
+          <WorldOnEntry v-if="entityId" :entity-id="entityId" can-mark />
+          <!-- Attacks and checks roll on click -->
+          <StatblockNpcSection v-if="entityId" ref="statRef" bare :entity-id="entityId" :name="entity.name" class="mb-4" @notes-changed="load()" />
           <SharedFormattedText v-if="entity.notes" :text="entity.notes" fold class="text-body-medium mt-3" />
         </template>
 
@@ -220,6 +228,7 @@ import { OWN_ENTRY } from '~/composables/useNameIndex'
 import { toPreviewType } from '~/stores/entityTabs'
 import FactionAgendaList from '~/components/story/FactionAgendaList.vue'
 import { withoutGoldLine } from '~~/types/player'
+import type { ReadingPart } from '~~/types/reading'
 import type { NPC } from '~~/types/npc'
 import type { Roster, RosterRole } from '~~/types/roster'
 import RepSection from '~/components/reputation/RepSection.vue'
@@ -293,6 +302,29 @@ provide(OWN_ENTRY, computed(() => props.entityId))
 const cards = useCardsStore()
 /** The description without the lines the card above already shows */
 const npcStory = computed(() => cardFromDescription(entity.value?.description, cards.slots).rest)
+const adding = ref<'wants' | 'notYet' | null>(null)
+const wants = ref('')
+const statRef = ref<{ block: unknown, found: unknown, add: () => void } | null>(null)
+watch(() => props.entityId, () => (adding.value = null))
+/** Written under their description, like the rest of what's known about them */
+async function addWants() {
+  const said = wants.value.trim()
+  wants.value = ''
+  adding.value = null
+  if (!said || !entity.value) return
+  const old = (entity.value.description ?? '').trimEnd()
+  const last = old.split('\n').at(-1) ?? ''
+  const description = `${old}${!old ? '' : /^\s*[-*•]\s/.test(last) ? '\n' : '\n\n'}- **${t('reading.wants')}** ${said}`
+  entity.value = { ...entity.value, description }
+  await people.updateNPC(entity.value.id, { description })
+}
+const readingChosen = computed(() => (npcMeta.value.reading ?? {}) as Record<string, string>)
+async function moveReading(key: string, part: ReadingPart) {
+  if (!entity.value) return
+  const metadata = { ...npcMeta.value, reading: { ...readingChosen.value, [key]: part } }
+  entity.value = { ...entity.value, metadata }
+  await people.updateNPC(entity.value.id, { metadata: metadata as NPC['metadata'] })
+}
 const npcMeta = computed(() => ((entity.value?.metadata ?? {}) as Record<string, unknown>))
 const npcStatus = computed(() => typeof npcMeta.value.status === 'string' ? npcMeta.value.status : '')
 const thingValue = (key: string) => {
@@ -480,6 +512,37 @@ defineExpose({ reload: load })
 </script>
 
 <style scoped>
+.adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.adds > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 13px 0 9px;
+  font-size: 13.5px;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.3);
+  border-radius: 16px;
+  opacity: 0.8;
+}
+.adds > button:hover {
+  opacity: 1;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+.adds__text {
+  flex: 1 0 100%;
+  min-height: 36px;
+}
+input.adds__text {
+  padding: 0 12px;
+  font-size: 15px;
+  background: rgba(var(--v-theme-on-surface), 0.07);
+  border-radius: 10px;
+}
 .gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));

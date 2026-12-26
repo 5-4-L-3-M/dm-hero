@@ -1,38 +1,30 @@
 <template>
-  <div class="run-sheet mx-auto">
-    <v-card variant="tonal" class="pa-3 mb-4">
-      <div class="d-flex flex-wrap align-center ga-3">
-        <div class="d-flex align-center">
-          <v-icon class="mr-2" color="primary">mdi-account-group</v-icon>
-          <span class="text-body-medium">
-            {{ $t('story.party.label') }}:
-            <strong v-if="partyLocation"><SharedEntityLink :id="partyLocation.id" type="Location" :name="partyLocation.name" /></strong>
-            <span v-else class="text-medium-emphasis">{{ $t('story.party.unknown') }}</span>
-          </span>
-        </div>
-        <span v-if="store.tray.length || playedHere.length" class="text-body-medium text-medium-emphasis">
-          {{ $t('story.run.progress', { left: store.tray.filter(b => !b.skipped).length, played: playedHere.length }) }}
-        </span>
-        <v-spacer />
-        <v-select
-          v-model="sessionId"
-          :items="sessionOptions"
-          :label="$t('story.run.logTo')"
-          prepend-inner-icon="mdi-book-open-page-variant"
-          variant="outlined"
-          density="compact"
-          clearable
-          hide-details
-          class="session-field"
-        />
-        <v-btn variant="tonal" color="primary" prepend-icon="mdi-flag-checkered" :disabled="!store.tray.length" @click="wrapOpen = true">{{ $t('story.wrap.open') }}</v-btn>
+  <div class="sheet">
+    <!-- Where they are, how far along, and which session it's written down under -->
+    <div class="bar">
+      <button v-if="partyLocation" type="button" class="bare bar__place" @click="openEntry('Location', partyLocation.id, partyLocation.name)">
+        <img v-if="partyImage" :src="`/uploads/${partyImage}`" alt="" />
+        <span><small>{{ $t('story.run.partyIn') }}</small><b>{{ partyLocation.name }}</b></span>
+      </button>
+      <div v-if="left || playedHere.length" class="bar__done">
+        <small>{{ $t('story.run.progress', { left, played: playedHere.length }) }}</small>
+        <span class="bar__line"><i :style="{ width: `${(playedHere.length / (left + playedHere.length)) * 100}%` }" /></span>
       </div>
-    </v-card>
-
-    <!-- Scene / session timers: no faction needed -->
-    <v-card variant="outlined" class="pa-3 mb-4">
-      <StoryClocks ref="clocksRef" />
-    </v-card>
+      <v-spacer />
+      <v-btn variant="tonal" rounded="pill" class="text-none" prepend-icon="mdi-book-open-page-variant" append-icon="mdi-chevron-down">
+        <span class="bar__session">{{ sessionName }}</span>
+        <v-menu activator="parent" location="bottom end" max-height="360">
+          <v-list density="compact">
+            <v-list-subheader>{{ $t('story.run.pickSession') }}</v-list-subheader>
+            <v-list-item v-for="o in sessionOptions" :key="String(o.value)" :title="o.title" :active="o.value === sessionId" @click="sessionId = o.value" />
+          </v-list>
+        </v-menu>
+      </v-btn>
+      <v-btn icon="mdi-timer-plus-outline" variant="text" :aria-label="$t('story.run.timer')" @click="clocksRef?.openAdd()"><v-icon>mdi-timer-plus-outline</v-icon><v-tooltip activator="parent" location="top">{{ $t('story.run.timer') }}</v-tooltip></v-btn>
+      <v-btn v-if="store.clearedClocks.length && !store.liveClocks.length" icon="mdi-history" variant="text" :aria-label="$t('story.run.oldTimers', { n: store.clearedClocks.length })" @click="oldTimers = !oldTimers"><v-icon>mdi-history</v-icon><v-tooltip activator="parent" location="top">{{ $t('story.run.oldTimers', { n: store.clearedClocks.length }) }}</v-tooltip></v-btn>
+      <v-btn color="primary" variant="flat" class="text-none" prepend-icon="mdi-flag-checkered" :disabled="!store.tray.length" @click="wrapOpen = true">{{ $t('story.wrap.open') }}</v-btn>
+    </div>
+    <StoryClocks v-show="store.liveClocks.length || oldTimers" ref="clocksRef" class="mt-4" />
 
     <div v-if="!store.tray.length" class="text-center py-12 text-medium-emphasis">
       <v-icon size="56" class="mb-2">mdi-calendar-blank</v-icon>
@@ -40,120 +32,59 @@
       <div class="text-body-medium">{{ $t('story.run.emptyText') }}</div>
     </div>
 
-    <!-- Your tray, in your order. Each beat is a short row; open one to read it all. -->
-    <div v-if="store.tray.length" class="d-flex justify-end mb-1">
-      <v-btn variant="text" size="small" :prepend-icon="allOpen ? 'mdi-unfold-less-horizontal' : 'mdi-unfold-more-horizontal'" @click="setAll(!allOpen)">
-        {{ allOpen ? $t('story.tray.foldAll') : $t('story.tray.openAll') }}
-      </v-btn>
-    </div>
-    <template v-for="(beat, i) in listed" :key="beat.id">
-      <h3 v-if="runGroupOf(beat) !== (listed[i - 1] && runGroupOf(listed[i - 1]!))" class="run-group" :style="{ color: groupTone(runGroupOf(beat)) }">
-        <v-icon size="20">{{ RUN_GROUP_LOOK[runGroupOf(beat)].icon }}</v-icon>{{ $t(`dashboardBoards.cards.nextSession.groups.${runGroupOf(beat)}`) }}
-      </h3>
-      <!-- Short row: click to open the full card -->
-      <div
-        v-if="!isOpen(beat.id)"
-        class="run-row"
-        :class="{ 'run-row--next': beat.id === plan.upNext.value?.id, 'run-row--skipped': beat.skipped }"
-        :style="{ '--group-color': colorCss(beatColor(beat)) }"
-        role="button"
-        tabindex="0"
-        @click="toggleOpen(beat.id)"
-        @keydown.enter="toggleOpen(beat.id)"
+    <!-- What happens, the maybes, the places: drag to another spot or another part. A click opens the scene beside it. -->
+    <section v-for="g in store.tray.length ? RUN_GROUPS : []" :key="g">
+      <h2 :style="{ '--part': groupTone(g) }"><v-icon size="22">{{ RUN_GROUP_LOOK[g].icon }}</v-icon>{{ $t(`dashboardBoards.cards.nextSession.groups.${g}`) }}<small>{{ parts[g].length }}</small></h2>
+      <draggable
+        :model-value="parts[g]"
+        item-key="id"
+        group="run-page"
+        :animation="160"
+        :delay="180"
+        :delay-on-touch-only="true"
+        :force-fallback="true"
+        :fallback-on-body="true"
+        :fallback-tolerance="6"
+        :direction="g === 'place' ? 'horizontal' : 'vertical'"
+        ghost-class="sheet__ghost"
+        :class="[g === 'place' ? 'places' : 'rows', { none: !parts[g].length }]"
+        :data-none="$t('dashboardBoards.cards.nextSession.emptyGroup')"
+        :style="{ '--half': Math.ceil(parts[g].length / 2) }"
+        @change="dropped(g, $event)"
       >
-        <span class="run-row__num">{{ numbers.get(beat.id) }}</span>
-        <StoryKind :kind="beat.kind" class="run-row__kind" />
-        <span class="run-row__title">{{ beat.title }}</span>
-        <v-chip v-if="runGroupOf(beat) === 'maybe' && beat.run_if" size="x-small" variant="tonal" :style="{ color: groupTone('maybe') }">{{ beat.run_if }}</v-chip>
-        <v-chip v-if="beat.skipped" size="x-small" variant="outlined">{{ $t('story.run.skippedTag') }}</v-chip>
-        <span class="run-row__who">{{ [clusterName(beat), whoOf(beat)].filter(Boolean).join(' · ') }}</span>
-        <span v-for="c in store.clocksOfBeat(beat.id)" :key="c.id" class="run-row__clock">
-          <ClockDial :size="c.clock_size" :filled="c.clock_filled" :color="c.clock_filled >= c.clock_size ? 'error' : 'warning'" :diameter="20" readonly />
-          <v-tooltip activator="parent" location="top">{{ c.label }} · {{ c.clock_filled }} / {{ c.clock_size }}</v-tooltip>
-        </span>
-        <!-- Put it where it happens in the session -->
-        <v-btn icon variant="text" size="x-small" :disabled="!neighbor(beat, -1)" @click.stop="move(beat, -1)">
-          <v-icon>mdi-arrow-up</v-icon>
-          <v-tooltip activator="parent" location="top">{{ $t('story.run.moveUp') }}</v-tooltip>
-        </v-btn>
-        <v-btn icon variant="text" size="x-small" :disabled="!neighbor(beat, 1)" @click.stop="move(beat, 1)">
-          <v-icon>mdi-arrow-down</v-icon>
-          <v-tooltip activator="parent" location="top">{{ $t('story.run.moveDown') }}</v-tooltip>
-        </v-btn>
-        <RunMove :beat="beat" />
-        <v-btn icon variant="text" size="small" @click.stop="store.setSkipped(beat, !beat.skipped)">
-          <v-icon>{{ beat.skipped ? 'mdi-restore' : 'mdi-debug-step-over' }}</v-icon>
-          <v-tooltip activator="parent" location="top">{{ beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow') }}</v-tooltip>
-        </v-btn>
-        <v-btn icon variant="text" size="small" color="success" @click.stop="markPlayed(beat)">
-          <v-icon>mdi-check</v-icon>
-          <v-tooltip activator="parent" location="top">{{ $t('story.run.played') }}</v-tooltip>
-        </v-btn>
-        <v-icon size="small" class="run-row__chevron">mdi-chevron-down</v-icon>
-      </div>
+        <template #item="{ element: b }: { element: StoryBeat }">
+          <RunPlace v-if="g === 'place'" :beat="b" big @open="openId = b.id">
+            <template #more><RunMore v-bind="moreOf(b)" @move="move(b, $event)" @timer="clocksRef?.openAdd(b.id)" @reputation="openRep(b)" @off="skip(b)" /></template>
+          </RunPlace>
+          <RunRow v-else :beat="b" :number="numbers.get(b.id)" :color="colorOf(groupOf(b)?.key)" :next="b.id === plan.upNext.value?.id" big :title="groupOf(b)?.cluster?.title" @open="openId = b.id" @played="markPlayed(b)">
+            <template #extra>
+              <span v-for="c in store.clocksOfBeat(b.id)" :key="c.id" class="sheet__clock">
+                <ClockDial :size="c.clock_size" :filled="c.clock_filled" :color="c.clock_filled >= c.clock_size ? 'error' : 'warning'" :diameter="26" readonly />
+                <v-tooltip activator="parent" location="top">{{ c.label }} · {{ c.clock_filled }} / {{ c.clock_size }}</v-tooltip>
+              </span>
+            </template>
+            <template #more><RunMore v-bind="moreOf(b)" @move="move(b, $event)" @timer="clocksRef?.openAdd(b.id)" @reputation="openRep(b)" @off="skip(b)" /></template>
+          </RunRow>
+        </template>
+      </draggable>
+    </section>
 
-      <!-- Full card -->
-      <v-card v-else class="mb-2 run-beat" :style="{ '--beat-color': colorCss(beatColor(beat)) }" variant="outlined">
-        <div class="pa-3">
-          <div class="d-flex align-center ga-2 mb-1">
-            <span v-if="numbers.has(beat.id)" class="run-num">{{ numbers.get(beat.id) }}</span>
-            <StoryKind :kind="beat.kind" />
-            <span class="text-title-medium font-weight-bold run-title cursor-pointer" @click="toggleOpen(beat.id)">{{ beat.title }}</span>
-            <v-spacer />
-            <div class="run-actions">
-              <v-btn color="success" variant="tonal" size="small" prepend-icon="mdi-check" @click="markPlayed(beat)">{{ $t('story.run.played') }}</v-btn>
-              <v-btn icon variant="text" size="small" @click.stop="store.setSkipped(beat, !beat.skipped)">
-                <v-icon>{{ beat.skipped ? 'mdi-restore' : 'mdi-debug-step-over' }}</v-icon>
-                <v-tooltip activator="parent" location="top">{{ beat.skipped ? $t('story.run.bringBack') : $t('story.run.skipNow') }}</v-tooltip>
-              </v-btn>
-              <v-btn icon variant="text" size="small" @click="skip(beat)">
-                <v-icon>mdi-calendar-remove</v-icon>
-                <v-tooltip activator="parent" location="top">{{ $t('story.run.skip') }}</v-tooltip>
-              </v-btn>
-              <v-btn icon variant="text" size="small" @click="clocksRef?.openAdd(beat.id)">
-                <v-icon>mdi-timer-plus-outline</v-icon>
-                <v-tooltip activator="parent" location="top">{{ $t('story.clocks.addForBeat') }}</v-tooltip>
-              </v-btn>
-              <v-btn v-if="repSubjects(beat).length" icon variant="text" size="small" @click="openRep(beat)">
-                <v-icon>mdi-scale-balance</v-icon>
-                <v-tooltip activator="parent" location="top">{{ $t('reputation.short') }}</v-tooltip>
-              </v-btn>
-              <v-btn icon variant="text" size="small" @click="toggleOpen(beat.id)">
-                <v-icon>mdi-chevron-up</v-icon>
-              </v-btn>
-            </div>
-          </div>
-          <div v-if="clusterName(beat)" class="text-body-small text-medium-emphasis mb-1 run-cluster">{{ clusterName(beat) }}</div>
-          <div v-if="store.clocksOfBeat(beat.id).length" class="run-clocks mb-2">
-            <StoryClockTile v-for="c in store.clocksOfBeat(beat.id)" :key="c.id" :clock="c" dense :show-beat="false" @edit="clocksRef?.openEdit($event)" />
-          </div>
-          <SharedFormattedText v-if="beat.body" :text="beat.body" class="text-body-medium run-body mb-2" />
-          <div v-if="beat.entities.some(e => e.type === 'NPC')" class="run-people mb-2">
-            <SharedPersonCard v-for="e in beat.entities.filter(e => e.type === 'NPC')" :id="e.id" :key="e.id" :name="e.name" :image="store.entities.find(x => x.id === e.id)?.image_url" />
-          </div>
-          <div v-if="beat.location_name || beat.entities.length" class="d-flex flex-wrap ga-1">
-            <SharedEntityLink v-if="beat.location_name" :id="beat.location_id" pill type="Location" :name="beat.location_name" />
-            <SharedEntityLink v-for="e in beat.entities.filter(e => e.type !== 'NPC')" :id="e.id" :key="e.id" pill :type="e.type" :name="e.name" />
-          </div>
-          <StoryLeadsTo :id="beat.id" kind="beat" />
-        </div>
-      </v-card>
-    </template>
+    <!-- The scene that was clicked, in the side tab -->
+    <SharedSidePage v-if="scene" :model-value="true" :title="lookOf(scene).title" icon="mdi-movie-open" @update:model-value="closeScene">
+      <RunScene :beat="scene" :quest="groupOf(scene)?.cluster?.title" :color="colorOf(groupOf(scene)?.key)" :before="listed[at - 1]" :after="listed[at + 1]" alone class="px-3 pb-6" @go="openId = $event" @played="markPlayed(scene)" />
+    </SharedSidePage>
 
     <!-- Played this session: nothing disappears for good, put it back with one click -->
     <div v-if="playedHere.length" class="mt-6">
-      <div class="d-flex align-center mb-2">
-        <v-icon class="mr-2" color="success">mdi-check-all</v-icon>
-        <span class="text-title-small font-weight-bold">{{ $t('story.run.playedTitle') }}</span>
-        <v-chip size="x-small" class="ml-2">{{ playedHere.length }}</v-chip>
-      </div>
-      <v-card v-for="beat in playedHere" :key="beat.id" variant="tonal" class="mb-2 played-beat">
-        <div class="d-flex align-center pa-2 ga-2">
-          <StoryKind :kind="beat.kind" />
-          <span class="flex-grow-1 text-body-medium">{{ beat.title }}</span>
-          <v-btn size="small" variant="text" prepend-icon="mdi-restore" @click="restore(beat)">{{ $t('story.run.restore') }}</v-btn>
+      <v-btn variant="text" class="text-none ml-n2" :append-icon="showPlayed ? 'mdi-chevron-up' : 'mdi-chevron-down'" :aria-expanded="showPlayed" @click="showPlayed = !showPlayed">
+        <v-icon start color="success">mdi-check-all</v-icon>{{ $t('story.run.playedTitle') }}<small class="ml-2 text-medium-emphasis">{{ playedHere.length }}</small>
+      </v-btn>
+      <div v-if="showPlayed" class="played">
+        <div v-for="beat in playedHere" :key="beat.id">
+          <StoryKind :kind="beat.kind" /><span>{{ lookOf(beat).title }}</span>
+          <v-btn icon="mdi-restore" size="small" variant="text" :title="$t('story.run.restore')" :aria-label="$t('story.run.restore')" @click="restore(beat)" />
         </div>
-      </v-card>
+      </div>
     </div>
 
     <RepLogDialog v-model="repOpen" :subjects="repFor" :reason="repReason" />
@@ -172,21 +103,29 @@
 </template>
 
 <script setup lang="ts">
+import draggable from 'vuedraggable'
 import RepLogDialog from '~/components/reputation/RepLogDialog.vue'
 import ClockDial from './ClockDial.vue'
 import StoryClocks from './StoryClocks.vue'
 import StorySessionWrap from './StorySessionWrap.vue'
-import StoryClockTile from './StoryClockTile.vue'
 import type { RepSubjectType } from '~~/types/reputation'
-import { clusterColor, colorCss, NO_COLOR, RUN_GROUPS, type StoryBeat } from '~~/types/story'
-import RunMove from '~/components/dashboard/board/RunMove.vue'
+import { RUN_GROUPS, type RunGroup, type StoryBeat } from '~~/types/story'
+import RunMore from '~/components/dashboard/board/RunMore.vue'
+import RunPlace from '~/components/dashboard/board/RunPlace.vue'
+import RunRow from '~/components/dashboard/board/RunRow.vue'
+import RunScene from '~/components/dashboard/board/RunScene.vue'
 import { RUN_GROUP_LOOK } from '~/utils/runGroups'
 import { runOf, type RunSession } from '~~/types/session-run'
 
-/** The next-session tray as a clean run sheet: read it at the table, tick beats off as they happen. */
+/** The run sheet as a page: every scene with its picture, who is in it and its quest's color. Drag it into order, tick it off as it happens. */
 const { t } = useI18n()
 const store = useStoryBoardStore()
 const plan = useSessionPlan()
+const openEntry = useOpenEntry()
+const { lookOf } = useSceneLook()
+const { groupOf, colorOf } = useQuestColors()
+const oldTimers = ref(false)
+const showPlayed = ref(false)
 const wrapOpen = ref(false)
 const driftOpen = ref(false)
 const driftText = ref('')
@@ -207,38 +146,34 @@ const sessionOptions = computed(() => {
   const upcoming = run && !run.session && run.number ? [{ title: t('dashboardBoards.cards.nextSession.upcoming', { n: run.number }), value: null }] : []
   return [...upcoming, ...sessions.value.map(s => ({ title: s.session_number ? `#${s.session_number} ${s.title}` : s.title, value: s.id }))]
 })
+const partyImage = computed(() => store.entityById(store.settings.party_location_id ?? 0)?.image_url)
+const sessionName = computed(() => sessionOptions.value.find(o => o.value === sessionId.value)?.title ?? t('story.run.noSession'))
 const partyLocation = computed(() => store.locations.find(l => l.id === store.settings.party_location_id) ?? null)
 
 // What happens, the maybes, the places: each in your order
-const { parts, numbers, colorOf: groupTone, runGroupOf } = useRunGroups()
+const { parts, numbers, colorOf: groupTone, runGroupOf, drop } = useRunGroups()
 const listed = computed(() => RUN_GROUPS.flatMap(g => parts.value[g]))
+const left = computed(() => listed.value.filter(b => !b.skipped).length)
+const moreOf = (beat: StoryBeat) => ({ beat, first: !neighbor(beat, -1), last: !neighbor(beat, 1), reputation: !!repSubjects(beat).length })
+function dropped(g: RunGroup, e: { added?: { element: StoryBeat, newIndex: number }, moved?: { element: StoryBeat, newIndex: number } }) {
+  const change = e.added ?? e.moved
+  if (!change) return
+  const list = parts.value[g].filter(b => b.id !== change.element.id)
+  list.splice(change.newIndex, 0, change.element)
+  drop(g, list, change.element)
+}
 function neighbor(beat: StoryBeat, dir: -1 | 1) {
   const part = parts.value[runGroupOf(beat)]
   return part[part.indexOf(beat) + dir]
 }
-const clusterOf = (beat: StoryBeat) => (beat.cluster_id ? store.clusters.find(c => c.id === beat.cluster_id) ?? null : null)
-const clusterName = (beat: StoryBeat) => clusterOf(beat)?.title ?? ''
-const beatColor = (beat: StoryBeat) => {
-  const c = clusterOf(beat)
-  return c ? clusterColor(c, 'storyline', store.storylines) : NO_COLOR
+
+const openId = ref<number | null>(null)
+const scene = computed(() => listed.value.find(b => b.id === openId.value) ?? null)
+const at = computed(() => (scene.value ? listed.value.indexOf(scene.value) : -1))
+function closeScene(on: boolean) {
+  if (!on) openId.value = null
 }
 
-// Which beats are open (remembered per campaign); the order is always your tray order
-const opened = useStoryPref<number[]>('runOpen', [])
-const isOpen = (id: number) => opened.value.includes(id)
-function toggleOpen(id: number) {
-  opened.value = isOpen(id) ? opened.value.filter(x => x !== id) : [...opened.value, id]
-}
-const allOpen = computed(() => store.tray.length > 0 && store.tray.every(b => isOpen(b.id)))
-function setAll(open: boolean) {
-  opened.value = open ? store.tray.map(b => b.id) : []
-}
-/** "Foxglove & Fennel · Rosalind, Wisp" for the short rows */
-function whoOf(beat: StoryBeat) {
-  const people = beat.entities.filter(e => e.type === 'NPC').map(e => e.name.split(' ')[0])
-  const shown = people.slice(0, 3).join(', ') + (people.length > 3 ? ` +${people.length - 3}` : '')
-  return shown
-}
 // Reputation nudges for the people / factions / places in a beat
 const repOpen = ref(false)
 const repFor = ref<Array<{ id: number, name: string, type: RepSubjectType }>>([])
@@ -309,111 +244,126 @@ async function restore(beat: StoryBeat) {
 </script>
 
 <style scoped>
-.run-group {
+.sheet {
+  max-width: 1500px;
+  container-type: inline-size;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  min-height: 74px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, rgb(var(--v-theme-on-surface)) 5%, rgb(var(--v-theme-background)));
+  border-radius: 16px;
+}
+.bar .v-spacer {
+  margin-left: -20px;
+}
+.bar__place {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 18px 0 8px;
-  font-size: 1rem;
+  gap: 14px;
+  text-align: left;
 }
-.run-people {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  align-items: start;
-  gap: 8px;
+.bar__place img {
+  width: 92px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 10px;
 }
-.run-sheet {
-  max-width: 900px;
+.bar small {
+  display: block;
+  font-size: 13px;
+  opacity: 0.7;
 }
-.run-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 6px 2px 10px;
-  margin-bottom: 2px;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--group-color) 45%, transparent);
-  background: color-mix(in srgb, var(--group-color) 9%, transparent);
-  cursor: pointer;
+.bar__place b {
+  font-size: 17px;
 }
-.run-row:hover,
-.run-row:focus-visible {
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  outline: none;
+.bar__done {
+  flex: 0 1 230px;
 }
-.run-row--next {
-  background: rgba(var(--v-theme-primary), 0.12);
+.bar__line {
+  display: block;
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: rgba(var(--v-theme-on-surface), 0.14);
+  border-radius: 4px;
 }
-.run-row--skipped {
-  opacity: 0.5;
+.bar__line i {
+  display: block;
+  height: 100%;
+  background: rgb(var(--v-theme-success));
+  border-radius: 4px;
 }
-.run-row__num {
-  min-width: 1.8em;
-  text-align: right;
-  font-weight: 700;
-  opacity: 0.45;
-}
-.run-row__icon,
-.run-row__chevron {
-  opacity: 0.6;
-}
-.run-row__title {
-  font-weight: 600;
-  min-width: 0;
-  max-width: 60%;
+.bar__session {
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.run-row__who {
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 26px 0 14px;
+  font-size: 19px;
+  color: var(--part);
+}
+h2 small {
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+.rows {
+  display: grid;
+  align-items: start;
+  gap: 8px 10px;
+}
+.places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.none:empty::after {
+  padding: 6px 2px;
+  content: attr(data-none);
+  font-size: 14px;
+  opacity: 0.5;
+}
+.played {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 2px 20px;
+  margin-top: 6px;
+}
+.played > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+}
+.played > div > span:nth-child(2) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.85rem;
-  opacity: 0.6;
 }
-.run-row__clock {
+.sheet__ghost {
+  opacity: 0.35;
+}
+.sheet__clock {
   display: inline-flex;
-  flex-shrink: 0;
 }
-.run-clocks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 6px;
-  margin-left: calc(1.8em + 30px);
-}
-.run-beat {
-  background: color-mix(in srgb, var(--beat-color) 7%, rgb(var(--v-theme-surface)));
-}
-.run-num {
-  font-weight: 700;
-  opacity: 0.45;
-  min-width: 1.8em;
-  text-align: right;
-}
-.run-title {
-  min-width: 0;
-}
-.run-cluster {
-  margin-left: calc(1.8em + 30px);
-}
-.run-actions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-.run-body {
-  line-height: 1.55;
-  max-width: 72ch;
-}
-.session-field {
-  max-width: 300px;
-  min-width: 220px;
-}
-.cursor-pointer {
-  cursor: pointer;
+/* Room for two columns: read down the first, then the second */
+@container (min-width: 900px) {
+  .rows {
+    grid-template-rows: repeat(var(--half), auto);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
 }
 </style>

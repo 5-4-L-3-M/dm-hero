@@ -1,5 +1,5 @@
 <template>
-  <div class="spot" :class="{ 'spot--skipped': beat.skipped }">
+  <div class="spot" :class="{ 'spot--skipped': beat.skipped, 'spot--big': big }">
     <button type="button" class="bare spot__open" :title="look.title === beat.title ? undefined : beat.title" @click="$emit('open')">
       <img v-if="look.image" class="spot__pic" :src="`/uploads/${look.image}`" alt="" loading="lazy" />
       <v-icon v-else size="30" class="spot__none">mdi-map-marker</v-icon>
@@ -8,7 +8,7 @@
       </span>
       <b>{{ look.title }}</b>
     </button>
-    <RunMove :beat="beat" class="spot__move" />
+    <div class="spot__move"><slot name="more"><RunMove :beat="beat" /></slot></div>
   </div>
 </template>
 
@@ -17,7 +17,7 @@ import RunMove from './RunMove.vue'
 import type { StoryBeat } from '~~/types/story'
 
 /** A place to wander into: its picture, its name, and who is there. */
-const props = defineProps<{ beat: StoryBeat }>()
+const props = defineProps<{ beat: StoryBeat, /** On its own page, with room */ big?: boolean }>()
 defineEmits<{ open: [] }>()
 const { lookOf } = useSceneLook()
 const look = computed(() => lookOf(props.beat))
@@ -104,13 +104,33 @@ const look = computed(() => lookOf(props.beat))
   top: 4px;
   right: 4px;
   z-index: 3;
+  display: flex;
+  border-radius: 8px;
   background: rgba(8, 8, 14, 0.6);
   opacity: 0;
 }
 .spot:hover .spot__move,
-.spot__move:focus-visible,
-.spot__move[aria-expanded='true'] {
+.spot__move:focus-within,
+.spot__move:has([aria-expanded='true']) {
   opacity: 1;
+}
+.spot--big {
+  height: 128px;
+  border-radius: 14px;
+}
+.spot--big .spot__open {
+  padding: 12px 14px;
+}
+.spot--big b {
+  font-size: 16px;
+}
+.spot--big .spot__faces {
+  top: 10px;
+  left: 12px;
+}
+.spot--big .spot__faces img {
+  width: 34px;
+  height: 34px;
 }
 @media (prefers-reduced-motion: reduce) {
   .spot__pic {
