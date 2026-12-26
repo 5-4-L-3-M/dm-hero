@@ -1,120 +1,18 @@
 <template>
-  <v-card variant="outlined">
-    <v-card-text>
-      <div class="d-flex align-start ga-4">
-        <!-- Image Preview -->
-        <div style="position: relative">
-          <v-avatar
-            :size="avatarSize"
-            rounded="lg"
-            :color="imageUrl ? undefined : 'surface-variant'"
-            :style="imageUrl ? 'cursor: pointer;' : ''"
-            @click="imageUrl ? $emit('preview-image', `/uploads/${imageUrl}`, entityName) : null"
-          >
-            <v-img
-              v-if="imageUrl"
-              :key="imageUrl"
-              :src="`/uploads/${imageUrl}`"
-              cover
-              :class="{ 'blur-image': uploading || generating }"
-            />
-            <v-icon
-              v-else-if="!uploading && !generating"
-              :icon="defaultIcon"
-              :size="iconSize"
-              color="grey"
-            />
-          </v-avatar>
-          <v-progress-circular
-            v-if="uploading || generating"
-            indeterminate
-            color="primary"
-            :size="progressSize"
-            width="6"
-            style="
-              position: absolute;
-              top: 50%;
-              left: 50%;
-              transform: translate(-50%, -50%);
-            "
-          />
-        </div>
-
-        <!-- Image Actions -->
-        <div class="flex-grow-1" style="max-width: 280px; margin-left: 16px">
-          <!-- Upload Button -->
-          <v-btn
-            prepend-icon="mdi-camera"
-            color="primary"
-            variant="tonal"
-            block
-            class="mb-2"
-            :disabled="uploading || deleting || generating"
-            @click="$emit('upload')"
-          >
-            {{ imageUrl ? $t(changeImageKey) : $t(uploadImageKey) }}
-          </v-btn>
-
-          <!-- AI Generate Button -->
-          <v-btn
-            prepend-icon="mdi-creation"
-            color="primary"
-            variant="tonal"
-            block
-            class="mb-1"
-            :loading="generating"
-            :disabled="generateDisabled"
-            @click="$emit('generate')"
-          >
-            {{ $t(generateImageKey) }}
-          </v-btn>
-          <!-- Unsaved changes warning -->
-          <v-alert
-            v-if="generateDisabled && generateDisabledReason"
-            type="warning"
-            variant="tonal"
-            density="compact"
-            class="mb-2"
-          >
-            {{ generateDisabledReason }}
-          </v-alert>
-
-          <!-- Download Button (only if image exists) -->
-          <v-btn
-            v-if="imageUrl"
-            prepend-icon="mdi-download"
-            variant="outlined"
-            block
-            class="mb-2"
-            :disabled="uploading || generating"
-            @click="$emit('download')"
-          >
-            {{ $t('common.download') }}
-          </v-btn>
-
-          <!-- Delete Button (only if image exists) -->
-          <v-btn
-            v-if="imageUrl"
-            prepend-icon="mdi-delete"
-            color="error"
-            variant="outlined"
-            block
-            :loading="deleting"
-            :disabled="uploading || generating"
-            @click="$emit('delete')"
-          >
-            {{ $t(deleteImageKey) }}
-          </v-btn>
-
-          <!-- AI Hint -->
-          <div v-if="!hasApiKey" class="text-body-small text-medium-emphasis mt-3">
-            <v-icon size="small" class="mr-1">mdi-information-outline</v-icon>
-            {{ $t('common.imageAiHint') }}
-          </div>
-        </div>
-      </div>
-    </v-card-text>
-  </v-card>
+  <!-- The picture itself, with small round tools on it -->
+  <div class="shot">
+    <button type="button" class="bare shot__view" :aria-label="imageUrl ? entityName : $t(`${group}.uploadImage`)" @click="imageUrl ? $emit('preview-image', `/uploads/${imageUrl}`, entityName) : $emit('upload')">
+      <img v-if="imageUrl" :key="imageUrl" :src="`/uploads/${imageUrl}`" alt="" :class="{ 'shot__img--busy': busy }" />
+      <v-icon v-else-if="!busy" :icon="defaultIcon" size="64" class="shot__none" />
+    </button>
+    <v-progress-circular v-if="uploading || generating" indeterminate color="primary" size="56" width="6" class="shot__wait" />
+    <div class="shot__tools">
+      <button v-for="tool in tools" :key="tool.key" type="button" class="bare shot__tool" :class="{ 'shot__tool--off': tool.off }" :aria-label="tool.label" :aria-disabled="tool.off" @click="run(tool)">
+        <v-icon size="19" :color="tool.key === 'delete' ? 'error' : undefined">{{ tool.icon }}</v-icon>
+        <v-tooltip activator="parent" location="bottom" max-width="260">{{ tool.why || tool.label }}</v-tooltip>
+      </button>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -128,7 +26,6 @@ interface Props {
   hasApiKey?: boolean
   generateDisabled?: boolean
   generateDisabledReason?: string
-  avatarSize?: number
   defaultIcon?: string
 }
 
@@ -140,11 +37,10 @@ const props = withDefaults(defineProps<Props>(), {
   hasApiKey: false,
   generateDisabled: false,
   generateDisabledReason: '',
-  avatarSize: 160,
   defaultIcon: 'mdi-image',
 })
 
-defineEmits<{
+const emit = defineEmits<{
   'preview-image': [imagePath: string, entityName: string]
   'upload': []
   'generate': []
@@ -152,63 +48,107 @@ defineEmits<{
   'delete': []
 }>()
 
-// Compute i18n keys based on entity type
-const uploadImageKey = computed(() => {
-  const typeMap: Record<typeof props.entityType, string> = {
-    NPC: 'npcs.uploadImage',
-    Faction: 'factions.uploadImage',
-    Item: 'items.uploadImage',
-    Location: 'locations.uploadImage',
-    Lore: 'lore.uploadImage',
-    Player: 'players.uploadImage',
-  }
-  return typeMap[props.entityType]
-})
+const { t } = useI18n()
+const GROUPS = { NPC: 'npcs', Faction: 'factions', Item: 'items', Location: 'locations', Lore: 'lore', Player: 'players' } as const
+const group = computed(() => GROUPS[props.entityType])
+const busy = computed(() => props.uploading || props.generating || props.deleting)
 
-const changeImageKey = computed(() => {
-  const typeMap: Record<typeof props.entityType, string> = {
-    NPC: 'npcs.changeImage',
-    Faction: 'factions.changeImage',
-    Item: 'items.changeImage',
-    Location: 'locations.changeImage',
-    Lore: 'lore.changeImage',
-    Player: 'players.changeImage',
+interface Tool { key: 'upload' | 'generate' | 'download' | 'delete', icon: string, label: string, off: boolean, why?: string }
+const tools = computed<Tool[]>(() => {
+  const name = (what: string) => t(`${group.value}.${what}Image`)
+  const all: Tool[] = [
+    { key: 'upload', icon: 'mdi-camera', label: name(props.imageUrl ? 'change' : 'upload'), off: busy.value },
+    { key: 'generate', icon: 'mdi-auto-fix', label: name('generate'), off: busy.value || props.generateDisabled, why: props.hasApiKey ? props.generateDisabledReason : t('common.imageAiHint') },
+  ]
+  if (props.imageUrl) {
+    all.push({ key: 'download', icon: 'mdi-download', label: t('common.download'), off: busy.value })
+    all.push({ key: 'delete', icon: 'mdi-delete-outline', label: name('delete'), off: busy.value })
   }
-  return typeMap[props.entityType]
+  return all
 })
-
-const generateImageKey = computed(() => {
-  const typeMap: Record<typeof props.entityType, string> = {
-    NPC: 'npcs.generateImage',
-    Faction: 'factions.generateImage',
-    Item: 'items.generateImage',
-    Location: 'locations.generateImage',
-    Lore: 'lore.generateImage',
-    Player: 'players.generateImage',
-  }
-  return typeMap[props.entityType]
-})
-
-const deleteImageKey = computed(() => {
-  const typeMap: Record<typeof props.entityType, string> = {
-    NPC: 'npcs.deleteImage',
-    Faction: 'factions.deleteImage',
-    Item: 'items.deleteImage',
-    Location: 'locations.deleteImage',
-    Lore: 'lore.deleteImage',
-    Player: 'players.deleteImage',
-  }
-  return typeMap[props.entityType]
-})
-
-// Icon size based on avatar size
-const iconSize = computed(() => Math.round(props.avatarSize / 2))
-const progressSize = computed(() => Math.round(props.avatarSize * 0.4))
+function run(tool: Tool) {
+  if (tool.off) return
+  if (tool.key === 'upload') emit('upload')
+  else if (tool.key === 'generate') emit('generate')
+  else if (tool.key === 'download') emit('download')
+  else emit('delete')
+}
 </script>
 
 <style scoped>
-.blur-image {
+.shot {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 0.8;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  border-radius: 14px;
+}
+.shot__view {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.shot__view img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+.shot__img--busy {
   filter: blur(4px);
   opacity: 0.5;
+}
+.shot__none {
+  opacity: 0.35;
+}
+.shot__wait {
+  position: absolute;
+  top: calc(50% - 28px);
+  left: calc(50% - 28px);
+}
+.shot__tools {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 24px 6px 10px;
+  pointer-events: none;
+  background: linear-gradient(transparent, rgba(12, 13, 20, 0.55));
+}
+.shot__tool {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #fff;
+  pointer-events: auto;
+  cursor: pointer;
+  background: rgba(18, 19, 28, 0.78);
+  border-radius: 50%;
+}
+.shot__tool:hover {
+  background: rgba(18, 19, 28, 0.95);
+}
+.shot__tool:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+}
+.shot__tool--off > .v-icon {
+  opacity: 0.4;
+}
+@media (max-width: 760px) {
+  .shot__tools {
+    gap: 4px;
+    padding: 4px;
+  }
+  .shot__tool {
+    width: 26px;
+    height: 26px;
+  }
 }
 </style>

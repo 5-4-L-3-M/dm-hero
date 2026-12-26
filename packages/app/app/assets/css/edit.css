@@ -1,0 +1,68 @@
+/* Fields on the edit screens: soft tiles with the name inside, on top, and no lines around them.
+   Works on Vuetify's outlined fields, so no field has to say so itself. */
+.v-dialog .v-field--variant-outlined {
+  --v-field-padding-start: 14px;
+  --v-field-padding-end: 14px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  transition: background 0.15s;
+}
+.v-dialog .v-field--variant-outlined:hover {
+  background: rgba(var(--v-theme-on-surface), 0.09);
+}
+.v-dialog .v-field--variant-outlined .v-field__outline > *,
+.v-dialog .v-field--variant-outlined .v-field__outline__notch::before,
+.v-dialog .v-field--variant-outlined .v-field__outline__notch::after {
+  border-color: transparent;
+}
+.v-dialog .v-field--variant-outlined.v-field--focused {
+  box-shadow: inset 0 0 0 2px rgba(var(--v-theme-primary), 0.75);
+}
+.v-dialog .v-field--variant-outlined.v-field--error {
+  box-shadow: inset 0 0 0 2px rgba(var(--v-theme-error), 0.8);
+}
+/* Has a name: room for it above the text */
+.v-dialog .v-field--variant-outlined:has(.v-field__outline .v-field-label) {
+  --v-input-control-height: 56px;
+  --v-field-input-padding-top: 24px;
+  --v-field-input-padding-bottom: 7px;
+}
+.v-dialog .v-field--variant-outlined .v-field__outline__notch {
+  overflow: visible;
+}
+.v-dialog .v-field--variant-outlined .v-field__outline .v-label.v-field-label--floating {
+  position: absolute;
+  top: 7px;
+  left: 2px;
+  max-width: none;
+  margin: 0;
+  transform: none;
+  transform-origin: left center;
+}
+.v-dialog .v-field--variant-outlined.v-field--prepended .v-field__outline .v-label.v-field-label--floating {
+  left: 30px;
+}
+/* A chosen entry shows its picture at the front */
+.edit-thumb {
+  width: 58px;
+  height: 40px;
+  margin: 0 2px 0 -4px;
+  object-fit: cover;
+  object-position: 50% 25%;
+  border-radius: 8px;
+}
+.v-dialog .v-field--variant-outlined.v-field--prepended:has(.edit-thumb) .v-field__outline .v-label.v-field-label--floating {
+  left: 64px;
+}
+.v-dialog .v-textarea .v-field--variant-outlined .v-field__field > .v-label.v-field-label {
+  top: 17px;
+}
+.edit-first {
+  display: grid;
+  gap: 12px;
+  padding-top: 4px;
+}
+/* The rest: folded lines, two next to each other where they fit */
+.edit-rest.edit-rest > .part__body {
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}

@@ -1,133 +1,63 @@
 <template>
-  <v-card variant="outlined" class="mb-3 pa-3">
-    <div class="d-flex align-center mb-3">
-      <v-icon class="mr-2" color="primary">mdi-card-account-details-outline</v-icon>
-      <span class="text-title-small">{{ $t('players.character.title') }}</span>
+  <div>
+    <!-- Classes as pills: click one to change it -->
+    <div class="d-flex flex-wrap align-center ga-2">
+      <button v-for="(c, i) in model.classes" :key="i" type="button" class="bare class" :class="{ 'class--on': open === i }" :style="{ '--tone': tone('#6fbf73') }" @click="open = open === i ? null : i">
+        <v-icon size="18">mdi-shield-sword-outline</v-icon>{{ classText(c) || $t('players.character.class') }}
+      </button>
+      <button type="button" class="bare class class--add" @click="addClass"><v-icon size="17">mdi-plus</v-icon>{{ $t('players.character.class') }}</button>
+      <v-spacer />
+      <slot name="side" />
+    </div>
+    <div v-if="open !== null && model.classes[open]" class="class-edit">
+      <v-combobox v-model="model.classes[open]!.name" :items="classOptions" :label="$t('players.character.class')" variant="outlined" density="comfortable" hide-details />
+      <v-text-field v-model.number="model.classes[open]!.level" :label="$t('players.character.level')" type="number" min="0" variant="outlined" density="comfortable" hide-details />
+      <v-text-field v-model="model.classes[open]!.subclass" :label="$t('players.character.subclass')" variant="outlined" density="comfortable" hide-details />
+      <v-btn icon="mdi-delete-outline" variant="text" size="small" :aria-label="$t('common.delete')" @click="removeClass" />
     </div>
 
-    <v-row dense>
-      <v-col cols="12" sm="6">
-        <v-combobox
-          v-model="model.race"
-          :items="raceOptions"
-          :label="$t('players.character.race')"
-          :placeholder="$t('players.character.racePlaceholder')"
-          variant="outlined"
-          density="comfortable"
-          hide-details
-        />
-      </v-col>
-      <v-col cols="12" sm="6">
-        <v-combobox
-          v-model="model.alignment"
-          :items="[...ALIGNMENTS]"
-          :label="$t('players.character.alignment')"
-          variant="outlined"
-          density="comfortable"
-          hide-details
-        />
-      </v-col>
-    </v-row>
+    <div class="numbers">
+      <EditNum v-model="numbers.ac" number :label="$t('players.character.acShort')" color="#4f8fe0" />
+      <EditNum v-model="numbers.hp" number :label="$t('edit.maxHp')" color="#e0605e" />
+      <EditNum v-model="model.speed" :label="$t('players.character.speedShort')" color="#4fb286" placeholder="30 ft" />
+      <EditNum v-model="model.initiative" :label="$t('edit.initiative')" color="#d6b13f" placeholder="+2" />
+      <EditNum v-model="model.proficiency" :label="$t('edit.proficiency')" color="#9b7fd4" placeholder="+2" />
+      <EditNum v-model="numbers.passive_perception" number :label="$t('edit.passive')" color="#45aebd" />
+    </div>
 
-    <!-- Classes: one row each, for multiclass characters -->
-    <div class="text-body-small text-medium-emphasis mt-4 mb-1">{{ $t('players.character.classes') }}</div>
-    <v-row v-for="(c, i) in model.classes" :key="i" dense align="center">
-      <v-col cols="12" sm="5">
-        <v-combobox
-          v-model="c.name"
-          :items="classOptions"
-          :label="$t('players.character.class')"
-          variant="outlined"
-          density="comfortable"
-          hide-details
-        />
-      </v-col>
-      <v-col cols="4" sm="2">
-        <v-text-field
-          v-model.number="c.level"
-          :label="$t('players.character.level')"
-          type="number"
-          min="0"
-          variant="outlined"
-          density="comfortable"
-          hide-details
-        />
-      </v-col>
-      <v-col cols="7" sm="4">
-        <v-text-field
-          v-model="c.subclass"
-          :label="$t('players.character.subclass')"
-          variant="outlined"
-          density="comfortable"
-          hide-details
-        />
-      </v-col>
-      <v-col cols="1" class="text-right">
-        <v-btn icon="mdi-close" variant="text" size="small" :aria-label="$t('common.delete')" @click="model.classes.splice(i, 1)" />
-      </v-col>
-    </v-row>
-    <v-btn size="small" variant="text" prepend-icon="mdi-plus" class="mt-1" @click="model.classes.push({ name: '', level: null, subclass: '' })">
-      {{ $t('players.character.addClass') }}
-    </v-btn>
-
-    <v-row dense class="mt-2">
-      <v-col cols="12" sm="6">
-        <v-text-field v-model="model.background" :label="$t('players.character.background')" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="12" sm="6">
-        <v-text-field v-model="model.patron" :label="$t('players.character.patron')" prepend-inner-icon="mdi-star-four-points-outline" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="12" sm="6">
-        <v-text-field v-model="model.homeland" :label="$t('players.character.homeland')" prepend-inner-icon="mdi-home-map-marker" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="12" sm="6">
-        <v-text-field v-model="model.phobia" :label="$t('players.character.phobia')" prepend-inner-icon="mdi-alert-octagon-outline" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-text-field v-model="model.age" :label="$t('players.character.age')" placeholder="102" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-text-field v-model="model.age_human" :label="$t('npcs.ageHuman')" placeholder="27" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-text-field v-model="model.height" :label="$t('players.character.height')" placeholder="5' 10&quot;" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-text-field v-model="model.weight" :label="$t('players.character.weight')" placeholder="180 lb" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-    </v-row>
-
-    <div class="text-body-small text-medium-emphasis mt-4 mb-1">{{ $t('players.character.combat') }}</div>
-    <v-row dense>
-      <v-col cols="4" sm="2">
-        <v-text-field v-model.number="numbers.ac" :label="$t('players.character.acShort')" type="number" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="4" sm="2">
-        <v-text-field v-model.number="numbers.hp" :label="$t('players.character.hpShort')" type="number" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="4" sm="2">
-        <v-text-field v-model="model.speed" :label="$t('players.character.speedShort')" placeholder="30 ft" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="4" sm="2">
-        <v-text-field v-model="model.initiative" :label="$t('players.character.initiativeShort')" placeholder="+2" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="4" sm="2">
-        <v-text-field v-model="model.proficiency" :label="$t('players.character.proficiencyShort')" placeholder="+2" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-      <v-col cols="4" sm="2">
-        <v-text-field v-model.number="numbers.passive_perception" :label="$t('players.character.passivePerceptionShort')" type="number" variant="outlined" density="comfortable" hide-details />
-      </v-col>
-    </v-row>
-  </v-card>
+    <EditSection icon="mdi-account-heart-outline" color="#d99a5b" :title="$t('edit.who')">
+      <v-combobox v-model="model.race" :items="raceOptions" :label="$t('players.character.race')" variant="outlined" density="comfortable" hide-details />
+      <v-text-field v-model="model.background" :label="$t('players.character.background')" variant="outlined" density="comfortable" hide-details />
+      <v-text-field v-model="model.homeland" :label="$t('players.character.homeland')" variant="outlined" density="comfortable" hide-details />
+      <div class="edit-wide d-flex flex-wrap ga-2">
+        <EditPill v-model="model.patron" icon="mdi-star-four-points-outline" color="#d6b13f" :label="$t('players.character.patron')" />
+        <EditPill v-model="model.phobia" icon="mdi-alert-octagon-outline" color="#e0605e" :label="$t('players.character.phobia')" />
+        <EditPill v-model="model.alignment" icon="mdi-scale-balance" color="#7f9bd1" :label="$t('players.character.alignment')" :options="[...ALIGNMENTS]" />
+      </div>
+      <slot />
+    </EditSection>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ALIGNMENTS, type PlayerCharacterInfo } from '~~/types/player'
 
-/** Editor for a player character's race, classes, background and quick stats. */
+/** A champion's classes, numbers and who they are. Body and birthday sit further down, in the dialog. */
 const model = defineModel<PlayerCharacterInfo>({ required: true })
 
 const { locale } = useI18n()
+const tone = useThemeTone()
+
+const open = ref<number | null>(null)
+const classText = (c: PlayerCharacterInfo['classes'][number]) => [[c.name, c.level].filter(Boolean).join(' '), c.subclass].filter(Boolean).join(' · ')
+function addClass() {
+  model.value.classes.push({ name: '', level: null, subclass: '' })
+  open.value = model.value.classes.length - 1
+}
+function removeClass() {
+  model.value.classes.splice(open.value!, 1)
+  open.value = null
+}
 
 // Number fields: an emptied box comes back as "" — store that as null
 function numberField(key: 'ac' | 'hp' | 'passive_perception') {
@@ -162,3 +92,43 @@ onMounted(async () => {
   classes.value = c
 })
 </script>
+
+<style scoped>
+.class {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px 0 11px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--tone) 78%, rgb(var(--v-theme-on-surface)));
+  cursor: pointer;
+  background: color-mix(in srgb, var(--tone) 22%, transparent);
+  border: 1px solid transparent;
+  border-radius: 99px;
+}
+.class--on,
+.class:hover {
+  border-color: var(--tone);
+}
+.class--add.class--add {
+  font-weight: 500;
+  color: rgba(var(--v-theme-on-surface), 0.72);
+  background: none;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.32);
+}
+.class-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 92px minmax(0, 2fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+</style>

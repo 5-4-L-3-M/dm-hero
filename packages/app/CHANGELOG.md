@@ -7,6 +7,12 @@
 - **The party rests together**: Short rest and Long rest on the party card. See what everyone gets back, tap a face to leave someone out, type hit dice healing for a short rest, and undo it if it was a mistake.
 - **Clocks card**: the dashboard's Faction clocks card is now Clocks and shows every clock: timers on their own, a story's clock and the faction plans.
 - **Missed objectives**: a quest's objective can be marked missed, with a reason if you like. It shows in red on the quest's progress pills and in the count, and doesn't keep the quest from being finished.
+- **New edit screens** for players, NPCs, items, places, lore, factions, stories, scenes, quests, clocks and groups: the picture and the sections on the left, the name on top, the numbers as tiles, choices as pills with their color, people and places with their faces. What you rarely change is folded away with a glimpse of what's in it. Every field is still there.
+- **Main and side stories**: the Stories page shows the main stories big and the side stories below them. Change it from a story's menu.
+- **Ideas and loose ends** are two lists: what you might do one day, and what still needs an answer.
+- **Champions & gods**: each champion's page is one path of steps you name yourself, with the clues under the step they belong to. The empty page says what to do first.
+- **Run sheet page** with pictures, in the same three parts as the card.
+- **"?" on the pages** that need it: a short explanation, only when you ask for it. Symbols and pills say what they are when you rest on them.
 
 ### Patch Changes
 
@@ -16,6 +22,10 @@
 - **Run sheet**: the "If…" group is called "If they go".
 - **Ready board**: one column, "How to play them", instead of Look and Talk. It counts plain notes as well as card lines, so people with notes are no longer shown as missing.
 - **Quest pins**: the color is the storyline, and resting on a pin names it. Quests without a storyline have a grey pin.
+- **Reading a person**: how to play them, what they want and what they know stand apart instead of in one long text.
+- **Scene types** have their color wherever the symbol shows.
+- **The Map tab on the Stories page is gone.** What a scene leads to is set and shown on the scene itself.
+- Fixed a damaged search index that could make saving a scene fail.
 - Leftover German text on the edit screens is translated.
 
 ## 1.56.0

@@ -19,7 +19,7 @@
 import type { StatusOption } from '~/composables/useStatusLooks'
 
 /** Where something stands. Click it, click the new one, done. */
-const props = defineProps<{ options: StatusOption[], small?: boolean, /** Just its symbol, for tight rows */ dot?: boolean, /** What it says when nothing is set yet */ empty?: string }>()
+const props = defineProps<{ options: StatusOption[], small?: boolean, /** Just its symbol, for tight rows */ dot?: boolean, /** What it says when nothing is set yet */ empty?: string, /** Click the current one again to take it off */ clearable?: boolean }>()
 const model = defineModel<string>({ required: true })
 const open = ref(false)
 const tone = useThemeTone()
@@ -27,6 +27,7 @@ const now = computed(() => props.options.find(o => o.key === model.value) ?? { k
 function pick(key: string) {
   open.value = false
   if (key !== model.value) model.value = key
+  else if (props.clearable) model.value = ''
 }
 </script>
 

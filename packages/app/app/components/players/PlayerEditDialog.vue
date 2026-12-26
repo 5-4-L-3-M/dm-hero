@@ -1,248 +1,90 @@
 <template>
-  <v-dialog v-model="internalShow" max-width="900" scrollable persistent>
-    <v-card v-if="internalShow" class="d-flex flex-column" style="max-height: 90vh">
-      <v-card-title class="d-flex align-center flex-shrink-0">
-        {{ player ? $t('players.edit') : $t('players.create') }}
-        <v-spacer />
-        <SharedPinButton v-if="player?.id" :entity-id="player.id" variant="icon" class="mr-1" />
-        <v-btn icon="mdi-close" variant="text" @click="close" />
-      </v-card-title>
+  <v-dialog v-model="internalShow" max-width="1060" persistent>
+    <EditShell
+      v-if="internalShow"
+      v-model:tab="activeTab"
+      v-model:name="form.name"
+      :name-placeholder="$t('players.name')"
+      :sections="player ? sections : undefined"
+      :pin-id="player?.id"
+      @close="close"
+    >
+      <template v-if="player" #picture>
+        <input ref="fileInputRef" type="file" accept="image/*" hidden @change="handleImageUpload" />
+        <EntityImageUpload
+          :image-url="player.image_url"
+          :entity-name="form.name"
+          entity-type="Player"
+          :uploading="uploadingImage"
+          :generating="generatingImage"
+          :deleting="deletingImage"
+          :has-api-key="hasApiKey"
+          :generate-disabled="!form.name || uploadingImage || deletingImage || generatingImage || !hasApiKey || hasUnsavedImageChanges"
+          :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
+          default-icon="mdi-account-star"
+          @preview-image="handleImagePreview"
+          @upload="triggerImageUpload"
+          @generate="generateImage"
+          @download="downloadImage"
+          @delete="deleteImage"
+        />
+      </template>
+      <template #beside>
+        <EditPill v-model="form.player_name" icon="mdi-controller-classic-outline" color="#d99a5b" :label="$t('edit.playedBy')" />
+      </template>
 
-      <!-- Tabs (only when editing) -->
-      <v-tabs v-if="player" v-model="activeTab" class="mb-4 flex-shrink-0" show-arrows>
-        <v-tab value="details">
-          <v-icon start>mdi-account-details</v-icon>
-          {{ $t('common.details') }}
-        </v-tab>
-        <v-tab value="images">
-          <v-icon start>mdi-image-multiple</v-icon>
-          {{ $t('common.images') }}
-          <v-chip size="x-small" class="ml-2">{{ counts.images }}</v-chip>
-        </v-tab>
-        <v-tab value="stats">
-          <v-icon start>mdi-clipboard-list-outline</v-icon>
-          {{ $t('entityStats.title') }}
-          <v-chip v-if="counts.hasStats" size="x-small" class="ml-2" color="primary">
-            <v-icon size="x-small">mdi-check</v-icon>
-          </v-chip>
-        </v-tab>
-        <v-tab value="documents">
-          <v-icon start>mdi-file-document</v-icon>
-          {{ $t('common.notes') }}
-          <v-chip size="x-small" class="ml-2">{{ counts.documents }}</v-chip>
-        </v-tab>
-        <v-tab value="characters">
-          <v-icon start>mdi-account-group</v-icon>
-          {{ $t('players.characters') }}
-          <v-chip size="x-small" class="ml-2">{{ counts.characters }}</v-chip>
-        </v-tab>
-        <v-tab value="items">
-          <v-icon start>mdi-sword</v-icon>
-          {{ $t('nav.items') }}
-          <v-chip size="x-small" class="ml-2">{{ counts.items }}</v-chip>
-        </v-tab>
-        <v-tab value="locations">
-          <v-icon start>mdi-map-marker</v-icon>
-          {{ $t('nav.locations') }}
-          <v-chip size="x-small" class="ml-2">{{ counts.locations }}</v-chip>
-        </v-tab>
-        <v-tab value="factions">
-          <v-icon start>mdi-shield</v-icon>
-          {{ $t('nav.factions') }}
-          <v-chip size="x-small" class="ml-2">{{ counts.factions }}</v-chip>
-        </v-tab>
-        <v-tab value="lore">
-          <v-icon start>mdi-book-open-variant</v-icon>
-          {{ $t('nav.lore') }}
-          <v-chip size="x-small" class="ml-2">{{ counts.lore }}</v-chip>
-        </v-tab>
-      </v-tabs>
+      <v-tabs-window v-model="activeTab" :touch="false">
+        <!-- Details Tab -->
+        <v-tabs-window-item value="details">
+          <PlayerCharacterFields v-model="form.character">
+            <template #side>
+              <span class="text-body-medium text-medium-emphasis">{{ $t('edit.inspiration') }}</span>
+              <button v-for="n in MAX_INSPIRATION" :key="n" type="button" class="bare star" :class="{ 'star--on': n <= form.inspiration }" :aria-label="`${$t('edit.inspiration')} ${n}`" @click="form.inspiration = n <= form.inspiration ? n - 1 : n">
+                <v-icon size="26">{{ n <= form.inspiration ? 'mdi-star' : 'mdi-star-outline' }}</v-icon>
+              </button>
+            </template>
+            <SharedTextArea v-model="form.description" :label="$t('players.description')" variant="outlined" rows="2" auto-grow hide-details class="edit-wide" />
+          </PlayerCharacterFields>
 
-      <v-card-text class="flex-grow-1 overflow-y-auto">
-        <!-- Edit Mode with Tabs -->
-        <v-tabs-window v-if="player" v-model="activeTab">
-          <!-- Details Tab -->
-          <v-tabs-window-item value="details">
-            <!-- Hidden file input -->
-            <input
-              ref="fileInputRef"
-              type="file"
-              accept="image/*"
-              style="display: none"
-              @change="handleImageUpload"
-            />
+          <EditSection icon="mdi-map-marker" color="#4fb286" :title="$t('edit.whereNow')">
+            <LocationSelectWithMap v-model="form.location_id" class="edit-wide" @update:map-sync="mapSyncData = $event" />
+          </EditSection>
 
-            <!-- Image Upload Section -->
-            <EntityImageUpload
-              class="mb-4"
-              :image-url="player?.image_url"
-              :entity-name="form.name"
-              entity-type="Player"
-              :uploading="uploadingImage"
-              :generating="generatingImage"
-              :deleting="deletingImage"
-              :has-api-key="hasApiKey"
-              :generate-disabled="!form.name || uploadingImage || deletingImage || generatingImage || !hasApiKey || hasUnsavedImageChanges"
-              :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
-              :avatar-size="120"
-              default-icon="mdi-account-star"
-              @preview-image="handleImagePreview"
-              @upload="triggerImageUpload"
-              @generate="generateImage"
-              @download="downloadImage"
-              @delete="deleteImage"
-            />
-
-            <v-text-field
-              v-model="form.name"
-              :label="$t('players.name')"
-              :placeholder="$t('players.namePlaceholder')"
-              :rules="[(v: string) => !!v || $t('players.nameRequired')]"
-              variant="outlined"
-              class="mb-3"
-            />
-
-            <v-text-field
-              v-model="form.player_name"
-              :label="$t('players.playerName')"
-              :placeholder="$t('players.playerNamePlaceholder')"
-              variant="outlined"
-              class="mb-3"
-            />
-
-            <PlayerCharacterFields v-model="form.character" />
-
-            <!-- Character Birthday -->
-            <v-card variant="outlined" class="mb-3 pa-3">
-              <div class="d-flex align-center mb-2">
-                <v-icon class="mr-2" color="primary">mdi-cake-variant</v-icon>
-                <span class="text-title-small">{{ $t('players.characterBirthday') }}</span>
-                <v-tooltip v-if="!hasCalendar" location="top">
-                  <template #activator="{ props: tooltipProps }">
-                    <v-icon v-bind="tooltipProps" class="ml-2" size="small" color="warning">
-                      mdi-alert-circle
-                    </v-icon>
+          <EditSection icon="mdi-dots-horizontal-circle-outline" :title="$t('edit.rest')" class="edit-rest">
+            <EditFold icon="mdi-human-male-height-variant" color="#d670a8" :title="$t('edit.body')" :peek="bodyPeek">
+              <v-text-field v-model="form.character.age" :label="$t('players.character.age')" placeholder="102" variant="outlined" density="comfortable" hide-details />
+              <v-text-field v-model="form.character.age_human" :label="$t('npcs.ageHuman')" placeholder="27" variant="outlined" density="comfortable" hide-details />
+              <v-text-field v-model="form.character.height" :label="$t('players.character.height')" placeholder="5' 10&quot;" variant="outlined" density="comfortable" hide-details />
+              <v-text-field v-model="form.character.weight" :label="$t('players.character.weight')" placeholder="180 lb" variant="outlined" density="comfortable" hide-details />
+              <div class="edit-wide">
+                <template v-if="hasCalendar">
+                  <v-switch v-model="hasBirthday" :label="$t('players.hasBirthday')" color="primary" density="compact" hide-details />
+                  <template v-if="hasBirthday">
+                    <InGameDatePicker v-model="form.birthday" :calendar-data="calendarData" :show-clear-button="false" />
+                    <v-switch v-model="form.showBirthdayInCalendar" :label="$t('players.showBirthdayInCalendar')" color="primary" density="compact" hide-details />
                   </template>
-                  {{ $t('players.noCalendarForBirthday') }}
-                </v-tooltip>
+                </template>
+                <span v-else class="text-body-medium text-medium-emphasis">{{ $t('players.noCalendarForBirthday') }}</span>
               </div>
-              <div v-if="hasCalendar">
-                <v-checkbox
-                  v-model="hasBirthday"
-                  :label="$t('players.hasBirthday')"
-                  density="compact"
-                  hide-details
-                />
-                <div v-if="hasBirthday" class="mt-3">
-                  <InGameDatePicker
-                    v-model="form.birthday"
-                    :calendar-data="calendarData"
-                    :show-clear-button="false"
-                  />
-                  <v-checkbox
-                    v-model="form.showBirthdayInCalendar"
-                    :label="$t('players.showBirthdayInCalendar')"
-                    density="compact"
-                    hide-details
-                    class="mt-2"
-                  />
-                </div>
-              </div>
-              <div v-else class="text-medium-emphasis text-body-medium">
-                {{ $t('players.noCalendarForBirthday') }}
-              </div>
-            </v-card>
+            </EditFold>
+            <EditFold icon="mdi-sail-boat" color="#4f8fe0" :title="$t('naval.shipRole')" :peek="shipRole ? $t(`naval.roles.${shipRole}`) : $t('edit.none')">
+              <SharedShipRoleField v-model:role="form.ship_role" v-model:rank="form.ship_role_rank" class="edit-wide" />
+            </EditFold>
+            <EditFold icon="mdi-weight" color="#d6a23f" :title="$t('edit.carrying')" :peek="form.carry_bonus ? `${form.carry_bonus > 0 ? '+' : ''}${carryBonusInput} ${weightUnit}` : $t('edit.noBonus')">
+              <v-text-field v-model.number="carryBonusInput" :label="$t('players.carryBonus', { unit: weightUnit })" :hint="$t('players.carryBonusHint')" persistent-hint type="number" step="any" variant="outlined" density="comfortable" class="edit-wide" />
+            </EditFold>
+            <EditFold icon="mdi-lock-outline" color="#9b7fd4" :title="$t('edit.myNotes')" :peek="form.notes || $t('edit.onlyYou')">
+              <SharedTextArea v-model="form.notes" :label="$t('players.notes')" :placeholder="$t('players.notesPlaceholder')" variant="outlined" rows="3" auto-grow hide-details class="edit-wide" />
+            </EditFold>
+            <EditFold icon="mdi-email-outline" color="#45aebd" :title="$t('edit.contact')" :peek="$t('edit.contactPeek')">
+              <v-text-field v-model="form.email" :label="$t('players.email')" :placeholder="$t('players.emailPlaceholder')" variant="outlined" density="comfortable" type="email" hide-details />
+              <v-text-field v-model="form.discord" :label="$t('players.discord')" :placeholder="$t('players.discordPlaceholder')" variant="outlined" density="comfortable" hide-details />
+              <v-text-field v-model="form.phone" :label="$t('players.phone')" :placeholder="$t('players.phonePlaceholder')" variant="outlined" density="comfortable" hide-details />
+            </EditFold>
+          </EditSection>
+        </v-tabs-window-item>
 
-            <SharedTextArea
-              v-model="form.description"
-              :label="$t('players.description')"
-              :placeholder="$t('players.descriptionPlaceholder')"
-              variant="outlined"
-              rows="2"
-              class="mb-3"
-              persistent-placeholder
-            />
-
-            <!-- Inspiration Counter -->
-            <div class="d-flex align-center mb-3">
-              <span class="text-body-large mr-4">{{ $t('players.inspiration') }}</span>
-              <v-btn
-                icon="mdi-minus"
-                size="small"
-                variant="outlined"
-                :disabled="(form.inspiration || 0) <= 0"
-                @click="form.inspiration = Math.max(0, (form.inspiration || 0) - 1)"
-              />
-              <v-chip size="large" class="mx-2 text-headline-small" variant="tonal" color="primary">
-                {{ form.inspiration || 0 }}
-              </v-chip>
-              <v-btn
-                icon="mdi-plus"
-                size="small"
-                variant="outlined"
-                :disabled="(form.inspiration || 0) >= MAX_INSPIRATION"
-                @click="form.inspiration = Math.min(MAX_INSPIRATION, (form.inspiration || 0) + 1)"
-              />
-            </div>
-
-            <v-text-field
-              v-model.number="carryBonusInput"
-              :label="$t('players.carryBonus', { unit: weightUnit })"
-              :hint="$t('players.carryBonusHint')"
-              persistent-hint
-              type="number"
-              step="any"
-              variant="outlined"
-              prepend-inner-icon="mdi-weight"
-              class="mb-3"
-            />
-
-            <SharedShipRoleField v-model:role="form.ship_role" v-model:rank="form.ship_role_rank" class="mb-4" />
-
-            <v-text-field
-              v-model="form.email"
-              :label="$t('players.email')"
-              :placeholder="$t('players.emailPlaceholder')"
-              variant="outlined"
-              type="email"
-              class="mb-3"
-            />
-
-            <v-text-field
-              v-model="form.discord"
-              :label="$t('players.discord')"
-              :placeholder="$t('players.discordPlaceholder')"
-              variant="outlined"
-              class="mb-3"
-            />
-
-            <v-text-field
-              v-model="form.phone"
-              :label="$t('players.phone')"
-              :placeholder="$t('players.phonePlaceholder')"
-              variant="outlined"
-              class="mb-3"
-            />
-
-            <SharedTextArea
-              v-model="form.notes"
-              :label="$t('players.notes')"
-              :placeholder="$t('players.notesPlaceholder')"
-              variant="outlined"
-              rows="3"
-              persistent-placeholder
-            />
-
-            <v-divider class="my-4" />
-
-            <!-- Current Location with Map Sync -->
-            <LocationSelectWithMap
-              v-model="form.location_id"
-              :label="$t('players.currentLocation')"
-              @update:map-sync="mapSyncData = $event"
-            />
-          </v-tabs-window-item>
-
+        <template v-if="player">
           <!-- Images Tab -->
           <v-tabs-window-item value="images">
             <EntityImageGallery
@@ -323,116 +165,25 @@
               @changed="playerStore.loadCounts(player!.id)"
             />
           </v-tabs-window-item>
-        </v-tabs-window>
+        </template>
+      </v-tabs-window>
 
-        <!-- Create Form (no tabs) -->
-        <div v-if="!player">
-          <v-text-field
-            v-model="form.name"
-            :label="$t('players.name')"
-            :placeholder="$t('players.namePlaceholder')"
-            :rules="[(v: string) => !!v || $t('players.nameRequired')]"
-            variant="outlined"
-            class="mb-3"
-          />
-
-          <v-text-field
-            v-model="form.player_name"
-            :label="$t('players.playerName')"
-            :placeholder="$t('players.playerNamePlaceholder')"
-            variant="outlined"
-            class="mb-3"
-          />
-
-          <SharedTextArea
-            v-model="form.description"
-            :label="$t('players.description')"
-            :placeholder="$t('players.descriptionPlaceholder')"
-            variant="outlined"
-            rows="2"
-            class="mb-3"
-            persistent-placeholder
-          />
-
-          <!-- Inspiration Counter -->
-          <div class="d-flex align-center mb-3">
-            <span class="text-body-large mr-4">{{ $t('players.inspiration') }}</span>
-            <v-btn
-              icon="mdi-minus"
-              size="small"
-              variant="outlined"
-              :disabled="(form.inspiration || 0) <= 0"
-              @click="form.inspiration = Math.max(0, (form.inspiration || 0) - 1)"
-            />
-            <v-chip size="large" class="mx-2 text-headline-small" variant="tonal" color="primary">
-              {{ form.inspiration || 0 }}
-            </v-chip>
-            <v-btn
-              icon="mdi-plus"
-              size="small"
-              variant="outlined"
-              :disabled="(form.inspiration || 0) >= MAX_INSPIRATION"
-              @click="form.inspiration = Math.min(MAX_INSPIRATION, (form.inspiration || 0) + 1)"
-            />
-          </div>
-
-          <v-text-field
-            v-model="form.email"
-            :label="$t('players.email')"
-            :placeholder="$t('players.emailPlaceholder')"
-            variant="outlined"
-            type="email"
-            class="mb-3"
-          />
-
-          <v-text-field
-            v-model="form.discord"
-            :label="$t('players.discord')"
-            :placeholder="$t('players.discordPlaceholder')"
-            variant="outlined"
-            class="mb-3"
-          />
-
-          <v-text-field
-            v-model="form.phone"
-            :label="$t('players.phone')"
-            :placeholder="$t('players.phonePlaceholder')"
-            variant="outlined"
-            class="mb-3"
-          />
-
-          <SharedTextArea
-            v-model="form.notes"
-            :label="$t('players.notes')"
-            :placeholder="$t('players.notesPlaceholder')"
-            variant="outlined"
-            rows="3"
-            persistent-placeholder
-          />
-        </div>
-      </v-card-text>
-
-      <v-card-actions class="flex-shrink-0">
+      <template #footer>
         <v-spacer />
         <v-btn variant="text" :disabled="saving || generatingImage || uploadingImage" @click="close">
           {{ $t('common.cancel') }}
         </v-btn>
         <!-- Save button with wrapper for tooltip on disabled state -->
         <div class="d-inline-block">
-          <v-btn
-            color="primary"
-            :disabled="!form.name || generatingImage || uploadingImage || hasDirtyTabs"
-            :loading="saving"
-            @click="save"
-          >
+          <v-btn color="primary" variant="flat" :disabled="!form.name || generatingImage || uploadingImage || hasDirtyTabs" :loading="saving" @click="save">
             {{ player ? $t('common.save') : $t('common.create') }}
           </v-btn>
           <v-tooltip v-if="hasDirtyTabs" activator="parent" location="top">
             {{ $t('common.unsavedTabChanges', { tabs: dirtyTabLabels.join(', ') }) }}
           </v-tooltip>
         </div>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </EditShell>
   </v-dialog>
 
   <!-- Image Preview Dialog -->
@@ -547,6 +298,20 @@ const hasBirthday = ref(false)
 
 // Counts from store (reactive)
 const counts = computed(() => playerStore.counts)
+
+const sections = computed(() => [
+  { key: 'details', icon: 'mdi-card-account-details-outline', label: t('common.details') },
+  { key: 'images', icon: 'mdi-image-multiple-outline', label: t('common.images'), count: counts.value.images },
+  { key: 'stats', icon: 'mdi-clipboard-list-outline', label: t('entityStats.title'), done: counts.value.hasStats },
+  { key: 'documents', icon: 'mdi-file-document-outline', label: t('common.notes'), count: counts.value.documents },
+  { key: 'characters', icon: 'mdi-account-group-outline', label: t('players.characters'), count: counts.value.characters },
+  { key: 'items', icon: 'mdi-sword', label: t('nav.items'), count: counts.value.items },
+  { key: 'locations', icon: 'mdi-map-marker-outline', label: t('nav.locations'), count: counts.value.locations },
+  { key: 'factions', icon: 'mdi-shield-outline', label: t('nav.factions'), count: counts.value.factions },
+  { key: 'lore', icon: 'mdi-book-open-variant', label: t('nav.lore'), count: counts.value.lore },
+])
+const shipRole = computed(() => readShipRole(form.value.ship_role))
+const bodyPeek = computed(() => [form.value.character.age, form.value.character.height].filter(Boolean).join(', '))
 
 // Stats tab ref (for saving stats on dialog save)
 const statsTabRef = ref<{ saveStats: () => Promise<void> } | null>(null)
@@ -1013,3 +778,14 @@ function handleImagePreview(url: string, name: string) {
   showImagePreview.value = true
 }
 </script>
+
+<style scoped>
+.star {
+  color: rgba(var(--v-theme-on-surface), 0.4);
+  cursor: pointer;
+}
+.star:hover,
+.star--on {
+  color: #e6ab2e;
+}
+</style>

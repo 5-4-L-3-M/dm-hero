@@ -1,119 +1,103 @@
 <template>
-  <v-dialog :model-value="show" max-width="600" scrollable persistent @update:model-value="handleDialogChange">
-    <v-card v-if="show">
-      <v-card-title>
-        {{ groupId ? $t('groups.edit') : $t('groups.create') }}
-      </v-card-title>
+  <v-dialog :model-value="show" max-width="600" persistent @update:model-value="handleDialogChange">
+    <EditShell v-if="show" v-model:name="form.name" :name-placeholder="$t('groups.name')" :icon="displayIcon || 'mdi-folder-account-outline'" :icon-color="form.color ?? undefined" @close="close">
+      <!-- Description -->
+      <SharedTextArea
+        v-model="form.description"
+        :label="$t('groups.description')"
+        variant="outlined"
+        rows="2"
+        auto-grow
+        class="mb-4"
+      />
 
-      <v-card-text>
-        <!-- Name -->
-        <v-text-field
-          v-model="form.name"
-          :label="$t('groups.name')"
-          :rules="[rules.required]"
-          variant="outlined"
-          autofocus
-          class="mb-4"
-        />
-
-        <!-- Description -->
-        <SharedTextArea
-          v-model="form.description"
-          :label="$t('groups.description')"
-          variant="outlined"
-          rows="2"
-          auto-grow
-          class="mb-4"
-        />
-
-        <!-- Color Selection -->
-        <div class="mb-4">
-          <label class="v-label text-body-small mb-2 d-block">{{ $t('groups.color') }}</label>
-          <div class="d-flex flex-wrap ga-2">
-            <v-avatar
-              v-for="color in GROUP_COLORS"
-              :key="color"
-              :color="color"
-              size="32"
-              class="color-option"
-              :class="{ 'color-selected': form.color === color }"
-              @click="form.color = color"
-            >
-              <v-icon v-if="form.color === color" icon="mdi-check" size="small" :color="getContrastColor(color)" />
-            </v-avatar>
-            <!-- Custom color: toggles an inline hex field below (no popover – menus close on click in Electron) -->
-            <v-avatar
-              :color="isCustomColor ? (form.color ?? undefined) : 'grey-lighten-2'"
-              size="32"
-              class="color-option"
-              :class="{ 'color-selected': isCustomColor || showCustomColor }"
-              @click="showCustomColor = !showCustomColor"
-            >
-              <v-icon icon="mdi-palette" size="small" :color="isCustomColor ? getContrastColor(form.color) : 'grey'" />
-            </v-avatar>
-            <!-- Clear color -->
-            <v-avatar
-              v-if="form.color"
-              color="grey-lighten-3"
-              size="32"
-              class="color-option"
-              @click="form.color = null"
-            >
-              <v-icon icon="mdi-close" size="small" color="grey" />
-            </v-avatar>
-          </div>
-          <div v-if="showCustomColor || isCustomColor" class="d-flex align-center ga-2 mt-3">
-            <input
-              type="color"
-              :value="isValidHex(form.color) ? form.color : '#D4A574'"
-              class="native-color-input"
-              :title="$t('groups.color')"
-              @input="form.color = ($event.target as HTMLInputElement).value"
-            />
-            <v-text-field
-              v-model="form.color"
-              label="Hex"
-              placeholder="#D4A574"
-              variant="outlined"
-              density="compact"
-              hide-details="auto"
-              :rules="[(v: string | null) => !v || isValidHex(v) || '#RRGGBB']"
-              style="max-width: 180px"
-            />
-          </div>
+      <!-- Color Selection -->
+      <div class="mb-4">
+        <label class="v-label text-body-small mb-2 d-block">{{ $t('groups.color') }}</label>
+        <div class="d-flex flex-wrap ga-2">
+          <v-avatar
+            v-for="color in GROUP_COLORS"
+            :key="color"
+            :color="color"
+            size="32"
+            class="color-option"
+            :class="{ 'color-selected': form.color === color }"
+            @click="form.color = color"
+          >
+            <v-icon v-if="form.color === color" icon="mdi-check" size="small" :color="getContrastColor(color)" />
+          </v-avatar>
+          <!-- Custom color: toggles an inline hex field below (no popover – menus close on click in Electron) -->
+          <v-avatar
+            :color="isCustomColor ? (form.color ?? undefined) : 'grey-lighten-2'"
+            size="32"
+            class="color-option"
+            :class="{ 'color-selected': isCustomColor || showCustomColor }"
+            @click="showCustomColor = !showCustomColor"
+          >
+            <v-icon icon="mdi-palette" size="small" :color="isCustomColor ? getContrastColor(form.color) : 'grey'" />
+          </v-avatar>
+          <!-- Clear color -->
+          <v-avatar
+            v-if="form.color"
+            color="grey-lighten-3"
+            size="32"
+            class="color-option"
+            @click="form.color = null"
+          >
+            <v-icon icon="mdi-close" size="small" color="grey" />
+          </v-avatar>
         </div>
+        <div v-if="showCustomColor || isCustomColor" class="d-flex align-center ga-2 mt-3">
+          <input
+            type="color"
+            :value="isValidHex(form.color) ? form.color : '#D4A574'"
+            class="native-color-input"
+            :title="$t('groups.color')"
+            @input="form.color = ($event.target as HTMLInputElement).value"
+          />
+          <v-text-field
+            v-model="form.color"
+            label="Hex"
+            placeholder="#D4A574"
+            variant="outlined"
+            density="compact"
+            hide-details="auto"
+            :rules="[(v: string | null) => !v || isValidHex(v) || '#RRGGBB']"
+            style="max-width: 180px"
+          />
+        </div>
+      </div>
 
-        <!-- Icon Selection -->
-        <v-combobox
-          v-model="form.icon"
-          :items="iconSuggestions"
-          :label="$t('groups.icon')"
-          :hint="$t('groups.iconHint')"
-          variant="outlined"
-          clearable
-          persistent-hint
-        >
-          <template #prepend-inner>
-            <v-icon v-if="displayIcon" :icon="displayIcon" />
-          </template>
-          <template #item="{ internalItem, props: itemProps }">
-            <v-list-item v-bind="itemProps">
-              <template #prepend>
-                <v-icon :icon="internalItem.value" class="mr-2" />
-              </template>
-            </v-list-item>
-          </template>
-        </v-combobox>
-      </v-card-text>
+      <!-- Icon Selection -->
+      <v-combobox
+        v-model="form.icon"
+        :items="iconSuggestions"
+        :label="$t('groups.icon')"
+        :hint="$t('groups.iconHint')"
+        variant="outlined"
+        clearable
+        persistent-hint
+      >
+        <template #prepend-inner>
+          <v-icon v-if="displayIcon" :icon="displayIcon" />
+        </template>
+        <template #item="{ internalItem, props: itemProps }">
+          <v-list-item v-bind="itemProps">
+            <template #prepend>
+              <v-icon :icon="internalItem.value" class="mr-2" />
+            </template>
+          </v-list-item>
+        </template>
+      </v-combobox>
 
-      <v-card-actions>
+      <template #footer>
         <v-spacer />
         <v-btn variant="text" @click="close">{{ $t('common.cancel') }}</v-btn>
-        <v-btn color="primary" :loading="saving" :disabled="!isValid" @click="save">
+        <v-btn color="primary" variant="flat" :loading="saving" :disabled="!isValid" @click="save">
           {{ $t('common.save') }}
         </v-btn>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </EditShell>
   </v-dialog>
 </template>
 
@@ -148,11 +132,6 @@ const form = ref({
 })
 
 const saving = ref(false)
-
-// Validation rules
-const rules = {
-  required: (v: string) => !!v?.trim() || t('groups.nameRequired'),
-}
 
 const isValid = computed(() => !!form.value.name?.trim())
 

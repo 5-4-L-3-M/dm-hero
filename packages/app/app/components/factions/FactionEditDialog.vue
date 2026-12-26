@@ -1,413 +1,186 @@
 <template>
-  <v-dialog v-model="internalShow" max-width="900" scrollable persistent>
-    <v-card class="d-flex flex-column" style="max-height: 90vh">
-      <!-- Loading State -->
-      <template v-if="loading">
-        <v-card-text class="d-flex justify-center align-center" style="min-height: 300px">
-          <v-progress-circular indeterminate color="primary" size="64" />
-        </v-card-text>
-      </template>
-
-      <!-- Content -->
-      <template v-else>
-        <v-card-title class="d-flex align-center flex-shrink-0">
-          {{ faction ? $t('factions.edit') : $t('factions.create') }}
-          <v-spacer />
-          <SharedPinButton v-if="faction?.id" :entity-id="faction.id" variant="icon" />
-        </v-card-title>
-
-        <v-tabs v-if="faction" v-model="activeTab" class="mb-4 flex-shrink-0" show-arrows>
-          <v-tab value="details">
-            <v-icon start>mdi-shield-account</v-icon>
-            {{ $t('common.details') }}
-          </v-tab>
-          <v-tab value="images">
-            <v-icon start>mdi-image-multiple</v-icon>
-            {{ $t('common.images') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.images }}</v-chip>
-          </v-tab>
-          <v-tab value="documents">
-            <v-icon start>mdi-file-document</v-icon>
-            {{ $t('documents.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.documents }}</v-chip>
-          </v-tab>
-          <v-tab value="members">
-            <v-icon start>mdi-account-group</v-icon>
-            {{ $t('factions.members') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.members }}</v-chip>
-          </v-tab>
-          <v-tab value="items">
-            <v-icon start>mdi-treasure-chest</v-icon>
-            {{ $t('common.items') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.items }}</v-chip>
-          </v-tab>
-          <v-tab value="locations">
-            <v-icon start>mdi-map-marker</v-icon>
-            {{ $t('common.locations') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.locations }}</v-chip>
-          </v-tab>
-          <v-tab value="lore">
-            <v-icon start>mdi-book-open-variant</v-icon>
-            {{ $t('common.lore') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.lore }}</v-chip>
-          </v-tab>
-          <v-tab value="players">
-            <v-icon start>mdi-account-star</v-icon>
-            {{ $t('players.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.players }}</v-chip>
-          </v-tab>
-          <v-tab value="relations">
-            <v-icon start>mdi-handshake</v-icon>
-            {{ $t('factions.factionRelations') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.relations }}</v-chip>
-          </v-tab>
-          <v-tab value="agendas">
-            <v-icon start>mdi-chart-donut</v-icon>
-            {{ $t('story.agenda.title') }}
-          </v-tab>
-        </v-tabs>
-
-        <v-card-text class="flex-grow-1 overflow-y-auto">
-          <v-tabs-window v-if="faction" v-model="activeTab">
-            <!-- Details Tab -->
-            <v-tabs-window-item value="details">
-              <!-- Hidden file input -->
-              <input
-                ref="fileInputRef"
-                type="file"
-                accept="image/*"
-                style="display: none"
-                @change="handleImageUpload"
-              />
-
-              <!-- Image Upload Section -->
-              <EntityImageUpload
-                class="mb-4"
-                :image-url="faction?.image_url"
-                :entity-name="form.name"
-                entity-type="Faction"
-                :uploading="uploadingImage"
-                :generating="generatingImage"
-                :deleting="deletingImage"
-                :has-api-key="hasApiKey"
-                :generate-disabled="!form.name || uploadingImage || deletingImage || generatingImage || !hasApiKey || hasUnsavedImageChanges"
-                :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
-                :avatar-size="160"
-                default-icon="mdi-shield-account"
-                @preview-image="handleImagePreview"
-                @upload="triggerImageUpload"
-                @generate="generateImage"
-                @download="downloadImage"
-                @delete="deleteImage"
-              />
-
-              <v-text-field
-                v-model="form.name"
-                :label="$t('factions.name')"
-                :rules="[(v: string) => !!v || $t('factions.nameRequired')]"
-                variant="outlined"
-                class="mb-4"
-              />
-
-              <SharedTextArea
-                v-model="form.description"
-                :label="$t('factions.description')"
-                variant="outlined"
-                rows="4"
-                class="mb-4"
-              />
-
-              <v-row>
-                <v-col cols="12" md="6">
-                  <v-combobox
-                    v-model="form.metadata.type"
-                    :label="$t('factions.type')"
-                    :items="factionTypes"
-                    item-title="title"
-                    item-value="value"
-                    variant="outlined"
-                    clearable
-                  />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-select
-                    v-model="form.leaderId"
-                    :items="availableNpcs"
-                    item-title="name"
-                    item-value="id"
-                    :label="$t('factions.leader')"
-                    variant="outlined"
-                    clearable
-                    :placeholder="$t('factions.leaderPlaceholder')"
-                  />
-                </v-col>
-              </v-row>
-
-              <v-row>
-                <v-col cols="12" md="6">
-                  <v-select
-                    v-model="form.metadata.alignment"
-                    :label="$t('factions.alignment')"
-                    :items="factionAlignments"
-                    item-title="title"
-                    item-value="value"
-                    variant="outlined"
-                    clearable
-                  />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="form.metadata.headquarters"
-                    :label="$t('factions.headquarters')"
-                    variant="outlined"
-                  />
-                </v-col>
-              </v-row>
-
-              <SharedTextArea
-                v-model="form.metadata.goals"
-                :label="$t('factions.goals')"
-                :placeholder="$t('factions.goalsPlaceholder')"
-                variant="outlined"
-                rows="3"
-                class="mb-4"
-                persistent-placeholder
-              />
-
-              <SharedTextArea
-                v-model="form.metadata.notes"
-                :label="$t('factions.notes')"
-                variant="outlined"
-                rows="3"
-              />
-
-              <v-divider class="my-4" />
-
-              <!-- Current Location (Headquarters) with Map Sync -->
-              <LocationSelectWithMap
-                v-model="form.location_id"
-                :label="$t('factions.currentLocation')"
-                @update:map-sync="mapSyncData = $event"
-              />
-            </v-tabs-window-item>
-
-            <!-- Images Tab -->
-            <v-tabs-window-item value="images">
-              <EntityImageGallery
-                v-if="faction"
-                :entity-id="faction.id"
-                entity-type="Faction"
-                :entity-name="faction.name"
-                :entity-description="faction.description || undefined"
-                :generate-disabled="hasUnsavedImageChanges"
-                :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
-                @preview-image="(url: string) => handleImagePreview(url, faction?.name || '')"
-                @images-updated="refreshFaction"
-                @generating="generatingImage = $event"
-              />
-            </v-tabs-window-item>
-
-            <!-- Documents Tab -->
-            <v-tabs-window-item value="documents">
-              <EntityDocuments
-                v-if="faction"
-                :entity-id="faction.id"
-                entity-type="Faction"
-                @changed="refreshFaction"
-              />
-            </v-tabs-window-item>
-
-            <!-- Members Tab -->
-            <v-tabs-window-item value="members">
-              <EntityNpcsTab
-                :linked-npcs="factionMembers"
-                :available-npcs="availableNpcs"
-                :loading="loadingMembers || addingMember"
-                :show-avatar="false"
-                :show-membership-type="true"
-                :show-rank="true"
-                :membership-type-suggestions="membershipTypeSuggestions"
-                @add="addMember"
-                @update="updateMember"
-                @remove="removeMember"
-              />
-            </v-tabs-window-item>
-
-            <!-- Items Tab -->
-            <v-tabs-window-item value="items">
-              <EntityItemsTab
-                :linked-items="factionItems"
-                :available-items="availableItems"
-                :loading="addingItem"
-                :show-avatar="true"
-                :show-quantity="true"
-                @add="addItem"
-                @update="updateItem"
-                @remove="removeItem"
-              />
-            </v-tabs-window-item>
-
-            <!-- Locations Tab -->
-            <v-tabs-window-item value="locations">
-              <FactionLocationsTab
-                :locations="factionLocations"
-                :available-locations="availableLocations"
-                :loading-locations="loadingLocations"
-                :adding="addingLocation"
-                @add="addLocation"
-                @update="updateLocation"
-                @remove="removeLocation"
-              />
-            </v-tabs-window-item>
-
-            <!-- Lore Tab -->
-            <v-tabs-window-item value="lore">
-              <EntityLoreTab
-                :linked-lore="linkedLore"
-                :available-lore="availableLore"
-                :loading="loadingLore"
-                @add="addLore"
-                @remove="removeLore"
-              />
-            </v-tabs-window-item>
-
-            <!-- Players Tab -->
-            <v-tabs-window-item value="players">
-              <EntityPlayersTab
-                v-if="faction"
-                :entity-id="faction.id"
-                @changed="refreshFaction"
-              />
-            </v-tabs-window-item>
-
-            <!-- Faction Relations Tab -->
-            <v-tabs-window-item value="relations">
-              <FactionRelationsTab
-                :faction-relations="factionRelations"
-                :available-factions="availableFactions"
-                :adding="addingRelation"
-                @add="addFactionRelation"
-                @update="updateFactionRelation"
-                @remove="removeFactionRelation"
-              />
-            </v-tabs-window-item>
-
-            <!-- Agendas: what the faction is working towards, with clocks -->
-            <v-tabs-window-item value="agendas">
-              <FactionAgendaList v-if="campaignStore.activeCampaignIdNumber" :campaign-id="campaignStore.activeCampaignIdNumber" :faction-id="faction.id" hide-title />
-            </v-tabs-window-item>
-          </v-tabs-window>
-
-          <!-- Create Form (no tabs) -->
-          <div v-if="!faction">
-            <v-text-field
-              v-model="form.name"
-              :label="$t('factions.name')"
-              :rules="[(v: string) => !!v || $t('factions.nameRequired')]"
-              variant="outlined"
-              class="mb-4"
-            />
-
-            <SharedTextArea
-              v-model="form.description"
-              :label="$t('factions.description')"
-              variant="outlined"
-              rows="4"
-              class="mb-4"
-            />
-
-            <v-row>
-              <v-col cols="12" md="6">
-                <v-combobox
-                  v-model="form.metadata.type"
-                  :label="$t('factions.type')"
-                  :items="factionTypes"
-                  item-title="title"
-                  item-value="value"
-                  variant="outlined"
-                  clearable
-                />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="form.leaderId"
-                  :items="availableNpcs"
-                  item-title="name"
-                  item-value="id"
-                  :label="$t('factions.leader')"
-                  variant="outlined"
-                  clearable
-                  :placeholder="$t('factions.leaderPlaceholder')"
-                />
-              </v-col>
-            </v-row>
-
-            <v-row>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="form.metadata.alignment"
-                  :label="$t('factions.alignment')"
-                  :items="factionAlignments"
-                  item-title="title"
-                  item-value="value"
-                  variant="outlined"
-                  clearable
-                />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model="form.metadata.headquarters"
-                  :label="$t('factions.headquarters')"
-                  variant="outlined"
-                />
-              </v-col>
-            </v-row>
-
-            <SharedTextArea
-              v-model="form.metadata.goals"
-              :label="$t('factions.goals')"
-              :placeholder="$t('factions.goalsPlaceholder')"
-              variant="outlined"
-              rows="3"
-              class="mb-4"
-              persistent-placeholder
-            />
-
-            <SharedTextArea
-              v-model="form.metadata.notes"
-              :label="$t('factions.notes')"
-              variant="outlined"
-              rows="3"
-            />
-          </div>
-        </v-card-text>
-
-        <v-card-actions class="flex-shrink-0">
-          <v-spacer />
-          <v-btn
-            variant="text"
-            :disabled="saving || uploadingImage || deletingImage || generatingImage"
-            @click="close"
-          >
-            {{ $t('common.cancel') }}
-          </v-btn>
-          <!-- Save button with wrapper for tooltip on disabled state -->
-          <div class="d-inline-block">
-            <v-btn
-              color="primary"
-              :disabled="!form.name || uploadingImage || deletingImage || generatingImage || hasDirtyTabs"
-              :loading="saving"
-              @click="save"
-            >
-              {{ faction ? $t('common.save') : $t('common.create') }}
-            </v-btn>
-            <v-tooltip v-if="hasDirtyTabs" activator="parent" location="top">
-              {{ $t('common.unsavedTabChanges', { tabs: dirtyTabLabels.join(', ') }) }}
-            </v-tooltip>
-          </div>
-        </v-card-actions>
-      </template>
+  <v-dialog v-model="internalShow" max-width="1060" persistent>
+    <v-card v-if="loading" class="d-flex justify-center align-center" min-height="300">
+      <v-progress-circular indeterminate color="primary" size="64" />
     </v-card>
+    <EditShell
+      v-else
+      v-model:tab="activeTab"
+      v-model:name="form.name"
+      :name-placeholder="$t('factions.name')"
+      :sections="faction ? sections : undefined"
+      :pin-id="faction?.id"
+      @close="close"
+    >
+      <template v-if="faction" #picture>
+        <input ref="fileInputRef" type="file" accept="image/*" hidden @change="handleImageUpload" />
+        <EntityImageUpload
+          :image-url="faction.image_url"
+          :entity-name="form.name"
+          entity-type="Faction"
+          :uploading="uploadingImage"
+          :generating="generatingImage"
+          :deleting="deletingImage"
+          :has-api-key="hasApiKey"
+          :generate-disabled="!form.name || uploadingImage || deletingImage || generatingImage || !hasApiKey || hasUnsavedImageChanges"
+          :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
+          default-icon="mdi-shield-account"
+          @preview-image="handleImagePreview"
+          @upload="triggerImageUpload"
+          @generate="generateImage"
+          @download="downloadImage"
+          @delete="deleteImage"
+        />
+      </template>
+
+      <v-tabs-window v-model="activeTab" :touch="false">
+        <!-- Details Tab -->
+        <v-tabs-window-item value="details">
+          <div class="edit-first">
+            <SharedTextArea v-model="form.description" :label="$t('factions.description')" variant="outlined" rows="4" auto-grow hide-details class="edit-wide" />
+          </div>
+          <EditSection icon="mdi-shield-outline" color="#7f9bd1" :title="$t('edit.who')">
+            <EditEntityPick v-model="form.leaderId" :items="availableNpcs" :label="$t('factions.leader')" icon="mdi-crown" color="#d6b13f" />
+            <v-combobox v-model="form.metadata.type" :label="$t('factions.type')" :items="factionTypes" item-title="title" item-value="value" variant="outlined" density="comfortable" clearable hide-details />
+            <v-select v-model="form.metadata.alignment" :label="$t('factions.alignment')" :items="factionAlignments" item-title="title" item-value="value" variant="outlined" density="comfortable" clearable hide-details />
+            <SharedTextArea v-model="form.metadata.goals" :label="$t('factions.goals')" variant="outlined" rows="2" auto-grow hide-details class="edit-wide" />
+          </EditSection>
+          <EditSection icon="mdi-map-marker" color="#4fb286" :title="$t('edit.whereItIs')">
+            <LocationSelectWithMap v-model="form.location_id" @update:map-sync="mapSyncData = $event" />
+            <v-text-field v-model="form.metadata.headquarters" :label="$t('factions.headquarters')" variant="outlined" density="comfortable" hide-details />
+          </EditSection>
+          <EditSection icon="mdi-dots-horizontal-circle-outline" :title="$t('edit.rest')" class="edit-rest">
+            <EditFold icon="mdi-lock-outline" color="#9b7fd4" :title="$t('edit.myNotes')" :peek="form.metadata.notes || $t('edit.none')">
+              <SharedTextArea v-model="form.metadata.notes" :label="$t('factions.notes')" variant="outlined" rows="3" auto-grow hide-details class="edit-wide" />
+            </EditFold>
+          </EditSection>
+        </v-tabs-window-item>
+
+        <template v-if="faction">
+          <!-- Images Tab -->
+          <v-tabs-window-item value="images">
+            <EntityImageGallery
+              v-if="faction"
+              :entity-id="faction.id"
+              entity-type="Faction"
+              :entity-name="faction.name"
+              :entity-description="faction.description || undefined"
+              :generate-disabled="hasUnsavedImageChanges"
+              :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
+              @preview-image="(url: string) => handleImagePreview(url, faction?.name || '')"
+              @images-updated="refreshFaction"
+              @generating="generatingImage = $event"
+            />
+          </v-tabs-window-item>
+
+          <!-- Documents Tab -->
+          <v-tabs-window-item value="documents">
+            <EntityDocuments
+              v-if="faction"
+              :entity-id="faction.id"
+              entity-type="Faction"
+              @changed="refreshFaction"
+            />
+          </v-tabs-window-item>
+
+          <!-- Members Tab -->
+          <v-tabs-window-item value="members">
+            <EntityNpcsTab
+              :linked-npcs="factionMembers"
+              :available-npcs="availableNpcs"
+              :loading="loadingMembers || addingMember"
+              :show-avatar="false"
+              :show-membership-type="true"
+              :show-rank="true"
+              :membership-type-suggestions="membershipTypeSuggestions"
+              @add="addMember"
+              @update="updateMember"
+              @remove="removeMember"
+            />
+          </v-tabs-window-item>
+
+          <!-- Items Tab -->
+          <v-tabs-window-item value="items">
+            <EntityItemsTab
+              :linked-items="factionItems"
+              :available-items="availableItems"
+              :loading="addingItem"
+              :show-avatar="true"
+              :show-quantity="true"
+              @add="addItem"
+              @update="updateItem"
+              @remove="removeItem"
+            />
+          </v-tabs-window-item>
+
+          <!-- Locations Tab -->
+          <v-tabs-window-item value="locations">
+            <FactionLocationsTab
+              :locations="factionLocations"
+              :available-locations="availableLocations"
+              :loading-locations="loadingLocations"
+              :adding="addingLocation"
+              @add="addLocation"
+              @update="updateLocation"
+              @remove="removeLocation"
+            />
+          </v-tabs-window-item>
+
+          <!-- Lore Tab -->
+          <v-tabs-window-item value="lore">
+            <EntityLoreTab
+              :linked-lore="linkedLore"
+              :available-lore="availableLore"
+              :loading="loadingLore"
+              @add="addLore"
+              @remove="removeLore"
+            />
+          </v-tabs-window-item>
+
+          <!-- Players Tab -->
+          <v-tabs-window-item value="players">
+            <EntityPlayersTab
+              v-if="faction"
+              :entity-id="faction.id"
+              @changed="refreshFaction"
+            />
+          </v-tabs-window-item>
+
+          <!-- Faction Relations Tab -->
+          <v-tabs-window-item value="relations">
+            <FactionRelationsTab
+              :faction-relations="factionRelations"
+              :available-factions="availableFactions"
+              :adding="addingRelation"
+              @add="addFactionRelation"
+              @update="updateFactionRelation"
+              @remove="removeFactionRelation"
+            />
+          </v-tabs-window-item>
+
+          <!-- Agendas: what the faction is working towards, with clocks -->
+          <v-tabs-window-item value="agendas">
+            <FactionAgendaList v-if="campaignStore.activeCampaignIdNumber" :campaign-id="campaignStore.activeCampaignIdNumber" :faction-id="faction.id" hide-title />
+          </v-tabs-window-item>
+        </template>
+      </v-tabs-window>
+
+      <template #footer>
+        <v-spacer />
+        <v-btn variant="text" :disabled="saving || uploadingImage || deletingImage || generatingImage" @click="close">
+          {{ $t('common.cancel') }}
+        </v-btn>
+        <!-- Save button with wrapper for tooltip on disabled state -->
+        <div class="d-inline-block">
+          <v-btn color="primary" variant="flat" :disabled="!form.name || uploadingImage || deletingImage || generatingImage || hasDirtyTabs" :loading="saving" @click="save">
+            {{ faction ? $t('common.save') : $t('common.create') }}
+          </v-btn>
+          <v-tooltip v-if="hasDirtyTabs" activator="parent" location="top">
+            {{ $t('common.unsavedTabChanges', { tabs: dirtyTabLabels.join(', ') }) }}
+          </v-tooltip>
+        </div>
+      </template>
+    </EditShell>
   </v-dialog>
 
   <!-- Image Preview Dialog -->
@@ -885,6 +658,19 @@ function getComboboxValue(val: string | { value: string, title: string } | undef
 // ============================================================================
 // Save & Close
 // ============================================================================
+const sections = computed(() => [
+  { key: 'details', icon: 'mdi-card-text-outline', label: t('common.details') },
+  { key: 'images', icon: 'mdi-image-multiple-outline', label: t('common.images'), count: counts.value.images },
+  { key: 'documents', icon: 'mdi-file-document-outline', label: t('documents.title'), count: counts.value.documents },
+  { key: 'members', icon: 'mdi-account-group-outline', label: t('factions.members'), count: counts.value.members },
+  { key: 'items', icon: 'mdi-treasure-chest-outline', label: t('common.items'), count: counts.value.items },
+  { key: 'locations', icon: 'mdi-map-marker-outline', label: t('common.locations'), count: counts.value.locations },
+  { key: 'lore', icon: 'mdi-book-open-variant', label: t('common.lore'), count: counts.value.lore },
+  { key: 'players', icon: 'mdi-account-star-outline', label: t('players.title'), count: counts.value.players },
+  { key: 'relations', icon: 'mdi-handshake', label: t('factions.factionRelations'), count: counts.value.relations },
+  { key: 'agendas', icon: 'mdi-chart-donut', label: t('story.agenda.title') },
+])
+
 async function save() {
   if (!form.value.name) return
 
