@@ -44,9 +44,7 @@
             </div>
             <SharedFormattedText v-if="ev.description" :text="ev.description" class="text-body-small mt-1" />
             <div v-if="ev.linked_entities?.length" class="d-flex flex-wrap ga-1 mt-1" @click.stop>
-              <v-chip v-for="le in ev.linked_entities" :key="le.entity_id" size="x-small" variant="tonal">
-                <SharedEntityLink :id="le.entity_id" :type="le.entity_type" :name="le.entity_name" />
-              </v-chip>
+              <SharedEntityLink v-for="le in ev.linked_entities" :id="le.entity_id" :key="le.entity_id" pill :type="le.entity_type" :name="le.entity_name" />
             </div>
           </div>
         </div>

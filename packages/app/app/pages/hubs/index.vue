@@ -7,7 +7,7 @@
     </div>
 
     <template v-else>
-      <UiPageHeader :title="$t('nav.books')" icon="mdi-city-variant-outline" color="#3fa777" :count="world.books.length">
+      <UiPageHeader :title="$t('nav.books')" icon="mdi-city-variant-outline" color="#3fa777" :count="world.books.length" help="hubs">
         <template #actions>
           <v-menu v-model="adding" :close-on-content-click="false" location="bottom end">
             <template #activator="{ props: menu }"><v-btn v-bind="menu" color="primary" variant="flat" prepend-icon="mdi-plus">{{ $t('bigWorld.books.add') }}</v-btn></template>

@@ -2,6 +2,7 @@
   <a
     v-if="previewType && id"
     class="entity-link"
+    :class="{ 'entity-link--pill': pill }"
     role="button"
     tabindex="0"
     :style="{ '--kind': tone(ENTITY_COLORS[previewType]) }"
@@ -12,9 +13,9 @@
     @mousedown.middle.prevent
     @keydown.enter.stop.prevent="openEntity"
   >
-    <slot>{{ name }}</slot>
+    <SharedEntityIcon v-if="pill" :id="id" :type="type" size="15" /><slot>{{ name }}</slot>
   </a>
-  <span v-else><slot>{{ name }}</slot></span>
+  <span v-else :class="{ 'entity-link--pill': pill }"><slot>{{ name }}</slot></span>
 </template>
 
 <script setup lang="ts">
@@ -33,6 +34,8 @@ const props = defineProps<{
   type: EntityPreviewType | string | null | undefined
   id: number | null | undefined
   name?: string | null
+  /** Standing on its own in a row of tags, not inside a sentence */
+  pill?: boolean
 }>()
 
 const open = useOpenEntry()
@@ -62,5 +65,24 @@ function openEntity(event: Event) {
   color: var(--kind);
   text-decoration-style: solid;
   outline: none;
+}
+.entity-link--pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 11px 3px 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--kind, #8a8f98) 18%, transparent);
+  transition: background 0.15s;
+}
+.entity-link--pill:hover,
+.entity-link--pill:focus-visible {
+  color: inherit;
+  background: color-mix(in srgb, var(--kind) 34%, transparent);
 }
 </style>

@@ -1,6 +1,6 @@
 <template>
   <v-container fluid class="player-board">
-    <UiPageHeader :title="$t('nav.playerBoard')" icon="mdi-bulletin-board">
+    <UiPageHeader :title="$t('nav.playerBoard')" icon="mdi-bulletin-board" help="playerBoard">
       <template #actions>
         <v-menu v-if="tabBoard" :close-on-content-click="false" location="bottom end">
           <template #activator="{ props: menu }">

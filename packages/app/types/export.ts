@@ -561,6 +561,7 @@ export interface ExportStoryBoard {
     heat: string
     status: string
     stage?: string | null
+    side?: boolean
     location?: string | null
     quest?: string | null
     collapsed: boolean
@@ -580,6 +581,8 @@ export interface ExportStoryBoard {
     /** Its part of the run sheet and the "if" of a maybe, when set by hand */
     run_group?: string | null
     run_if?: string | null
+    /** Without a story: already happened, still needs an answer */
+    loose?: boolean
     entities: string[]
   }>
   agendas: Array<{ faction: string, goal: string, next_step: string | null, clock_size: number, clock_filled: number, status: string, sort_order: number }>

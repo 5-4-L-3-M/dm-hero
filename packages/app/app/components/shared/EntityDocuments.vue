@@ -203,7 +203,7 @@
       <v-card>
         <v-card-title class="d-flex align-center">
           <v-icon icon="mdi-image-multiple" class="mr-2" />
-          Bild-Galerie
+          {{ $t('documents.imageGallery') }}
         </v-card-title>
         <v-card-text style="max-height: 600px">
           <v-row v-if="galleryImages.length > 0">
@@ -216,13 +216,13 @@
           <v-empty-state
             v-else
             icon="mdi-image-off"
-            title="Keine Bilder"
-            text="Es wurden noch keine Bilder hochgeladen"
+            :title="$t('documents.noImages')"
+            :text="$t('documents.noImagesText')"
           />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="showImageGallery = false">Schließen</v-btn>
+          <v-btn variant="text" @click="showImageGallery = false">{{ $t('common.close') }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>

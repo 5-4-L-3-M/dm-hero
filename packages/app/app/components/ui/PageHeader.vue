@@ -7,12 +7,13 @@
     <span v-if="subtitle" class="page-head__sub text-truncate">{{ subtitle }}</span>
     <div class="page-head__tools"><slot /></div>
     <slot name="actions" />
+    <UiHelp v-if="help" :topic="help" />
   </header>
 </template>
 
 <script setup lang="ts">
-withDefaults(defineProps<{ title: string, subtitle?: string, icon?: string, color?: string, count?: number }>(), {
-  subtitle: '', icon: undefined, color: undefined, count: undefined,
+withDefaults(defineProps<{ title: string, subtitle?: string, icon?: string, color?: string, count?: number, /** What the "?" explains (help.* in the texts) */ help?: string }>(), {
+  subtitle: '', icon: undefined, color: undefined, count: undefined, help: undefined,
 })
 const tone = useThemeTone()
 </script>

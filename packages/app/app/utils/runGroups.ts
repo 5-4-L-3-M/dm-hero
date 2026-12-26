@@ -17,6 +17,14 @@ function ifInTitle(title: string): string {
 /** What has to happen first: typed by hand, or what the title says in brackets */
 export const runConditionOf = (b: Scene): string => b.run_if || ifInTitle(b.title)
 
+/** "If they go" and "If found" are told apart at a glance */
+export function conditionLook(text: string): { icon: string, color: string } {
+  if (/\b(found|find|gefunden|finden)\b/i.test(text)) return { icon: 'mdi-magnify', color: '#6f9fe8' }
+  if (/\b(go|goes|gehen|hingehen)\b/i.test(text)) return { icon: 'mdi-walk', color: '#edb565' }
+  if (/\b(ask|asks|talk|talks|fragen|reden)\b/i.test(text)) return { icon: 'mdi-forum', color: '#53b98a' }
+  return { icon: 'mdi-source-branch', color: '#edb565' }
+}
+
 /** Where a scene stands on the run sheet: chosen by hand, or read from its title. A scene named like its place is a place to wander into. */
 export function runGroupOf(b: Scene): RunGroup {
   if (b.run_group) return b.run_group

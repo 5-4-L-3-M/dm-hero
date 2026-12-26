@@ -35,7 +35,7 @@
       </v-card-text>
       <v-card-actions v-if="showDownload">
         <v-spacer />
-        <v-btn prepend-icon="mdi-download" variant="text" @click="handleDownload"> Download </v-btn>
+        <v-btn prepend-icon="mdi-download" variant="text" @click="handleDownload">{{ $t('common.download') }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

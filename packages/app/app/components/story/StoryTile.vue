@@ -1,7 +1,7 @@
 <template>
   <article
     class="tile"
-    :class="{ 'tile--small': small, 'tile--open': selected, 'tile--into': over, 'tile--drag': drag?.kind === 'story' && drag.id === cluster.id }"
+    :class="{ 'tile--small': small, 'tile--main': main, 'tile--open': selected, 'tile--into': over, 'tile--drag': drag?.kind === 'story' && drag.id === cluster.id }"
     :style="{ '--line': colorCss(look.color) }"
     draggable="true"
     @dragstart="start"
@@ -26,6 +26,10 @@
         </span>
       </span>
     </button>
+    <button v-if="!champion" type="button" class="bare tile__side" :class="{ 'tile__side--icon': small }" :aria-label="$t(cluster.side ? 'story.wall.makeMain' : 'story.wall.makeSide')" @click.stop="$emit('side')">
+      <v-icon size="17">{{ cluster.side ? 'mdi-crown' : 'mdi-compass-outline' }}</v-icon><span v-if="!small">{{ $t('story.wall.makeSide') }}</span>
+      <v-tooltip v-if="small" activator="parent" location="top">{{ $t('story.wall.makeMain') }}</v-tooltip>
+    </button>
     <button type="button" class="bare tile__more" :aria-label="$t('common.moreActions')" @click.stop="$emit('menu', $event)"><v-icon size="18">mdi-dots-horizontal</v-icon></button>
   </article>
 </template>
@@ -35,8 +39,8 @@ import { colorCss, type StoryCluster } from '~~/types/story'
 import type { StoryTileData } from '~/composables/useStoryTiles'
 
 /** One story as a picture. Quiet until you rest on it; one click opens it. */
-const props = defineProps<{ cluster: StoryCluster, look: StoryTileData, small?: boolean, selected?: boolean }>()
-const emit = defineEmits<{ 'open': [], 'menu': [event: MouseEvent], 'drop-on': [] }>()
+const props = defineProps<{ cluster: StoryCluster, look: StoryTileData, small?: boolean, /** Big, with a gold edge */ main?: boolean, selected?: boolean, /** Under a champion: no main or side there */ champion?: boolean }>()
+const emit = defineEmits<{ 'open': [], 'menu': [event: MouseEvent], 'drop-on': [], 'side': [] }>()
 
 const drag = useStoryDrag()
 const over = ref(false)
@@ -73,6 +77,13 @@ function drop(e: DragEvent) {
 }
 .tile--small {
   aspect-ratio: 1.5;
+}
+.tile--main {
+  aspect-ratio: 1.45;
+  border: 2px solid rgb(var(--v-theme-primary));
+}
+.tile--main .tile__name {
+  font-size: 21px;
 }
 .tile__open,
 .tile__shade,
@@ -193,6 +204,30 @@ function drop(e: DragEvent) {
 .tile:focus-within .tile__marks {
   display: flex;
 }
+.tile__side {
+  position: absolute;
+  top: 10px;
+  left: 46px;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  background: rgba(14, 15, 24, 0.85);
+  border-radius: 15px;
+  opacity: 0;
+}
+.tile__side--icon {
+  justify-content: center;
+  width: 30px;
+  padding: 0;
+}
+.tile:hover .tile__side,
+.tile:focus-within .tile__side,
 .tile:hover .tile__more,
 .tile:focus-within .tile__more {
   opacity: 1;

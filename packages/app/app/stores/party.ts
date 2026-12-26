@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import type { Companion } from '~~/types/companion'
 import type { CombatResources } from '~~/types/encounter'
 import { hpAfter, type HpInput, type PartyStatusEntry, type PartyStatusPatch } from '~~/types/party-status'
+import { beforeRest, longRestPatch, sameAsRest, type RestPatch } from '~~/types/party-rest'
 import type { TimeOfDay } from '~~/types/time-of-day'
 
 /** Where and when the party is; the stream's "Where & when" card shows the same */
@@ -25,10 +26,17 @@ export const usePartyStore = defineStore('party', {
     saving: 0,
     /** Goes up with every change, so an older reply is dropped */
     version: 0,
+    /** The party's last rest: what it changed, and what was there before */
+    lastRest: [] as Array<{ id: number, after: RestPatch, before: RestPatch }>,
   }),
 
   getters: {
     byId: state => (id: number) => state.party.find(p => p.id === id),
+    /** Gone once anyone's numbers moved on: undoing would wipe out what happened since */
+    canUndoRest: state => state.lastRest.length > 0 && state.lastRest.every((r) => {
+      const pc = state.party.find(p => p.id === r.id)
+      return !!pc && sameAsRest(pc, r.after)
+    }),
   },
 
   actions: {
@@ -36,6 +44,7 @@ export const usePartyStore = defineStore('party', {
       if (this.campaignId !== campaignId) {
         this.campaignId = campaignId
         this.party = []
+        this.lastRest = []
         this.now = null
       }
       if (!campaignId) return
@@ -90,11 +99,25 @@ export const usePartyStore = defineStore('party', {
     longRest(id: number) {
       const pc = this.byId(id)
       if (!pc) return Promise.resolve(false)
-      const fresh = (list: CombatResources['slots']) => Object.fromEntries(Object.entries(list).map(([k, v]) => [k, { ...v, used: 0 }]))
-      return this.change(id, {
-        ...(pc.max_hp ? { current_hp: pc.max_hp, temp_hp: 0 } : {}),
-        resources: { slots: fresh(pc.resources.slots), uses: fresh(pc.resources.uses) },
+      return this.change(id, longRestPatch(pc))
+    },
+
+    /** Everyone at once; false = not everyone was saved */
+    async restParty(list: Array<{ id: number, patch: RestPatch }>): Promise<boolean> {
+      const rest = list.flatMap(({ id, patch }) => {
+        const pc = this.byId(id)
+        return pc ? [{ id, after: patch, before: beforeRest(pc, patch) }] : []
       })
+      const saved = await Promise.all(rest.map(r => this.change(r.id, r.after)))
+      this.lastRest = rest.filter((_, i) => saved[i])
+      return saved.every(Boolean)
+    },
+
+    async undoRest(): Promise<boolean> {
+      const rest = this.lastRest
+      const saved = await Promise.all(rest.map(r => this.change(r.id, r.before)))
+      this.lastRest = rest.filter((_, i) => !saved[i])
+      return saved.every(Boolean)
     },
 
     /** Add, change or remove a companion: path '' or '/12'. False = it didn't save */

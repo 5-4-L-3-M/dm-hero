@@ -89,7 +89,7 @@ export default defineEventHandler(() => {
         importance: { type: 'string', oneOf: ['major', 'minor'] },
         optional: { type: 'boolean' },
         reward: { type: 'string' },
-        objectives: { type: 'array', note: '[{ text: "Find the key", done: false }]' },
+        objectives: { type: 'array', note: '[{ text: "Find the key", done: false }], or missed: true with an optional why' },
       },
       // Players can't be imported, but update_entities edits them by id.
       Player: {

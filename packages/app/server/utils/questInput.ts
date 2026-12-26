@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import { entityInCampaign, questlineInCampaign, storylineInCampaign } from './storyBoard'
-import { QUEST_IMPORTANCE, QUEST_STATUSES, oneOf, type Quest, type QuestImportance, type QuestObjective } from '../../types/story'
+import { cleanObjective, QUEST_IMPORTANCE, QUEST_STATUSES, oneOf, type Quest, type QuestImportance, type QuestObjective } from '../../types/story'
 
 /**
  * Request body → quest metadata + location. Only the fields sent change
@@ -23,9 +23,7 @@ export function questMetadataFromBody(
     base = {}
   }
   const objectives: QuestObjective[] = has('objectives') && Array.isArray(body.objectives)
-    ? body.objectives
-        .map(o => (typeof o === 'string' ? { text: o, done: false } : { text: String((o as QuestObjective)?.text ?? '').trim(), done: !!(o as QuestObjective)?.done }))
-        .filter(o => o.text)
+    ? body.objectives.map(cleanObjective).filter(o => o.text)
     : current?.objectives ?? []
   // Givers: giver_ids (several) wins; a lone giver_id (older callers) replaces the list
   let giverIds = current?.giver_ids ?? []

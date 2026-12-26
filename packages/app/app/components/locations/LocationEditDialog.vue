@@ -1,303 +1,144 @@
 <template>
-  <v-dialog
-    v-model="internalShow"
-    max-width="900"
-    persistent
-    scrollable
-  >
-    <v-card v-if="internalShow" class="d-flex flex-column" style="max-height: 90vh">
-      <v-card-title class="d-flex align-center flex-shrink-0">
-        <span>{{ location ? $t('locations.edit') : $t('locations.create') }}</span>
-        <v-spacer />
-        <SharedPinButton v-if="location?.id" :entity-id="location.id" variant="icon" />
-      </v-card-title>
-
-      <!-- Loading State -->
-      <v-card-text v-if="loading" class="text-center py-8">
-        <v-progress-circular indeterminate size="64" color="primary" />
-        <p class="mt-4">{{ $t('common.loading') }}</p>
-      </v-card-text>
-
-      <template v-else>
-        <!-- Tabs (only for editing) -->
-        <v-tabs v-if="location" v-model="activeTab" class="mb-4" show-arrows>
-          <v-tab value="details">
-            <v-icon start>mdi-map-marker-outline</v-icon>
-            {{ $t('locations.details') }}
-          </v-tab>
-          <v-tab v-if="isShop" value="shop">
-            <v-icon start>mdi-store</v-icon>
-            {{ $t('shop.title') }}
-          </v-tab>
-          <v-tab value="images">
-            <v-icon start>mdi-image-multiple</v-icon>
-            {{ $t('common.images') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.images }}</v-chip>
-          </v-tab>
-          <v-tab value="documents">
-            <v-icon start>mdi-file-document</v-icon>
-            {{ $t('documents.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.documents }}</v-chip>
-          </v-tab>
-          <v-tab value="npcs">
-            <v-icon start>mdi-account-group</v-icon>
-            {{ $t('npcs.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.npcs }}</v-chip>
-          </v-tab>
-          <v-tab value="items">
-            <v-icon start>mdi-treasure-chest</v-icon>
-            {{ $t('items.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.items }}</v-chip>
-          </v-tab>
-          <v-tab value="lore">
-            <v-icon start>mdi-book-open-variant</v-icon>
-            {{ $t('lore.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.lore }}</v-chip>
-          </v-tab>
-          <v-tab value="players">
-            <v-icon start>mdi-account-star</v-icon>
-            {{ $t('players.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.players }}</v-chip>
-          </v-tab>
-          <v-tab value="factions">
-            <v-icon start>mdi-shield-account</v-icon>
-            {{ $t('factions.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.factions }}</v-chip>
-          </v-tab>
-        </v-tabs>
-
-        <v-card-text class="flex-grow-1 overflow-y-auto">
-          <v-tabs-window v-if="location" v-model="activeTab">
-            <!-- Details Tab -->
-            <v-tabs-window-item value="details">
-              <v-text-field
-                v-model="form.name"
-                :label="$t('locations.name')"
-                :rules="[(v: string) => !!v || $t('locations.nameRequired')]"
-                variant="outlined"
-                class="mt-2 mb-4"
-              />
-
-              <SharedTextArea
-                v-model="form.description"
-                :label="$t('locations.description')"
-                variant="outlined"
-                rows="4"
-                class="mb-4"
-              />
-
-              <v-select
-                v-model="form.parentLocationId"
-                :label="$t('locations.parentLocation')"
-                :items="availableParentLocations"
-                item-title="name"
-                item-value="id"
-                variant="outlined"
-                clearable
-                :hint="$t('locations.parentLocationHint')"
-                persistent-hint
-                class="mb-4"
-              />
-
-              <v-row>
-                <v-col cols="12" md="6">
-                  <v-combobox
-                    v-model="form.metadata.type"
-                    :label="$t('locations.type')"
-                    :items="locationTypes"
-                    item-title="title"
-                    item-value="value"
-                    variant="outlined"
-                    clearable
-                  />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="form.metadata.region"
-                    :label="$t('locations.region')"
-                    variant="outlined"
-                  />
-                </v-col>
-              </v-row>
-
-              <SharedTextArea
-                v-model="form.metadata.notes"
-                :label="$t('locations.notes')"
-                variant="outlined"
-                rows="3"
-              />
-            </v-tabs-window-item>
-
-            <!-- Images Tab -->
-            <v-tabs-window-item value="images">
-              <EntityImageGallery
-                v-if="location"
-                :entity-id="location.id"
-                entity-type="Location"
-                :entity-name="form.name"
-                :entity-description="form.description || undefined"
-                :generate-disabled="hasUnsavedImageChanges"
-                :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
-                @images-updated="onImagesUpdated"
-                @generating="generatingImage = $event"
-              />
-            </v-tabs-window-item>
-
-            <!-- Documents Tab -->
-            <v-tabs-window-item value="documents">
-              <EntityDocuments
-                v-if="location"
-                :entity-id="location.id"
-                entity-type="Location"
-                @changed="loadCounts(location!.id)"
-              />
-            </v-tabs-window-item>
-
-            <!-- NPCs Tab -->
-            <v-tabs-window-item value="npcs">
-              <EntityNpcsTab
-                :linked-npcs="linkedNpcs"
-                :available-npcs="availableNpcs"
-                :show-avatar="true"
-                @add="addNpcRelation"
-                @remove="removeNpcRelation"
-              />
-            </v-tabs-window-item>
-
-            <!-- Items Tab -->
-            <v-tabs-window-item value="items">
-              <EntityItemsTab
-                :linked-items="linkedItems"
-                :available-items="availableItems"
-                :show-avatar="true"
-                :show-relation-type="true"
-                :relation-type-suggestions="itemRelationTypeSuggestions"
-                @add="addItemRelation"
-                @remove="removeItemRelation"
-              />
-            </v-tabs-window-item>
-
-            <!-- Lore Tab -->
-            <v-tabs-window-item value="lore">
-              <EntityLoreTab
-                :linked-lore="linkedLore"
-                :available-lore="availableLore"
-                @add="addLoreRelation"
-                @remove="removeLoreRelation"
-              />
-            </v-tabs-window-item>
-
-            <!-- Players Tab -->
-            <v-tabs-window-item value="players">
-              <EntityPlayersTab
-                v-if="location"
-                :entity-id="location.id"
-                :relation-types="NPC_LOCATION_RELATION_TYPES"
-                i18n-prefix="npcs.relationTypes"
-                @changed="loadCounts(location!.id)"
-              />
-            </v-tabs-window-item>
-
-            <!-- Shop Tab -->
-            <v-tabs-window-item v-if="isShop" value="shop">
-              <LocationShopTab v-if="location && activeTab === 'shop'" :location-id="location.id" />
-            </v-tabs-window-item>
-
-            <!-- Factions Tab -->
-            <v-tabs-window-item value="factions">
-              <EntityFactionsTab
-                v-if="location"
-                :entity-id="location.id"
-                :relation-types="FACTION_LOCATION_TYPES"
-                i18n-prefix="factions.locationTypes"
-                @changed="loadCounts(location!.id)"
-              />
-            </v-tabs-window-item>
-          </v-tabs-window>
-
-          <!-- Create mode (no tabs) - show all details fields -->
-          <div v-if="!location">
-            <v-text-field
-              v-model="form.name"
-              :label="$t('locations.name')"
-              :rules="[(v: string) => !!v || $t('locations.nameRequired')]"
-              variant="outlined"
-              class="mb-4"
-            />
-
-            <SharedTextArea
-              v-model="form.description"
-              :label="$t('locations.description')"
-              variant="outlined"
-              rows="4"
-              class="mb-4"
-            />
-
-            <v-select
-              v-model="form.parentLocationId"
-              :label="$t('locations.parentLocation')"
-              :items="availableParentLocations"
-              item-title="name"
-              item-value="id"
-              variant="outlined"
-              clearable
-              :hint="$t('locations.parentLocationHint')"
-              persistent-hint
-              class="mb-4"
-            />
-
-            <v-row>
-              <v-col cols="12" md="6">
-                <v-combobox
-                  v-model="form.metadata.type"
-                  :label="$t('locations.type')"
-                  :items="locationTypes"
-                  item-title="title"
-                  item-value="value"
-                  variant="outlined"
-                  clearable
-                />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-text-field
-                  v-model="form.metadata.region"
-                  :label="$t('locations.region')"
-                  variant="outlined"
-                />
-              </v-col>
-            </v-row>
-
-            <SharedTextArea
-              v-model="form.metadata.notes"
-              :label="$t('locations.notes')"
-              variant="outlined"
-              rows="3"
-            />
-          </div>
-        </v-card-text>
-
-        <v-card-actions class="flex-shrink-0">
-          <v-spacer />
-          <v-btn variant="text" :disabled="saving || generatingImage" @click="close">
-            {{ $t('common.cancel') }}
-          </v-btn>
-          <!-- Save button with wrapper for tooltip on disabled state -->
-          <div class="d-inline-block">
-            <v-btn
-              color="primary"
-              :disabled="!form.name || generatingImage || hasDirtyTabs"
-              :loading="saving"
-              @click="save"
-            >
-              {{ location ? $t('common.save') : $t('common.create') }}
-            </v-btn>
-            <v-tooltip v-if="hasDirtyTabs" activator="parent" location="top">
-              {{ $t('common.unsavedTabChanges', { tabs: dirtyTabLabels.join(', ') }) }}
-            </v-tooltip>
-          </div>
-        </v-card-actions>
-      </template>
+  <v-dialog v-model="internalShow" max-width="1060" persistent>
+    <v-card v-if="loading" class="d-flex justify-center align-center" min-height="300">
+      <v-progress-circular indeterminate color="primary" size="64" />
     </v-card>
+    <EditShell
+      v-else
+      v-model:tab="activeTab"
+      v-model:name="form.name"
+      :name-placeholder="$t('locations.name')"
+      :sections="location ? sections : undefined"
+      :pin-id="location?.id"
+      @close="close"
+    >
+      <template v-if="location" #picture>
+        <EditStill :image="location.image_url" icon="mdi-map-marker" @click="activeTab = 'images'" />
+      </template>
+
+      <v-tabs-window v-model="activeTab" :touch="false">
+        <!-- Details Tab -->
+        <v-tabs-window-item value="details">
+          <div class="edit-first">
+            <SharedTextArea v-model="form.description" :label="$t('locations.description')" variant="outlined" rows="4" auto-grow hide-details class="edit-wide" />
+          </div>
+          <EditSection icon="mdi-map-marker" color="#4fb286" :title="$t('edit.aboutPlace')">
+            <EditEntityPick v-model="form.parentLocationId" :items="availableParentLocations" :label="$t('locations.parentLocation')" icon="mdi-map-marker-radius-outline" color="#4fb286" />
+            <v-combobox v-model="form.metadata.type" :label="$t('locations.type')" :items="locationTypes" item-title="title" item-value="value" variant="outlined" density="comfortable" clearable hide-details />
+            <v-text-field v-model="form.metadata.region" :label="$t('locations.region')" variant="outlined" density="comfortable" hide-details />
+          </EditSection>
+          <EditSection icon="mdi-dots-horizontal-circle-outline" :title="$t('edit.rest')" class="edit-rest">
+            <EditFold icon="mdi-lock-outline" color="#9b7fd4" :title="$t('edit.myNotes')" :peek="form.metadata.notes || $t('edit.none')">
+              <SharedTextArea v-model="form.metadata.notes" :label="$t('locations.notes')" variant="outlined" rows="3" auto-grow hide-details class="edit-wide" />
+            </EditFold>
+          </EditSection>
+        </v-tabs-window-item>
+
+        <template v-if="location">
+          <!-- Images Tab -->
+          <v-tabs-window-item value="images">
+            <EntityImageGallery
+              v-if="location"
+              :entity-id="location.id"
+              entity-type="Location"
+              :entity-name="form.name"
+              :entity-description="form.description || undefined"
+              :generate-disabled="hasUnsavedImageChanges"
+              :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
+              @images-updated="onImagesUpdated"
+              @generating="generatingImage = $event"
+            />
+          </v-tabs-window-item>
+
+          <!-- Documents Tab -->
+          <v-tabs-window-item value="documents">
+            <EntityDocuments
+              v-if="location"
+              :entity-id="location.id"
+              entity-type="Location"
+              @changed="loadCounts(location!.id)"
+            />
+          </v-tabs-window-item>
+
+          <!-- NPCs Tab -->
+          <v-tabs-window-item value="npcs">
+            <EntityNpcsTab
+              :linked-npcs="linkedNpcs"
+              :available-npcs="availableNpcs"
+              :show-avatar="true"
+              @add="addNpcRelation"
+              @remove="removeNpcRelation"
+            />
+          </v-tabs-window-item>
+
+          <!-- Items Tab -->
+          <v-tabs-window-item value="items">
+            <EntityItemsTab
+              :linked-items="linkedItems"
+              :available-items="availableItems"
+              :show-avatar="true"
+              :show-relation-type="true"
+              :relation-type-suggestions="itemRelationTypeSuggestions"
+              @add="addItemRelation"
+              @remove="removeItemRelation"
+            />
+          </v-tabs-window-item>
+
+          <!-- Lore Tab -->
+          <v-tabs-window-item value="lore">
+            <EntityLoreTab
+              :linked-lore="linkedLore"
+              :available-lore="availableLore"
+              @add="addLoreRelation"
+              @remove="removeLoreRelation"
+            />
+          </v-tabs-window-item>
+
+          <!-- Players Tab -->
+          <v-tabs-window-item value="players">
+            <EntityPlayersTab
+              v-if="location"
+              :entity-id="location.id"
+              :relation-types="NPC_LOCATION_RELATION_TYPES"
+              i18n-prefix="npcs.relationTypes"
+              @changed="loadCounts(location!.id)"
+            />
+          </v-tabs-window-item>
+
+          <!-- Shop Tab -->
+          <v-tabs-window-item v-if="isShop" value="shop">
+            <LocationShopTab v-if="location && activeTab === 'shop'" :location-id="location.id" />
+          </v-tabs-window-item>
+
+          <!-- Factions Tab -->
+          <v-tabs-window-item value="factions">
+            <EntityFactionsTab
+              v-if="location"
+              :entity-id="location.id"
+              :relation-types="FACTION_LOCATION_TYPES"
+              i18n-prefix="factions.locationTypes"
+              @changed="loadCounts(location!.id)"
+            />
+          </v-tabs-window-item>
+        </template>
+      </v-tabs-window>
+
+      <template #footer>
+        <v-spacer />
+        <v-btn variant="text" :disabled="saving || generatingImage" @click="close">
+          {{ $t('common.cancel') }}
+        </v-btn>
+        <!-- Save button with wrapper for tooltip on disabled state -->
+        <div class="d-inline-block">
+          <v-btn color="primary" variant="flat" :disabled="!form.name || generatingImage || hasDirtyTabs" :loading="saving" @click="save">
+            {{ location ? $t('common.save') : $t('common.create') }}
+          </v-btn>
+          <v-tooltip v-if="hasDirtyTabs" activator="parent" location="top">
+            {{ $t('common.unsavedTabChanges', { tabs: dirtyTabLabels.join(', ') }) }}
+          </v-tooltip>
+        </div>
+      </template>
+    </EditShell>
   </v-dialog>
 </template>
 
@@ -690,6 +531,18 @@ function getComboboxValue(val: string | { value: string, title: string } | undef
 // ============================================================================
 // Save & Close
 // ============================================================================
+const sections = computed(() => [
+  { key: 'details', icon: 'mdi-card-text-outline', label: t('locations.details') },
+  ...(isShop.value ? [{ key: 'shop', icon: 'mdi-store', label: t('shop.title') }] : []),
+  { key: 'images', icon: 'mdi-image-multiple-outline', label: t('common.images'), count: counts.value.images },
+  { key: 'documents', icon: 'mdi-file-document-outline', label: t('documents.title'), count: counts.value.documents },
+  { key: 'npcs', icon: 'mdi-account-group-outline', label: t('npcs.title'), count: counts.value.npcs },
+  { key: 'items', icon: 'mdi-treasure-chest-outline', label: t('items.title'), count: counts.value.items },
+  { key: 'lore', icon: 'mdi-book-open-variant', label: t('lore.title'), count: counts.value.lore },
+  { key: 'players', icon: 'mdi-account-star-outline', label: t('players.title'), count: counts.value.players },
+  { key: 'factions', icon: 'mdi-shield-outline', label: t('factions.title'), count: counts.value.factions },
+])
+
 async function save() {
   if (!form.value.name) return
 

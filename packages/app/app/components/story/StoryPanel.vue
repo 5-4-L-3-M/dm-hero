@@ -25,9 +25,9 @@
               <v-tooltip v-else activator="parent" location="top">{{ $t(`story.stage.${s}`) }}</v-tooltip>
             </button>
           </span>
-          <v-chip v-if="cluster.location_name" size="small" variant="tonal" :color="kindColor('location')" prepend-icon="mdi-map-marker"><SharedEntityLink :id="cluster.location_id" type="Location" :name="cluster.location_name" /></v-chip>
-          <v-chip v-if="cluster.quest_name" size="small" variant="tonal" :color="kindColor('quest')" prepend-icon="mdi-script-text"><SharedEntityLink :id="cluster.quest_id" type="quest" :name="cluster.quest_name" /></v-chip>
-          <v-chip v-for="e in things" :key="e.id" size="small" variant="tonal" :color="kindColor(e.type)"><SharedEntityLink :id="e.id" :type="e.type" :name="e.name" /></v-chip>
+          <SharedEntityLink v-if="cluster.location_name" :id="cluster.location_id" pill type="Location" :name="cluster.location_name" />
+          <SharedEntityLink v-if="cluster.quest_name" :id="cluster.quest_id" pill type="quest" :name="cluster.quest_name" />
+          <SharedEntityLink v-for="e in things" :id="e.id" :key="e.id" pill :type="e.type" :name="e.name" />
           <span v-if="cluster.clock_size" class="d-inline-flex" :title="cluster.clock_label || $t('story.clock.title')"><ClockDial :size="cluster.clock_size" :filled="cluster.clock_filled ?? 0" :diameter="30" color="warning" @update:filled="store.updateCluster(cluster.id, { clock_filled: $event })" /></span>
           <SharedMark :id="cluster.id" target="cluster" />
         </div>
@@ -42,6 +42,7 @@
             <StoryBeatList v-else :beats="s.beats" :cluster-id="cluster.id" plain @edit="$emit('edit-beat', $event)" @toggle-tray="store.updateBeat($event.id, { in_tray: $event.tray_order === null })" />
           </div>
         </section>
+        <StoryLeadsTo :id="cluster.id" kind="cluster" always />
         <input v-model="fresh" class="bare add" :placeholder="$t('story.beat.quickAdd')" maxlength="200" @keydown.enter="add" />
       </div>
     </aside>
@@ -51,7 +52,6 @@
 <script setup lang="ts">
 import StoryBeatList from './StoryBeatList.vue'
 import ClockDial from './ClockDial.vue'
-import { kindColor } from '~/utils/entityColors'
 import { STAGE_LOOKS } from '~/utils/storyStages'
 import { STORY_STAGES, colorCss, type StoryBeat, type StoryCluster } from '~~/types/story'
 

@@ -1,6 +1,6 @@
 <template>
   <v-container fluid>
-    <UiPageHeader :title="$t('nav.songs')" icon="mdi-guitar-acoustic" :count="world.songs.length">
+    <UiPageHeader :title="$t('nav.songs')" icon="mdi-guitar-acoustic" :count="world.songs.length" help="songs">
       <v-text-field v-model="search" :placeholder="$t('common.search')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable />
       <template #actions>
         <v-btn color="primary" prepend-icon="mdi-plus" @click="edit(null)">{{ $t('songs.add') }}</v-btn>
@@ -26,7 +26,7 @@
           <v-btn icon="mdi-delete-outline" size="small" variant="text" :aria-label="$t('songs.remove')" @click="removing = true" />
         </header>
         <div v-if="linked(open).length" class="sheet__links">
-          <SharedFact v-for="e in linked(open)" :key="e.id"><SharedEntityIcon :type="e.type" size="15" /><SharedEntityLink :id="e.id" :type="e.type" :name="e.name" /></SharedFact>
+          <SharedEntityLink v-for="e in linked(open)" :id="e.id" :key="e.id" pill :type="e.type" :name="e.name" />
         </div>
         <div class="words" :class="{ 'words--chords': chords && hasChords }">
           <div v-for="(l, i) in lines" :key="i" class="words__line" :class="{ 'words__line--sung': l.some(p => p.chord) }">

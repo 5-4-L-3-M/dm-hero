@@ -1,451 +1,332 @@
 <template>
-  <v-dialog v-model="internalShow" max-width="900" scrollable persistent>
-    <v-card class="d-flex flex-column" style="max-height: 90vh">
-      <!-- Loading State -->
-      <template v-if="loading">
-        <v-card-text class="d-flex justify-center align-center" style="min-height: 300px">
-          <v-progress-circular indeterminate color="primary" size="64" />
-        </v-card-text>
+  <v-dialog v-model="internalShow" max-width="1060" persistent>
+    <v-card v-if="loading" class="d-flex justify-center align-center" min-height="300">
+      <v-progress-circular indeterminate color="primary" size="64" />
+    </v-card>
+    <EditShell
+      v-else
+      v-model:tab="activeTab"
+      v-model:name="form.name"
+      :name-placeholder="$t('lore.name')"
+      :sections="lore ? sections : undefined"
+      :pin-id="lore?.id"
+      @close="close"
+    >
+      <template v-if="lore" #picture>
+        <EditStill :image="lore.image_url" icon="mdi-book-open-variant" @click="activeTab = 'images'" />
       </template>
 
-      <!-- Content -->
-      <template v-else>
-        <v-card-title class="d-flex align-center flex-shrink-0">
-          {{ lore ? $t('lore.edit') : $t('lore.create') }}
-          <v-spacer />
-          <SharedPinButton v-if="lore?.id" :entity-id="lore.id" variant="icon" />
-        </v-card-title>
+      <v-tabs-window v-model="activeTab" :touch="false">
+        <!-- Details Tab -->
+        <v-tabs-window-item value="details">
+          <div class="edit-first">
+            <SharedTextArea v-model="form.description" :label="$t('lore.description')" variant="outlined" rows="5" auto-grow hide-details class="edit-wide" />
+          </div>
+          <EditSection icon="mdi-tag-outline" color="#7f9bd1" :title="$t('edit.aboutIt')">
+            <v-select v-model="form.type" :label="$t('lore.type')" :items="loreTypeItems" variant="outlined" density="comfortable" clearable hide-details />
+            <v-text-field v-model="form.date" :label="$t('lore.date')" variant="outlined" density="comfortable" type="date" persistent-placeholder hide-details />
+          </EditSection>
+          <EditSection icon="mdi-map-marker" color="#4fb286" :title="$t('edit.whereItIs')">
+            <LocationSelectWithMap v-model="form.location_id" class="edit-wide" @update:map-sync="mapSyncData = $event" />
+          </EditSection>
+        </v-tabs-window-item>
 
-        <v-tabs v-if="lore" v-model="activeTab" class="mb-4 flex-shrink-0" show-arrows>
-          <v-tab value="details">
-            <v-icon start>mdi-book-open-variant</v-icon>
-            {{ $t('common.details') }}
-          </v-tab>
-          <v-tab value="images">
-            <v-icon start>mdi-image-multiple</v-icon>
-            {{ $t('common.images') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.images }}</v-chip>
-          </v-tab>
-          <v-tab value="documents">
-            <v-icon start>mdi-file-document</v-icon>
-            {{ $t('documents.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.documents }}</v-chip>
-          </v-tab>
-          <v-tab value="npcs">
-            <v-icon start>mdi-account</v-icon>
-            {{ $t('npcs.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.npcs }}</v-chip>
-          </v-tab>
-          <v-tab value="factions">
-            <v-icon start>mdi-shield-account</v-icon>
-            {{ $t('factions.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.factions }}</v-chip>
-          </v-tab>
-          <v-tab value="items">
-            <v-icon start>mdi-treasure-chest</v-icon>
-            {{ $t('items.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.items }}</v-chip>
-          </v-tab>
-          <v-tab value="locations">
-            <v-icon start>mdi-map-marker</v-icon>
-            {{ $t('locations.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.locations }}</v-chip>
-          </v-tab>
-          <v-tab value="players">
-            <v-icon start>mdi-account-star</v-icon>
-            {{ $t('players.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.players }}</v-chip>
-          </v-tab>
-        </v-tabs>
+        <template v-if="lore">
+          <!-- Images Tab -->
+          <v-tabs-window-item value="images">
+            <EntityImageGallery
+              v-if="lore"
+              :entity-id="lore.id"
+              entity-type="Lore"
+              :entity-name="form.name"
+              :entity-description="form.description || undefined"
+              :generate-disabled="hasUnsavedImageChanges"
+              :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
+              @preview-image="(url: string) => handleImagePreview(url, lore?.name || '')"
+              @images-updated="refreshLore"
+              @generating="generatingImage = $event"
+            />
+          </v-tabs-window-item>
 
-        <v-card-text class="flex-grow-1 overflow-y-auto">
-          <v-tabs-window v-if="lore" v-model="activeTab">
-            <!-- Details Tab -->
-            <v-tabs-window-item value="details">
-              <v-text-field
-                v-model="form.name"
-                :label="$t('lore.name')"
-                :rules="[(v: string) => !!v || $t('lore.nameRequired')]"
-                variant="outlined"
-                class="mb-4"
-              />
+          <!-- Documents Tab -->
+          <v-tabs-window-item value="documents">
+            <EntityDocuments
+              v-if="lore"
+              :entity-id="lore.id"
+              entity-type="Lore"
+              @changed="refreshLore"
+            />
+          </v-tabs-window-item>
 
-              <v-select
-                v-model="form.type"
-                :label="$t('lore.type')"
-                :placeholder="$t('lore.typePlaceholder')"
-                :items="loreTypeItems"
-                variant="outlined"
-                clearable
-                class="mb-4"
-              />
+          <!-- NPCs Tab -->
+          <v-tabs-window-item value="npcs">
+            <div class="text-headline-small mb-4">{{ $t('lore.linkedNpcs') }}</div>
 
-              <v-text-field
-                v-model="form.date"
-                :label="$t('lore.date')"
-                :placeholder="$t('lore.datePlaceholder')"
-                variant="outlined"
-                type="date"
-                class="mb-4"
-              />
-
-              <SharedTextArea
-                v-model="form.description"
-                :label="$t('lore.description')"
-                variant="outlined"
-                rows="5"
-                auto-grow
-              />
-
-              <v-divider class="my-4" />
-
-              <!-- Current Location with Map Sync -->
-              <LocationSelectWithMap
-                v-model="form.location_id"
-                :label="$t('lore.currentLocation')"
-                @update:map-sync="mapSyncData = $event"
-              />
-            </v-tabs-window-item>
-
-            <!-- Images Tab -->
-            <v-tabs-window-item value="images">
-              <EntityImageGallery
-                v-if="lore"
-                :entity-id="lore.id"
-                entity-type="Lore"
-                :entity-name="form.name"
-                :entity-description="form.description || undefined"
-                :generate-disabled="hasUnsavedImageChanges"
-                :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
-                @preview-image="(url: string) => handleImagePreview(url, lore?.name || '')"
-                @images-updated="refreshLore"
-                @generating="generatingImage = $event"
-              />
-            </v-tabs-window-item>
-
-            <!-- Documents Tab -->
-            <v-tabs-window-item value="documents">
-              <EntityDocuments
-                v-if="lore"
-                :entity-id="lore.id"
-                entity-type="Lore"
-                @changed="refreshLore"
-              />
-            </v-tabs-window-item>
-
-            <!-- NPCs Tab -->
-            <v-tabs-window-item value="npcs">
-              <div class="text-headline-small mb-4">{{ $t('lore.linkedNpcs') }}</div>
-
-              <v-list v-if="linkedNpcs.length > 0">
-                <v-list-item v-for="npc in linkedNpcs" :key="npc.id" class="mb-2" border>
-                  <template #prepend>
-                    <v-avatar v-if="npc.image_url" size="40" rounded="lg">
-                      <v-img :src="`/uploads/${npc.image_url}`" />
-                    </v-avatar>
-                    <v-icon v-else icon="mdi-account" color="primary" />
-                  </template>
-                  <v-list-item-title>{{ npc.name }}</v-list-item-title>
-                  <v-list-item-subtitle v-if="npc.description">
-                    {{ npc.description.substring(0, 100) }}{{ npc.description.length > 100 ? '...' : '' }}
-                  </v-list-item-subtitle>
-                  <template #append>
-                    <v-btn
-                      icon="mdi-delete"
-                      variant="text"
-                      size="small"
-                      color="error"
-                      @click="removeNpc(npc)"
-                    />
-                  </template>
-                </v-list-item>
-              </v-list>
-
-              <v-empty-state
-                v-else
-                icon="mdi-account-off"
-                :title="$t('lore.noLinkedNpcs')"
-                :text="$t('lore.noLinkedNpcsText')"
-              />
-
-              <v-divider class="my-4" />
-
-              <div class="text-headline-small mb-4">{{ $t('lore.addNpc') }}</div>
-
-              <v-autocomplete
-                v-model="selectedNpcId"
-                :items="availableNpcs"
-                item-title="name"
-                item-value="id"
-                :label="$t('lore.selectNpc')"
-                :placeholder="$t('lore.selectNpcPlaceholder')"
-                variant="outlined"
-                clearable
-                class="mb-2"
-              >
-                <template #prepend-item>
-                  <v-list-item class="text-primary" @click="openQuickCreate('NPC')">
-                    <template #prepend>
-                      <v-icon>mdi-plus</v-icon>
-                    </template>
-                    <v-list-item-title>{{ $t('quickCreate.newNpc') }}</v-list-item-title>
-                  </v-list-item>
-                  <v-divider class="my-1" />
+            <v-list v-if="linkedNpcs.length > 0">
+              <v-list-item v-for="npc in linkedNpcs" :key="npc.id" class="mb-2" border>
+                <template #prepend>
+                  <v-avatar v-if="npc.image_url" size="40" rounded="lg">
+                    <v-img :src="`/uploads/${npc.image_url}`" />
+                  </v-avatar>
+                  <v-icon v-else icon="mdi-account" color="primary" />
                 </template>
-              </v-autocomplete>
-
-              <v-btn color="primary" block :disabled="!selectedNpcId" :loading="loadingNpcs" @click="addNpc">
-                {{ $t('lore.linkNpc') }}
-              </v-btn>
-            </v-tabs-window-item>
-
-            <!-- Factions Tab -->
-            <v-tabs-window-item value="factions">
-              <div class="text-headline-small mb-4">{{ $t('lore.linkedFactions') }}</div>
-
-              <v-list v-if="linkedFactions.length > 0">
-                <v-list-item v-for="faction in linkedFactions" :key="faction.id" class="mb-2" border>
-                  <template #prepend>
-                    <v-avatar v-if="faction.image_url" size="40" rounded="lg">
-                      <v-img :src="`/uploads/${faction.image_url}`" />
-                    </v-avatar>
-                    <v-icon v-else icon="mdi-shield-account" color="primary" />
-                  </template>
-                  <v-list-item-title>{{ faction.name }}</v-list-item-title>
-                  <v-list-item-subtitle v-if="faction.description">
-                    {{ faction.description.substring(0, 100) }}{{ faction.description.length > 100 ? '...' : '' }}
-                  </v-list-item-subtitle>
-                  <template #append>
-                    <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="removeFaction(faction)" />
-                  </template>
-                </v-list-item>
-              </v-list>
-
-              <v-empty-state
-                v-else
-                icon="mdi-shield-off"
-                :title="$t('lore.noLinkedFactions')"
-                :text="$t('lore.noLinkedFactionsText')"
-              />
-
-              <v-divider class="my-4" />
-
-              <div class="text-headline-small mb-4">{{ $t('lore.addFaction') }}</div>
-
-              <v-autocomplete
-                v-model="selectedFactionId"
-                :items="availableFactions"
-                item-title="name"
-                item-value="id"
-                :label="$t('lore.selectFaction')"
-                :placeholder="$t('lore.selectFactionPlaceholder')"
-                variant="outlined"
-                clearable
-                class="mb-2"
-              >
-                <template #prepend-item>
-                  <v-list-item class="text-primary" @click="openQuickCreate('Faction')">
-                    <template #prepend>
-                      <v-icon>mdi-plus</v-icon>
-                    </template>
-                    <v-list-item-title>{{ $t('quickCreate.newFaction') }}</v-list-item-title>
-                  </v-list-item>
-                  <v-divider class="my-1" />
+                <v-list-item-title>{{ npc.name }}</v-list-item-title>
+                <v-list-item-subtitle v-if="npc.description">
+                  {{ npc.description.substring(0, 100) }}{{ npc.description.length > 100 ? '...' : '' }}
+                </v-list-item-subtitle>
+                <template #append>
+                  <v-btn
+                    icon="mdi-delete"
+                    variant="text"
+                    size="small"
+                    color="error"
+                    @click="removeNpc(npc)"
+                  />
                 </template>
-              </v-autocomplete>
+              </v-list-item>
+            </v-list>
 
-              <v-btn color="primary" block :disabled="!selectedFactionId" :loading="loadingFactions" @click="addFaction">
-                {{ $t('lore.linkFaction') }}
-              </v-btn>
-            </v-tabs-window-item>
-
-            <!-- Items Tab -->
-            <v-tabs-window-item value="items">
-              <v-autocomplete
-                v-model="selectedItemId"
-                :items="itemsForSelect"
-                :label="$t('lore.selectItem')"
-                variant="outlined"
-                clearable
-                class="mb-4"
-              >
-                <template #prepend-item>
-                  <v-list-item class="text-primary" @click="openQuickCreate('Item')">
-                    <template #prepend>
-                      <v-icon>mdi-plus</v-icon>
-                    </template>
-                    <v-list-item-title>{{ $t('quickCreate.newItem') }}</v-list-item-title>
-                  </v-list-item>
-                  <v-divider class="my-1" />
-                </template>
-              </v-autocomplete>
-              <v-btn color="primary" block :disabled="!selectedItemId" :loading="loadingItems" @click="addItem">
-                {{ $t('lore.linkItem') }}
-              </v-btn>
-
-              <v-list v-if="linkedItems.length > 0" class="mt-4">
-                <v-list-item v-for="item in linkedItems" :key="item.id">
-                  <template #prepend>
-                    <v-avatar v-if="item.image_url" size="48" class="mr-3">
-                      <v-img :src="`/uploads/${item.image_url}`" />
-                    </v-avatar>
-                    <v-avatar v-else size="48" class="mr-3" color="surface-variant">
-                      <v-icon icon="mdi-treasure-chest" />
-                    </v-avatar>
-                  </template>
-                  <v-list-item-title>{{ item.name }}</v-list-item-title>
-                  <v-list-item-subtitle v-if="item.description">
-                    {{ item.description.substring(0, 80) }}{{ item.description.length > 80 ? '...' : '' }}
-                  </v-list-item-subtitle>
-                  <template #append>
-                    <v-btn icon="mdi-delete" variant="text" color="error" size="small" @click="removeItem(item)" />
-                  </template>
-                </v-list-item>
-              </v-list>
-
-              <v-empty-state
-                v-else
-                icon="mdi-treasure-chest"
-                :title="$t('lore.noLinkedItems')"
-                :text="$t('lore.noLinkedItemsText')"
-                class="mt-4"
-              />
-            </v-tabs-window-item>
-
-            <!-- Locations Tab -->
-            <v-tabs-window-item value="locations">
-              <v-autocomplete
-                v-model="selectedLocationId"
-                :items="locationsForSelect"
-                :label="$t('lore.selectLocation')"
-                :placeholder="$t('lore.selectLocationPlaceholder')"
-                variant="outlined"
-                clearable
-                class="mb-4"
-              >
-                <template #prepend-item>
-                  <v-list-item class="text-primary" @click="openQuickCreate('Location')">
-                    <template #prepend>
-                      <v-icon>mdi-plus</v-icon>
-                    </template>
-                    <v-list-item-title>{{ $t('quickCreate.newLocation') }}</v-list-item-title>
-                  </v-list-item>
-                  <v-divider class="my-1" />
-                </template>
-              </v-autocomplete>
-              <v-btn color="primary" block :disabled="!selectedLocationId" :loading="loadingLocations" @click="addLocation">
-                {{ $t('lore.linkLocation') }}
-              </v-btn>
-
-              <v-list v-if="linkedLocations.length > 0" class="mt-4">
-                <v-list-item v-for="location in linkedLocations" :key="location.id">
-                  <template #prepend>
-                    <v-avatar v-if="location.image_url" size="48" class="mr-3">
-                      <v-img :src="`/uploads/${location.image_url}`" />
-                    </v-avatar>
-                    <v-avatar v-else size="48" class="mr-3" color="surface-variant">
-                      <v-icon icon="mdi-map-marker" />
-                    </v-avatar>
-                  </template>
-                  <v-list-item-title>{{ location.name }}</v-list-item-title>
-                  <v-list-item-subtitle v-if="location.description">
-                    {{ location.description.substring(0, 80) }}{{ location.description.length > 80 ? '...' : '' }}
-                  </v-list-item-subtitle>
-                  <template #append>
-                    <v-btn
-                      v-if="location.direction === 'outgoing' || !location.direction"
-                      icon="mdi-delete"
-                      variant="text"
-                      color="error"
-                      size="small"
-                      @click="removeLocation(location)"
-                    />
-                  </template>
-                </v-list-item>
-              </v-list>
-
-              <v-empty-state
-                v-else
-                icon="mdi-map-marker"
-                :title="$t('lore.noLinkedLocations')"
-                :text="$t('lore.noLinkedLocationsText')"
-                class="mt-4"
-              />
-            </v-tabs-window-item>
-
-            <!-- Players Tab -->
-            <v-tabs-window-item value="players">
-              <EntityPlayersTab
-                v-if="lore"
-                :entity-id="lore.id"
-                :relation-types="LORE_PLAYER_RELATION_TYPES"
-                i18n-prefix="players.loreRelationTypes"
-                @changed="refreshLore"
-              />
-            </v-tabs-window-item>
-          </v-tabs-window>
-
-          <!-- Create Form (no tabs) -->
-          <div v-if="!lore">
-            <v-text-field
-              v-model="form.name"
-              :label="$t('lore.name')"
-              :rules="[(v: string) => !!v || $t('lore.nameRequired')]"
-              variant="outlined"
-              class="mb-4"
+            <v-empty-state
+              v-else
+              icon="mdi-account-off"
+              :title="$t('lore.noLinkedNpcs')"
+              :text="$t('lore.noLinkedNpcsText')"
             />
 
-            <v-select
-              v-model="form.type"
-              :label="$t('lore.type')"
-              :placeholder="$t('lore.typePlaceholder')"
-              :items="loreTypeItems"
+            <v-divider class="my-4" />
+
+            <div class="text-headline-small mb-4">{{ $t('lore.addNpc') }}</div>
+
+            <v-autocomplete
+              v-model="selectedNpcId"
+              :items="availableNpcs"
+              item-title="name"
+              item-value="id"
+              :label="$t('lore.selectNpc')"
+              :placeholder="$t('lore.selectNpcPlaceholder')"
+              variant="outlined"
+              clearable
+              class="mb-2"
+            >
+              <template #prepend-item>
+                <v-list-item class="text-primary" @click="openQuickCreate('NPC')">
+                  <template #prepend>
+                    <v-icon>mdi-plus</v-icon>
+                  </template>
+                  <v-list-item-title>{{ $t('quickCreate.newNpc') }}</v-list-item-title>
+                </v-list-item>
+                <v-divider class="my-1" />
+              </template>
+            </v-autocomplete>
+
+            <v-btn color="primary" block :disabled="!selectedNpcId" :loading="loadingNpcs" @click="addNpc">
+              {{ $t('lore.linkNpc') }}
+            </v-btn>
+          </v-tabs-window-item>
+
+          <!-- Factions Tab -->
+          <v-tabs-window-item value="factions">
+            <div class="text-headline-small mb-4">{{ $t('lore.linkedFactions') }}</div>
+
+            <v-list v-if="linkedFactions.length > 0">
+              <v-list-item v-for="faction in linkedFactions" :key="faction.id" class="mb-2" border>
+                <template #prepend>
+                  <v-avatar v-if="faction.image_url" size="40" rounded="lg">
+                    <v-img :src="`/uploads/${faction.image_url}`" />
+                  </v-avatar>
+                  <v-icon v-else icon="mdi-shield-account" color="primary" />
+                </template>
+                <v-list-item-title>{{ faction.name }}</v-list-item-title>
+                <v-list-item-subtitle v-if="faction.description">
+                  {{ faction.description.substring(0, 100) }}{{ faction.description.length > 100 ? '...' : '' }}
+                </v-list-item-subtitle>
+                <template #append>
+                  <v-btn icon="mdi-delete" variant="text" size="small" color="error" @click="removeFaction(faction)" />
+                </template>
+              </v-list-item>
+            </v-list>
+
+            <v-empty-state
+              v-else
+              icon="mdi-shield-off"
+              :title="$t('lore.noLinkedFactions')"
+              :text="$t('lore.noLinkedFactionsText')"
+            />
+
+            <v-divider class="my-4" />
+
+            <div class="text-headline-small mb-4">{{ $t('lore.addFaction') }}</div>
+
+            <v-autocomplete
+              v-model="selectedFactionId"
+              :items="availableFactions"
+              item-title="name"
+              item-value="id"
+              :label="$t('lore.selectFaction')"
+              :placeholder="$t('lore.selectFactionPlaceholder')"
+              variant="outlined"
+              clearable
+              class="mb-2"
+            >
+              <template #prepend-item>
+                <v-list-item class="text-primary" @click="openQuickCreate('Faction')">
+                  <template #prepend>
+                    <v-icon>mdi-plus</v-icon>
+                  </template>
+                  <v-list-item-title>{{ $t('quickCreate.newFaction') }}</v-list-item-title>
+                </v-list-item>
+                <v-divider class="my-1" />
+              </template>
+            </v-autocomplete>
+
+            <v-btn color="primary" block :disabled="!selectedFactionId" :loading="loadingFactions" @click="addFaction">
+              {{ $t('lore.linkFaction') }}
+            </v-btn>
+          </v-tabs-window-item>
+
+          <!-- Items Tab -->
+          <v-tabs-window-item value="items">
+            <v-autocomplete
+              v-model="selectedItemId"
+              :items="itemsForSelect"
+              :label="$t('lore.selectItem')"
               variant="outlined"
               clearable
               class="mb-4"
-            />
-
-            <v-text-field
-              v-model="form.date"
-              :label="$t('lore.date')"
-              :placeholder="$t('lore.datePlaceholder')"
-              variant="outlined"
-              type="date"
-              class="mb-4"
-            />
-
-            <SharedTextArea
-              v-model="form.description"
-              :label="$t('lore.description')"
-              variant="outlined"
-              rows="5"
-              auto-grow
-            />
-          </div>
-        </v-card-text>
-
-        <v-card-actions class="flex-shrink-0">
-          <v-spacer />
-          <v-btn variant="text" :disabled="saving || generatingImage" @click="close">
-            {{ $t('common.cancel') }}
-          </v-btn>
-          <!-- Save button with wrapper for tooltip on disabled state -->
-          <div class="d-inline-block">
-            <v-btn
-              color="primary"
-              :disabled="!form.name || generatingImage || hasDirtyTabs"
-              :loading="saving"
-              @click="save"
             >
-              {{ lore ? $t('common.save') : $t('common.create') }}
+              <template #prepend-item>
+                <v-list-item class="text-primary" @click="openQuickCreate('Item')">
+                  <template #prepend>
+                    <v-icon>mdi-plus</v-icon>
+                  </template>
+                  <v-list-item-title>{{ $t('quickCreate.newItem') }}</v-list-item-title>
+                </v-list-item>
+                <v-divider class="my-1" />
+              </template>
+            </v-autocomplete>
+            <v-btn color="primary" block :disabled="!selectedItemId" :loading="loadingItems" @click="addItem">
+              {{ $t('lore.linkItem') }}
             </v-btn>
-            <v-tooltip v-if="hasDirtyTabs" activator="parent" location="top">
-              {{ $t('common.unsavedTabChanges', { tabs: dirtyTabLabels.join(', ') }) }}
-            </v-tooltip>
-          </div>
-        </v-card-actions>
+
+            <v-list v-if="linkedItems.length > 0" class="mt-4">
+              <v-list-item v-for="item in linkedItems" :key="item.id">
+                <template #prepend>
+                  <v-avatar v-if="item.image_url" size="48" class="mr-3">
+                    <v-img :src="`/uploads/${item.image_url}`" />
+                  </v-avatar>
+                  <v-avatar v-else size="48" class="mr-3" color="surface-variant">
+                    <v-icon icon="mdi-treasure-chest" />
+                  </v-avatar>
+                </template>
+                <v-list-item-title>{{ item.name }}</v-list-item-title>
+                <v-list-item-subtitle v-if="item.description">
+                  {{ item.description.substring(0, 80) }}{{ item.description.length > 80 ? '...' : '' }}
+                </v-list-item-subtitle>
+                <template #append>
+                  <v-btn icon="mdi-delete" variant="text" color="error" size="small" @click="removeItem(item)" />
+                </template>
+              </v-list-item>
+            </v-list>
+
+            <v-empty-state
+              v-else
+              icon="mdi-treasure-chest"
+              :title="$t('lore.noLinkedItems')"
+              :text="$t('lore.noLinkedItemsText')"
+              class="mt-4"
+            />
+          </v-tabs-window-item>
+
+          <!-- Locations Tab -->
+          <v-tabs-window-item value="locations">
+            <v-autocomplete
+              v-model="selectedLocationId"
+              :items="locationsForSelect"
+              :label="$t('lore.selectLocation')"
+              :placeholder="$t('lore.selectLocationPlaceholder')"
+              variant="outlined"
+              clearable
+              class="mb-4"
+            >
+              <template #prepend-item>
+                <v-list-item class="text-primary" @click="openQuickCreate('Location')">
+                  <template #prepend>
+                    <v-icon>mdi-plus</v-icon>
+                  </template>
+                  <v-list-item-title>{{ $t('quickCreate.newLocation') }}</v-list-item-title>
+                </v-list-item>
+                <v-divider class="my-1" />
+              </template>
+            </v-autocomplete>
+            <v-btn color="primary" block :disabled="!selectedLocationId" :loading="loadingLocations" @click="addLocation">
+              {{ $t('lore.linkLocation') }}
+            </v-btn>
+
+            <v-list v-if="linkedLocations.length > 0" class="mt-4">
+              <v-list-item v-for="location in linkedLocations" :key="location.id">
+                <template #prepend>
+                  <v-avatar v-if="location.image_url" size="48" class="mr-3">
+                    <v-img :src="`/uploads/${location.image_url}`" />
+                  </v-avatar>
+                  <v-avatar v-else size="48" class="mr-3" color="surface-variant">
+                    <v-icon icon="mdi-map-marker" />
+                  </v-avatar>
+                </template>
+                <v-list-item-title>{{ location.name }}</v-list-item-title>
+                <v-list-item-subtitle v-if="location.description">
+                  {{ location.description.substring(0, 80) }}{{ location.description.length > 80 ? '...' : '' }}
+                </v-list-item-subtitle>
+                <template #append>
+                  <v-btn
+                    v-if="location.direction === 'outgoing' || !location.direction"
+                    icon="mdi-delete"
+                    variant="text"
+                    color="error"
+                    size="small"
+                    @click="removeLocation(location)"
+                  />
+                </template>
+              </v-list-item>
+            </v-list>
+
+            <v-empty-state
+              v-else
+              icon="mdi-map-marker"
+              :title="$t('lore.noLinkedLocations')"
+              :text="$t('lore.noLinkedLocationsText')"
+              class="mt-4"
+            />
+          </v-tabs-window-item>
+
+          <!-- Players Tab -->
+          <v-tabs-window-item value="players">
+            <EntityPlayersTab
+              v-if="lore"
+              :entity-id="lore.id"
+              :relation-types="LORE_PLAYER_RELATION_TYPES"
+              i18n-prefix="players.loreRelationTypes"
+              @changed="refreshLore"
+            />
+          </v-tabs-window-item>
+        </template>
+      </v-tabs-window>
+
+      <template #footer>
+        <v-spacer />
+        <v-btn variant="text" :disabled="saving || generatingImage" @click="close">
+          {{ $t('common.cancel') }}
+        </v-btn>
+        <!-- Save button with wrapper for tooltip on disabled state -->
+        <div class="d-inline-block">
+          <v-btn color="primary" variant="flat" :disabled="!form.name || generatingImage || hasDirtyTabs" :loading="saving" @click="save">
+            {{ lore ? $t('common.save') : $t('common.create') }}
+          </v-btn>
+          <v-tooltip v-if="hasDirtyTabs" activator="parent" location="top">
+            {{ $t('common.unsavedTabChanges', { tabs: dirtyTabLabels.join(', ') }) }}
+          </v-tooltip>
+        </div>
       </template>
-    </v-card>
+    </EditShell>
   </v-dialog>
 
   <!-- Image Preview Dialog -->
@@ -787,6 +668,17 @@ function resetForm() {
 // ============================================================================
 // Save & Close
 // ============================================================================
+const sections = computed(() => [
+  { key: 'details', icon: 'mdi-card-text-outline', label: t('common.details') },
+  { key: 'images', icon: 'mdi-image-multiple-outline', label: t('common.images'), count: counts.value.images },
+  { key: 'documents', icon: 'mdi-file-document-outline', label: t('documents.title'), count: counts.value.documents },
+  { key: 'npcs', icon: 'mdi-account-outline', label: t('npcs.title'), count: counts.value.npcs },
+  { key: 'factions', icon: 'mdi-shield-outline', label: t('factions.title'), count: counts.value.factions },
+  { key: 'items', icon: 'mdi-treasure-chest-outline', label: t('items.title'), count: counts.value.items },
+  { key: 'locations', icon: 'mdi-map-marker-outline', label: t('locations.title'), count: counts.value.locations },
+  { key: 'players', icon: 'mdi-account-star-outline', label: t('players.title'), count: counts.value.players },
+])
+
 async function save() {
   if (!form.value.name) return
 

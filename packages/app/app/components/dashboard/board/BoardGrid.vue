@@ -1,7 +1,7 @@
 <template>
   <div ref="boardEl" class="board">
-    <!-- While arranging: add a card, start over, how cards behave -->
-    <div v-if="arranging" class="d-flex align-center flex-wrap ga-2 mb-3">
+    <!-- While arranging: add a card, start over, how cards behave. Follows along when you scroll -->
+    <div v-if="arranging" class="arrange">
       <v-menu>
         <template #activator="{ props: menuProps }">
           <v-btn v-bind="menuProps" size="small" variant="tonal" color="primary" prepend-icon="mdi-plus">{{ $t('dashboardBoards.addCard') }}</v-btn>
@@ -22,6 +22,8 @@
       <v-btn v-if="layout.length" size="small" variant="text" :prepend-icon="allLocked ? 'mdi-lock-open-variant-outline' : 'mdi-lock-outline'" @click="lockAll(!allLocked)">
         {{ allLocked ? $t('dashboardBoards.unlockAll') : $t('dashboardBoards.lockAll') }}
       </v-btn>
+      <v-spacer />
+      <v-btn size="small" variant="flat" color="primary" prepend-icon="mdi-check" @click="arranging = false">{{ $t('dashboardBoards.done') }}</v-btn>
     </div>
     <div v-else-if="loaded && !layout.length" class="board__empty">
       <v-btn variant="tonal" color="primary" prepend-icon="mdi-plus" @click="arranging = true">{{ $t('dashboardBoards.empty') }}</v-btn>
@@ -244,6 +246,26 @@ function showAll(i: string, focus: string | number | null) {
 }
 .board :deep(.vgl-item) {
   padding: 6px;
+}
+.arrange {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 6px 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 0 0 1px rgba(var(--v-theme-on-surface), 0.14), 0 4px 14px rgba(0, 0, 0, 0.28);
+  transition: opacity 0.15s;
+}
+/* Out of the way of a card on the move */
+.board:has(.vgl-item--dragging, .vgl-item--resizing) .arrange {
+  opacity: 0.15;
+  pointer-events: none;
 }
 .board__empty {
   display: flex;

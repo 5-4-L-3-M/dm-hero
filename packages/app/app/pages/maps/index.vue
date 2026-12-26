@@ -2,7 +2,7 @@
   <div class="maps-page">
     <!-- Map Selection View (no map selected) -->
     <v-container v-if="!selectedMap">
-      <UiPageHeader :title="$t('maps.title')" icon="mdi-map" color="#3fa777" :count="maps.length">
+      <UiPageHeader :title="$t('maps.title')" icon="mdi-map" color="#3fa777" :count="maps.length" help="maps">
         <template #actions>
           <v-btn color="primary" prepend-icon="mdi-plus" @click="showUploadDialog = true">
             {{ $t('maps.upload') }}

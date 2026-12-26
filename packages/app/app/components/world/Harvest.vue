@@ -1,22 +1,21 @@
 <template>
   <div>
     <div class="jot">
-      <v-btn-toggle v-model="kind" mandatory density="compact" variant="text">
-        <v-btn v-for="k in HARVEST_KINDS" :key="k" :value="k" size="small" min-width="40" :aria-label="$t(`bigWorld.harvest.${k}`)" :color="LOOKS[k].color">
-          <v-icon>{{ LOOKS[k].icon }}</v-icon><v-tooltip activator="parent" location="top">{{ $t(`bigWorld.harvest.${k}Hint`) }}</v-tooltip>
-        </v-btn>
-      </v-btn-toggle>
+      <span class="jot__kinds" role="group">
+        <button v-for="k in HARVEST_KINDS" :key="k" type="button" class="bare" :class="{ on: kind === k }" :style="{ '--crop': LOOKS[k].color }" :aria-pressed="kind === k" :aria-label="$t(`bigWorld.harvest.${k}`)" @click="kind = k">
+          <v-icon size="17">{{ LOOKS[k].icon }}</v-icon><span v-if="wide || kind === k">{{ $t(`bigWorld.harvest.${k}`) }}</span><v-tooltip activator="parent" location="top">{{ $t(`bigWorld.harvest.${k}Hint`) }}</v-tooltip>
+        </button>
+      </span>
       <input v-model="text" class="bare jot__box" :placeholder="$t('bigWorld.harvest.add')" maxlength="2000" @keydown.enter="add" />
+      <button v-if="text.trim()" type="button" class="bare jot__send" :aria-label="$t('common.add')" @click="add"><v-icon size="19">mdi-arrow-up</v-icon></button>
     </div>
     <div class="harvest" :class="{ 'harvest--wide': wide }">
       <article v-for="h in store.fresh" :key="h.id" class="crop" :style="{ '--crop': LOOKS[h.kind].color }">
-        <div class="d-flex align-start ga-2">
-          <v-icon size="18" :color="LOOKS[h.kind].color" class="mt-1" :title="$t(`bigWorld.harvest.${h.kind}Hint`)">{{ LOOKS[h.kind].icon }}</v-icon>
-          <v-textarea v-if="editing === h.id" :model-value="h.text" auto-grow rows="1" density="compact" variant="outlined" hide-details autofocus @blur="rewrite(h, $event)" @keydown.enter.exact.prevent="($event.target as HTMLElement).blur()" />
-          <span v-else class="crop__text">{{ h.text }}</span>
-        </div>
+        <span class="crop__kind"><v-icon size="16">{{ LOOKS[h.kind].icon }}</v-icon>{{ $t(`bigWorld.harvest.${h.kind}`) }}<v-tooltip activator="parent" location="top">{{ $t(`bigWorld.harvest.${h.kind}Hint`) }}</v-tooltip></span>
+        <v-textarea v-if="editing === h.id" :model-value="h.text" auto-grow rows="1" density="compact" variant="outlined" hide-details autofocus @blur="rewrite(h, $event)" @keydown.enter.exact.prevent="($event.target as HTMLElement).blur()" />
+        <span v-else class="crop__text">{{ h.text }}</span>
         <div class="crop__foot">
-          <SharedEntityLink v-if="h.entity_id && h.entity_type && h.entity_name" :id="h.entity_id" :type="h.entity_type" :name="h.entity_name" />
+          <SharedEntityLink v-if="h.entity_id && h.entity_type && h.entity_name" :id="h.entity_id" pill :type="h.entity_type" :name="h.entity_name" />
           <v-menu v-else :close-on-content-click="false">
             <template #activator="{ props: menu }"><button v-bind="menu" type="button" class="bare crop__pin"><v-icon size="15">mdi-pin-outline</v-icon>{{ $t('bigWorld.harvest.pin') }}</button></template>
             <v-card width="320" class="pa-3" border elevation="8">
@@ -78,7 +77,42 @@ const sorted = computed(() => store.harvest.filter(h => h.state !== 'new'))
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-bottom: 8px;
+  padding: 5px;
+  margin-bottom: 10px;
+  border-radius: 24px;
+  background: rgba(var(--v-theme-on-surface), 0.07);
+}
+.jot__kinds {
+  display: flex;
+}
+.jot__kinds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 17px;
+  opacity: 0.7;
+}
+.jot__kinds .on {
+  color: color-mix(in srgb, var(--crop) 65%, rgb(var(--v-theme-on-surface)));
+  background: color-mix(in srgb, var(--crop) 28%, transparent);
+  opacity: 1;
+}
+.jot__send {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+  border-radius: 50%;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
 }
 .jot__box {
   flex: 1;
@@ -94,13 +128,26 @@ const sorted = computed(() => store.harvest.filter(h => h.state !== 'new'))
   align-items: start;
 }
 .crop {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--crop) 9%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--crop) 11%, transparent);
+}
+.crop__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  font-size: 13px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--crop) 75%, rgb(var(--v-theme-on-surface)));
 }
 .crop__text {
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 .crop__foot {
   display: flex;

@@ -7,7 +7,7 @@
     </div>
 
     <div v-else ref="listEl">
-      <UiPageHeader :title="$t('rollTables.title')" icon="mdi-dice-multiple" color="#9575cd" :count="shown.length">
+      <UiPageHeader :title="$t('rollTables.title')" icon="mdi-dice-multiple" color="#9575cd" :count="shown.length" help="rollTables">
         <v-text-field v-model="search" :placeholder="$t('rollTables.search')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable />
         <template #actions>
           <v-btn color="primary" variant="flat" prepend-icon="mdi-plus" @click="openNew">{{ $t('rollTables.new') }}</v-btn>

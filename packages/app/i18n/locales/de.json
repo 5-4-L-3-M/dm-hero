@@ -1989,7 +1989,8 @@
     "new": "Neu",
     "filter": "Filter",
     "status": "Status",
-    "done": "Fertig"
+    "done": "Fertig",
+    "imageAiHint": "KI-Generierung: API-Key in den Einstellungen hinterlegen"
   },
   "groups": {
     "title": "Gruppen",
@@ -3451,7 +3452,6 @@
     "noCampaign": "Wähle zuerst eine Kampagne",
     "tabs": {
       "run": "Ablaufplan",
-      "map": "Karte",
       "ready": "Startklar"
     },
     "heat": {
@@ -3520,7 +3520,7 @@
       "quest": "Quest",
       "notes": "Notizen",
       "deleteTitle": "Geschichte löschen?",
-      "deleteText": "„{name}“ wird gelöscht. Die Szenen können zurück zu den Funken.",
+      "deleteText": "„{name}“ wird gelöscht. Die Szenen können zurück zu den Ideen.",
       "deleteKeepBeats": "Löschen, Szenen behalten",
       "deleteWithBeats": "Mit Szenen löschen",
       "involved": "Wer und was beteiligt ist",
@@ -3542,19 +3542,17 @@
       "noDetails": "Noch keine Details – mit dem Stift ergänzen."
     },
     "sparks": {
-      "title": "Funken",
+      "title": "Ideen",
       "add": "Idee festhalten…",
-      "empty": "Keine Funken"
+      "empty": "Noch keine Ideen",
+      "hint": "Was passieren könnte. Klicken zum Lesen, auf eine Geschichte ziehen, wenn es passt."
     },
     "tray": {
       "add": "Auf den Ablaufplan",
       "remove": "Vom Ablaufplan entfernen",
-      "inTray": "Auf dem Ablaufplan",
-      "openAll": "Alle öffnen",
-      "foldAll": "Alle einklappen"
+      "inTray": "Auf dem Ablaufplan"
     },
     "run": {
-      "logTo": "Gespielte Szenen eintragen in",
       "played": "Gespielt",
       "skip": "Vom Ablaufplan nehmen",
       "emptyTitle": "Noch nichts geplant",
@@ -3564,12 +3562,18 @@
       "undo": "Rückgängig",
       "markedPlayed": "„{title}“ als gespielt markiert",
       "skipped": "„{title}“ vom Ablaufplan genommen",
-      "progress": "{left} offen · {played} gespielt",
+      "progress": "{played} gespielt, {left} offen",
       "moveUp": "Nach oben",
       "moveDown": "Nach unten",
       "skipNow": "Vorerst überspringen (behält den Platz)",
       "bringBack": "Zurückholen",
-      "skippedTag": "Übersprungen"
+      "partyIn": "Die Gruppe ist in",
+      "noSession": "Sitzung noch nicht angelegt",
+      "pickSession": "Gespielte Szenen werden bei dieser Sitzung vermerkt",
+      "timer": "Timer hinzufügen",
+      "oldTimers": "Weggelegte Timer ({n})",
+      "more": "Mehr",
+      "logTo": "Gespielte Szenen eintragen in"
     },
     "world": {
       "today": "Heute in der Welt",
@@ -3633,56 +3637,15 @@
       "all": "Alle zeigen"
     },
     "map": {
-      "kinds": {
-        "quest": "Quest",
-        "cluster": "Geschichte",
-        "beat": "Szene"
-      },
-      "kindsPlural": {
-        "quest": "Quests",
-        "cluster": "Geschichten",
-        "beat": "Szenen"
-      },
-      "addTitle": "Zur Karte hinzufügen",
-      "addHint": "Auf die Karte ziehen oder + klicken. Dann vom rechten Punkt einer Karte zu einer anderen ziehen, um sie zu verbinden.",
-      "add": "Zur Karte hinzufügen",
-      "allPlaced": "Alles hier ist auf der Karte",
-      "arrange": "Anordnen",
-      "fit": "Einpassen",
-      "removeCard": "Von der Karte nehmen (nichts wird gelöscht)",
-      "beatCount": "{done}/{total} Szenen",
-      "emptyTitle": "Zeig, wie alles zusammenhängt",
-      "emptyText": "Quests, Geschichten und Szenen von links hineinziehen, dann vom rechten Punkt einer Karte zu einer anderen ziehen. Eine Linie anklicken, um sie zu beschriften oder als gestrichelte „verbunden, beliebige Reihenfolge“-Linie zu setzen.",
-      "arrowTitle": "Linie zwischen Karten",
-      "arrowLabel": "Bedingung (optional)",
-      "arrowPlaceholder": "wenn sie sich auf Evanders Seite stellen",
-      "removeArrow": "Linie entfernen",
-      "leads": "Führt zu",
-      "related": "Verbunden, beliebige Reihenfolge",
-      "allActs": "Alle Akte",
-      "actN": "Akt {n}",
-      "noAct": "Kein Akt",
-      "editActs": "Akte umbenennen",
-      "nextSession": "Ablaufplan",
-      "nextSessionHint": "Nur die Szenen auf dem Ablaufplan, plus die Abzweigungen, die daran hängen",
-      "nextSessionEmpty": "Noch keine Szene vom Ablaufplan ist auf der Karte. Füge sie links aus der Szenen-Liste hinzu.",
-      "hideList": "Liste ausblenden",
-      "showList": "Liste einblenden",
-      "biggerMap": "Größere Karte",
-      "smallerMap": "Seitenleisten zeigen",
-      "addAct": "Akt hinzufügen",
-      "actsHint": "Akte sind Phasen der Welt, keine feste Reihenfolge – Karten können Akte überspringen und Linien zwischen ihnen verlaufen.",
       "intoNext": "Ganz auf den Ablaufplan legen",
-      "outOfNext": "Vom Ablaufplan nehmen",
-      "inNext": "Auf dem Ablaufplan",
-      "addToNext": "Auf den Ablaufplan"
+      "outOfNext": "Vom Ablaufplan nehmen"
     },
     "archive": {
       "title": "Archiv",
       "hint": "Weggelegt, nicht gelöscht.",
       "empty": "Das Archiv ist leer.",
       "clusters": "Geschichten",
-      "beats": "Szenen & Funken",
+      "beats": "Szenen & Ideen",
       "quests": "Quests",
       "restore": "Wiederherstellen",
       "put": "Archivieren",
@@ -3766,7 +3729,13 @@
       "tonight": "Hat eine Szene auf dem Ablaufplan",
       "stage": "Wo sie liegt",
       "intoStory": "In eine Geschichte legen",
-      "newFrom": "Eigene Geschichte daraus machen"
+      "newFrom": "Eigene Geschichte daraus machen",
+      "main": "Hauptgeschichten",
+      "mainHint": "Die großen, um die es in der Kampagne geht",
+      "sides": "Nebengeschichten",
+      "sidesHint": "Kleinere Geschichten, die sie aufgreifen oder liegen lassen können",
+      "makeSide": "Zur Nebengeschichte machen",
+      "makeMain": "Zur Hauptgeschichte machen"
     },
     "picture": {
       "title": "Bild ändern",
@@ -3775,6 +3744,35 @@
       "upload": "Hochladen",
       "auto": "Automatisch",
       "saveError": "Bild konnte nicht gespeichert werden."
+    },
+    "kindHint": {
+      "scene": "Etwas geschieht, und die Gruppe ist dabei",
+      "combat": "Ein Kampf",
+      "social": "Ein Gespräch",
+      "reveal": "Die Gruppe erfährt etwas",
+      "hook": "Etwas, das sie in eine Geschichte zieht",
+      "travel": "Von einem Ort zum anderen"
+    },
+    "leads": {
+      "title": "Führt zu",
+      "add": "Hinzufügen, wohin das führen kann",
+      "search": "Szene, Geschichte oder Quest",
+      "when": "Falls…",
+      "remove": "Verbindung entfernen",
+      "to": "Führt dorthin. Klicken, wenn sie nur zusammengehören",
+      "related": "Gehört zusammen, Reihenfolge egal. Klicken, wenn dies dorthin führt",
+      "failed": "Die Verbindung konnte nicht gespeichert werden",
+      "from": "Kommt daher"
+    },
+    "looseEnds": {
+      "title": "Noch offen",
+      "hint": "Es ist schon passiert und braucht noch eine Antwort oder Auflösung",
+      "add": "Etwas, das offen blieb…",
+      "answered": "Beantwortet: ins Archiv",
+      "toIdeas": "Zu den Ideen auf der Geschichten-Seite",
+      "toLoose": "Schon passiert: zu den losen Enden",
+      "decideHint": "Fragen, die nur du klären kannst. Antwort antippen",
+      "madeUpHint": "Behalten, was wahr bleiben soll, den Rest verwerfen"
     }
   },
   "quests": {
@@ -3821,7 +3819,14 @@
     "emptyBoard": "Keine aktiven Quests. Hol eine aus den Gerüchten oder leg eine neue an.",
     "none": "Nichts passt",
     "story": "Was dahintersteckt",
-    "noScenes": "Alle Szenen gespielt"
+    "noScenes": "Alle Szenen gespielt",
+    "miss": "Als verpasst markieren",
+    "missedWhy": "Warum? (optional)",
+    "notMissed": "Doch nicht verpasst",
+    "tick": "Als erledigt markieren",
+    "reopen": "Noch nicht erledigt",
+    "noLine": "Kein Handlungsstrang",
+    "stepsMissed": "{done} erledigt, {missed} verpasst, {left} offen"
   },
   "formattingGuide": {
     "title": "Textformatierung",
@@ -4018,7 +4023,7 @@
       "turnTitle": "Zwischen den Sitzungen",
       "quiet": "Eine ruhige Zeit – nichts hat sich bewegt.",
       "cooled": "In {place} hat sich die Lage etwas beruhigt",
-      "sparks": "{n} neue Funken warten im Story Board.",
+      "sparks": "{n} neue Ideen warten auf der Geschichten-Seite.",
       "plansAndEvents": "Fraktionspläne & Weltereignisse"
     },
     "price": {
@@ -4110,7 +4115,7 @@
         "upcoming": "Sitzung {n}",
         "inOrder": "Der Reihe nach",
         "byQuest": "Nach Quest",
-        "loose": "Lose Funken",
+        "loose": "Ideen",
         "scenes": "{count} Szene | {count} Szenen",
         "questNotes": "Notizen zur Quest",
         "arrange": "Reihenfolge ändern",
@@ -4118,7 +4123,7 @@
         "after": "Szene danach",
         "groups": {
           "main": "Was passiert",
-          "maybe": "Falls…",
+          "maybe": "Falls sie hingehen",
           "place": "Orte zum Umsehen"
         },
         "moveTo": "Verschieben nach",
@@ -4142,7 +4147,10 @@
         "title": "Angepinnt"
       },
       "clocks": {
-        "title": "Fraktionsuhren"
+        "title": "Uhren",
+        "empty": "Keine Uhr läuft.",
+        "stories": "Geschichten",
+        "factions": "Fraktionen"
       },
       "openRoles": {
         "title": "Offene Rollen",
@@ -4632,7 +4640,16 @@
       "comesBack": "Kommt zurück",
       "nothing": "Nichts zurückzubekommen. Heilung durch Trefferwürfel kommt oben ins TP-Feld.",
       "hitDice": "Heilung durch Trefferwürfel kommt oben ins TP-Feld.",
-      "go": "Rasten"
+      "go": "Rasten",
+      "partyLong": "Zustände bleiben.",
+      "partyShort": "Trag ein, was sie mit Trefferwürfeln gewürfelt haben.",
+      "slots": "{n} Zauberplatz | {n} Zauberplätze",
+      "rested": "Ausgeruht",
+      "inFight": "Es läuft noch ein Kampf.",
+      "leaveOut": "Rastet nicht mit",
+      "bringIn": "Rastet mit",
+      "healed": "TP, die {name} zurückbekommt",
+      "undoHint": "Setzt alle auf den Stand vor der Rast zurück"
     },
     "movedTo": "Wo ist die Gruppe?",
     "findPlace": "Ort suchen",
@@ -4757,6 +4774,7 @@
       "dragHint": "Zieh jemanden auf einen Ort, um die Person dorthin zu setzen"
     },
     "ready": {
+      "play": "Wie man sie spielt",
       "picture": "Bild",
       "pin": "Kartenpin",
       "prices": "Preise",
@@ -4865,7 +4883,7 @@
     "harvest": {
       "new": "Neu",
       "changed": "Geändert",
-      "clash": "Widerspruch",
+      "clash": "Passt nicht",
       "newHint": "Am Tisch erfunden",
       "changedHint": "Anders als in deinen Notizen",
       "clashHint": "Widerspricht etwas",
@@ -5068,18 +5086,13 @@
     },
     "noGod": "Gottheit wählen",
     "none": "Keine Gottheit",
-    "covered": "Weiß noch nicht, wer es ist",
-    "known": "Weiß es",
-    "start": "Pfad beginnen",
-    "startHint": "Du benennst jeden Schritt. Der letzte: wieder Champion sein.",
+    "covered": "Spieler weiß es noch nicht",
+    "known": "Spieler kennt die Gottheit",
+    "start": "Schritte anlegen",
     "last": "Wieder Champion",
     "step": "Schritt {n}",
     "nameStep": "Schritt benennen",
-    "addStep": "Schritt",
     "removeStep": "Schritt {n} entfernen",
-    "editSteps": "Schritte benennen",
-    "done": "Fertig",
-    "loudNow": "{god} erreicht sie durch",
     "thin": "eins lauter: der Schleier ist hier dünn",
     "loud": {
       "quiet": "Stille",
@@ -5087,13 +5100,12 @@
       "dream": "Ein Traum",
       "voice": "Eine Stimme"
     },
-    "goals": "Wege hinein",
-    "addGoal": "Ziel",
-    "goalHint": "Was suchen sie?",
+    "addGoal": "Noch etwas, das sie wollen",
+    "goalHint": "Was wollen sie?",
     "reached": "Erreicht",
     "notReached": "Noch nicht erreicht",
     "removeGoal": "Ziel entfernen",
-    "wayHint": "Wer, was, wo? Namen verlinken sich selbst",
+    "wayHint": "Wer, was oder wo?",
     "only": "Nur was hier ist",
     "hidden": "{n} anderswo",
     "toNext": "Auf den Ablaufplan",
@@ -5102,21 +5114,49 @@
     "kinds": {
       "person": "Person",
       "place": "Ort",
-      "record": "Aufzeichnung",
+      "record": "Etwas zu lesen",
       "sign": "Zeichen",
       "dream": "Traum",
-      "roll": "Wurf"
+      "roll": "Ein Wurf"
     },
     "states": {
-      "open": "Offen",
+      "open": "Nicht gefunden",
       "hinted": "Angedeutet",
-      "used": "Benutzt",
-      "closed": "Zu"
+      "used": "Gefunden",
+      "closed": "Sackgasse"
     },
     "path": "Ihre Gottheit",
     "openPage": "Ganze Seite öffnen",
     "empty": "Füge zuerst Spieler hinzu. Jeder bekommt hier eine Seite.",
-    "saveFailed": "Nicht gespeichert. Versuch es noch einmal."
+    "saveFailed": "Nicht gespeichert. Versuch es noch einmal.",
+    "wants": "Will",
+    "addClue": "Hinweis",
+    "putHere": "Sie sind bei: {step}",
+    "backHere": "Erledigt. Klicken, um zu diesem Schritt zurückzugehen",
+    "isHere": "Hier sind sie gerade",
+    "jumpHere": "Klicken, wenn sie jetzt hier sind",
+    "howLoud": "Wie die Gottheit sie erreicht",
+    "reachesBy": "Bei diesem Schritt erreicht {god} sie durch: {how}",
+    "theGod": "ihre Gottheit",
+    "clues": "keine Hinweise | 1 Hinweis | {n} Hinweise",
+    "stepDone": "Schritt geschafft",
+    "stepDoneHint": "Es ist passiert: weiter zum nächsten Schritt",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "stepAfter": "Schritt danach einfügen",
+    "beginTitle": "Gib ihnen Schritte",
+    "beginText": "Schritte zeigen, wie weit sie sind. Benenne jeden und ziehe die Hinweise unter den Schritt, bei dem sie helfen.",
+    "anyTime": "Jederzeit",
+    "anyTimeHint": "Hinweise, die noch zu keinem Schritt passen",
+    "moveTo": "Verschieben zu: {step}",
+    "knownHint": "Nur eine Notiz für dich: Weiß der Spieler, wer die Gottheit ist? Im Stream wird dadurch nichts verborgen.",
+    "onlyHint": "Nur Hinweise in der Nähe der Gruppe",
+    "stateHint": {
+      "open": "Sie sind noch nicht darauf gestoßen",
+      "hinted": "Sie haben etwas davon gesehen, aber nicht den Kern",
+      "used": "Sie haben ihn",
+      "closed": "Hilft nicht mehr"
+    }
   },
   "gods": {
     "add": "Gottheit",
@@ -5441,5 +5481,168 @@
     "upload": "Neues Bild",
     "search": "Oder jemanden suchen",
     "none": "Niemand mit diesem Namen."
+  },
+  "help": {
+    "open": "Wofür ist diese Seite?",
+    "board": {
+      "what": "Alle Geschichten deiner Kampagne, als Bilder.",
+      "do1": "Klick auf eine Geschichte zeigt Szenen, Personen und Notizen.",
+      "do2": "Mit der Maus darüber wird sie zur Haupt- oder Nebengeschichte. Der Rest steckt hinter den drei Punkten.",
+      "do3": "Lose Gedanken kommen unter Ideen. Zieh sie auf eine Geschichte, wenn sie passen."
+    },
+    "run": {
+      "what": "Die Szenen für das nächste Spiel, der Reihe nach.",
+      "do1": "Klick auf eine Szene, um sie zu lesen.",
+      "do2": "Haken: es ist passiert. Pfeil: für jetzt auslassen.",
+      "do3": "Szenen, für die erst etwas passieren muss, stehen unter „Falls sie hingehen“."
+    },
+    "ready": {
+      "what": "Zeigt, ob alle Personen und Orte des Ablaufplans spielbereit sind.",
+      "do1": "Ein Haken heißt: ist da. Leer heißt: fehlt noch.",
+      "do2": "Klick auf einen Namen, um Fehlendes zu ergänzen.",
+      "do3": "Nichts muss voll sein. Lass weg, was du nicht brauchst."
+    },
+    "secrets": {
+      "what": "Was wirklich los ist, und die Hinweise, mit denen die Gruppe es herausfindet.",
+      "do1": "Lege ein Geheimnis an und die Hinweise darauf.",
+      "do2": "Klick auf einen Hinweis, sobald die Gruppe ihn gefunden hat.",
+      "do3": "Sind genug gefunden, leuchtet das Geheimnis auf: Zeit für die Enthüllung."
+    },
+    "loose": {
+      "what": "Alles, was noch offen ist.",
+      "do1": "Noch offen: Es ist passiert und braucht eine Antwort. Haken, sobald es eine gibt.",
+      "do2": "Entscheiden: Antwort antippen oder mit Später verschieben.",
+      "do3": "Heute erfunden: Behalten, was wahr bleibt, den Rest verwerfen."
+    },
+    "champions": {
+      "what": "Wie weit jeder Champion auf dem Weg zurück zur Gottheit ist.",
+      "do1": "Schreib auf, was sie wollen, und benenne die Schritte dahin.",
+      "do2": "Zieh jeden Hinweis unter den Schritt, bei dem er hilft.",
+      "do3": "Passiert es im Spiel, klick auf Schritt geschafft. Nichts bewegt sich von selbst."
+    },
+    "gods": {
+      "what": "Deine Gottheiten: Farbe, Symbol und worauf sie Einfluss haben.",
+      "do1": "Lege eine Gottheit an und wähle Farbe und Symbol.",
+      "do2": "Öffne einen Ort oder eine Person, um zu sagen, wie stark der Einfluss dort ist.",
+      "do3": "Die Gottheit eines Champions wählst du im Reiter Champions."
+    },
+    "tonight": {
+      "what": "Alles, was du beim Spielen brauchst, auf einer Seite.",
+      "do1": "Stell oben ein, wo die Gruppe ist. Personen und Szenen folgen.",
+      "do2": "Klick auf ein Gesicht, einen Ort oder eine Szene.",
+      "do3": "Haken an der Szene, sobald sie passiert ist."
+    },
+    "quests": {
+      "what": "Worum die Gruppe gebeten wurde.",
+      "do1": "Klick auf einen Aushang öffnet ihn. Zieh ihn in eine andere Spalte, wenn sich etwas ändert.",
+      "do2": "Hake einen Schritt ab oder markiere ihn als verpasst.",
+      "do3": "Die Farbe der Nadel ist der Handlungsstrang. Ein Stern heißt: große Quest."
+    },
+    "hubs": {
+      "what": "Deine Städte, Dörfer und Schiffe mit allem, was dazugehört.",
+      "do1": "Wähle einen Ort für Personen, Läden, Geschichten und Karte.",
+      "do2": "Füge Orte hinzu, damit sie hier erscheinen.",
+      "do3": "Ein Zeichen am Gesicht eines Champions heißt: Dort wartet etwas."
+    },
+    "songs": {
+      "what": "Lieder deiner Welt, mit Text und Akkorden.",
+      "do1": "Lege ein Lied an und füge den Text ein.",
+      "do2": "Setz einen Akkord so vor ein Wort: [G]Unten am Wasser.",
+      "do3": "Verknüpfe, wer es wo singt, dann steht es auf deren Seite."
+    },
+    "rollTables": {
+      "what": "Worauf du würfelst: Wetter, Beute, Namen, alles.",
+      "do1": "Klick auf eine Tabelle und würfle.",
+      "do2": "Das Ergebnis bleibt oben stehen, zum Vorlesen.",
+      "do3": "Verknüpfe eine Tabelle mit Ort oder Quest, dann ist sie dort zur Hand."
+    },
+    "playerBoard": {
+      "what": "Eine Tafel, die deine Spieler im Stream anstelle der Karte sehen.",
+      "do1": "Füge Fotos, Notizen und Fäden hinzu und zieh sie zurecht.",
+      "do2": "Namen bleiben verborgen, bis du sie zeigst.",
+      "do3": "Ein Klick bringt sie in den Stream, ein weiterer zurück zur Karte."
+    },
+    "stream": {
+      "what": "Was dein Stream zeigt, ohne OBS zu öffnen.",
+      "do1": "Verbinde OBS einmal. Danach geht es von selbst.",
+      "do2": "Kopiere einen Link als Browserquelle in OBS oder lass die App sie anlegen.",
+      "do3": "Nichts Geheimes geht raus: Spieler sehen nur, was du zeigst."
+    },
+    "encounters": {
+      "what": "Kämpfe: wer dabei ist und wer dran ist.",
+      "do1": "Lege einen Kampf an und füge Monster hinzu. Die Gruppe kommt von selbst dazu.",
+      "do2": "Starte ihn, würfle Initiative und geh Zug um Zug durch.",
+      "do3": "Klick auf einen Lebensbalken für Schaden oder Heilung."
+    },
+    "players": {
+      "what": "Deine Gruppe.",
+      "do1": "Klick auf jemanden für alles über die Person.",
+      "do2": "Leben, Zustände und Münzen änderst du an einer Stelle, sichtbar überall, auch im Stream.",
+      "do3": "Alles andere mit dem Stift."
+    },
+    "maps": {
+      "what": "Deine Karten mit Nadeln für Orte und Personen.",
+      "do1": "Öffne eine Karte und klick auf eine Nadel.",
+      "do2": "Bewege die Gruppennadel, und die App folgt.",
+      "do3": "Das Schloss verhindert, dass die Karte beim Scrollen zoomt."
+    },
+    "roster": {
+      "what": "Wer wo arbeitet oder lebt.",
+      "do1": "Jeder Ort hat Rollen, besetzt oder noch offen.",
+      "do2": "Klick auf eine offene Rolle, um jemanden zu wählen.",
+      "do3": "Zieh die Rollen in deine Reihenfolge."
+    },
+    "customize": {
+      "what": "Mach die App zu deiner: Farben, Symbole und Namen.",
+      "do1": "Wähle, was du ändern willst, dann Farbe oder Bild.",
+      "do2": "Es ändert sich überall zugleich.",
+      "do3": "Du kannst immer zurück zum Ursprung."
+    }
+  },
+  "reading": {
+    "play": "So spielst du sie",
+    "look": "So sehen sie aus",
+    "about": "Über sie",
+    "hidden": "Verborgen",
+    "wants": "Will",
+    "move": "Gehört woandershin",
+    "wantsHint": "Was wollen sie?",
+    "notYetHint": "Etwas, das sie noch nicht verraten dürfen"
+  },
+  "edit": {
+    "who": "Wer sie sind",
+    "whereNow": "Wo sie gerade sind",
+    "rest": "Der Rest",
+    "body": "Körper und Geburtstag",
+    "carrying": "Traglast",
+    "noBonus": "kein Bonus",
+    "none": "keine",
+    "myNotes": "Meine Notizen",
+    "onlyYou": "siehst nur du",
+    "contact": "Kontakt",
+    "contactPeek": "E-Mail, Discord, Telefon",
+    "playedBy": "Gespielt von",
+    "inspiration": "Inspiration",
+    "maxHp": "Max. TP",
+    "initiative": "Initiative",
+    "proficiency": "Übungsbonus",
+    "passive": "Passive Wahrn.",
+    "takeOut": "{name} entfernen",
+    "picture": "Bild",
+    "mainOrSide": "Haupt- oder Nebengeschichte",
+    "main": "Hauptgeschichte",
+    "side": "Nebengeschichte",
+    "aChampions": "Von einem Champion",
+    "howHot": "Wie heiß ist es?",
+    "keepHeat": "so lassen",
+    "keepHeatHint": "Geschichten, die niemand anrührt, kühlen von selbst ab. Diese bleibt, wo sie ist.",
+    "placeAndQuest": "Ort und Quest",
+    "whosIn": "Wer dabei ist",
+    "whereItIs": "Wo es ist",
+    "aboutIt": "Mehr dazu",
+    "aboutPlace": "Über diesen Ort",
+    "changePicture": "Bild ändern",
+    "storyAndPlace": "Geschichte und Ort",
+    "howBig": "Wie groß, wo, wofür"
   }
 }

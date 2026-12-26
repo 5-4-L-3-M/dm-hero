@@ -57,7 +57,7 @@
                 </button>
               </div>
               <div v-if="notes === q.key" class="run-quest__notes">
-                <SharedEntityLink v-if="q.cluster?.quest_id" :id="q.cluster.quest_id" type="Quest" :name="q.cluster.quest_name ?? ''" />
+                <SharedEntityLink v-if="q.cluster?.quest_id" :id="q.cluster.quest_id" pill type="Quest" :name="q.cluster.quest_name ?? ''" />
                 <SharedFormattedText v-if="q.cluster?.notes" :text="q.cluster.notes" />
               </div>
             </div>
@@ -94,9 +94,8 @@ import ClockDial from '~/components/story/ClockDial.vue'
 import StoryClocks from '~/components/story/StoryClocks.vue'
 import type { SessionRow } from '~/composables/useSessionPlan'
 import { RUN_GROUP_LOOK } from '~/utils/runGroups'
-import { TAB_COLORS } from '~~/types/dashboard'
 import { runOf } from '~~/types/session-run'
-import { RUN_GROUPS, colorCss, storylineColor, type RunGroup, type StoryBeat } from '~~/types/story'
+import { RUN_GROUPS, type RunGroup, type StoryBeat } from '~~/types/story'
 
 /** The run sheet: what happens, what might, and where they may wander. A scene opens right here. */
 const props = defineProps<{ sessions: SessionRow[], view?: unknown }>()
@@ -104,7 +103,6 @@ const emit = defineEmits<{ view: [view: string] }>()
 const plan = useSessionPlan()
 const story = useStoryBoardStore()
 const card = useBoardCard()
-const tone = useThemeTone()
 const { t } = useI18n()
 
 const VIEWS = [{ key: 'inOrder', icon: 'mdi-format-list-numbered' }, { key: 'byQuest', icon: 'mdi-script-text-outline' }] as const
@@ -120,20 +118,7 @@ function setView(v: View) {
 }
 
 const tray = computed(() => plan.tray.value.filter(b => b.status !== 'played'))
-const groupOf = (b: StoryBeat) => plan.groups.value.find(g => g.beats.some(x => x.id === b.id))
-/** A quest has its story's color; a second quest of the same story gets one of its own */
-const colors = computed(() => {
-  const out = new Map<string, string>()
-  const spare = TAB_COLORS.map(c => tone(c))
-  for (const g of plan.groups.value) {
-    const line = story.storylines.find(l => l.id === g.cluster?.storyline_id)
-    const own = line ? colorCss(storylineColor(line)) : null
-    const used = new Set(out.values())
-    out.set(g.key, !g.cluster ? 'color-mix(in srgb, rgb(var(--v-theme-on-surface)) 60%, rgb(var(--v-theme-surface)))' : own && !used.has(own) ? own : spare.find(c => !used.has(c)) ?? spare[0]!)
-  }
-  return out
-})
-const colorOf = (key?: string) => colors.value.get(key ?? '') ?? tone(TAB_COLORS[0])
+const { groupOf, colorOf } = useQuestColors()
 
 const { parts, numbers, colorOf: partColor, drop } = useRunGroups()
 // While something is dragged every part is a place to drop it, so empty ones stay in the view by order

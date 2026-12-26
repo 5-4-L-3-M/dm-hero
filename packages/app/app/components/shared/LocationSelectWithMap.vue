@@ -10,14 +10,16 @@
       item-value="id"
       :label="$t('entities.currentLocation')"
       variant="outlined"
-      density="compact"
+      density="comfortable"
       clearable
       no-filter
-      prepend-inner-icon="mdi-map-marker"
-      :hint="$t('entities.currentLocationHint')"
-      persistent-hint
+      hide-details
       @update:model-value="onLocationChange"
     >
+      <template #prepend-inner>
+        <img v-if="picked?.image_url" :src="`/uploads/${picked.image_url}`" alt="" class="edit-thumb" />
+        <v-icon v-else :color="kindColor('location')" class="thumb-icon">mdi-map-marker</v-icon>
+      </template>
       <template #item="{ internalItem, props: itemProps }">
         <v-list-item v-bind="itemProps">
           <template #prepend>
@@ -37,13 +39,14 @@
 
     <!-- Map sync options (only show if location is selected) -->
     <v-expand-transition>
-      <div v-if="selectedLocationId && availableMaps.length > 0" class="mt-3">
-        <v-checkbox
+      <div v-if="selectedLocationId && availableMaps.length > 0" class="mt-2">
+        <v-switch
           v-model="syncToMaps"
           :label="$t('entities.updateOnMaps')"
+          color="primary"
           density="compact"
           hide-details
-          class="mb-2"
+          class="ml-1 mb-1"
         />
 
         <v-expand-transition>
@@ -60,8 +63,7 @@
             chips
             closable-chips
             clearable
-            :hint="$t('entities.selectMapsHint')"
-            persistent-hint
+            hide-details
           >
             <template #chip="{ internalItem, props: chipProps }">
               <v-chip v-bind="chipProps" size="small">
@@ -105,6 +107,7 @@ const selectedLocationId = ref<number | null>(props.modelValue)
 const locationSearch = ref('')
 const locationOptions = ref<LocationOption[]>([])
 const searchLoading = ref(false)
+const picked = computed(() => locationOptions.value.find(l => l.id === selectedLocationId.value))
 
 // Map sync
 const syncToMaps = ref(false)
@@ -245,5 +248,8 @@ defineExpose({
 <style scoped>
 .location-select-with-map {
   width: 100%;
+}
+.thumb-icon {
+  opacity: 1;
 }
 </style>

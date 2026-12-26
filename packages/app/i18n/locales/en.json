@@ -1989,7 +1989,8 @@
     "new": "New",
     "filter": "Filter",
     "status": "Status",
-    "done": "Done"
+    "done": "Done",
+    "imageAiHint": "To make pictures with AI, add an API key in Settings."
   },
   "groups": {
     "title": "Groups",
@@ -3451,7 +3452,6 @@
     "noCampaign": "Choose a campaign first",
     "tabs": {
       "run": "Run sheet",
-      "map": "Map",
       "ready": "Ready board"
     },
     "heat": {
@@ -3520,7 +3520,7 @@
       "quest": "Quest",
       "notes": "Notes",
       "deleteTitle": "Delete story?",
-      "deleteText": "\"{name}\" will be deleted. Its scenes can go back to the sparks.",
+      "deleteText": "\"{name}\" will be deleted. Its scenes can go back to the ideas.",
       "deleteKeepBeats": "Delete, keep scenes",
       "deleteWithBeats": "Delete with scenes",
       "involved": "Who and what is involved",
@@ -3542,19 +3542,17 @@
       "noDetails": "No details yet — use the pencil to add some."
     },
     "sparks": {
-      "title": "Sparks",
+      "title": "Ideas",
       "add": "Catch an idea…",
-      "empty": "No sparks"
+      "empty": "No ideas yet",
+      "hint": "Things that could happen. Click one to read it, drag it onto a story when it fits."
     },
     "tray": {
       "add": "Add to run sheet",
       "remove": "Remove from run sheet",
-      "inTray": "On the run sheet",
-      "openAll": "Open all",
-      "foldAll": "Fold all"
+      "inTray": "On the run sheet"
     },
     "run": {
-      "logTo": "Log played scenes to",
       "played": "Played",
       "skip": "Take off the run sheet",
       "emptyTitle": "Nothing planned yet",
@@ -3564,12 +3562,18 @@
       "undo": "Undo",
       "markedPlayed": "\"{title}\" marked played",
       "skipped": "\"{title}\" taken off the run sheet",
-      "progress": "{left} to go · {played} played",
+      "progress": "{played} played, {left} to go",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "skipNow": "Skip for now (keeps its place)",
       "bringBack": "Bring back",
-      "skippedTag": "Skipped"
+      "partyIn": "The party is in",
+      "noSession": "Session not written down yet",
+      "pickSession": "Played scenes are written down under this session",
+      "timer": "Add a timer",
+      "oldTimers": "Put-away timers ({n})",
+      "more": "More",
+      "logTo": "Log played scenes to"
     },
     "world": {
       "today": "Today in the world",
@@ -3633,56 +3637,15 @@
       "all": "Show all"
     },
     "map": {
-      "kinds": {
-        "quest": "Quest",
-        "cluster": "Story",
-        "beat": "Scene"
-      },
-      "kindsPlural": {
-        "quest": "Quests",
-        "cluster": "Stories",
-        "beat": "Scenes"
-      },
-      "addTitle": "Add to the map",
-      "addHint": "Drag onto the map or click +. Then drag from a card's right dot to another card to connect them.",
-      "add": "Add to the map",
-      "allPlaced": "Everything here is on the map",
-      "arrange": "Arrange",
-      "fit": "Fit to screen",
-      "removeCard": "Take off the map (nothing is deleted)",
-      "beatCount": "{done}/{total} scenes",
-      "emptyTitle": "Lay out how things connect",
-      "emptyText": "Drag quests, stories and scenes in from the left, then drag from a card's right dot to another card. Click a line to label it (\"if they break in\") or make it a dotted \"connected, any order\" line.",
-      "arrowTitle": "Line between cards",
-      "arrowLabel": "Condition (optional)",
-      "arrowPlaceholder": "if they side with Evander",
-      "removeArrow": "Remove line",
-      "leads": "Leads to",
-      "related": "Connected, any order",
-      "allActs": "All acts",
-      "actN": "Act {n}",
-      "noAct": "No act",
-      "editActs": "Rename acts",
-      "nextSession": "Run sheet",
-      "nextSessionHint": "Only the scenes on the run sheet, plus the branches that hang off them",
-      "nextSessionEmpty": "None of the scenes on the run sheet are on the map yet. Add them from the Scenes list on the left.",
-      "hideList": "Hide this list",
-      "showList": "Show the list",
-      "biggerMap": "Bigger map",
-      "smallerMap": "Show side panels",
-      "addAct": "Add an act",
-      "actsHint": "Acts are stages of the world, not a strict order — cards can skip acts and lines can cross between them.",
       "intoNext": "Put the whole thing on the run sheet",
-      "outOfNext": "Take it off the run sheet",
-      "inNext": "On the run sheet",
-      "addToNext": "Add to run sheet"
+      "outOfNext": "Take it off the run sheet"
     },
     "archive": {
       "title": "Archive",
       "hint": "Put away, not deleted. Restore anything with one click — nothing lands here on its own.",
       "empty": "The archive is empty.",
       "clusters": "Stories",
-      "beats": "Scenes & sparks",
+      "beats": "Scenes & ideas",
       "quests": "Quests",
       "restore": "Restore",
       "put": "Archive",
@@ -3766,7 +3729,13 @@
       "tonight": "Has a scene on the run sheet",
       "stage": "Where it sits",
       "intoStory": "Put it in a story",
-      "newFrom": "Make it a story of its own"
+      "newFrom": "Make it a story of its own",
+      "main": "Main stories",
+      "mainHint": "The big ones the campaign is about",
+      "sides": "Side stories",
+      "sidesHint": "Smaller stories they can pick up or leave",
+      "makeSide": "Make it a side story",
+      "makeMain": "Make it a main story"
     },
     "picture": {
       "title": "Change the picture",
@@ -3775,6 +3744,35 @@
       "upload": "Upload",
       "auto": "Pick for me",
       "saveError": "Couldn't save the picture."
+    },
+    "kindHint": {
+      "scene": "Something happens and the party is in it",
+      "combat": "A fight",
+      "social": "Talking to someone",
+      "reveal": "The party learns something",
+      "hook": "Something that pulls them into a story",
+      "travel": "Getting from one place to another"
+    },
+    "leads": {
+      "title": "Leads to",
+      "add": "Add where this can lead",
+      "search": "Scene, story or quest",
+      "when": "If…",
+      "remove": "Remove this link",
+      "to": "Leads to it. Click if they only belong together",
+      "related": "Belongs together, in any order. Click if this one leads to it",
+      "failed": "The link could not be saved",
+      "from": "Comes from it"
+    },
+    "looseEnds": {
+      "title": "Still open",
+      "hint": "It already happened, and it still needs an answer or a payoff",
+      "add": "Something left hanging…",
+      "answered": "Answered: put it in the archive",
+      "toIdeas": "Move to Ideas on the Stories page",
+      "toLoose": "It already happened: move to Loose ends",
+      "decideHint": "Questions only you can settle. Tap an answer",
+      "madeUpHint": "Keep what should stay true, toss the rest"
     }
   },
   "quests": {
@@ -3821,7 +3819,14 @@
     "emptyBoard": "No active quests. Pull one out of the rumors, or add a new one.",
     "none": "Nothing matches",
     "story": "What's behind it",
-    "noScenes": "Every scene played"
+    "noScenes": "Every scene played",
+    "miss": "Mark as missed",
+    "missedWhy": "Why? (optional)",
+    "notMissed": "Not missed after all",
+    "tick": "Mark as done",
+    "reopen": "Not done yet",
+    "noLine": "No storyline",
+    "stepsMissed": "{done} done, {missed} missed, {left} to go"
   },
   "formattingGuide": {
     "title": "Text formatting",
@@ -4011,14 +4016,14 @@
     },
     "world": {
       "title": "The world moves",
-      "hint": "Reputation changes ripple out on their own; big moments become rumors on your sparks shelf.",
+      "hint": "Reputation changes ripple out on their own; big moments become rumors among your ideas.",
       "consequences": "Reactions",
       "rumors": "Rumors",
       "advance": "Advance the world",
       "turnTitle": "Between sessions",
       "quiet": "A quiet stretch — nothing moved this time.",
       "cooled": "Things cooled down a little in {place}",
-      "sparks": "{n} new sparks are waiting on the Stories page.",
+      "sparks": "{n} new ideas are waiting on the Stories page.",
       "plansAndEvents": "Faction plans & world events"
     },
     "price": {
@@ -4110,7 +4115,7 @@
         "upcoming": "Session {n}",
         "inOrder": "In order",
         "byQuest": "By quest",
-        "loose": "Loose sparks",
+        "loose": "Ideas",
         "scenes": "{count} scene | {count} scenes",
         "questNotes": "Quest notes",
         "arrange": "Change the order",
@@ -4118,7 +4123,7 @@
         "after": "Scene after",
         "groups": {
           "main": "What happens",
-          "maybe": "If…",
+          "maybe": "If they go",
           "place": "Places to wander"
         },
         "moveTo": "Move to",
@@ -4142,7 +4147,10 @@
         "title": "Pinned"
       },
       "clocks": {
-        "title": "Faction clocks"
+        "title": "Clocks",
+        "empty": "No clocks running.",
+        "stories": "Stories",
+        "factions": "Factions"
       },
       "openRoles": {
         "title": "Open roles",
@@ -4632,7 +4640,16 @@
       "comesBack": "Comes back",
       "nothing": "Nothing to get back. Hit dice healing goes in the HP box above.",
       "hitDice": "Hit dice healing goes in the HP box above.",
-      "go": "Rest"
+      "go": "Rest",
+      "partyLong": "Conditions stay.",
+      "partyShort": "Type what they rolled on hit dice.",
+      "slots": "{n} spell slot | {n} spell slots",
+      "rested": "Fully rested",
+      "inFight": "A fight is still running.",
+      "leaveOut": "Leave out of this rest",
+      "bringIn": "Rests too",
+      "healed": "HP {name} gets back",
+      "undoHint": "Puts everyone back to how they were before the rest"
     },
     "movedTo": "Where is the party?",
     "findPlace": "Find a place",
@@ -4757,6 +4774,7 @@
       "dragHint": "Drag someone onto a place to put them there"
     },
     "ready": {
+      "play": "How to play them",
       "picture": "Picture",
       "pin": "Map pin",
       "prices": "Prices",
@@ -4865,7 +4883,7 @@
     "harvest": {
       "new": "New",
       "changed": "Changed",
-      "clash": "Clashes",
+      "clash": "Doesn't fit",
       "newHint": "Made up at the table",
       "changedHint": "Different from your notes",
       "clashHint": "Contradicts something",
@@ -5068,18 +5086,13 @@
     },
     "noGod": "Pick their god",
     "none": "No god",
-    "covered": "They don't know who it is yet",
-    "known": "They know",
-    "start": "Start the track",
-    "startHint": "You name every step. The last one is being a champion again.",
+    "covered": "Player doesn't know yet",
+    "known": "Player knows their god",
+    "start": "Make the steps",
     "last": "Champion again",
     "step": "Step {n}",
     "nameStep": "Name this step",
-    "addStep": "Step",
     "removeStep": "Remove step {n}",
-    "editSteps": "Name the steps",
-    "done": "Done",
-    "loudNow": "{god} can reach them with",
     "thin": "one louder: the veil is thin here",
     "loud": {
       "quiet": "Silence",
@@ -5087,13 +5100,12 @@
       "dream": "A dream",
       "voice": "A voice"
     },
-    "goals": "Ways in",
-    "addGoal": "Goal",
-    "goalHint": "What are they after?",
+    "addGoal": "Something else they want",
+    "goalHint": "What do they want?",
     "reached": "Reached",
     "notReached": "Not reached yet",
     "removeGoal": "Remove this goal",
-    "wayHint": "Who, what or where? Names link themselves",
+    "wayHint": "Who, what or where?",
     "only": "Only what's here",
     "hidden": "{n} elsewhere",
     "toNext": "Put on the run sheet",
@@ -5102,21 +5114,49 @@
     "kinds": {
       "person": "Person",
       "place": "Place",
-      "record": "Record",
+      "record": "Something to read",
       "sign": "Sign",
       "dream": "Dream",
-      "roll": "Roll"
+      "roll": "A roll"
     },
     "states": {
-      "open": "Open",
+      "open": "Not found",
       "hinted": "Hinted",
-      "used": "Used",
-      "closed": "Closed"
+      "used": "Found",
+      "closed": "Dead end"
     },
     "path": "Their god",
     "openPage": "Open the full page",
     "empty": "Add your players first. Each one gets a page here.",
-    "saveFailed": "That didn't save. Try again."
+    "saveFailed": "That didn't save. Try again.",
+    "wants": "Wants to",
+    "addClue": "Clue",
+    "putHere": "They are at: {step}",
+    "backHere": "Done. Click to go back to this step",
+    "isHere": "They are here now",
+    "jumpHere": "Click if they are here now",
+    "howLoud": "How the god can reach them",
+    "reachesBy": "On this step, {god} can reach them with: {how}",
+    "theGod": "their god",
+    "clues": "no clues | 1 clue | {n} clues",
+    "stepDone": "Step done",
+    "stepDoneHint": "It happened: go on to the next step",
+    "up": "Move up",
+    "down": "Move down",
+    "stepAfter": "Add a step after this",
+    "beginTitle": "Give them steps",
+    "beginText": "Steps are how far along they are. Name each one, then drag the clues under the step they help with.",
+    "anyTime": "Any time",
+    "anyTimeHint": "Clues that fit no step yet",
+    "moveTo": "Move to: {step}",
+    "knownHint": "Just a note for you: does the player know who their god is? It hides nothing on the stream.",
+    "onlyHint": "Only clues around where the party is now",
+    "stateHint": {
+      "open": "They have not come across it",
+      "hinted": "They saw something of it, but not the point",
+      "used": "They have it",
+      "closed": "It can no longer help"
+    }
   },
   "gods": {
     "add": "God",
@@ -5441,5 +5481,168 @@
     "upload": "New picture",
     "search": "Or find someone",
     "none": "Nobody by that name."
+  },
+  "help": {
+    "open": "What is this page for?",
+    "board": {
+      "what": "Every story in your campaign, as pictures.",
+      "do1": "Click a story to see its scenes, people and notes.",
+      "do2": "Rest on a story to make it a main or a side story. The three dots do the rest.",
+      "do3": "Write a loose thought under Ideas. Drag it onto a story when it fits."
+    },
+    "run": {
+      "what": "The scenes for your next game, in order.",
+      "do1": "Click a scene to open it and read it.",
+      "do2": "Click the check when it happened. The skip arrow leaves it out for now.",
+      "do3": "Scenes that need something first go under \"If they go\"."
+    },
+    "ready": {
+      "what": "Shows if everyone and everywhere on the run sheet is ready to play.",
+      "do1": "A check means it is there. An empty spot means it is still missing.",
+      "do2": "Click a name to open it and fill in what is missing.",
+      "do3": "Nothing here has to be full. Skip what you do not need."
+    },
+    "secrets": {
+      "what": "What is really going on, and the clues that let the party find out.",
+      "do1": "Add a secret, then the clues that point to it.",
+      "do2": "Click a clue once the party has found it.",
+      "do3": "When enough clues are found, the secret lights up: time to reveal it."
+    },
+    "loose": {
+      "what": "Everything that is still hanging.",
+      "do1": "Still open: it happened and needs an answer. Click the check once it has one.",
+      "do2": "Decide: tap an answer, or put it off with Later.",
+      "do3": "Made up tonight: keep what stays true, toss the rest."
+    },
+    "champions": {
+      "what": "How far each champion is on the way back to their god.",
+      "do1": "Write what they want, then name the steps to get there.",
+      "do2": "Drag each clue under the step it helps with.",
+      "do3": "When it happens in the game, click Step done. Nothing moves by itself."
+    },
+    "gods": {
+      "what": "Your gods: their color, their symbol, and what they have a hold on.",
+      "do1": "Add a god, then pick a color and a symbol.",
+      "do2": "Open a place or a person to say how strong a god's hold on it is.",
+      "do3": "Pick a champion's god on the Champions tab."
+    },
+    "tonight": {
+      "what": "Everything you need while you play, on one page.",
+      "do1": "Set where the party is at the top. People and scenes follow.",
+      "do2": "Click a face, a place or a scene to open it.",
+      "do3": "Click the check on a scene once it happened."
+    },
+    "quests": {
+      "what": "What the party has been asked to do.",
+      "do1": "Click a poster to open it. Drag it to another column when things change.",
+      "do2": "Tick off a step, or mark it missed when it can no longer happen.",
+      "do3": "The pin's color is the storyline. A star means it is a major quest."
+    },
+    "hubs": {
+      "what": "Your cities, towns and ships, each with what belongs to it.",
+      "do1": "Pick a place to see its people, shops, stories and map.",
+      "do2": "Add places to it so they show up here.",
+      "do3": "A flag at a champion's face means something there is waiting for them."
+    },
+    "songs": {
+      "what": "Songs in your world, with words and chords.",
+      "do1": "Add a song and paste the words.",
+      "do2": "Put a chord in front of a word like this: [G]Down by the water.",
+      "do3": "Link who sings it and where, so it shows on their page."
+    },
+    "rollTables": {
+      "what": "Things you roll for: weather, loot, names, anything.",
+      "do1": "Click a table to open it, then roll.",
+      "do2": "The result stays on top, so you can read it out.",
+      "do3": "Tag a table to a place or quest to have it at hand there."
+    },
+    "playerBoard": {
+      "what": "A board your players see on the stream, where the map is.",
+      "do1": "Add photos, notes and strings, and drag them where you want.",
+      "do2": "Names stay hidden until you show them.",
+      "do3": "Put it on the stream with one click, and back to the map with another."
+    },
+    "stream": {
+      "what": "What your stream shows, without opening OBS.",
+      "do1": "Connect OBS once. After that it connects by itself.",
+      "do2": "Copy a link into OBS as a browser source, or let the app add it.",
+      "do3": "Nothing secret goes out: players only see what you chose to show."
+    },
+    "encounters": {
+      "what": "Fights: who is in them and whose turn it is.",
+      "do1": "Make a fight and add monsters. The party is added for you.",
+      "do2": "Start it to roll initiative and go turn by turn.",
+      "do3": "Click a health bar to deal damage or heal."
+    },
+    "players": {
+      "what": "Your party.",
+      "do1": "Click someone to see everything about them.",
+      "do2": "Health, conditions and coins change in one place and show everywhere, also on the stream.",
+      "do3": "Use the pencil to edit the rest."
+    },
+    "maps": {
+      "what": "Your maps, with pins for places and people.",
+      "do1": "Open a map and click a pin to see what is there.",
+      "do2": "Move the party pin and the rest of the app follows.",
+      "do3": "The lock stops the map from zooming while you scroll the page."
+    },
+    "roster": {
+      "what": "Who works or lives where.",
+      "do1": "Each place has its roles. A role is filled or still open.",
+      "do2": "Click an open role to pick someone for it.",
+      "do3": "Drag roles into the order you like."
+    },
+    "customize": {
+      "what": "Make the app yours: colors, symbols and names.",
+      "do1": "Pick what you want to change, then a color or a picture.",
+      "do2": "It changes everywhere at once.",
+      "do3": "You can always go back to how it was."
+    }
+  },
+  "reading": {
+    "play": "How to play them",
+    "look": "How they look",
+    "about": "About",
+    "hidden": "Hidden",
+    "wants": "Wants",
+    "move": "Belongs somewhere else",
+    "wantsHint": "What do they want?",
+    "notYetHint": "Something they must not give away yet"
+  },
+  "edit": {
+    "who": "Who they are",
+    "whereNow": "Where they are now",
+    "rest": "The rest",
+    "body": "Body and birthday",
+    "carrying": "Carrying",
+    "noBonus": "no bonus",
+    "none": "none",
+    "myNotes": "My notes",
+    "onlyYou": "only you see these",
+    "contact": "Contact",
+    "contactPeek": "email, Discord, phone",
+    "playedBy": "Played by",
+    "inspiration": "Inspiration",
+    "maxHp": "Max HP",
+    "initiative": "Initiative",
+    "proficiency": "Proficiency",
+    "passive": "Passive perc.",
+    "takeOut": "Take {name} out",
+    "picture": "Picture",
+    "mainOrSide": "Main or side story",
+    "main": "Main story",
+    "side": "Side story",
+    "aChampions": "A champion's",
+    "howHot": "How hot is it?",
+    "keepHeat": "keep it there",
+    "keepHeatHint": "Stories you don't touch cool down on their own. Keep this one where it is.",
+    "placeAndQuest": "Place and quest",
+    "whosIn": "Who's in it",
+    "whereItIs": "Where it is",
+    "aboutIt": "About it",
+    "aboutPlace": "About this place",
+    "changePicture": "Change the picture",
+    "storyAndPlace": "Story and place",
+    "howBig": "How big, where, what for"
   }
 }

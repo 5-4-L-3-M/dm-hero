@@ -2,7 +2,7 @@ import { getDb } from '../../../utils/db'
 import { entityInCampaign, loadBoard, nextSortOrder, requireCampaign, setClusterEntities, storylineInCampaign } from '../../../utils/storyBoard'
 import { CLUSTER_HEATS, CLUSTER_STATUSES, STORY_STAGES, oneOf } from '../../../../types/story'
 
-/** POST /api/story/clusters { campaignId, title, storyline_id?, heat?, status?, stage?, notes?, location_id?, quest_id?, entity_ids? } */
+/** POST /api/story/clusters { campaignId, title, storyline_id?, heat?, status?, stage?, side?, notes?, location_id?, quest_id?, entity_ids? } */
 export default defineEventHandler(async (event) => {
   const db = getDb()
   const body = await readBody<Record<string, unknown>>(event)
@@ -25,6 +25,7 @@ export default defineEventHandler(async (event) => {
     order,
   )
   if ((STORY_STAGES as readonly unknown[]).includes(body.stage)) db.prepare('UPDATE story_clusters SET stage = ? WHERE id = ?').run(body.stage, Number(r.lastInsertRowid))
+  if (body.side) db.prepare('UPDATE story_clusters SET side = 1 WHERE id = ?').run(Number(r.lastInsertRowid))
   setClusterEntities(db, campaignId, Number(r.lastInsertRowid), body.entity_ids)
   return loadBoard(db, campaignId).clusters.find(c => c.id === Number(r.lastInsertRowid))
 })

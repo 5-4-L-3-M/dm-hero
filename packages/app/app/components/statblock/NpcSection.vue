@@ -8,7 +8,7 @@
     </div>
 
     <StatblockView v-if="block" :block="block" compact />
-    <div v-else class="d-flex flex-wrap ga-2">
+    <div v-else-if="!bare" class="d-flex flex-wrap ga-2">
       <v-btn v-if="found" size="small" color="primary" variant="tonal" prepend-icon="mdi-auto-fix" @click="openEditor(found.block, true)">{{ $t('statblock.fromNotes') }}</v-btn>
       <v-btn size="small" variant="text" prepend-icon="mdi-plus" @click="openEditor({ traits: [], actions: [] })">{{ $t('statblock.add') }}</v-btn>
     </div>
@@ -36,7 +36,7 @@
 import type { StatBlock } from '~~/types/statblock'
 
 /** An NPC's stat block in the side panel — or a one-click "read it from the notes". */
-const props = defineProps<{ entityId: number, name: string }>()
+const props = defineProps<{ entityId: number, name: string, /** The page has its own buttons for adding one */ bare?: boolean }>()
 const emit = defineEmits<{ notesChanged: [] }>()
 const block = ref<StatBlock | null>(null)
 const found = ref<{ block: StatBlock, rest: string } | null>(null)
@@ -74,6 +74,8 @@ async function save() {
     saving.value = false
   }
 }
+const add = () => (found.value ? openEditor(found.value.block, true) : openEditor({ traits: [], actions: [] }))
+defineExpose({ add, block, found })
 async function removeBlock() {
   await $fetch(`/api/monsters/npc/${props.entityId}`, { method: 'PUT', body: { block: null } })
   editorOpen.value = false

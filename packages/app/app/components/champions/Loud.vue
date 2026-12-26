@@ -1,9 +1,9 @@
 <template>
-  <!-- What the god may use right now, lit up to where the step (and a thin veil) allows -->
-  <div v-if="path.steps.length" class="loud" :style="{ '--god': god ? tone(god.color) : 'rgb(var(--v-theme-primary))' }">
-    <span v-for="n in LOUD.length - 1" :key="n" class="loud__one" :class="{ 'loud__one--on': n <= now }"><v-icon size="17">{{ LOUD_ICONS[n] }}</v-icon>{{ $t(`champions.loud.${LOUD[n]}`) }}</span>
+  <!-- How the god may speak to them right now: what the step allows, one louder where the veil is thin -->
+  <p v-if="path.steps.length && god" class="loud" :style="{ '--god': tone(god.color) }">
+    <v-icon size="18">{{ LOUD_ICONS[now] }}</v-icon>{{ $t('champions.reachesBy', { god: god.name, how: $t(`champions.loud.${LOUD[now]}`) }) }}
     <span v-if="thin >= 2" class="loud__veil"><v-icon size="16">mdi-curtains</v-icon>{{ $t('champions.thin') }}</span>
-  </div>
+  </p>
 </template>
 
 <script setup lang="ts">
@@ -22,23 +22,12 @@ const now = computed(() => loudNow(props.path))
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 14px;
 }
-.loud__one {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 10px;
-  border-radius: 12px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.2);
-  opacity: 0.5;
-}
-.loud__one--on {
-  opacity: 1;
-  font-weight: 700;
-  border-color: transparent;
-  background: color-mix(in srgb, var(--god) 30%, transparent);
+.loud > .v-icon {
+  color: var(--god);
 }
 .loud__veil {
   display: inline-flex;

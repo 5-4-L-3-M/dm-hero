@@ -1,6 +1,6 @@
 <template>
   <v-container fluid>
-    <UiPageHeader :title="$t('nav.champions')" icon="mdi-shield-crown">
+    <UiPageHeader :title="$t('nav.champions')" icon="mdi-shield-crown" :help="tab">
       <template #actions>
         <v-btn-toggle v-model="tab" mandatory density="compact" variant="outlined" divided>
           <v-btn value="champions" prepend-icon="mdi-account-star">{{ $t('champions.tabs.champions') }}</v-btn>
@@ -27,46 +27,31 @@
       </div>
 
       <div :key="who.id" class="one">
-        <!-- Their god and the road back -->
-        <section class="box" :style="{ '--god': god ? tone(god.color) : 'rgb(var(--v-theme-primary))' }">
-          <header class="box__head">
-            <v-menu>
-              <template #activator="{ props: menu }">
-                <button v-bind="menu" type="button" class="bare god">
-                  <GodsSymbol :god="god" :size="46" :lit="!!god" />
-                  <span>{{ god?.name ?? $t('champions.noGod') }}</span><v-icon size="18">mdi-menu-down</v-icon>
-                </button>
-              </template>
-              <v-list density="compact">
-                <v-list-item v-for="g in world.gods" :key="g.id" :title="g.name" :active="g.id === god?.id" @click="save({ god_id: g.id })">
-                  <template #prepend><GodsSymbol :god="g" :size="28" lit class="mr-3" /></template>
-                </v-list-item>
-                <v-list-item v-if="god" prepend-icon="mdi-close" :title="$t('champions.none')" @click="save({ god_id: null })" />
-                <v-list-item prepend-icon="mdi-plus" :title="$t('gods.add')" @click="tab = 'gods'" />
-              </v-list>
-            </v-menu>
-            <button v-if="god" type="button" class="bare veiled" :aria-pressed="!!path?.covered" @click="save({ covered: !path?.covered })">
-              <v-icon size="17">{{ path?.covered ? 'mdi-eye-off' : 'mdi-eye' }}</v-icon>{{ path?.covered ? $t('champions.covered') : $t('champions.known') }}
-            </button>
-            <v-spacer />
-            <v-btn v-if="path?.steps.length" size="small" variant="text" :prepend-icon="editing ? 'mdi-check' : 'mdi-pencil'" @click="editing = !editing">{{ editing ? $t('champions.done') : $t('champions.editSteps') }}</v-btn>
-          </header>
-          <ChampionsTrack v-if="path?.steps.length || editing" :path="path!" :editing="editing" class="mb-4" />
-          <div v-else class="d-flex align-center flex-wrap ga-3">
-            <v-btn variant="tonal" prepend-icon="mdi-shoe-print" @click="start">{{ $t('champions.start') }}</v-btn>
-            <span class="text-medium-emphasis">{{ $t('champions.startHint') }}</span>
-          </div>
-          <ChampionsLoud v-if="path && !editing" :path="path" />
-        </section>
-
-        <section class="box">
-          <header class="box__head">
-            <v-icon size="22" color="primary">mdi-sign-direction</v-icon><h2>{{ $t('champions.goals') }}</h2>
-            <v-spacer />
-            <v-btn v-if="book" size="small" :variant="here ? 'flat' : 'text'" :color="here ? 'primary' : undefined" prepend-icon="mdi-map-marker" :aria-pressed="here" @click="here = !here">{{ $t('champions.only') }}</v-btn>
-          </header>
-          <ChampionsGoals :player-id="who.id" :here="here" />
-        </section>
+        <!-- Who they are and whose champion they are -->
+        <header class="head" :style="{ '--god': god ? tone(god.color) : 'rgb(var(--v-theme-primary))' }">
+          <StoryFace :entity="who" :size="72" />
+          <h2>{{ who.first }}</h2>
+          <v-menu>
+            <template #activator="{ props: menu }">
+              <button v-bind="menu" type="button" class="bare god"><GodsSymbol :god="god" :size="36" :lit="!!god" /><span>{{ god?.name ?? $t('champions.noGod') }}</span><v-icon size="18">mdi-menu-down</v-icon></button>
+            </template>
+            <v-list density="compact">
+              <v-list-item v-for="g in world.gods" :key="g.id" :title="g.name" :active="g.id === god?.id" @click="save({ god_id: g.id })">
+                <template #prepend><GodsSymbol :god="g" :size="28" lit class="mr-3" /></template>
+              </v-list-item>
+              <v-list-item v-if="god" prepend-icon="mdi-close" :title="$t('champions.none')" @click="save({ god_id: null })" />
+              <v-list-item prepend-icon="mdi-plus" :title="$t('gods.add')" @click="tab = 'gods'" />
+            </v-list>
+          </v-menu>
+          <button v-if="god" type="button" class="bare veiled" :class="{ 'veiled--on': !path?.covered }" :aria-pressed="!path?.covered" @click="save({ covered: !path?.covered })">
+            <v-icon size="17">{{ path?.covered ? 'mdi-eye-off' : 'mdi-eye' }}</v-icon>{{ path?.covered ? $t('champions.covered') : $t('champions.known') }}
+            <v-tooltip activator="parent" location="top" max-width="260">{{ $t('champions.knownHint') }}</v-tooltip>
+          </button>
+          <v-spacer />
+          <v-btn v-if="book" size="small" :variant="here ? 'flat' : 'text'" :color="here ? 'primary' : undefined" prepend-icon="mdi-map-marker" :aria-pressed="here" @click="here = !here">{{ $t('champions.only') }}<v-tooltip activator="parent" location="top">{{ $t('champions.onlyHint') }}</v-tooltip></v-btn>
+        </header>
+        <ChampionsLoud v-if="path?.steps.length" :path="path" />
+        <ChampionsRoad :player-id="who.id" :here="here" />
       </div>
     </template>
 
@@ -105,15 +90,8 @@ const who = computed(() => champions.value.find(c => c.id === Number(route.query
 const path = computed(() => (who.value ? world.pathOf(who.value.id) : null))
 const god = computed(() => world.godOf(path.value?.god_id))
 const here = ref(false)
-const editing = ref(false)
-watch(() => who.value?.id, () => (editing.value = false))
 
 const save = (patch: Partial<ChampionPath>) => world.savePath(who.value!.id, patch).catch(() => snackbar.error(t('champions.saveFailed')))
-/** Five empty steps and the last one: louder along the way, for the DM to name */
-async function start() {
-  await save({ steps: [0, 1, 1, 2, 2, 3].map((loud, i) => ({ name: i === 5 ? t('champions.last') : '', loud })), at: 0 })
-  editing.value = true
-}
 </script>
 
 <style scoped>
@@ -172,36 +150,31 @@ async function start() {
 }
 .one {
   display: grid;
-  gap: 16px;
+  gap: 14px;
   max-width: 1200px;
 }
-.box {
-  padding: 14px 18px 16px;
-  border-radius: 14px;
-  background: rgb(var(--v-theme-surface));
-}
-.box__head {
+.head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 10px 14px;
 }
-.box__head h2 {
-  font-size: 18px;
+.head h2 {
+  font-size: 26px;
 }
 .god {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 3px 10px 3px 3px;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 700;
   border-radius: 26px;
   cursor: pointer;
+  background: color-mix(in srgb, var(--god) 14%, transparent);
 }
 .god:hover {
-  background: color-mix(in srgb, var(--god) 16%, transparent);
+  background: color-mix(in srgb, var(--god) 26%, transparent);
 }
 .veiled {
   display: inline-flex;
@@ -212,6 +185,10 @@ async function start() {
   border-radius: 12px;
   background: rgba(var(--v-theme-on-surface), 0.07);
   cursor: pointer;
+}
+.veiled--on {
+  color: color-mix(in srgb, #6fbf5a 65%, rgb(var(--v-theme-on-surface)));
+  background: rgba(111, 191, 90, 0.16);
 }
 .veiled:hover {
   background: rgba(var(--v-theme-on-surface), 0.14);

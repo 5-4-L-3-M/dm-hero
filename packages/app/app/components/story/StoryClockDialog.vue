@@ -1,45 +1,21 @@
 <template>
-  <v-dialog :model-value="modelValue" max-width="480" @update:model-value="$emit('update:modelValue', $event)">
-    <v-card>
-      <v-card-title class="d-flex align-center ga-2">
-        <v-icon color="primary">mdi-timer-sand</v-icon>{{ clock ? $t('story.clocks.edit') : $t('story.clocks.add') }}
-      </v-card-title>
-      <v-card-text>
-        <v-text-field
-          v-model="form.label"
-          :label="$t('story.clocks.label')"
-          :placeholder="$t('story.clocks.labelPlaceholder')"
-          variant="outlined"
-          density="comfortable"
-          autofocus
-          class="mb-3"
-          @keydown.enter="save"
-        />
-        <div class="text-body-small text-medium-emphasis mb-1">{{ $t('story.agenda.clockSize') }}</div>
-        <v-btn-toggle v-model="form.clock_size" mandatory density="comfortable" variant="outlined" divided class="mb-4">
-          <v-btn v-for="s in CLOCK_SIZES" :key="s" :value="s" size="small">{{ s }}</v-btn>
-        </v-btn-toggle>
-        <v-autocomplete
-          v-model="form.beat_id"
-          :items="beatOptions"
-          :label="$t('story.clocks.beat')"
-          :hint="$t('story.clocks.beatHint')"
-          persistent-hint
-          prepend-inner-icon="mdi-link-variant"
-          variant="outlined"
-          density="comfortable"
-          clearable
-          class="mb-3"
-        />
-        <v-text-field v-model="form.note" :label="$t('story.clocks.note')" :placeholder="$t('story.clocks.notePlaceholder')" variant="outlined" density="comfortable" hide-details @keydown.enter="save" />
-      </v-card-text>
-      <v-card-actions>
-        <v-btn v-if="clock" color="error" variant="text" @click="remove">{{ $t('common.delete') }}</v-btn>
+  <v-dialog :model-value="modelValue" max-width="520" @update:model-value="$emit('update:modelValue', $event)">
+    <EditShell v-model:name="form.label" :name-placeholder="$t('story.clocks.label')" icon="mdi-timer-sand" icon-color="primary" @close="$emit('update:modelValue', false)" @enter="save">
+      <EditPick v-model="form.clock_size" :options="CLOCK_SIZES.map(s => ({ value: s, label: String(s) }))" :label="$t('story.agenda.clockSize')">
+        <template #icon="{ option }"><StoryClockDial :size="option.value" :filled="0" :diameter="30" readonly /></template>
+      </EditPick>
+      <v-autocomplete v-model="form.beat_id" :items="beatOptions" :label="$t('story.clocks.beat')" prepend-inner-icon="mdi-link-variant" clearable variant="outlined" density="comfortable" hide-details class="my-3">
+        <v-tooltip activator="parent" location="top" max-width="280">{{ $t('story.clocks.beatHint') }}</v-tooltip>
+      </v-autocomplete>
+      <v-text-field v-model="form.note" :label="$t('story.clocks.note')" :placeholder="$t('story.clocks.notePlaceholder')" variant="outlined" density="comfortable" hide-details @keydown.enter="save" />
+
+      <template #footer>
+        <v-btn v-if="clock" color="error" variant="text" prepend-icon="mdi-delete-outline" @click="remove">{{ $t('common.delete') }}</v-btn>
         <v-spacer />
         <v-btn variant="text" @click="$emit('update:modelValue', false)">{{ $t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :disabled="!form.label.trim()" :loading="saving" @click="save">{{ $t('common.save') }}</v-btn>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </EditShell>
   </v-dialog>
 </template>
 

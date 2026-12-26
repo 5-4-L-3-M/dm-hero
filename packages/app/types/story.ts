@@ -36,6 +36,16 @@ export const BEAT_KIND_ICONS: Record<BeatKind, string> = {
   travel: 'mdi-map-marker-path',
 }
 
+/** Each sort of scene has its own color, the same on every page */
+export const BEAT_KIND_COLORS: Record<BeatKind, string> = {
+  scene: '#6f9fe8',
+  combat: '#d9534f',
+  social: '#53b98a',
+  reveal: '#a98be0',
+  hook: '#e683ad',
+  travel: '#d19a2a',
+}
+
 export const QUEST_STATUS_ICONS: Record<QuestStatus, string> = {
   rumor: 'mdi-ear-hearing',
   active: 'mdi-flag-variant',
@@ -99,6 +109,8 @@ export interface StoryCluster {
   heat_pinned?: boolean
   /** Sessions in a row nothing in this cluster happened (heat drift) */
   idle_sessions?: number
+  /** A smaller story beside the main ones */
+  side?: boolean
   /** Put there by hand; null = sorts itself (stageOf) */
   stage?: StoryStage | null
   /** Picked by hand; null = one from the people and places in it (storyPictures) */
@@ -131,6 +143,8 @@ export interface StoryBeat {
   archived: boolean
   /** Set aside for tonight: greyed out on the session list, but still there */
   skipped?: boolean
+  /** Without a story: it already happened and still needs an answer (instead of an idea) */
+  loose?: boolean
   /** Its part of the run sheet, once chosen by hand (null = worked out from its title) */
   run_group?: RunGroup | null
   /** What has to happen first: "If they go" */
@@ -198,6 +212,26 @@ export interface StoryBoard {
 export interface QuestObjective {
   text: string
   done: boolean
+  /** It can't be done any more */
+  missed?: boolean
+  why?: string
+}
+
+/** An objective as stored or sent: just its text, or with done / missed. Missed and done never go together. */
+export function cleanObjective(raw: unknown): QuestObjective {
+  if (typeof raw === 'string') return { text: raw.trim(), done: false }
+  const o = (raw ?? {}) as Partial<QuestObjective>
+  const text = String(o.text ?? '').trim()
+  if (!o.missed) return { text, done: !!o.done }
+  const why = String(o.why ?? '').trim().slice(0, 200)
+  return { text, done: false, missed: true, ...(why ? { why } : {}) }
+}
+
+/** How far a quest is: missed ones count as neither done nor open */
+export function countObjectives(list: QuestObjective[]) {
+  const done = list.filter(o => o.done).length
+  const missed = list.filter(o => o.missed).length
+  return { done, missed, left: list.length - done - missed, total: list.length }
 }
 
 export interface Quest {
@@ -479,9 +513,7 @@ export function readQuestMetadata(raw: unknown): Pick<Quest, 'status' | 'giver_i
   else if (raw && typeof raw === 'object') m = raw as Record<string, unknown>
   const num = (v: unknown) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : null)
   const objectives = Array.isArray(m.objectives)
-    ? m.objectives
-        .map(o => (typeof o === 'string' ? { text: o, done: false } : { text: String((o as QuestObjective)?.text ?? ''), done: !!(o as QuestObjective)?.done }))
-        .filter(o => o.text.trim())
+    ? m.objectives.map(cleanObjective).filter(o => o.text)
     : []
   const giverIds = [...new Set([
     ...(Array.isArray(m.giver_ids) ? m.giver_ids.map(num) : []),

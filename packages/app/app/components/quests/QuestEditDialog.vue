@@ -1,164 +1,58 @@
 <template>
-  <v-dialog :model-value="show" v-bind="dockAttrs" scrollable @click:outside="dockOutside" @update:model-value="v => dockAccept(v) && $emit('update:show', v)">
-    <v-card>
-      <v-card-title class="d-flex align-center">
-        <v-icon class="mr-2" :color="kindColor('quest')">mdi-script-text</v-icon>
-        {{ questId ? $t('quests.edit') : $t('quests.new') }}
-      </v-card-title>
-      <v-card-text>
-        <v-progress-linear v-if="loading" indeterminate class="mb-3" />
-        <v-text-field v-model="form.name" :label="$t('quests.name')" variant="outlined" density="comfortable" autofocus class="mb-3" />
+  <v-dialog :model-value="show" v-bind="dockAttrs" @click:outside="dockOutside" @update:model-value="v => dockAccept(v) && $emit('update:show', v)">
+    <EditShell v-model:name="form.name" :name-placeholder="$t('quests.new')" icon="mdi-script-text" :icon-color="tone(kindColor('quest'))" @close="$emit('update:show', false)">
+      <v-progress-linear v-if="loading" indeterminate class="mb-3" />
+      <EditPick v-model="form.status" :options="statuses" :label="$t('quests.status')" />
+      <SharedTextArea v-model="form.description" :label="$t('quests.description')" variant="outlined" rows="4" auto-grow hide-details class="mt-3" />
 
-        <div class="text-body-small text-medium-emphasis mb-1">{{ $t('quests.status') }}</div>
-        <v-btn-toggle v-model="form.status" mandatory density="comfortable" variant="outlined" divided class="mb-4 flex-wrap">
-          <v-btn v-for="s in QUEST_STATUSES" :key="s" :value="s" size="small">
-            <v-icon start>{{ QUEST_STATUS_ICONS[s] }}</v-icon>{{ $t(`quests.statuses.${s}`) }}
-          </v-btn>
-        </v-btn-toggle>
-
-        <v-row dense>
-          <v-col cols="12">
-            <v-autocomplete
-              v-model:search="quickGiverSearch"
-              v-model="form.giver_ids"
-              :items="givers"
-              item-title="name"
-              item-value="id"
-              :label="$t('quests.givers')"
-              prepend-inner-icon="mdi-account-voice"
-              multiple
-              chips
-              closable-chips
-              variant="outlined"
-              density="comfortable"
-              hide-details
-              @update:model-value="quickGiverSearch = ''"
-            >
-              <template #item="{ props: itemProps, item }">
-                <v-list-item v-bind="itemProps" :prepend-icon="iconFor(item.type)" :subtitle="item.type" />
-              </template>
-              <template #no-data>
-                <SharedCreateFromSearch :search="quickGiverSearch" type="NPC" @created="quickGiverCreated" />
-              </template>
-            </v-autocomplete>
-            <v-checkbox
-              v-model="form.giver_hidden"
-              :label="$t('quests.giverHidden')"
-              :hint="$t('quests.giverHiddenHint')"
-              persistent-hint
-              density="compact"
-              class="mb-2"
-            />
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-btn-toggle v-model="form.importance" mandatory density="comfortable" variant="outlined" divided class="mb-3">
-              <v-btn value="major" size="small"><v-icon start>mdi-star</v-icon>{{ $t('quests.major') }}</v-btn>
-              <v-btn value="minor" size="small"><v-icon start>mdi-star-outline</v-icon>{{ $t('quests.minor') }}</v-btn>
-            </v-btn-toggle>
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-checkbox v-model="form.optional" :label="$t('quests.optional')" density="compact" hide-details />
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-autocomplete
-              v-model:search="quickLocationSearch"
-              v-model="form.location_id"
-              :items="store.locations"
-              item-title="name"
-              item-value="id"
-              :label="$t('quests.location')"
-              prepend-inner-icon="mdi-map-marker"
-              variant="outlined"
-              density="comfortable"
-              clearable
-            >
-              <template #no-data>
-                <SharedCreateFromSearch :search="quickLocationSearch" type="Location" @created="quickLocationCreated" />
-              </template>
-            </v-autocomplete>
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-select
-              v-model="form.storyline_id"
-              :items="store.storylines.map(s => ({ title: s.name, value: s.id }))"
-              :label="$t('story.storyline.label')"
-              variant="outlined"
-              density="comfortable"
-              clearable
-            />
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-text-field v-model="form.reward" :label="$t('quests.reward')" prepend-inner-icon="mdi-treasure-chest" variant="outlined" density="comfortable" />
-          </v-col>
-        </v-row>
-
-        <v-autocomplete
-          v-model:search="quickInvolvedSearch"
-          v-model="form.involved_ids"
-          :items="involvable"
-          item-title="name"
-          item-value="id"
-          :label="$t('quests.involved')"
-          prepend-inner-icon="mdi-account-multiple"
-          multiple
-          chips
-          closable-chips
-          variant="outlined"
-          density="comfortable"
-          class="mb-2"
-          @update:model-value="quickInvolvedSearch = ''"
-        >
-          <template #item="{ props: itemProps, item }">
-            <v-list-item v-bind="itemProps" :prepend-icon="iconFor(item.type)" :subtitle="item.type" />
-          </template>
-          <template #no-data>
-            <SharedCreateFromSearch :search="quickInvolvedSearch" type="NPC" @created="quickInvolvedCreated" />
-          </template>
-        </v-autocomplete>
-
-        <SharedTextArea
-          v-model="form.description"
-          :label="$t('quests.description')"
-          :hint="$t('story.beat.bodyHint')"
-          persistent-hint
-          variant="outlined"
-          rows="4"
-          auto-grow
-          class="mb-4"
-        />
-
-        <div class="text-body-small text-medium-emphasis mb-1">{{ $t('quests.objectives') }}</div>
-        <div v-for="(o, i) in form.objectives" :key="i" class="d-flex align-center ga-1">
-          <v-checkbox-btn v-model="o.done" density="compact" class="flex-grow-0" />
-          <v-text-field v-model="o.text" variant="underlined" density="compact" hide-details class="flex-grow-1" />
-          <v-btn icon="mdi-close" variant="text" size="small" :aria-label="$t('common.delete')" @click="form.objectives.splice(i, 1)" />
+      <EditSection icon="mdi-checkbox-marked-outline" color="#6fbf73" :title="$t('quests.objectives')">
+        <div class="edit-wide">
+          <div v-for="(o, i) in form.objectives" :key="i" class="d-flex align-start ga-1">
+            <QuestsObjective :objective="o" class="flex-grow-1" @change="Object.assign(o, $event)">
+              <v-text-field v-model="o.text" variant="underlined" density="compact" hide-details />
+            </QuestsObjective>
+            <v-btn icon="mdi-close" variant="text" size="small" :aria-label="$t('common.delete')" @click="form.objectives.splice(i, 1)" />
+          </div>
+          <v-text-field v-model="newObjective" :placeholder="$t('quests.addObjective')" prepend-inner-icon="mdi-plus" variant="plain" density="compact" hide-details @keyup.enter="addObjective" />
         </div>
-        <v-text-field
-          v-model="newObjective"
-          :placeholder="$t('quests.addObjective')"
-          prepend-inner-icon="mdi-plus"
-          variant="plain"
-          density="compact"
-          hide-details
-          @keyup.enter="addObjective"
-        />
-      </v-card-text>
-      <v-card-actions>
-        <v-btn v-if="questId" color="error" variant="text" prepend-icon="mdi-delete" @click="remove">{{ $t('common.delete') }}</v-btn>
+      </EditSection>
+
+      <EditSection icon="mdi-account-voice" color="#d99a5b" :title="$t('quests.givers')">
+        <template #side>
+          <v-switch v-model="form.giver_hidden" :label="$t('quests.giverHidden')" color="primary" density="compact" hide-details class="flex-grow-0">
+            <v-tooltip activator="parent" location="top" max-width="260">{{ $t('quests.giverHiddenHint') }}</v-tooltip>
+          </v-switch>
+        </template>
+        <EditFaces v-model="form.giver_ids" :items="givers" :label="$t('quests.givers')" />
+      </EditSection>
+      <EditSection icon="mdi-account-multiple" color="#6f9fe8" :title="$t('quests.involved')">
+        <EditFaces v-model="form.involved_ids" :items="involvable" :label="$t('quests.involved')" />
+      </EditSection>
+
+      <EditSection icon="mdi-star-outline" color="#d6b13f" :title="$t('edit.howBig')" class="edit-rest">
+        <EditPick v-model="form.importance" :options="sizes" :label="$t('edit.howBig')" />
+        <v-switch v-model="form.optional" :label="$t('quests.optional')" color="primary" density="comfortable" hide-details class="ml-1" />
+        <EditEntityPick v-model="form.location_id" :items="places" :label="$t('quests.location')" icon="mdi-map-marker" color="#4fb286" create-type="Location" />
+        <v-text-field v-model="form.reward" :label="$t('quests.reward')" prepend-inner-icon="mdi-treasure-chest" variant="outlined" density="comfortable" hide-details />
+      </EditSection>
+      <EditSection :title="$t('story.storyline.label')">
+        <EditLinePick v-model="form.storyline_id" />
+      </EditSection>
+
+      <template #footer>
+        <v-btn v-if="questId" color="error" variant="text" prepend-icon="mdi-delete-outline" @click="remove">{{ $t('common.delete') }}</v-btn>
         <v-btn v-if="questId" variant="text" prepend-icon="mdi-archive-arrow-down-outline" @click="archive">{{ $t('story.archive.put') }}</v-btn>
         <v-spacer />
         <v-btn variant="text" @click="$emit('update:show', false)">{{ $t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :disabled="!form.name.trim()" :loading="saving" @click="save">{{ $t('common.save') }}</v-btn>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </EditShell>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
 import { kindColor } from '~/utils/entityColors'
-import { QUEST_STATUSES, QUEST_STATUS_ICONS, type Quest, type QuestImportance, type QuestObjective, type QuestStatus } from '~~/types/story'
-import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
-import { toPreviewType } from '~/stores/entityTabs'
+import type { Quest, QuestImportance, QuestObjective, QuestStatus } from '~~/types/story'
 
 /** Create or edit a quest: status, who gave it, where, who's involved, reward and objectives. */
 const props = defineProps<{ show: boolean, questId?: number | null, initialStatus?: QuestStatus }>()
@@ -167,6 +61,8 @@ const emit = defineEmits<{ 'update:show': [value: boolean], 'saved': [quest: Que
 const store = useStoryBoardStore()
 const { dockAttrs, dockOutside, dockAccept } = useDockedDialog(720)
 const campaignStore = useCampaignStore()
+const tone = useThemeTone()
+const { t } = useI18n()
 
 interface Form {
   name: string
@@ -193,10 +89,13 @@ const newObjective = ref('')
 
 const givers = computed(() => store.entities.filter(e => ['NPC', 'Faction', 'Player'].includes(e.type)))
 const involvable = computed(() => store.entities.filter(e => e.id !== props.questId))
-function iconFor(type: string) {
-  const p = toPreviewType(type)
-  return p ? ENTITY_PREVIEW_CONFIG[p].icon : 'mdi-link'
-}
+const places = computed(() => store.entities.filter(e => e.type === 'Location'))
+const { quests: questLooks } = useStatusLooks()
+const statuses = computed(() => questLooks.value.map(o => ({ value: o.key as QuestStatus, label: o.label, icon: o.icon, color: o.color })))
+const sizes = computed(() => [
+  { value: 'major' as QuestImportance, label: t('quests.major'), icon: 'mdi-star', color: '#d6b13f' },
+  { value: 'minor' as QuestImportance, label: t('quests.minor'), icon: 'mdi-star-outline', color: '#8a94a0' },
+])
 
 watch(() => props.show, async (open) => {
   if (!open) return
@@ -248,23 +147,5 @@ async function remove() {
   await store.deleteQuest(props.questId)
   emit('deleted', props.questId)
   emit('update:show', false)
-}
-
-// Typed a name that matches nothing → create it right from the list
-const quickGiverSearch = ref('')
-function quickGiverCreated(e: { id: number, name: string }) {
-  form.value.giver_ids.push(e.id)
-}
-
-// Typed a name that matches nothing → create it right from the list
-const quickLocationSearch = ref('')
-function quickLocationCreated(e: { id: number, name: string }) {
-  form.value.location_id = e.id
-}
-
-// Typed a name that matches nothing → create it right from the list
-const quickInvolvedSearch = ref('')
-function quickInvolvedCreated(e: { id: number, name: string }) {
-  form.value.involved_ids.push(e.id)
 }
 </script>

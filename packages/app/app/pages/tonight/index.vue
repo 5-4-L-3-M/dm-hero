@@ -7,7 +7,7 @@
     </div>
 
     <template v-else>
-      <UiPageHeader :title="$t('nav.tonight')" icon="mdi-weather-night">
+      <UiPageHeader :title="$t('nav.tonight')" icon="mdi-weather-night" help="tonight">
         <template #actions>
           <v-btn variant="tonal" size="small" prepend-icon="mdi-sword-cross" to="/encounters">{{ $t('tonight.fight') }}</v-btn>
           <v-btn variant="text" size="small" prepend-icon="mdi-book-open-page-variant" to="/rules">{{ $t('nav.rules') }}</v-btn>

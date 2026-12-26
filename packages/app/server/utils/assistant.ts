@@ -135,7 +135,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     name: 'list_quests',
-    description: 'All quests with status, giver, place, reward and objectives (done or not).',
+    description: 'All quests with status, giver, place, reward and objectives (open, done or missed).',
     input_schema: { type: 'object', properties: {} },
     run: async (_i, { campaignId }) => api(`/api/quests?campaignId=${campaignId}`),
   },

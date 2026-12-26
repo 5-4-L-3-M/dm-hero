@@ -1,158 +1,42 @@
 <template>
-  <v-dialog :model-value="modelValue" v-bind="dockAttrs" scrollable @click:outside="dockOutside" @update:model-value="v => dockAccept(v) && $emit('update:modelValue', v)">
-    <v-card>
-      <v-card-title class="d-flex align-center">
-        <v-icon class="mr-2">{{ BEAT_KIND_ICONS[form.kind] }}</v-icon>
-        {{ beat ? $t('story.beat.edit') : $t('story.beat.new') }}
-      </v-card-title>
-      <v-card-text>
-        <v-text-field v-model="form.title" :label="$t('story.beat.title')" variant="outlined" density="comfortable" autofocus class="mb-3" />
+  <v-dialog :model-value="modelValue" v-bind="dockAttrs" @click:outside="dockOutside" @update:model-value="v => dockAccept(v) && $emit('update:modelValue', v)">
+    <EditShell v-model:name="form.title" :name-placeholder="$t('story.beat.new')" :icon="BEAT_KIND_ICONS[form.kind]" :icon-color="tone(BEAT_KIND_COLORS[form.kind])" @close="$emit('update:modelValue', false)">
+      <EditPick v-model="form.kind" :options="kinds" :label="$t('story.beat.kind')" pills />
+      <EditPick v-model="form.status" :options="statuses" :label="$t('story.beat.status')" class="mt-3" />
+      <SharedTextArea v-model="form.body" :label="$t('story.beat.body')" variant="outlined" rows="5" auto-grow hide-details class="mt-3" />
 
-        <div class="text-body-small text-medium-emphasis mb-1">{{ $t('story.beat.kind') }}</div>
-        <v-btn-toggle v-model="form.kind" mandatory density="comfortable" variant="outlined" divided class="mb-3 flex-wrap">
-          <v-btn v-for="k in BEAT_KINDS" :key="k" :value="k" size="small">
-            <v-icon start>{{ BEAT_KIND_ICONS[k] }}</v-icon>{{ $t(`story.kind.${k}`) }}
-          </v-btn>
-        </v-btn-toggle>
+      <EditSection :title="$t('edit.whosIn')">
+        <EditFaces v-model="form.entity_ids" :items="store.entities" :label="$t('story.beat.entities')" />
+      </EditSection>
 
-        <div class="text-body-small text-medium-emphasis mb-1">{{ $t('story.beat.status') }}</div>
-        <v-btn-toggle v-model="form.status" mandatory density="comfortable" variant="outlined" divided class="mb-4">
-          <v-btn v-for="s in BEAT_STATUSES" :key="s" :value="s" size="small">{{ $t(`story.beatStatus.${s}`) }}</v-btn>
-        </v-btn-toggle>
+      <EditSection :title="$t('edit.storyAndPlace')" class="edit-rest">
+        <v-select v-model="form.cluster_id" :items="clusterOptions" :label="$t('story.beat.cluster')" variant="outlined" density="comfortable" hide-details />
+        <EditEntityPick v-model="form.location_id" :items="places" :label="$t('story.beat.location')" icon="mdi-map-marker" color="#4fb286" create-type="Location" />
+        <v-switch v-model="form.in_tray" :label="$t('story.tray.inTray')" color="primary" density="comfortable" hide-details class="ml-1" />
+        <v-select v-model="form.played_session_id" :items="sessionOptions" :label="$t('story.beat.playedIn')" clearable variant="outlined" density="comfortable" hide-details />
+      </EditSection>
+      <StoryLeadsTo v-if="beat" :id="beat.id" kind="beat" always class="mt-4" />
 
-        <SharedTextArea
-          v-model="form.body"
-          :label="$t('story.beat.body')"
-          :hint="$t('story.beat.bodyHint')"
-          persistent-hint
-          variant="outlined"
-          rows="5"
-          auto-grow
-          class="mb-4"
-        />
+      <!-- Fires when: the board marks it "armed" once the party is at (or near) the place -->
+      <EditFold icon="mdi-lightning-bolt" color="#e0a23c" :title="$t('story.trigger.title')" :peek="triggerPeek || $t('edit.none')" class="mt-4">
+        <EditEntityPick v-model="form.trigger_location_id" :items="places" :label="$t('story.trigger.place')" icon="mdi-map-marker" color="#4fb286" />
+        <EditEntityPick v-model="form.trigger_npc_id" :items="npcs" :label="$t('story.trigger.person')" icon="mdi-account" color="#6f9fe8" />
+        <v-text-field v-model="form.trigger_note" :label="$t('story.trigger.note')" :placeholder="$t('story.trigger.notePlaceholder')" variant="outlined" density="comfortable" hide-details class="edit-wide" />
+      </EditFold>
 
-        <v-row dense>
-          <v-col cols="12" sm="6">
-            <v-select
-              v-model="form.cluster_id"
-              :items="clusterOptions"
-              :label="$t('story.beat.cluster')"
-              variant="outlined"
-              density="comfortable"
-              hide-details
-            />
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-autocomplete
-              v-model:search="quickLocationSearch"
-              v-model="form.location_id"
-              :items="store.locations"
-              item-title="name"
-              item-value="id"
-              :label="$t('story.beat.location')"
-              prepend-inner-icon="mdi-map-marker"
-              variant="outlined"
-              density="comfortable"
-              clearable
-              hide-details
-            >
-              <template #no-data>
-                <SharedCreateFromSearch :search="quickLocationSearch" type="Location" @created="quickLocationCreated" />
-              </template>
-            </v-autocomplete>
-          </v-col>
-          <v-col cols="12">
-            <v-autocomplete
-              v-model:search="quickEntitiesSearch"
-              v-model="form.entity_ids"
-              :items="linkable"
-              item-title="name"
-              item-value="id"
-              :label="$t('story.beat.entities')"
-              multiple
-              chips
-              closable-chips
-              variant="outlined"
-              density="comfortable"
-              hide-details
-              @update:model-value="quickEntitiesSearch = ''"
-            >
-              <template #item="{ props: itemProps, item }">
-                <v-list-item v-bind="itemProps" :prepend-icon="iconFor(item.type)" :subtitle="item.type" />
-              </template>
-              <template #no-data>
-                <SharedCreateFromSearch :search="quickEntitiesSearch" type="NPC" @created="quickEntitiesCreated" />
-              </template>
-            </v-autocomplete>
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-checkbox v-model="form.in_tray" :label="$t('story.tray.inTray')" density="comfortable" hide-details />
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-select
-              v-model="form.played_session_id"
-              :items="sessionOptions"
-              :label="$t('story.beat.playedIn')"
-              variant="outlined"
-              density="comfortable"
-              clearable
-              hide-details
-            />
-          </v-col>
-        </v-row>
-        <!-- Fires when: the board marks it "armed" once the party is at (or near) the place -->
-        <div class="text-body-small text-medium-emphasis mt-4 mb-2 d-flex align-center ga-1">
-          <v-icon size="small" color="warning">mdi-lightning-bolt</v-icon>{{ $t('story.trigger.title') }}
-        </div>
-        <v-row dense>
-          <v-col cols="12" sm="6">
-            <v-autocomplete
-              v-model="form.trigger_location_id"
-              :items="store.locations"
-              item-title="name"
-              item-value="id"
-              :label="$t('story.trigger.place')"
-              prepend-inner-icon="mdi-map-marker"
-              variant="outlined"
-              density="comfortable"
-              clearable
-              hide-details
-            />
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-autocomplete
-              v-model="form.trigger_npc_id"
-              :items="npcs"
-              item-title="name"
-              item-value="id"
-              :label="$t('story.trigger.person')"
-              prepend-inner-icon="mdi-account"
-              variant="outlined"
-              density="comfortable"
-              clearable
-              hide-details
-            />
-          </v-col>
-          <v-col cols="12">
-            <v-text-field v-model="form.trigger_note" :label="$t('story.trigger.note')" :placeholder="$t('story.trigger.notePlaceholder')" variant="outlined" density="comfortable" hide-details />
-          </v-col>
-        </v-row>
-      </v-card-text>
-      <v-card-actions>
-        <v-btn v-if="beat" color="error" variant="text" prepend-icon="mdi-delete" @click="remove">{{ $t('common.delete') }}</v-btn>
+      <template #footer>
+        <v-btn v-if="beat" color="error" variant="text" prepend-icon="mdi-delete-outline" @click="remove">{{ $t('common.delete') }}</v-btn>
         <v-btn v-if="beat" variant="text" prepend-icon="mdi-archive-arrow-down-outline" @click="archive">{{ $t('story.archive.put') }}</v-btn>
         <v-spacer />
         <v-btn variant="text" @click="$emit('update:modelValue', false)">{{ $t('common.cancel') }}</v-btn>
         <v-btn color="primary" variant="flat" :disabled="!form.title.trim()" :loading="saving" @click="save">{{ $t('common.save') }}</v-btn>
-      </v-card-actions>
-    </v-card>
+      </template>
+    </EditShell>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
-import { BEAT_KINDS, BEAT_KIND_ICONS, BEAT_STATUSES, type BeatKind, type BeatStatus, type StoryBeat } from '~~/types/story'
-import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
-import { toPreviewType } from '~/stores/entityTabs'
+import { BEAT_KINDS, BEAT_KIND_COLORS, BEAT_KIND_ICONS, type BeatKind, type BeatStatus, type StoryBeat } from '~~/types/story'
 
 /** Create or edit a beat: what happens, who/what is involved, where it sits. */
 const props = defineProps<{ modelValue: boolean, beat: StoryBeat | null, defaultClusterId?: number | null }>()
@@ -160,6 +44,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 const { t } = useI18n()
 const store = useStoryBoardStore()
+const tone = useThemeTone()
 const { dockAttrs, dockOutside, dockAccept } = useDockedDialog(720)
 
 interface Form {
@@ -213,13 +98,12 @@ const clusterOptions = computed(() => [
   ...store.clusters.map(c => ({ title: c.title, value: c.id })),
 ])
 const sessionOptions = computed(() => sessions.value.map(s => ({ title: s.session_number ? `#${s.session_number} ${s.title}` : s.title, value: s.id })))
-const linkable = computed(() => store.entities)
+const kinds = computed(() => BEAT_KINDS.map(k => ({ value: k, label: t(`story.kind.${k}`), icon: BEAT_KIND_ICONS[k], color: BEAT_KIND_COLORS[k], hint: t(`story.kindHint.${k}`) })))
+const { beats: beatLooks } = useStatusLooks()
+const statuses = computed(() => beatLooks.value.map(o => ({ value: o.key as BeatStatus, label: o.label, icon: o.icon, color: o.color })))
+const places = computed(() => store.entities.filter(e => e.type === 'Location'))
+const triggerPeek = computed(() => [form.value.trigger_location_id, form.value.trigger_npc_id].map(id => store.entities.find(e => e.id === id)?.name).concat(form.value.trigger_note).filter(Boolean).join(', '))
 const npcs = computed(() => store.entities.filter(e => e.type === 'NPC'))
-
-function iconFor(type: string) {
-  const p = toPreviewType(type)
-  return p ? ENTITY_PREVIEW_CONFIG[p].icon : 'mdi-link'
-}
 
 async function save() {
   saving.value = true
@@ -244,17 +128,5 @@ async function remove() {
   if (!props.beat) return
   await store.deleteBeat(props.beat.id)
   emit('update:modelValue', false)
-}
-
-// Typed a name that matches nothing → create it right from the list
-const quickLocationSearch = ref('')
-function quickLocationCreated(e: { id: number, name: string }) {
-  form.value.location_id = e.id
-}
-
-// Typed a name that matches nothing → create it right from the list
-const quickEntitiesSearch = ref('')
-function quickEntitiesCreated(e: { id: number, name: string }) {
-  form.value.entity_ids.push(e.id)
 }
 </script>

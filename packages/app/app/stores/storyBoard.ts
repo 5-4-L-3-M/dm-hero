@@ -43,6 +43,14 @@ export const useStoryBoardStore = defineStore('storyBoard', {
     sparks(): StoryBeat[] {
       return this.beats.filter(b => b.cluster_id === null)
     },
+    /** Without a story and not played or cut: things that could happen */
+    ideas(): StoryBeat[] {
+      return this.sparks.filter(b => !b.loose && (b.status === 'idea' || b.status === 'ready'))
+    },
+    /** The same, but it already happened and still needs an answer */
+    looseEnds(): StoryBeat[] {
+      return this.sparks.filter(b => b.loose && (b.status === 'idea' || b.status === 'ready'))
+    },
     tray(): StoryBeat[] {
       return this.beats.filter(b => b.tray_order !== null).sort((a, b) => a.tray_order! - b.tray_order!)
     },
@@ -166,38 +174,13 @@ export const useStoryBoardStore = defineStore('storyBoard', {
       this.clocks.sort((a, b) => Number(a.cleared) - Number(b.cleared) || a.sort_order - b.sort_order || a.id - b.id)
     },
 
-    // --- story map -------------------------------------------------------
-    async loadMap() {
-      if (this.campaignId) this.map = await $fetch<StoryMap>('/api/story/map', { query: { campaignId: this.campaignId } })
-    },
+    // --- what leads to what (still saved as the story map's cards and arrows) -------------------------------------------------------
     async addMapNode(kind: MapNodeKind, refId: number, x: number, y: number, act: number | null = null) {
       const node = await $fetch<StoryMapNode>('/api/story/map/nodes', { method: 'POST', body: { campaignId: this.campaignId, kind, ref_id: refId, x, y, act } })
       const i = this.map.nodes.findIndex(n => n.id === node.id)
       if (i >= 0) this.map.nodes[i] = node
       else this.map.nodes.push(node)
       return node
-    },
-    async moveMapNode(id: number, x: number, y: number) {
-      const n = this.map.nodes.find(x => x.id === id)
-      if (n) Object.assign(n, { x, y })
-      await $fetch(`/api/story/map/nodes/${id}`, { method: 'PATCH', body: { x, y } })
-    },
-    async setMapNodeAct(id: number, act: number | null) {
-      const n = this.map.nodes.find(x => x.id === id)
-      if (n) n.act = act
-      await $fetch(`/api/story/map/nodes/${id}`, { method: 'PATCH', body: { act } })
-    },
-    async removeMapNode(id: number) {
-      this.map.nodes = this.map.nodes.filter(n => n.id !== id)
-      this.map.edges = this.map.edges.filter(e => e.from_node !== id && e.to_node !== id)
-      await $fetch(`/api/story/map/nodes/${id}`, { method: 'DELETE' })
-    },
-    async saveMapPositions(nodes: { id: number, x: number, y: number }[]) {
-      for (const p of nodes) {
-        const n = this.map.nodes.find(x => x.id === p.id)
-        if (n) Object.assign(n, { x: p.x, y: p.y })
-      }
-      await $fetch('/api/story/map/positions', { method: 'POST', body: { campaignId: this.campaignId, nodes } })
     },
     async addMapEdge(from: number, to: number, label: string | null = null) {
       const edge = await $fetch<StoryMapEdge>('/api/story/map/edges', { method: 'POST', body: { campaignId: this.campaignId, from_node: from, to_node: to, label } })

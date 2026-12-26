@@ -1,634 +1,206 @@
 <template>
-  <v-dialog v-model="internalShow" max-width="900" scrollable persistent>
-    <v-card class="d-flex flex-column" style="max-height: 90vh">
-      <!-- Loading State -->
-      <template v-if="loading">
-        <v-card-text class="d-flex justify-center align-center" style="min-height: 300px">
-          <v-progress-circular indeterminate color="primary" size="64" />
-        </v-card-text>
-      </template>
-
-      <!-- Content -->
-      <template v-else>
-        <v-card-title class="d-flex align-center flex-shrink-0">
-          {{ npc ? $t('npcs.edit') : $t('npcs.create') }}
-          <v-spacer />
-          <SharedPinButton v-if="npc?.id" :entity-id="npc.id" variant="icon" />
-        </v-card-title>
-
-        <v-tabs v-if="npc" v-model="activeTab" class="mb-4 flex-shrink-0" show-arrows>
-          <v-tab value="details">
-            <v-icon start> mdi-account-details </v-icon>
-            {{ $t('npcs.details') }}
-          </v-tab>
-          <v-tab value="npcRelations">
-            <v-icon start> mdi-account-multiple </v-icon>
-            {{ $t('npcs.npcRelations') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.relations }}</v-chip>
-          </v-tab>
-          <v-tab value="locations">
-            <v-icon start> mdi-map-marker </v-icon>
-            {{ $t('npcs.linkedLocations') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.locations }}</v-chip>
-          </v-tab>
-          <v-tab value="memberships">
-            <v-icon start> mdi-shield-account </v-icon>
-            {{ $t('npcs.memberships') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.memberships }}</v-chip>
-          </v-tab>
-          <v-tab value="items">
-            <v-icon start> mdi-sword </v-icon>
-            {{ $t('npcs.items') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.items }}</v-chip>
-          </v-tab>
-          <v-tab value="stats">
-            <v-icon start>mdi-clipboard-list-outline</v-icon>
-            {{ $t('entityStats.title') }}
-            <v-chip v-if="counts.hasStats" size="x-small" class="ml-2" color="primary">
-              <v-icon size="x-small">mdi-check</v-icon>
-            </v-chip>
-          </v-tab>
-          <v-tab value="notes">
-            <v-icon start> mdi-note-text </v-icon>
-            {{ $t('npcs.notes') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.notes }}</v-chip>
-          </v-tab>
-          <v-tab value="documents">
-            <v-icon start> mdi-file-document </v-icon>
-            {{ $t('documents.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.documents }}</v-chip>
-          </v-tab>
-          <v-tab value="lore">
-            <v-icon start>mdi-book-open-variant</v-icon>
-            {{ $t('npcs.badgeTooltips.lore') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.lore }}</v-chip>
-          </v-tab>
-          <v-tab value="players">
-            <v-icon start>mdi-account-star</v-icon>
-            {{ $t('players.title') }}
-            <v-chip size="x-small" class="ml-2">{{ counts.players }}</v-chip>
-          </v-tab>
-        </v-tabs>
-
-        <v-card-text class="flex-grow-1 overflow-y-auto">
-          <v-tabs-window v-if="npc" v-model="activeTab">
-            <!-- Details Tab -->
-            <v-tabs-window-item value="details">
-              <!-- Hidden file input -->
-              <input
-                ref="fileInputRef"
-                type="file"
-                accept="image/*"
-                style="display: none"
-                @change="handleImageUpload"
-              />
-
-              <!-- Image Upload Section -->
-              <EntityImageUpload
-                class="mb-4"
-                :image-url="npc?.image_url"
-                :entity-name="form.name"
-                entity-type="NPC"
-                :uploading="uploadingImage"
-                :generating="generatingImage"
-                :deleting="deletingImage"
-                :has-api-key="hasApiKey"
-                :generate-disabled="!form.name || uploadingImage || deletingImage || generatingImage || !hasApiKey || hasUnsavedImageChanges"
-                :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
-                :avatar-size="160"
-                default-icon="mdi-account"
-                @preview-image="handleImagePreview"
-                @upload="triggerImageUpload"
-                @generate="generateImage"
-                @download="downloadImage"
-                @delete="deleteImage"
-              />
-
-              <v-text-field
-                v-model="form.name"
-                :label="$t('npcs.name')"
-                :rules="[(v: string) => !!v || $t('npcs.nameRequired')]"
-                variant="outlined"
-                class="mb-1"
-              >
-                <template #append-inner>
-                  <v-btn
-                    :loading="generatingName"
-                    icon="mdi-auto-fix"
-                    variant="text"
-                    size="small"
-                    color="primary"
-                    @click="generateName"
-                  />
-                </template>
-              </v-text-field>
-
-              <NpcsNameHelp :name="form.name" :own="npc?.id" class="mb-4" @pick="form.name = $event" />
-
-              <SharedTextArea
-                v-model="form.description"
-                :label="$t('npcs.description')"
-                variant="outlined"
-                rows="4"
-                class="mb-4"
-              />
-
-              <SharedTextArea
-                v-model="form.metadata.notes"
-                :label="$t('npcs.notes')"
-                variant="outlined"
-                rows="3"
-                class="mb-4"
-              />
-
-              <!-- Race & Class -->
-              <v-row>
-                <v-col cols="12" md="6">
-                  <v-autocomplete
-                    :key="`race-${locale}`"
-                    v-model="form.metadata.race"
-                    v-model:search="raceSearch"
-                    :items="raceItems"
-                    :label="$t('npcs.race')"
-                    variant="outlined"
-                    clearable
-                    item-title="title"
-                    item-value="value"
-                  >
-                    <template #no-data>
-                      <SharedCreateFromSearch :search="raceSearch" type="races" @created="onRaceCreated" />
-                    </template>
-                  </v-autocomplete>
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-autocomplete
-                    :key="`class-${locale}`"
-                    v-model="form.metadata.class"
-                    v-model:search="classSearch"
-                    :items="classItems"
-                    :label="$t('npcs.class')"
-                    variant="outlined"
-                    clearable
-                    multiple
-                    chips
-                    item-title="title"
-                    item-value="value"
-                    @update:model-value="classSearch = ''"
-                  >
-                    <template #no-data>
-                      <SharedCreateFromSearch :search="classSearch" type="classes" @created="onClassCreated" />
-                    </template>
-                  </v-autocomplete>
-                </v-col>
-              </v-row>
-
-              <!-- Age & Gender -->
-              <v-row>
-                <v-col cols="6" md="3">
-                  <v-text-field
-                    v-model.number="form.metadata.age"
-                    :label="$t('npcs.age')"
-                    variant="outlined"
-                    type="number"
-                    min="0"
-                    clearable
-                  />
-                </v-col>
-                <v-col cols="6" md="3">
-                  <v-text-field
-                    v-model="form.metadata.age_human"
-                    :label="$t('npcs.ageHuman')"
-                    :hint="$t('npcs.ageHumanHint')"
-                    variant="outlined"
-                    clearable
-                  />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-select
-                    v-model="form.metadata.gender"
-                    :label="$t('npcs.gender')"
-                    :items="genderItems"
-                    variant="outlined"
-                    clearable
-                  />
-                </v-col>
-              </v-row>
-
-              <!-- Type & Status -->
-              <v-row>
-                <v-col cols="12" md="6">
-                  <v-select
-                    v-model="form.metadata.type"
-                    :items="npcTypes"
-                    :label="$t('npcs.type')"
-                    variant="outlined"
-                    clearable
-                    multiple
-                    chips
-                  >
-                    <template #item="{ props: itemProps, internalItem }">
-                      <v-list-item v-bind="itemProps">
-                        <template #prepend>
-                          <v-icon :icon="getNpcTypeIcon(internalItem.value)" />
-                        </template>
-                      </v-list-item>
-                    </template>
-                    <template #selection="{ internalItem }">
-                      <v-chip>
-                        <template #prepend>
-                          <v-icon :icon="getNpcTypeIcon(internalItem.value)" size="small" class="mr-1" />
-                        </template>
-                        {{ internalItem.title }}
-                      </v-chip>
-                    </template>
-                  </v-select>
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-select
-                    v-model="form.metadata.loyalty"
-                    :items="loyaltyItems"
-                    :label="$t('npcs.loyalty.label')"
-                    variant="outlined"
-                    clearable
-                  >
-                    <template #selection="{ internalItem }">
-                      <v-chip :color="NPC_LOYALTY_COLORS[internalItem.value as NpcLoyalty]" size="small">{{ internalItem.title }}</v-chip>
-                    </template>
-                    <template #item="{ props: itemProps, internalItem }">
-                      <v-list-item v-bind="itemProps">
-                        <template #prepend>
-                          <v-icon :color="NPC_LOYALTY_COLORS[internalItem.value as NpcLoyalty]">mdi-circle</v-icon>
-                        </template>
-                      </v-list-item>
-                    </template>
-                  </v-select>
-                </v-col>
-                <v-col cols="12">
-                  <SharedShipRoleField v-model:role="form.metadata.ship_role" v-model:rank="form.metadata.ship_role_rank" />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-select
-                    v-model="form.metadata.status"
-                    :items="npcStatuses"
-                    :label="$t('npcs.status')"
-                    variant="outlined"
-                    clearable
-                  >
-                    <template #item="{ props: itemProps, internalItem }">
-                      <v-list-item v-bind="itemProps">
-                        <template #prepend>
-                          <v-icon :icon="getNpcStatusIcon(internalItem.value)" :color="getNpcStatusColor(internalItem.value)" />
-                        </template>
-                      </v-list-item>
-                    </template>
-                    <template #selection="{ internalItem }">
-                      <v-chip :color="getNpcStatusColor(internalItem.value)">
-                        <template #prepend>
-                          <v-icon :icon="getNpcStatusIcon(internalItem.value)" size="small" class="mr-1" />
-                        </template>
-                        {{ internalItem.title }}
-                      </v-chip>
-                    </template>
-                  </v-select>
-                </v-col>
-              </v-row>
-
-              <!-- Current Location -->
-              <v-row class="mt-2">
-                <v-col cols="12">
-                  <LocationSelectWithMap
-                    v-model="form.location_id"
-                    :entity-id="npc?.id"
-                    entity-type="NPC"
-                    @update:map-sync="mapSyncData = $event"
-                  />
-                </v-col>
-              </v-row>
-            </v-tabs-window-item>
-
-            <!-- NPC Relations Tab -->
-            <v-tabs-window-item value="npcRelations">
-              <NpcRelationsTab
-                v-if="npc"
-                :npc-relations="npcRelations"
-                :available-npcs="availableNpcs"
-                :adding="addingRelation"
-                @add="addNpcRelation"
-                @update="updateNpcRelation"
-                @remove="removeNpcRelation"
-              />
-            </v-tabs-window-item>
-
-            <!-- Locations Tab -->
-            <v-tabs-window-item value="locations">
-              <EntityLocationsTab
-                v-if="npc"
-                :entity-id="npc.id"
-                @changed="refreshNpc"
-              />
-            </v-tabs-window-item>
-
-            <!-- Memberships Tab -->
-            <v-tabs-window-item value="memberships">
-              <NpcMembershipsTab
-                :memberships="factionMemberships"
-                :factions="availableFactions"
-                :adding="addingMembership"
-                @add="addMembership"
-                @update="updateMembership"
-                @remove="removeMembership"
-              />
-            </v-tabs-window-item>
-
-            <!-- Items Tab -->
-            <v-tabs-window-item value="items">
-              <EntityItemsTab
-                :linked-items="npcItems"
-                :available-items="availableItems"
-                :loading="addingItem"
-                :show-avatar="false"
-                :show-relation-type="true"
-                :show-quantity="true"
-                :show-equipped="true"
-                :show-rarity="true"
-                :relation-type-suggestions="npcItemRelationTypeSuggestions"
-                @add="addItem"
-                @update="updateItem"
-                @remove="removeItem"
-              />
-            </v-tabs-window-item>
-
-            <!-- Stats Tab -->
-            <v-tabs-window-item value="stats">
-              <SharedEntityStatsTab
-                v-if="npc"
-                ref="statsTabRef"
-                :entity-id="npc.id"
-                @changed="loadCounts(npc!.id)"
-              />
-            </v-tabs-window-item>
-
-            <!-- Notes Tab -->
-            <v-tabs-window-item value="notes">
-              <NpcNotesTab v-if="npc" :npc-id="npc.id" />
-            </v-tabs-window-item>
-
-            <!-- Documents Tab -->
-            <v-tabs-window-item value="documents">
-              <EntityDocuments v-if="npc" :entity-id="npc.id" @changed="refreshNpc" />
-            </v-tabs-window-item>
-
-            <!-- Lore Tab -->
-            <v-tabs-window-item value="lore">
-              <EntityLoreTab
-                v-if="npc"
-                :linked-lore="linkedLore"
-                :available-lore="availableLore"
-                :loading="loadingLore"
-                @add="addLore"
-                @remove="removeLore"
-              />
-            </v-tabs-window-item>
-
-            <!-- Players Tab -->
-            <v-tabs-window-item value="players">
-              <EntityPlayersTab
-                v-if="npc"
-                :entity-id="npc.id"
-                @changed="refreshNpc"
-              />
-            </v-tabs-window-item>
-          </v-tabs-window>
-
-          <!-- Create Form (no tabs) -->
-          <div v-if="!npc">
-            <v-text-field
-              v-model="form.name"
-              :label="$t('npcs.name')"
-              :rules="[(v: string) => !!v || $t('npcs.nameRequired')]"
-              variant="outlined"
-              class="mb-1"
-            >
-              <template #append-inner>
-                <v-btn
-                  :loading="generatingName"
-                  icon="mdi-auto-fix"
-                  variant="text"
-                  size="small"
-                  color="primary"
-                  @click="generateName"
-                />
-              </template>
-            </v-text-field>
-            <NpcsNameHelp :name="form.name" class="mb-4" @pick="form.name = $event" />
-
-            <SharedTextArea
-              v-model="form.description"
-              :label="$t('npcs.description')"
-              variant="outlined"
-              rows="4"
-              class="mb-4"
-            />
-
-            <SharedTextArea
-              v-model="form.metadata.notes"
-              :label="$t('npcs.notes')"
-              variant="outlined"
-              rows="3"
-              class="mb-4"
-            />
-
-            <!-- Race & Class -->
-            <v-row>
-              <v-col cols="12" md="6">
-                <v-autocomplete
-                  :key="`race-${locale}`"
-                  v-model="form.metadata.race"
-                  v-model:search="raceSearch"
-                  :items="raceItems"
-                  :label="$t('npcs.race')"
-                  variant="outlined"
-                  clearable
-                  item-title="title"
-                  item-value="value"
-                >
-                  <template #no-data>
-                    <SharedCreateFromSearch :search="raceSearch" type="races" @created="onRaceCreated" />
-                  </template>
-                </v-autocomplete>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-autocomplete
-                  :key="`class-${locale}`"
-                  v-model="form.metadata.class"
-                  v-model:search="classSearch"
-                  :items="classItems"
-                  :label="$t('npcs.class')"
-                  variant="outlined"
-                  clearable
-                  multiple
-                  chips
-                  item-title="title"
-                  item-value="value"
-                  @update:model-value="classSearch = ''"
-                >
-                  <template #no-data>
-                    <SharedCreateFromSearch :search="classSearch" type="classes" @created="onClassCreated" />
-                  </template>
-                </v-autocomplete>
-              </v-col>
-            </v-row>
-
-            <!-- Age & Gender -->
-            <v-row>
-              <v-col cols="6" md="3">
-                <v-text-field
-                  v-model.number="form.metadata.age"
-                  :label="$t('npcs.age')"
-                  variant="outlined"
-                  type="number"
-                  min="0"
-                  clearable
-                />
-              </v-col>
-              <v-col cols="6" md="3">
-                <v-text-field
-                  v-model="form.metadata.age_human"
-                  :label="$t('npcs.ageHuman')"
-                  :hint="$t('npcs.ageHumanHint')"
-                  variant="outlined"
-                  clearable
-                />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="form.metadata.gender"
-                  :label="$t('npcs.gender')"
-                  :items="genderItems"
-                  variant="outlined"
-                  clearable
-                />
-              </v-col>
-            </v-row>
-
-            <!-- Type & Status -->
-            <v-row>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="form.metadata.type"
-                  :items="npcTypes"
-                  :label="$t('npcs.type')"
-                  variant="outlined"
-                  clearable
-                  multiple
-                  chips
-                >
-                  <template #item="{ props: itemProps, internalItem }">
-                    <v-list-item v-bind="itemProps">
-                      <template #prepend>
-                        <v-icon :icon="getNpcTypeIcon(internalItem.value)" />
-                      </template>
-                    </v-list-item>
-                  </template>
-                  <template #selection="{ internalItem }">
-                    <v-chip>
-                      <template #prepend>
-                        <v-icon :icon="getNpcTypeIcon(internalItem.value)" size="small" class="mr-1" />
-                      </template>
-                      {{ internalItem.title }}
-                    </v-chip>
-                  </template>
-                </v-select>
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="form.metadata.loyalty"
-                  :items="loyaltyItems"
-                  :label="$t('npcs.loyalty.label')"
-                  variant="outlined"
-                  clearable
-                >
-                  <template #selection="{ internalItem }">
-                    <v-chip :color="NPC_LOYALTY_COLORS[internalItem.value as NpcLoyalty]" size="small">{{ internalItem.title }}</v-chip>
-                  </template>
-                  <template #item="{ props: itemProps, internalItem }">
-                    <v-list-item v-bind="itemProps">
-                      <template #prepend>
-                        <v-icon :color="NPC_LOYALTY_COLORS[internalItem.value as NpcLoyalty]">mdi-circle</v-icon>
-                      </template>
-                    </v-list-item>
-                  </template>
-                </v-select>
-              </v-col>
-              <v-col cols="12">
-                <SharedShipRoleField v-model:role="form.metadata.ship_role" v-model:rank="form.metadata.ship_role_rank" />
-              </v-col>
-              <v-col cols="12" md="6">
-                <v-select
-                  v-model="form.metadata.status"
-                  :items="npcStatuses"
-                  :label="$t('npcs.status')"
-                  variant="outlined"
-                  clearable
-                >
-                  <template #item="{ props: itemProps, internalItem }">
-                    <v-list-item v-bind="itemProps">
-                      <template #prepend>
-                        <v-icon :icon="getNpcStatusIcon(internalItem.value)" :color="getNpcStatusColor(internalItem.value)" />
-                      </template>
-                    </v-list-item>
-                  </template>
-                  <template #selection="{ internalItem }">
-                    <v-chip :color="getNpcStatusColor(internalItem.value)">
-                      <template #prepend>
-                        <v-icon :icon="getNpcStatusIcon(internalItem.value)" size="small" class="mr-1" />
-                      </template>
-                      {{ internalItem.title }}
-                    </v-chip>
-                  </template>
-                </v-select>
-              </v-col>
-            </v-row>
-
-            <!-- Current Location (Create mode) -->
-            <v-row class="mt-2">
-              <v-col cols="12">
-                <LocationSelectWithMap
-                  v-model="form.location_id"
-                  entity-type="NPC"
-                  @update:map-sync="mapSyncData = $event"
-                />
-              </v-col>
-            </v-row>
-          </div>
-        </v-card-text>
-
-        <v-card-actions class="flex-shrink-0">
-          <v-spacer />
-          <v-btn
-            variant="text"
-            :disabled="saving || uploadingImage || deletingImage || generatingImage"
-            @click="close"
-          >
-            {{ $t('common.cancel') }}
-          </v-btn>
-          <!-- Save button with wrapper for tooltip on disabled state -->
-          <div class="d-inline-block">
-            <v-btn
-              color="primary"
-              :disabled="!form.name || uploadingImage || deletingImage || generatingImage || hasDirtyTabs"
-              :loading="saving"
-              @click="save"
-            >
-              {{ npc ? $t('common.save') : $t('common.create') }}
-            </v-btn>
-            <v-tooltip v-if="hasDirtyTabs" activator="parent" location="top">
-              {{ $t('common.unsavedTabChanges', { tabs: dirtyTabLabels.join(', ') }) }}
-            </v-tooltip>
-          </div>
-        </v-card-actions>
-      </template>
+  <v-dialog v-model="internalShow" max-width="1060" persistent>
+    <v-card v-if="loading" class="d-flex justify-center align-center" min-height="300">
+      <v-progress-circular indeterminate color="primary" size="64" />
     </v-card>
+    <EditShell
+      v-else
+      v-model:tab="activeTab"
+      v-model:name="form.name"
+      :name-placeholder="$t('npcs.name')"
+      :sections="npc ? sections : undefined"
+      :pin-id="npc?.id"
+      @close="close"
+    >
+      <template v-if="npc" #picture>
+        <input ref="fileInputRef" type="file" accept="image/*" hidden @change="handleImageUpload" />
+        <EntityImageUpload
+          :image-url="npc.image_url"
+          :entity-name="form.name"
+          entity-type="NPC"
+          :uploading="uploadingImage"
+          :generating="generatingImage"
+          :deleting="deletingImage"
+          :has-api-key="hasApiKey"
+          :generate-disabled="!form.name || uploadingImage || deletingImage || generatingImage || !hasApiKey || hasUnsavedImageChanges"
+          :generate-disabled-reason="hasUnsavedImageChanges ? $t('common.saveChangesFirst') : ''"
+          default-icon="mdi-account"
+          @preview-image="handleImagePreview"
+          @upload="triggerImageUpload"
+          @generate="generateImage"
+          @download="downloadImage"
+          @delete="deleteImage"
+        />
+      </template>
+      <template #beside>
+        <SharedStatusPill v-model="status" :options="people" :empty="$t('npcs.status')" clearable />
+        <v-btn :loading="generatingName" icon="mdi-auto-fix" variant="text" size="small" color="primary" :aria-label="$t('names.bank')" @click="generateName" />
+        <NpcsNameHelp :name="form.name" :own="npc?.id" @pick="form.name = $event" />
+      </template>
+
+      <v-tabs-window v-model="activeTab" :touch="false">
+        <!-- Details Tab -->
+        <v-tabs-window-item value="details">
+          <div class="edit-first">
+            <SharedTextArea v-model="form.description" :label="$t('npcs.description')" variant="outlined" rows="5" auto-grow hide-details class="edit-wide" />
+          </div>
+          <EditSection icon="mdi-account-heart-outline" color="#d99a5b" :title="$t('edit.who')">
+            <v-autocomplete :key="`race-${locale}`" v-model="form.metadata.race" v-model:search="raceSearch" :items="raceItems" :label="$t('npcs.race')" variant="outlined" density="comfortable" clearable item-title="title" item-value="value" hide-details>
+              <template #no-data>
+                <SharedCreateFromSearch :search="raceSearch" type="races" @created="onRaceCreated" />
+              </template>
+            </v-autocomplete>
+            <v-autocomplete :key="`class-${locale}`" v-model="form.metadata.class" v-model:search="classSearch" :items="classItems" :label="$t('npcs.class')" variant="outlined" density="comfortable" clearable item-title="title" item-value="value" hide-details multiple chips @update:model-value="classSearch = ''">
+              <template #no-data>
+                <SharedCreateFromSearch :search="classSearch" type="classes" @created="onClassCreated" />
+              </template>
+            </v-autocomplete>
+            <v-select v-model="form.metadata.gender" :label="$t('npcs.gender')" :items="genderItems" variant="outlined" density="comfortable" clearable hide-details />
+            <v-select v-model="form.metadata.type" :items="npcTypes" :label="$t('npcs.type')" variant="outlined" density="comfortable" clearable multiple chips hide-details class="edit-wide">
+              <template #item="{ props: itemProps, internalItem }">
+                <v-list-item v-bind="itemProps">
+                  <template #prepend>
+                    <v-icon :icon="getNpcTypeIcon(internalItem.value)" />
+                  </template>
+                </v-list-item>
+              </template>
+              <template #selection="{ internalItem }">
+                <v-chip :prepend-icon="getNpcTypeIcon(internalItem.value)">{{ internalItem.title }}</v-chip>
+              </template>
+            </v-select>
+          </EditSection>
+          <EditSection icon="mdi-handshake-outline" color="#6fbf73" :title="$t('npcs.loyalty.label')">
+            <EditPick v-model="form.metadata.loyalty" :options="loyalties" :label="$t('npcs.loyalty.label')" pills clearable class="edit-wide" />
+          </EditSection>
+          <EditSection icon="mdi-map-marker" color="#4fb286" :title="$t('edit.whereNow')">
+            <LocationSelectWithMap v-model="form.location_id" :entity-id="npc?.id" entity-type="NPC" class="edit-wide" @update:map-sync="mapSyncData = $event" />
+          </EditSection>
+          <EditSection icon="mdi-dots-horizontal-circle-outline" :title="$t('edit.rest')" class="edit-rest">
+            <EditFold icon="mdi-cake-variant-outline" color="#d670a8" :title="$t('npcs.age')" :peek="agePeek || $t('edit.none')">
+              <v-text-field v-model.number="form.metadata.age" :label="$t('npcs.age')" variant="outlined" density="comfortable" type="number" min="0" hide-details />
+              <v-text-field v-model="form.metadata.age_human" :label="$t('npcs.ageHuman')" variant="outlined" density="comfortable" hide-details />
+            </EditFold>
+            <EditFold icon="mdi-sail-boat" color="#4f8fe0" :title="$t('naval.shipRole')" :peek="shipRole ? $t(`naval.roles.${shipRole}`) : $t('edit.none')">
+              <SharedShipRoleField v-model:role="form.metadata.ship_role" v-model:rank="form.metadata.ship_role_rank" class="edit-wide" />
+            </EditFold>
+            <EditFold icon="mdi-lock-outline" color="#9b7fd4" :title="$t('edit.myNotes')" :peek="form.metadata.notes || $t('edit.none')">
+              <SharedTextArea v-model="form.metadata.notes" :label="$t('npcs.notes')" variant="outlined" rows="3" auto-grow hide-details class="edit-wide" />
+            </EditFold>
+          </EditSection>
+        </v-tabs-window-item>
+
+        <template v-if="npc">
+          <!-- NPC Relations Tab -->
+          <v-tabs-window-item value="npcRelations">
+            <NpcRelationsTab
+              v-if="npc"
+              :npc-relations="npcRelations"
+              :available-npcs="availableNpcs"
+              :adding="addingRelation"
+              @add="addNpcRelation"
+              @update="updateNpcRelation"
+              @remove="removeNpcRelation"
+            />
+          </v-tabs-window-item>
+
+          <!-- Locations Tab -->
+          <v-tabs-window-item value="locations">
+            <EntityLocationsTab
+              v-if="npc"
+              :entity-id="npc.id"
+              @changed="refreshNpc"
+            />
+          </v-tabs-window-item>
+
+          <!-- Memberships Tab -->
+          <v-tabs-window-item value="memberships">
+            <NpcMembershipsTab
+              :memberships="factionMemberships"
+              :factions="availableFactions"
+              :adding="addingMembership"
+              @add="addMembership"
+              @update="updateMembership"
+              @remove="removeMembership"
+            />
+          </v-tabs-window-item>
+
+          <!-- Items Tab -->
+          <v-tabs-window-item value="items">
+            <EntityItemsTab
+              :linked-items="npcItems"
+              :available-items="availableItems"
+              :loading="addingItem"
+              :show-avatar="false"
+              :show-relation-type="true"
+              :show-quantity="true"
+              :show-equipped="true"
+              :show-rarity="true"
+              :relation-type-suggestions="npcItemRelationTypeSuggestions"
+              @add="addItem"
+              @update="updateItem"
+              @remove="removeItem"
+            />
+          </v-tabs-window-item>
+
+          <!-- Stats Tab -->
+          <v-tabs-window-item value="stats">
+            <SharedEntityStatsTab
+              v-if="npc"
+              ref="statsTabRef"
+              :entity-id="npc.id"
+              @changed="loadCounts(npc!.id)"
+            />
+          </v-tabs-window-item>
+
+          <!-- Notes Tab -->
+          <v-tabs-window-item value="notes">
+            <NpcNotesTab v-if="npc" :npc-id="npc.id" />
+          </v-tabs-window-item>
+
+          <!-- Documents Tab -->
+          <v-tabs-window-item value="documents">
+            <EntityDocuments v-if="npc" :entity-id="npc.id" @changed="refreshNpc" />
+          </v-tabs-window-item>
+
+          <!-- Lore Tab -->
+          <v-tabs-window-item value="lore">
+            <EntityLoreTab
+              v-if="npc"
+              :linked-lore="linkedLore"
+              :available-lore="availableLore"
+              :loading="loadingLore"
+              @add="addLore"
+              @remove="removeLore"
+            />
+          </v-tabs-window-item>
+
+          <!-- Players Tab -->
+          <v-tabs-window-item value="players">
+            <EntityPlayersTab
+              v-if="npc"
+              :entity-id="npc.id"
+              @changed="refreshNpc"
+            />
+          </v-tabs-window-item>
+        </template>
+      </v-tabs-window>
+
+      <template #footer>
+        <v-spacer />
+        <v-btn variant="text" :disabled="saving || uploadingImage || deletingImage || generatingImage" @click="close">
+          {{ $t('common.cancel') }}
+        </v-btn>
+        <!-- Save button with wrapper for tooltip on disabled state -->
+        <div class="d-inline-block">
+          <v-btn color="primary" variant="flat" :disabled="!form.name || uploadingImage || deletingImage || generatingImage || hasDirtyTabs" :loading="saving" @click="save">
+            {{ npc ? $t('common.save') : $t('common.create') }}
+          </v-btn>
+          <v-tooltip v-if="hasDirtyTabs" activator="parent" location="top">
+            {{ $t('common.unsavedTabChanges', { tabs: dirtyTabLabels.join(', ') }) }}
+          </v-tooltip>
+        </div>
+      </template>
+    </EditShell>
   </v-dialog>
 
   <!-- Image Preview Dialog -->
@@ -642,7 +214,7 @@
 <script setup lang="ts">
 import type { Lore } from '~~/types/lore'
 import type { NpcItem, NpcMembership } from '~~/types/npc-components'
-import { NPC_STATUSES, NPC_ITEM_RELATION_TYPES, NPC_LOYALTIES, NPC_LOYALTY_COLORS, readLoyalty, type NpcType, type NpcStatus, type NpcLoyalty, type NPC } from '~~/types/npc'
+import { NPC_ITEM_RELATION_TYPES, NPC_LOYALTIES, readLoyalty, type NpcType, type NpcStatus, type NpcLoyalty, type NPC } from '~~/types/npc'
 import { readShipRank, readShipRole } from '~~/types/ship'
 import NpcRelationsTab from './NpcRelationsTab.vue'
 import EntityLocationsTab from '../shared/EntityLocationsTab.vue'
@@ -659,7 +231,7 @@ import LocationSelectWithMap from '../shared/LocationSelectWithMap.vue'
 import { useEntitiesStore } from '~/stores/entities'
 import { useCampaignStore } from '~/stores/campaign'
 import { useSnackbarStore } from '~/stores/snackbar'
-import { getNpcTypeIcon, getNpcStatusIcon, getNpcStatusColor } from '~/utils/npc-icons'
+import { getNpcTypeIcon } from '~/utils/npc-icons'
 import { toArray } from '~/utils/array'
 
 // ============================================================================
@@ -846,12 +418,6 @@ const npcTypes = computed(() => {
     .map(l => ({ value: l.key, title: l.label })).sort((a, b) => a.title.localeCompare(b.title))
 })
 
-const npcStatuses = computed(() =>
-  NPC_STATUSES.map(status => ({
-    value: status,
-    title: t(`npcs.statuses.${status}`),
-  })).sort((a, b) => a.title.localeCompare(b.title)),
-)
 const loyaltyItems = computed(() => NPC_LOYALTIES.map(l => ({ title: t(`npcs.loyalty.${l}`), value: l })))
 
 // Available entities from store (sorted alphabetically)
@@ -1171,6 +737,26 @@ function resetForm() {
 // ============================================================================
 // Save & Close
 // ============================================================================
+const { people } = useStatusLooks()
+const status = computed({ get: () => form.value.metadata.status ?? '', set: v => (form.value.metadata.status = (v || undefined) as NpcStatus | undefined) })
+const LOYALTY_TONES: Record<NpcLoyalty, string> = { loyalist: '#e0605e', complacent: '#e0a23c', neutral: '#4f8fe0', suspicious: '#9b7fd4', dissident: '#3fa777' }
+const loyalties = computed(() => loyaltyItems.value.map(l => ({ value: l.value as NpcLoyalty | null | undefined, label: l.title, color: LOYALTY_TONES[l.value] })))
+const shipRole = computed(() => readShipRole(form.value.metadata.ship_role))
+const agePeek = computed(() => [form.value.metadata.age, form.value.metadata.age_human && `(${form.value.metadata.age_human})`].filter(Boolean).join(' '))
+
+const sections = computed(() => [
+  { key: 'details', icon: 'mdi-card-account-details-outline', label: t('npcs.details') },
+  { key: 'npcRelations', icon: 'mdi-account-multiple-outline', label: t('npcs.npcRelations'), count: counts.value.relations },
+  { key: 'locations', icon: 'mdi-map-marker-outline', label: t('npcs.linkedLocations'), count: counts.value.locations },
+  { key: 'memberships', icon: 'mdi-shield-outline', label: t('npcs.memberships'), count: counts.value.memberships },
+  { key: 'items', icon: 'mdi-sword', label: t('npcs.items'), count: counts.value.items },
+  { key: 'stats', icon: 'mdi-clipboard-list-outline', label: t('entityStats.title'), done: counts.value.hasStats },
+  { key: 'notes', icon: 'mdi-note-text-outline', label: t('npcs.notes'), count: counts.value.notes },
+  { key: 'documents', icon: 'mdi-file-document-outline', label: t('documents.title'), count: counts.value.documents },
+  { key: 'lore', icon: 'mdi-book-open-variant', label: t('npcs.badgeTooltips.lore'), count: counts.value.lore },
+  { key: 'players', icon: 'mdi-account-star-outline', label: t('players.title'), count: counts.value.players },
+])
+
 async function save() {
   if (!form.value.name) return
 

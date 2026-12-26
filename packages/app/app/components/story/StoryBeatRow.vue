@@ -9,7 +9,7 @@
     @keydown.enter="open = !open"
   >
     <v-icon class="beat-handle mr-1 mt-1 text-medium-emphasis" size="small" @click.stop>mdi-drag-vertical</v-icon>
-    <v-icon class="mr-2 mt-1" size="small" :color="statusColor">{{ BEAT_KIND_ICONS[beat.kind] }}</v-icon>
+    <StoryKind :kind="beat.kind" short :size="18" class="mr-2 mt-1" />
 
     <div class="flex-grow-1 min-w-0">
       <div class="d-flex align-center ga-1">
@@ -27,17 +27,12 @@
         <SharedFormattedText v-if="beat.body" :text="beat.body" class="text-body-small mb-1" />
         <div v-else class="text-body-small text-medium-emphasis mb-1">{{ $t('story.beat.noDetails') }}</div>
         <WorldRevealWarnings :beat-id="beat.id" />
+        <StoryLeadsTo :id="beat.id" kind="beat" />
         <div class="d-flex align-center"><SharedMark :id="beat.id" target="beat" /></div>
       </div>
       <div v-if="(!plain || open) && (beat.location_name || beat.entities.length)" class="d-flex flex-wrap ga-1 mt-1">
-        <v-chip v-if="beat.location_name" size="x-small" variant="tonal" :color="kindColor('location')" @click.stop>
-          <v-icon start size="x-small">mdi-map-marker</v-icon>
-          <SharedEntityLink :id="beat.location_id" type="Location" :name="beat.location_name" />
-        </v-chip>
-        <v-chip v-for="e in beat.entities.slice(0, open ? undefined : maxChips)" :key="e.id" size="x-small" variant="tonal" @click.stop>
-          <v-icon start size="x-small">{{ entityIcon(e.type) }}</v-icon>
-          <SharedEntityLink :id="e.id" :type="e.type" :name="e.name" />
-        </v-chip>
+        <SharedEntityLink v-if="beat.location_name" :id="beat.location_id" pill type="Location" :name="beat.location_name" />
+        <SharedEntityLink v-for="e in beat.entities.slice(0, open ? undefined : maxChips)" :id="e.id" :key="e.id" pill :type="e.type" :name="e.name" />
         <v-chip v-if="!open && beat.entities.length > maxChips" size="x-small" variant="text">+{{ beat.entities.length - maxChips }}</v-chip>
       </div>
     </div>
@@ -66,10 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { kindColor } from '~/utils/entityColors'
-import { BEAT_KIND_ICONS, isArmed, type BeatStatus, type StoryBeat } from '~~/types/story'
-import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
-import { toPreviewType } from '~/stores/entityTabs'
+import { isArmed, type BeatStatus, type StoryBeat } from '~~/types/story'
 
 /** One beat on the board: click to unfold its details, pencil to edit; linked entries open in the side panel. */
 const props = withDefaults(defineProps<{ beat: StoryBeat, maxChips?: number, /** Just the title until it's opened */ plain?: boolean }>(), { maxChips: 3 })
@@ -90,12 +82,6 @@ const triggerText = computed(() => [
   props.beat.trigger_note ?? '',
 ].filter(Boolean).join(' · '))
 const armed = computed(() => isArmed(props.beat, store.nearby))
-const statusColor = computed(() => ({ idea: undefined, ready: 'primary', played: 'success', cut: undefined })[props.beat.status])
-
-function entityIcon(type: string) {
-  const t = toPreviewType(type)
-  return t ? ENTITY_PREVIEW_CONFIG[t].icon : 'mdi-link'
-}
 </script>
 
 <style scoped>

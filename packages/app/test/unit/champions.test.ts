@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import { addWorldRow, changeWorldRow, getBigWorld } from '../../server/utils/bigWorld'
 import { setHold, setPath, setVeil } from '../../server/utils/champions'
-import { cleanLink, loudness, strongest, veilAt } from '../../types/champions'
+import { cleanLink, cleanSteps, cleanWays, loudness, strongest, veilAt } from '../../types/champions'
 import { FIRST_NAMES, echoes, echoesOf, freshNames } from '../../types/names'
 import { chordLines } from '../../types/songs'
 
@@ -22,7 +22,7 @@ describe('champions and gods', () => {
     const god = addWorldRow(db, 'gods', { campaignId: campaign, name: 'The Tide', color: 'nope', icon: '<b>' })
     setPath(db, { player_id: lyra, god_id: god, steps: [{ name: 'Lost', loud: 0 }, { name: 'Heard', loud: 1 }, { name: 'Champion', loud: 9 }], at: 2 })
     setPath(db, { player_id: lyra, covered: true })
-    expect(getBigWorld(db, campaign).paths).toEqual([{ player_id: lyra, god_id: god, covered: true, at: 2, steps: [{ name: 'Lost', loud: 0 }, { name: 'Heard', loud: 1 }, { name: 'Champion', loud: 3 }] }])
+    expect(getBigWorld(db, campaign).paths).toEqual([{ player_id: lyra, god_id: god, covered: true, at: 2, steps: [{ id: 1, name: 'Lost', loud: 0 }, { id: 2, name: 'Heard', loud: 1 }, { id: 3, name: 'Champion', loud: 3 }] }])
     expect(setPath(db, { player_id: lyra, steps: [{ name: 'Lost' }] }).at).toBe(1)
     expect(getBigWorld(db, campaign).gods[0]).toMatchObject({ color: '#d19a2a', icon: 'sparkles' })
     db.prepare('DELETE FROM gods').run()
@@ -35,9 +35,16 @@ describe('champions and gods', () => {
     const other = entity('NPC', 'Stranger', insert('INSERT INTO campaigns (name) VALUES (?)', 'Elsewhere'))
     expect(() => addWorldRow(db, 'champion_goals', { campaignId: campaign, title: 'Find the arch' })).toThrow()
     const id = addWorldRow(db, 'champion_goals', { campaignId: campaign, player_id: lyra, title: 'Find the arch', ways: [{ kind: 'dream', text: 'The river runs up', state: 'hinted' }, { kind: 'person', entity_id: other, text: 'x' }, { text: '' }] })
-    expect(getBigWorld(db, campaign).goals[0]!.ways).toEqual([{ kind: 'dream', text: 'The river runs up', state: 'hinted', entity_id: null }, { kind: 'person', text: 'x', state: 'open', entity_id: null }])
+    expect(getBigWorld(db, campaign).goals[0]!.ways).toEqual([{ kind: 'dream', text: 'The river runs up', state: 'hinted', entity_id: null, step: null }, { kind: 'person', text: 'x', state: 'open', entity_id: null, step: null }])
     changeWorldRow(db, 'champion_goals', id, { done: true })
     expect(getBigWorld(db, campaign).goals[0]).toMatchObject({ done: true, title: 'Find the arch' })
+  })
+
+  it('steps keep their number when they move, so clues stay with them', () => {
+    const steps = cleanSteps([{ name: 'Sees it' }, { name: 'Follows it' }])
+    expect(cleanSteps([...steps].reverse()).map(s => s.id)).toEqual([2, 1])
+    expect(cleanSteps([{ id: 2 }, { name: 'New' }, { id: 2 }]).map(s => s.id)).toEqual([2, 3, 4])
+    expect(cleanWays([{ text: 'Tracks', step: 2 }, { text: 'A song', step: 'x' }]).map(w => w.step)).toEqual([2, null])
   })
 
   it('holds keep their secret when only the strength changes, and 0 lets go', () => {
@@ -59,7 +66,8 @@ describe('champions and gods', () => {
     const parents = new Map<number, number | null>([[inn, town], [town, null]])
     expect(veilAt(inn, veils, parents)).toBe(2)
     expect(veilAt(null, veils, parents)).toBe(0)
-    const path = { steps: [{ name: '', loud: 1 }, { name: '', loud: 3 }], at: 1 }
+    // They're on the step after the ones that are done
+    const path = { steps: [{ id: 1, name: '', loud: 1 }, { id: 2, name: '', loud: 3 }], at: 0 }
     expect(loudness(path, 0)).toBe(1)
     expect(loudness(path, 2)).toBe(2)
     expect(loudness({ ...path, at: 2 }, 3)).toBe(3)
