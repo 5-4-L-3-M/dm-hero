@@ -72,7 +72,7 @@ export const useWorldStore = defineStore('world', {
     async changeCard(card: BoardCard, patch: Partial<BoardCard>) {
       Object.assign(card, patch)
       await $fetch(`/api/world/cards/${card.id}`, { method: 'PATCH', body: patch })
-      if ('entity_id' in patch || 'board_id' in patch) await this.reload()
+      if ('entity_id' in patch || 'image' in patch || 'board_id' in patch) await this.reload()
     },
     async removeCard(card: BoardCard) {
       const board = this.boards.find(b => b.id === card.board_id)

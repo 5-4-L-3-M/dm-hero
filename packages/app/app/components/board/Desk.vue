@@ -39,7 +39,7 @@
 
     <!-- Its own line under the board: nothing on the board is ever covered -->
     <div class="bar">
-      <BoardTools v-if="current && current.board_id !== null && !stringing" :key="current.id" v-model:editing="editing" :card="current" :board-id="boardId" @remove="remove(current)" @picture="swapPicture(current)" />
+      <BoardTools v-if="current && current.board_id !== null && !stringing" :key="current.id" v-model:editing="editing" :card="current" :board-id="boardId" @remove="remove(current)" @picture="choosePicture(current)" />
       <span v-else-if="cards.length && !stringing" class="bar__hint">{{ $t('playerBoard.pickHint') }}</span>
     </div>
 
@@ -52,14 +52,16 @@
         <div class="dock__row">
           <v-menu v-for="c in store.deck" :key="c.id" :model-value="picked === c.id" :close-on-content-click="false" location="top" @update:model-value="open => !open && picked === c.id && pick(null)">
             <template #activator="{ props: menu }">
-              <button :ref="(menu as Record<string, unknown>).ref as never" type="button" class="bare thumb" :class="[`thumb--${c.kind}`, { 'thumb--gone': drag?.id === c.id }]" :style="{ '--paper': c.color ?? '#f3ead6' }" :aria-label="cardName(c)" @pointerdown="grabThumb($event, c)">
+              <button :ref="(menu as Record<string, unknown>).ref as never" type="button" class="bare thumb" :class="[`thumb--${c.kind}`, { 'thumb--gone': drag?.id === c.id }]" :style="{ '--paper': c.color ?? '#f3ead6' }" :aria-label="cardName(c) || $t('playerBoard.noName')" @pointerdown="grabThumb($event, c)">
                 <img v-if="cardImage(c)" :src="`/uploads/${cardImage(c)}`" alt="" draggable="false" />
                 <template v-else-if="c.kind === 'money'"><v-icon size="24" color="#c08a24">mdi-hand-coin</v-icon>{{ c.amount || cardName(c) }}</template>
                 <template v-else>{{ cardName(c) || $t('playerBoard.emptyNote') }}</template>
-                <v-tooltip activator="parent" location="top" :disabled="picked === c.id">{{ cardName(c) }}</v-tooltip>
+                <v-tooltip activator="parent" location="top" :disabled="picked === c.id">
+                  <span class="peek"><img v-if="cardImage(c)" :src="`/uploads/${cardImage(c)}`" alt="" />{{ cardName(c) || c.amount || $t(c.kind === 'note' ? 'playerBoard.emptyNote' : 'playerBoard.noName') }}</span>
+                </v-tooltip>
               </button>
             </template>
-            <BoardTools v-model:editing="editing" :card="c" :board-id="boardId" @remove="remove(c)" @picture="swapPicture(c)" />
+            <BoardTools v-model:editing="editing" :card="c" :board-id="boardId" @remove="remove(c)" @picture="choosePicture(c)" />
           </v-menu>
           <button type="button" class="bare thumb thumb--add" :aria-label="$t('playerBoard.find.title')" @click="$emit('find')"><v-icon size="26">mdi-plus</v-icon></button>
         </div>
@@ -70,12 +72,14 @@
     <Teleport to="body">
       <div v-if="ghost" class="ghost" :style="{ left: `${ghost.x}px`, top: `${ghost.y}px` }"><img v-if="ghost.image" :src="`/uploads/${ghost.image}`" alt="" /><span v-else>{{ ghost.name }}</span></div>
     </Teleport>
+    <BoardPicker v-model="picking" :title="pickTitle" :campaign-id="store.campaignId" @pick="picturePicked" />
     <input ref="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden @change="chosen" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { cardImage, cardName, cardTop, NOTE_COLORS, stringPath, type PlayerCard } from '~~/types/player-board'
+import { cardImage, cardName, cardTop, nameOfFile, NOTE_COLORS, stringPath, type PlayerCard } from '~~/types/player-board'
+import type { PickedPicture } from './Picker.vue'
 import { BOARD_RIM } from '~~/types/player-board-look'
 
 const props = defineProps<{ boardId: number | null }>()
@@ -277,20 +281,29 @@ async function make(card: Partial<PlayerCard>, open = true) {
     editing.value = open
   }))
 }
-const fileInput = ref<HTMLInputElement | null>(null)
-let swapping: PlayerCard | null = null
-function swapPicture(c: PlayerCard | null) {
-  swapping = c
-  fileInput.value?.click()
+/** Whose picture goes on it: for a new poster, or for a card that's there already */
+const picking = ref(false)
+const pickFor = ref<PlayerCard | 'wanted' | 'missing'>('wanted')
+const pickTitle = computed(() => t(`playerBoard.picker.${typeof pickFor.value === 'string' ? pickFor.value : 'other'}`))
+function choosePicture(what: typeof pickFor.value) {
+  pickFor.value = what
+  picking.value = true
 }
+function picturePicked(p: PickedPicture) {
+  const what = pickFor.value
+  if (typeof what === 'string') make({ kind: what, ...(p.entity_id ? { entity_id: p.entity_id } : { image: p.image }) })
+  // A card about nobody yet is about them from now on
+  else if (p.entity_id && !what.entity_id) run(store.changeCard(what.id, { entity_id: p.entity_id, image: null }))
+  else if (p.image) run(store.changeCard(what.id, { image: p.entity_id === what.entity_id ? null : p.image }))
+  else run(store.changeCard(what.id, { image: null, ...(what.entity_image ? { show_picture: false } : {}) }))
+}
+const fileInput = ref<HTMLInputElement | null>(null)
 async function chosen(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
   const image = file && await upload(file)
-  if (!image) return
-  if (swapping) run(store.changeCard(swapping.id, { image }))
-  else make({ kind: 'photo', image }, false)
+  if (image) make({ kind: 'photo', image, title: nameOfFile(file!.name) }, false)
 }
 async function dropFile(e: DragEvent) {
   const file = [...(e.dataTransfer?.files ?? [])].find(f => f.type.startsWith('image/'))
@@ -299,10 +312,10 @@ async function dropFile(e: DragEvent) {
 }
 const kit = [
   { key: 'note', icon: 'mdi-note', color: '#f1d873', run: () => make({ kind: 'note', color: NOTE_COLORS[0] }) },
-  { key: 'photo', icon: 'mdi-image', color: '#7fb9d6', run: () => swapPicture(null) },
+  { key: 'photo', icon: 'mdi-image', color: '#7fb9d6', run: () => fileInput.value?.click() },
   { key: 'money', icon: 'mdi-hand-coin', color: '#e5b23c', run: () => make({ kind: 'money', title: t('playerBoard.reward') }) },
-  { key: 'wanted', icon: 'mdi-account-alert', color: '#c99a5b', run: () => make({ kind: 'wanted' }) },
-  { key: 'missing', icon: 'mdi-account-search', color: '#8fb4c9', run: () => make({ kind: 'missing' }) },
+  { key: 'wanted', icon: 'mdi-account-alert', color: '#c99a5b', run: () => choosePicture('wanted') },
+  { key: 'missing', icon: 'mdi-account-search', color: '#8fb4c9', run: () => choosePicture('missing') },
   { key: 'string', icon: 'mdi-vector-line', color: '#d9564a', run: () => {
     pick(null)
     stringing.value = !stringing.value
@@ -311,6 +324,22 @@ const kit = [
 </script>
 
 <style scoped>
+.peek {
+  display: grid;
+  gap: 6px;
+  max-width: 240px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.peek img {
+  display: block;
+  max-width: 240px;
+  max-height: 200px;
+  margin: 0 auto;
+  border-radius: 8px;
+}
 .frame {
   /* Never taller than the window: the tools stay in reach */
   width: min(100%, max(340px, 100vh - 380px) * var(--ratio) + 20px);

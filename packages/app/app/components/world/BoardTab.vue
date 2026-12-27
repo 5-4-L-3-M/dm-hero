@@ -22,7 +22,7 @@
           <v-btn size="small" variant="text" color="error" prepend-icon="mdi-delete-outline" @click="removing = true">{{ $t('bigWorld.board.remove') }}</v-btn>
         </v-card>
       </v-menu>
-      <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="edit(null)">{{ $t('bigWorld.board.addCard') }}</v-btn>
+      <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-plus" @click="add">{{ $t('bigWorld.board.addCard') }}</v-btn>
     </div>
 
     <draggable :model-value="board.cards" item-key="id" :animation="160" class="pins" @update:model-value="(list: BoardCard[]) => store.orderCards(board, list)">
@@ -30,7 +30,7 @@
         <QuestsPoster :title="c.title" :text="plain(c.body)" :color="board.color" :icon="board.icon" :image="c.image_url" :reward="c.reward" :status="c.state" :statuses="states" :dim="c.state === 'done'" @open="reading = c" @status="store.changeCard(c, { state: $event as CardState })" />
       </template>
     </draggable>
-    <button v-if="!board.cards.length" type="button" class="bare empty" @click="edit(null)"><v-icon size="40" class="mb-2">{{ board.icon }}</v-icon><br />{{ $t('bigWorld.board.empty') }}</button>
+    <button v-if="!board.cards.length" type="button" class="bare empty" @click="add"><v-icon size="40" class="mb-2">{{ board.icon }}</v-icon><br />{{ $t('bigWorld.board.empty') }}</button>
 
     <!-- To read; the pencil turns it into the form -->
     <v-dialog :model-value="!!reading" max-width="520" scrollable @update:model-value="reading = null">
@@ -55,9 +55,17 @@
     <v-dialog v-model="open" max-width="520">
       <v-card :title="editing ? $t('common.edit') : $t('bigWorld.board.addCard')">
         <v-card-text>
-          <v-text-field v-model="form.title" :label="$t('bigWorld.board.cardTitle')" variant="outlined" density="comfortable" autofocus class="mb-3" hide-details />
+          <div class="d-flex ga-4 mb-3">
+            <button type="button" class="bare pic" :aria-label="$t('playerBoard.changePicture')" @click="picking = true">
+              <img v-if="picture" :src="`/uploads/${picture}`" alt="" /><v-icon v-else size="34">mdi-image-plus</v-icon>
+              <span class="pic__swap"><v-icon size="16">mdi-pencil</v-icon></span>
+            </button>
+            <div class="flex-grow-1">
+              <v-text-field v-model="form.title" :label="$t('bigWorld.board.cardTitle')" variant="outlined" density="comfortable" autofocus class="mb-3" hide-details />
+              <v-text-field v-model="form.reward" :label="$t('bigWorld.board.reward')" prepend-inner-icon="mdi-treasure-chest" variant="outlined" density="comfortable" hide-details />
+            </div>
+          </div>
           <SharedTextArea v-model="form.body" :label="$t('bigWorld.board.cardText')" variant="outlined" auto-grow rows="3" hide-details class="mb-3" />
-          <v-text-field v-model="form.reward" :label="$t('bigWorld.board.reward')" prepend-inner-icon="mdi-treasure-chest" variant="outlined" density="comfortable" hide-details class="mb-3" />
           <v-autocomplete v-model="form.entity_id" :items="story.entities" item-title="name" item-value="id" :label="$t('bigWorld.board.about')" :hint="$t('bigWorld.board.aboutHint')" persistent-hint clearable variant="outlined" density="comfortable" />
         </v-card-text>
         <v-card-actions>
@@ -68,6 +76,7 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+    <BoardPicker v-model="picking" :title="$t('playerBoard.picker.other')" :campaign-id="store.campaignId" @pick="picked" />
     <v-dialog v-model="removing" max-width="400">
       <v-card :title="$t('bigWorld.board.remove')" :text="$t('bigWorld.board.removeText', { name: board.name, n: board.cards.length })">
         <v-card-actions>
@@ -83,6 +92,7 @@
 <script setup lang="ts">
 import draggable from 'vuedraggable'
 import { BOX_COLORS } from '~/utils/tonight'
+import type { PickedPicture } from '~/components/board/Picker.vue'
 import { CARD_STATES, type Board, type BoardCard, type CardState } from '~~/types/bigWorld'
 
 /** One of the DM's own boards (wanted, missing, jobs): cards to drag, and a switch that lets the stream show it */
@@ -117,11 +127,25 @@ function rename(e: Event) {
 
 const open = ref(false)
 const editing = ref<BoardCard | null>(null)
-const form = ref({ title: '', body: '', reward: '', entity_id: null as number | null })
+const form = ref({ title: '', body: '', reward: '', entity_id: null as number | null, image: null as string | null })
 function edit(c: BoardCard | null) {
   reading.value = null
   editing.value = c
-  form.value = { title: c?.title ?? '', body: c?.body ?? '', reward: c?.reward ?? '', entity_id: c?.entity_id ?? null }
+  form.value = { title: c?.title ?? '', body: c?.body ?? '', reward: c?.reward ?? '', entity_id: c?.entity_id ?? null, image: c?.image ?? null }
+  open.value = true
+}
+const picture = computed(() => form.value.image ?? (form.value.entity_id ? story.entityById(form.value.entity_id)?.image_url ?? null : null))
+/** A new card starts with whose picture is on it */
+const picking = ref(false)
+function add() {
+  edit(null)
+  open.value = false
+  picking.value = true
+}
+function picked(p: PickedPicture) {
+  form.value.entity_id = p.entity_id ?? (p.image ? form.value.entity_id : null)
+  form.value.image = p.entity_id ? null : p.image
+  if (!form.value.title.trim()) form.value.title = p.name
   open.value = true
 }
 async function save() {
@@ -175,6 +199,38 @@ async function removeBoard() {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 22px 18px;
+}
+.pic {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 112px;
+  height: 112px;
+  background: rgba(var(--v-theme-on-surface), 0.07);
+  border-radius: 12px;
+  place-items: center;
+}
+.pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  border-radius: inherit;
+}
+.pic:hover {
+  box-shadow: 0 0 0 3px rgb(var(--v-theme-primary));
+}
+.pic__swap {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  place-items: center;
 }
 .pin__reward {
   display: flex;

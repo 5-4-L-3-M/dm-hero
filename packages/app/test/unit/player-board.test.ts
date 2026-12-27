@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import { addPlayerBoard, addPlayerCard, addString, backdrop, changePlayerBoard, changePlayerCard, changeString, findForBoard, getPlayerBoards, removePlayerBoard, setFrame, setLiveBoard, shownBoard, shownPicture } from '../../server/utils/playerBoards'
 import { addWorldRow, changeWorldRow } from '../../server/utils/bigWorld'
-import { cardTop, freeSpot, isMoney } from '../../types/player-board'
+import { cardTop, freeSpot, isMoney, nameOfFile } from '../../types/player-board'
 
 // What players see where the map is: only what was switched on, and nothing that gives the rest away
 let db: Database.Database
@@ -110,6 +110,15 @@ describe('posters and the shape of the board', () => {
     expect(changePlayerCard(db, card.id, { kind: 'note' }).kind).toBe('photo')
   })
 
+  it('a blank poster can become someone\'s, without giving their name away', () => {
+    const card = addPlayerCard(db, campaign, { kind: 'missing', board_id: board, show_name: true, show_info: true })
+    expect(seen().cards[0]).toMatchObject({ picture: null, name: '' })
+    expect(changePlayerCard(db, card.id, { entity_id: baker, image: null })).toMatchObject({ entity_name: 'Marta Quill', entity_image: 'marta-quill.png', show_name: false, show_info: false })
+    expect(seen().cards[0]!.picture).toContain(`card=${card.id}`)
+    expect(JSON.stringify(seen())).not.toContain('Marta')
+    expect(() => changePlayerCard(db, card.id, { entity_id: 99999 })).toThrow()
+  })
+
   it('takes the shape OBS reports, and keeps every pin on the board', () => {
     expect(seen().ratio).toBeCloseTo(16 / 9)
     setFrame(db, campaign, 1286 / 950)
@@ -179,6 +188,12 @@ describe('adding anything', () => {
     expect(findForBoard(db, campaign, 'bell', 'money')[0]).toMatchObject({ name: '100 gp', card: { kind: 'money', amount: '100 gp' } })
     expect(findForBoard(db, campaign, '50 gp', null)[0]).toMatchObject({ key: 'typed', kind: 'money' })
     expect(findForBoard(db, campaign, '', 'person').map(f => f.name)).toEqual(['Marta Quill'])
+  })
+
+  it('names a picture after its file, unless the name says nothing', () => {
+    expect(nameOfFile('old-stone_bridge (2).png')).toBe('Old stone bridge')
+    expect(nameOfFile('Größer Turm.jpg')).toBe('Größer Turm')
+    for (const f of ['IMG_2231.jpg', 'image.png', 'Screenshot 2026-01-02.png', 'Gemini_Generated_Image_ab12cd34.png', 'a19273cf-4fb8-4e20-8a5a-4211a12bac8d.jpg', '1234.png']) expect(nameOfFile(f)).toBeNull()
   })
 
   it('knows money when it sees it', () => {

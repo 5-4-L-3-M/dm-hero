@@ -28,6 +28,9 @@ export interface BoardCard {
   entity_id: number | null
   entity_name: string | null
   entity_type: string | null
+  /** Its own picture, instead of the entry's */
+  image: string | null
+  /** What shows: its own, else the entry's */
   image_url: string | null
   sort_order: number
 }
