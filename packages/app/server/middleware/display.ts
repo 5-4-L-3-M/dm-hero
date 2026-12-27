@@ -334,7 +334,7 @@ const LOG_PAGE = /* html */ `<!DOCTYPE html>
   #idle { font-size: 15px; opacity: .65; }
   body.world #head { display: none; }
   body.world #list { position: relative; -webkit-mask-image: none; mask-image: none; }
-  body.world #wrap { padding: 0; border-color: transparent; background: radial-gradient(120% 110% at 50% 0, rgba(43,36,48,calc(var(--bg) + .35)) 0, rgba(23,19,29,calc(var(--bg) + .35)) 55%, rgba(12,10,17,calc(var(--bg) + .35)) 100%); }
+  body.world #wrap { padding: 0; border-color: transparent; }
 ${WORLD_CSS}
   #wrap { transition: opacity .4s ease; }
   body.idle-hide.idle #wrap { opacity: 0; }
@@ -402,7 +402,7 @@ const WORLD_PAGE = /* html */ `<!DOCTYPE html>
   :root { --bg: 0.6; }
   html, body { margin: 0; height: 100%; background: transparent; color: #fff; overflow: hidden; }
   /* Fills the OBS source and keeps its shape (4:3 fits best). ?layout=row is one line */
-  #wrap { position: relative; box-sizing: border-box; height: 100%; border-radius: 16px; background: radial-gradient(120% 110% at 50% 0, rgba(43,36,48,calc(var(--bg) + .35)) 0, rgba(23,19,29,calc(var(--bg) + .35)) 55%, rgba(12,10,17,calc(var(--bg) + .35)) 100%); }
+  #wrap { position: relative; box-sizing: border-box; height: 100%; border-radius: 16px; background: rgba(12, 12, 20, var(--bg)); }
   #wrap:empty { display: none; }
   body.row #wrap { display: inline-block; height: auto; padding: 12px 22px; }
 ${WORLD_CSS}
