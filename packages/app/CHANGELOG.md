@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.58.1
+
+### Patch Changes
+
+- **Turn order on stream**: conditions are small round dots with their symbols, right on the picture, so the frame in OBS no longer cuts them off. More than four: the worst three show and the last dot counts the rest.
+
 ## 1.58.0
 
 ### Minor Changes
