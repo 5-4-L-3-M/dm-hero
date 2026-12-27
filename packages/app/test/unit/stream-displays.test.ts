@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
-import { displayWorld, moonPhase } from '../../server/utils/displayWorld'
+import { dayStep, displayWorld, moonPhase } from '../../server/utils/displayWorld'
 import { getPartyStatus, keepPartyStatusFromEncounter, setPartyStatus } from '../../server/utils/partyStatus'
 
 // OBS overlays between and during fights: "Where & when", the party strip, the Party card's HP/conditions
@@ -62,6 +62,13 @@ describe('where & when', () => {
   it('splits a cycle like the calendar page', () => {
     const moon = { cycle_days: 8, full_moon_duration: 1, new_moon_duration: 1 }
     expect([0, 1, 4, 7].map(d => moonPhase(d, moon))).toEqual(['new', 'waxingCrescent', 'full', 'waningCrescent'])
+  })
+
+  it('knows where on the arc the time of day is, with the night on its own', () => {
+    expect(dayStep('dawn')).toMatchObject({ night: false, at: 0 })
+    const { at, stops } = dayStep('midday')
+    expect(at).toBe((stops - 1) / 2)
+    expect(dayStep('night')).toEqual({ night: true, at: 0, stops: 1 })
   })
 
   it('works with no calendar set up', () => {

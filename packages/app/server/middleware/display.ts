@@ -1,3 +1,4 @@
+import { WORLD_CSS, WORLD_JS } from '../utils/worldCard'
 import { createReadStream, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { getDb } from '../utils/db'
@@ -310,50 +311,6 @@ ${DOTS_JS}
 </body>
 </html>`
 
-/** "Where & when" card, shared by the log page (between fights) and /display/world */
-const WORLD_CSS = `
-  .w-place { font-size: 34px; font-weight: 800; line-height: 1.1; text-shadow: 0 1px 4px #000; }
-  .w-parent { font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; opacity: .65; margin-top: 4px; }
-  .w-now { display: flex; gap: 10px; flex-wrap: wrap; }
-  .w-tile { display: flex; align-items: center; gap: 12px; padding: 8px 18px 8px 8px; border-radius: 14px; background: color-mix(in srgb, var(--tile) 32%, rgba(12,12,20,.55)); text-shadow: 0 1px 3px #000; }
-  .w-tile svg { flex: none; width: 74px; height: 53px; }
-  .w-tile b { display: block; font-size: 22px; line-height: 1.15; }
-  .w-tile .s { font-size: 16px; opacity: .75; }
-  .w-row { display: flex; align-items: center; gap: 10px; font-size: 20px; line-height: 1.3; text-shadow: 0 1px 3px #000; }
-  .w-row .i { width: 28px; text-align: center; font-size: 22px; flex-shrink: 0; }
-  .w-row .s { opacity: .65; font-size: 16px; }
-  .w-gap { height: 8px; }
-`
-
-const WORLD_JS = `
-  const MOON = { new: ['🌑', 'New'], waxingCrescent: ['🌒', 'Waxing crescent'], firstQuarter: ['🌓', 'First quarter'], waxingGibbous: ['🌔', 'Waxing gibbous'], full: ['🌕', 'Full'], waningGibbous: ['🌖', 'Waning gibbous'], lastQuarter: ['🌗', 'Last quarter'], waningCrescent: ['🌘', 'Waning crescent'] }
-  // The same little sky the app draws; its art comes with the data
-  const sky = l => '<svg viewBox="0 0 64 46"><clipPath id="c' + l.key + '"><rect width="64" height="46" rx="8"/></clipPath><g clip-path="url(#c' + l.key + ')"><rect width="64" height="46" fill="' + l.color + '"/>' + l.paint + '<g fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + l.lines + '</g></g></svg>'
-  function worldHtml(w, fahrenheit) {
-    const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-    let h = ''
-    if (w.place) h += '<div class="w-place">' + e(w.place.name) + '</div>' + (w.place.parent ? '<div class="w-parent">' + e(w.place.parent) + '</div>' : '')
-    if (w.place) h += '<div class="w-gap"></div>'
-    let tiles = ''
-    if (w.timeLook) tiles += '<div class="w-tile" style="--tile:' + w.timeLook.color + '">' + sky(w.timeLook) + '<b>' + e(w.timeLook.name) + '</b></div>'
-    if (w.weather) {
-      const l = w.weather.look
-      const t = w.weather.temperature == null ? '' : '<span class="s">' + Math.round(fahrenheit ? w.weather.temperature * 9 / 5 + 32 : w.weather.temperature) + (fahrenheit ? '°F' : '°C') + '</span>'
-      tiles += '<div class="w-tile" style="--tile:' + l.color + '">' + sky(l) + '<span><b>' + e(l.name) + '</b>' + t + '</span></div>'
-    }
-    if (tiles) h += '<div class="w-now">' + tiles + '</div><div class="w-gap"></div>'
-    if (w.date) {
-      const d = w.date
-      h += '<div class="w-row"><span class="i">📅</span><span>' + (d.weekday ? e(d.weekday) + ', ' : '') + d.day + ' ' + e(d.month) + ' <span class="s">' + d.year + (d.era ? ' ' + e(d.era) : '') + '</span></span></div>'
-    }
-    for (const m of w.moons || []) {
-      const [icon, label] = MOON[m.phase] || MOON.new
-      h += '<div class="w-row"><span class="i">' + icon + '</span><span>' + e(m.name) + ' <span class="s">' + label + '</span></span></div>'
-    }
-    return h || '<div id="idle">No fight running</div>'
-  }
-`
-
 const LOG_PAGE = /* html */ `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -375,7 +332,9 @@ const LOG_PAGE = /* html */ `<!DOCTYPE html>
   .d { flex-shrink: 0; width: 9px; height: 9px; border-radius: 5px; transform: translateY(-1px); }
   .a { font-weight: 800; }
   #idle { font-size: 15px; opacity: .65; }
-  body.world #list { -webkit-mask-image: none; mask-image: none; }
+  body.world #head { display: none; }
+  body.world #list { position: relative; -webkit-mask-image: none; mask-image: none; }
+  body.world #wrap { padding: 0; border-color: transparent; }
 ${WORLD_CSS}
   #wrap { transition: opacity .4s ease; }
   body.idle-hide.idle #wrap { opacity: 0; }
@@ -405,13 +364,18 @@ ${WORLD_JS}
       last = key
       const list = document.getElementById('list'), round = document.getElementById('round'), title = document.getElementById('title')
       document.body.classList.toggle('idle', !d.active)
-      document.body.classList.toggle('world', !d.active && !!d.world)
       if (!d.active) {
         round.textContent = ''
-        title.textContent = d.world ? 'Where & when' : 'Fight log'
-        list.innerHTML = d.world ? worldHtml(d.world, fahrenheit) : '<div id="idle">No fight running</div>'
+        title.textContent = 'Fight log'
+        const card = d.world ? worldHtml(d.world, fahrenheit) : ''
+        document.body.classList.toggle('world', !!card)
+        list.toggleAttribute('data-world', !!card)
+        list.innerHTML = card || '<div id="idle">No fight running</div>'
+        fitWorld(list)
         return
       }
+      document.body.classList.remove('world')
+      list.removeAttribute('data-world')
       title.textContent = 'Fight log'
       round.textContent = 'Round ' + d.round
       if (!d.entries.length) { list.innerHTML = '<div id="idle">Waiting for the first move…</div>'; return }
@@ -436,17 +400,16 @@ const WORLD_PAGE = /* html */ `<!DOCTYPE html>
 <title>Where &amp; when</title>
 <style>
   :root { --bg: 0.6; }
-  html, body { margin: 0; background: transparent; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; overflow: hidden; }
-  #wrap { display: inline-flex; flex-direction: column; gap: 6px; padding: 14px 18px; background: rgba(12, 12, 20, var(--bg)); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  html, body { margin: 0; height: 100%; background: transparent; color: #fff; overflow: hidden; }
+  /* Fills the OBS source and keeps its shape (4:3 fits best). ?layout=row is one line */
+  #wrap { position: relative; box-sizing: border-box; height: 100%; border-radius: 16px; background: rgba(12, 12, 20, var(--bg)); }
   #wrap:empty { display: none; }
-  body.row #wrap { flex-direction: row; align-items: center; gap: 22px; }
-  body.row .w-gap, body.row .w-parent { display: none; }
-  #idle { display: none; }
+  body.row #wrap { display: inline-block; height: auto; padding: 12px 22px; }
 ${WORLD_CSS}
 </style>
 </head>
 <body>
-<div id="wrap"></div>
+<div id="wrap" data-world></div>
 <script>
   const params = new URLSearchParams(location.search)
   const q = new URLSearchParams()
@@ -462,9 +425,9 @@ ${WORLD_JS}
       const key = JSON.stringify(d)
       if (key === last) return
       last = key
-      const html = worldHtml(d, fahrenheit)
       const wrap = document.getElementById('wrap')
-      wrap.innerHTML = html.includes('id="idle"') ? '' : html
+      wrap.innerHTML = worldHtml(d, fahrenheit, document.body.classList.contains('row'))
+      fitWorld(wrap)
     } catch (e) { /* app closed or restarting: keep the last view */ }
   }
   tick()

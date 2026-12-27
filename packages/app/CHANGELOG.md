@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.59.0
+
+### Minor Changes
+
+- **Where & when on stream, drawn new**: the sun travels along an arc over the place's name as the day goes on, and at night it's the moon with a few stars. Weather, date with the year, and the moon in its real phase sit below, in gold lettering. It fills the OBS source at any size, and long names get smaller instead of cut off.
+
 ## 1.58.1
 
 ### Patch Changes

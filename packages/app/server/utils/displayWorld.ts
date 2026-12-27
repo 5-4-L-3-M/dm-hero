@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import { todaysWeather } from './share/info'
-import { isTimeOfDay, type TimeOfDay } from '../../types/time-of-day'
+import { isTimeOfDay, timesOfDay, type TimeOfDay } from '../../types/time-of-day'
 import { isWeatherType } from '../../types/weather'
 import { lookFor, NEW_LOOK, type LookGroup } from '../../types/looks'
 import { skyArt } from '../../types/skies'
@@ -19,10 +19,22 @@ export interface DisplayWorld {
   date: { day: number, month: string, year: number, weekday: string | null, era: string | null } | null
   /** Set on the party bar; null = not shown */
   time: TimeOfDay | null
-  timeLook: SkyLook | null
+  timeLook: (SkyLook & DayStep) | null
   /** Nothing rolled for today → null. Temperature is in °C, as stored */
   weather: { type: string, temperature: number | null, look: SkyLook } | null
   moons: Array<{ name: string, phase: MoonPhase }>
+}
+
+/** Where on the arc the sun is: which of the day's stops. At night it's the moon, on an arc of its own */
+export interface DayStep { night: boolean, at: number, stops: number }
+export function dayStep(time: string): DayStep {
+  const dark = (l: { key: string, sky?: string }) => l.key === 'night' || ['night', 'bloodMoon', 'eclipse'].includes(l.sky ?? '')
+  const now = lookFor('times', time)
+  const night = !!now && dark(now)
+  const all = timesOfDay().filter(l => dark(l) === night)
+  // One that's been hidden since still counts as being on now
+  if (now && !all.some(l => l.key === time)) return { night, at: 0, stops: 1 }
+  return { night, at: Math.max(0, all.findIndex(l => l.key === time)), stops: Math.max(1, all.length) }
 }
 
 /** Name, color and drawing, ready for a page without the app's code */
@@ -78,7 +90,7 @@ export function displayWorld(db: Database.Database, askedCampaign: number | null
   const months = db.prepare('SELECT name, days FROM calendar_months WHERE campaign_id = ? ORDER BY sort_order').all(campaign) as Array<{ name: string, days: number }>
   if (cfg && isTimeOfDay(cfg.time_of_day)) {
     out.time = cfg.time_of_day
-    out.timeLook = skyLook('times', cfg.time_of_day)
+    out.timeLook = { ...skyLook('times', cfg.time_of_day), ...dayStep(cfg.time_of_day) }
   }
   if (!cfg || !months.length) return out
 
