@@ -132,7 +132,10 @@ describe('story board API', () => {
     // Settings
     await story('PATCH', 'settings', { campaignId, color_by: 'region', party_location_id: harbor })
     b = await board()
-    expect(b.settings).toEqual({ color_by: 'region', party_location_id: harbor, group_by: 'storyline', compact: false, acts: null, rep_consequences: true, rep_rumors: true, palette: { custom: [], hidden: [] } })
+    expect(b.settings).toEqual({ color_by: 'region', party_location_id: harbor, group_by: 'storyline', compact: false, acts: null, rep_consequences: true, rep_rumors: true, palette: { custom: [], hidden: [] }, cast: { add: [], off: [] } })
+    await story('PATCH', 'settings', { campaignId, cast: { add: [{ id: 7, scenes: [1, 'x'] }, { id: 'no' }], off: null } })
+    await story('PATCH', 'settings', { campaignId, compact: false })
+    expect((await board()).settings.cast).toEqual({ add: [{ id: 7, scenes: [1] }], off: [] })
     await story('PATCH', 'settings', { campaignId, acts: [' Prologue ', '', 'The Spire'] })
     expect((await board()).settings.acts).toEqual(['Prologue', 'The Spire'])
     await story('PATCH', 'settings', { campaignId, acts: [] })

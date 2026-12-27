@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3'
 import {
-  BEAT_KINDS, BEAT_STATUSES, COLOR_BY, GROUP_BY, QUEST_IMPORTANCE, QUEST_INVOLVED_RELATION, oneOf, readQuestMetadata,
+  BEAT_KINDS, BEAT_STATUSES, COLOR_BY, GROUP_BY, QUEST_IMPORTANCE, QUEST_INVOLVED_RELATION, oneOf, readQuestMetadata, cleanCast,
   MAP_NODE_KINDS, STORY_COLOR_COUNT, cleanHex, cleanMoves,
   type FactionAgenda, type StoryClock, type LinkedEntity, type MapNodeKind, type StoryMap, type StoryMapEdge, type StoryMapNode, type Quest, type Questline, type StoryBeat, type StoryBoard, type StoryCluster, type StoryLine,
 } from '../../types/story'
@@ -69,7 +69,7 @@ export function setBeatEntities(db: Database.Database, campaignId: number, beatI
 }
 
 export function getSettings(db: Database.Database, campaignId: number): StoryBoard['settings'] {
-  const row = db.prepare('SELECT color_by, party_location_id, group_by, compact, acts, rep_consequences, rep_rumors, palette FROM story_board_settings WHERE campaign_id = ?').get(campaignId) as { color_by: string, party_location_id: number | null, group_by: string, compact: number, acts: string | null, rep_consequences: number, rep_rumors: number, palette: string | null } | undefined
+  const row = db.prepare('SELECT color_by, party_location_id, group_by, compact, acts, rep_consequences, rep_rumors, palette, session_cast FROM story_board_settings WHERE campaign_id = ?').get(campaignId) as { color_by: string, party_location_id: number | null, group_by: string, compact: number, acts: string | null, rep_consequences: number, rep_rumors: number, palette: string | null, session_cast: string | null } | undefined
   let acts: string[] | null = null
   try {
     const parsed = row?.acts ? JSON.parse(row.acts) : null
@@ -86,8 +86,16 @@ export function getSettings(db: Database.Database, campaignId: number): StoryBoa
   catch {
     // keep the default palette
   }
+  let cast = cleanCast(null)
+  try {
+    cast = cleanCast(row?.session_cast ? JSON.parse(row.session_cast) : null)
+  }
+  catch {
+    // nobody added or taken off
+  }
   return {
     acts,
+    cast,
     palette,
     rep_consequences: row ? !!row.rep_consequences : true,
     rep_rumors: row ? !!row.rep_rumors : true,

@@ -1,5 +1,5 @@
 import { runGroupOf } from '~/utils/runGroups'
-import type { LinkedEntity, StoryBeat, StoryCluster } from '~~/types/story'
+import type { StoryBeat, StoryCluster } from '~~/types/story'
 
 /** What the next session looks like, from the story board's tray. */
 export function useSessionPlan() {
@@ -20,20 +20,10 @@ export function useSessionPlan() {
     return out
   })
 
-  /** Everyone tied to what's planned: the beats' and their clusters' links */
-  const linked = computed(() => {
-    const seen = new Map<string, LinkedEntity>()
-    for (const b of tray.value) {
-      for (const e of [...b.entities, ...(clusterOf(b)?.entities ?? [])]) seen.set(`${e.type}:${e.id}`, e)
-    }
-    return [...seen.values()]
-  })
-  const npcs = computed(() => linked.value.filter(e => e.type === 'NPC').sort((a, b) => a.name.localeCompare(b.name)))
-
   /** The first scene that's still to come (skipped ones wait where they are; maybes and places have no turn) */
   const upNext = computed(() => tray.value.find(b => b.status !== 'played' && !b.skipped && runGroupOf(b) === 'main') ?? null)
 
-  return { tray, upNext, groups, linked, npcs }
+  return { tray, upNext, groups }
 }
 
 export interface SessionRow {

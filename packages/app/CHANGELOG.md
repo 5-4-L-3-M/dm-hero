@@ -1,5 +1,12 @@
 # @dm-hero/app
 
+## 1.57.1
+
+### Patch Changes
+
+- **NPCs this session** shows only the people linked to the run sheet's own scenes. People who merely belong to the bigger story behind a scene stay off.
+- **Your say on that list**: rest on a face and × takes them off, + adds anyone, with or without a scene. The Tonight page follows. Someone you took off comes back only if you put them in a new scene.
+
 ## 1.57.0
 
 ### Minor Changes

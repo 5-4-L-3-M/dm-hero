@@ -162,6 +162,21 @@ export interface StoryBeat {
   updated_at?: string
 }
 
+/** Someone the DM put on the session's list or took off it, and the scenes planned (or theirs) at that moment */
+export interface CastPick { id: number, scenes: number[] }
+export interface SessionCast { add: CastPick[], off: CastPick[] }
+
+/** A stored or sent cast, cleaned up */
+export function cleanCast(v: unknown): SessionCast {
+  const nums = (x: unknown) => (Array.isArray(x) ? [...new Set(x.map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 300) : [])
+  const list = (x: unknown): CastPick[] => (Array.isArray(x) ? x : []).slice(0, 300).flatMap((p) => {
+    const id = Number((p as Partial<CastPick> | null)?.id)
+    return Number.isInteger(id) && id > 0 ? [{ id, scenes: nums((p as CastPick).scenes) }] : []
+  })
+  const o = (v && typeof v === 'object' ? v : {}) as Partial<SessionCast>
+  return { add: list(o.add), off: list(o.off) }
+}
+
 export interface StoryBoardSettings {
   color_by: ColorBy
   party_location_id: number | null
@@ -175,6 +190,8 @@ export interface StoryBoardSettings {
   rep_rumors: boolean
   /** The campaign's own color presets (hex), and theme presets it hid */
   palette: { custom: string[], hidden: number[] }
+  /** Who the DM put on the coming session's list of people by hand, or took off it */
+  cast: SessionCast
 }
 
 export const QUEST_IMPORTANCE = ['major', 'minor'] as const

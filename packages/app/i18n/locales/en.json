@@ -4095,11 +4095,13 @@
       },
       "sessionNpcs": {
         "title": "NPCs this session",
-        "empty": "Nobody linked to the run sheet yet.",
+        "empty": "Nobody in the run sheet's scenes yet.",
         "met": "Has met the party",
         "notMet": "Hasn't met the party",
         "search": "Search all NPCs…",
-        "noMatch": "No NPC by that name."
+        "noMatch": "No NPC by that name.",
+        "takeOff": "Take {name} off this session",
+        "putOn": "Put {name} on this session"
       },
       "nextSession": {
         "title": "Run sheet",

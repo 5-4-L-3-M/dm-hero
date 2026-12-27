@@ -4095,11 +4095,13 @@
       },
       "sessionNpcs": {
         "title": "NSCs dieser Sitzung",
-        "empty": "Noch niemand mit der Ablage verknüpft.",
+        "empty": "Noch niemand in den Szenen des Ablaufplans.",
         "met": "Kennt die Gruppe",
         "notMet": "Kennt die Gruppe noch nicht",
         "search": "Alle NSCs durchsuchen…",
-        "noMatch": "Kein NSC mit diesem Namen."
+        "noMatch": "Kein NSC mit diesem Namen.",
+        "takeOff": "{name} aus dieser Sitzung nehmen",
+        "putOn": "{name} in diese Sitzung nehmen"
       },
       "nextSession": {
         "title": "Ablaufplan",
