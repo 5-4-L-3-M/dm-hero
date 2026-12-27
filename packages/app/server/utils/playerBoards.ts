@@ -6,7 +6,7 @@ import { entityInCampaign } from './storyBoard'
 
 type Body = Record<string, unknown>
 type CardRow = PlayerCard & { campaign_id: number, entity_meta: string | null }
-const FLAGS = ['show_picture', 'show_name', 'show_info', 'show_amount', 'only_me', 'pinned'] as const
+const FLAGS = ['show_picture', 'show_name', 'show_info', 'show_amount', 'only_me', 'pinned', 'no_pin', 'no_paper'] as const
 const WIDTH: Record<CardKind, number> = { photo: 16, note: 17, money: 11, wanted: 14, missing: 14 }
 
 const clamp = (v: unknown, min: number, max: number, or: number) => {
@@ -211,7 +211,7 @@ export function shownBoard(db: Database.Database, campaignId: number | null, boa
     const [name, image] = [cardName(c), cardImage(c)]
     if (!isShown(c)) return []
     return [{
-      id: c.id, kind: c.kind, x: c.x, y: c.y, w: c.w, turn: c.turn, z: c.z, color: c.color, pin: c.pin,
+      id: c.id, kind: c.kind, x: c.x, y: c.y, w: c.w, turn: c.turn, z: c.z, color: c.color, pin: c.pin, no_pin: c.no_pin, no_paper: c.no_paper,
       picture: image && c.show_picture ? pictureUrl('card', c.id, image) : null,
       shape: cardShape(c),
       name: c.kind === 'note' || c.show_name ? name : '',

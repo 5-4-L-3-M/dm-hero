@@ -5403,7 +5403,9 @@
       "picture": "Picture",
       "name": "Name",
       "info": "Info",
-      "amount": "Amount"
+      "amount": "Amount",
+      "pin": "Pin",
+      "paper": "Paper"
     },
     "tools": {
       "note": "Note",
@@ -5415,7 +5417,7 @@
     },
     "do": {
       "edit": "Change the text",
-      "pin": "Pin it in place",
+      "pin": "Lock it in place",
       "unpin": "Let it move again",
       "deck": "Back to On deck",
       "board": "Put it on the board",
@@ -5473,7 +5475,9 @@
       "none": "No picture",
       "search": "Search by name"
     },
-    "noName": "No name yet"
+    "noName": "No name yet",
+    "pinHint": "The pin on top. Click to turn it on or off.",
+    "paperHint": "The paper behind the picture. Off = only the picture, good for cutouts."
   },
   "companions": {
     "title": "Companions",

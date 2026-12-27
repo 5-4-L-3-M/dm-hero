@@ -5403,7 +5403,9 @@
       "picture": "Bild",
       "name": "Name",
       "info": "Info",
-      "amount": "Betrag"
+      "amount": "Betrag",
+      "pin": "Nadel",
+      "paper": "Papier"
     },
     "tools": {
       "note": "Notiz",
@@ -5415,7 +5417,7 @@
     },
     "do": {
       "edit": "Text ändern",
-      "pin": "Festpinnen",
+      "pin": "An Ort und Stelle sperren",
       "unpin": "Wieder beweglich",
       "deck": "Zurück zu Griffbereit",
       "board": "An die Tafel hängen",
@@ -5473,7 +5475,9 @@
       "none": "Kein Bild",
       "search": "Nach Namen suchen"
     },
-    "noName": "Noch kein Name"
+    "noName": "Noch kein Name",
+    "pinHint": "Die Nadel oben. Klicken zum Ein- und Ausschalten.",
+    "paperHint": "Das Papier hinter dem Bild. Aus = nur das Bild, gut für Freigestelltes."
   },
   "companions": {
     "title": "Begleiter",

@@ -1,7 +1,7 @@
 <template>
   <!-- One card as the DM sees it: what players don't get is faded with a dashed edge. Same classes as the page in OBS. -->
-  <div class="pb-card" :class="[`pb-card--${card.kind}`, { 'card--mine': !isShown(card) }]" :style="card.pin ? { '--pin': card.pin } : undefined">
-    <div class="pb-paper" :style="card.color ? { background: card.color } : undefined">
+  <div :class="[cardClass(card), { 'card--mine': !isShown(card) }]" :style="card.pin ? { '--pin': card.pin } : undefined">
+    <div class="pb-paper" :style="card.color && !(card.kind === 'photo' && card.no_paper) ? { background: card.color } : undefined">
       <template v-if="card.kind === 'note'">
         <div v-if="name" class="pb-name" :class="noteSize(name)">{{ name }}</div>
         <div v-else class="pb-name off">{{ $t('playerBoard.emptyNote') }}</div>
@@ -34,7 +34,7 @@
 </template>
 
 <script setup lang="ts">
-import { cardImage, cardName, cardShape, isShown, POSTER_WORDS, type PlayerCard } from '~~/types/player-board'
+import { cardClass, cardImage, cardName, cardShape, isShown, POSTER_WORDS, type PlayerCard } from '~~/types/player-board'
 import { COINS, noteSize, SHAPES } from '~~/types/player-board-look'
 
 const props = defineProps<{ card: PlayerCard, writing?: boolean }>()
@@ -76,6 +76,11 @@ const blur = (e: Event) => (e.target as HTMLElement).blur()
   border-radius: 2cqw;
   outline: 1px dashed rgba(0, 0, 0, 0.4);
   field-sizing: content;
+}
+.pb-bare .card__write {
+  margin-top: 3cqw;
+  color: #2b2118;
+  text-shadow: none;
 }
 .card__write::placeholder {
   color: rgba(43, 33, 24, 0.6);

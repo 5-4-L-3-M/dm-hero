@@ -1,4 +1,4 @@
-import { cardTop, stringPath } from '../../types/player-board'
+import { cardClass, cardTop, stringPath } from '../../types/player-board'
 import { BOARD_CSS, COINS, noteSize, SHAPES } from '../../types/player-board-look'
 
 /**
@@ -33,13 +33,14 @@ ${BOARD_CSS}
   const $ = id => document.getElementById(id)
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
   const noteSize = ${noteSize.toString()}
+  const cardClass = ${cardClass.toString()}
   const cardTop = ${cardTop.toString()}
   const stringPath = ${stringPath.toString()}
   const SHAPES = ${JSON.stringify(SHAPES)}
   const pic = c => c.picture ? '<img class="pb-pic" alt="" src="' + esc(c.picture) + '" onerror="this.outerHTML=SHAPES[' + "'" + c.shape + "'" + ']">' : SHAPES[c.shape]
   const line = (cls, text) => text ? '<div class="' + cls + '">' + esc(text) + '</div>' : ''
   const labeled = (cls, label, text) => text ? '<div class="' + cls + '"><span class="pb-label">' + label + '</span>' + esc(text) + '</div>' : ''
-  const inside = c => '<div class="pb-paper"' + (c.color ? ' style="background:' + esc(c.color) + '"' : '') + '>'
+  const inside = c => '<div class="pb-paper"' + (c.color && !(c.kind === 'photo' && c.no_paper) ? ' style="background:' + esc(c.color) + '"' : '') + '>'
     + (c.kind === 'note' ? line('pb-name ' + noteSize(c.name), c.name)
       : line('pb-head', c.head) + (c.kind === 'money' ? ${JSON.stringify(COINS)} : pic(c)) + line('pb-name', c.name) + line('pb-caption', c.caption) + (c.kind === 'missing' ? labeled('pb-info', 'LAST SEEN', c.info) + labeled('pb-amount', 'REWARD', c.amount) : line('pb-amount', c.amount) + line('pb-info', c.info)) + line('pb-stamp', c.stamp)) + '</div>'
   const cards = new Map()
@@ -72,7 +73,7 @@ ${BOARD_CSS}
       Object.assign(card.el.style, { left: c.x + '%', top: cardTop(c, ratio) + '%', width: c.w + '%', zIndex: c.z, transform: 'rotate(' + c.turn + 'deg)' })
       card.el.style.setProperty('--pin', c.pin || '')
       const fresh = card.el.className === 'new'
-      card.el.className = 'pb-card pb-card--' + c.kind + (fresh ? ' new' : '')
+      card.el.className = cardClass(c) + (fresh ? ' new' : '')
       if (fresh) requestAnimationFrame(() => requestAnimationFrame(() => card.el.classList.remove('new')))
     }
     const at = new Map(d.cards.map(c => [c.id, { ...c, y: cardTop(c, ratio) }]))

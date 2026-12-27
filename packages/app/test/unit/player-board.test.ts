@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import { addPlayerBoard, addPlayerCard, addString, backdrop, changePlayerBoard, changePlayerCard, changeString, findForBoard, getPlayerBoards, removePlayerBoard, setFrame, setLiveBoard, shownBoard, shownPicture } from '../../server/utils/playerBoards'
 import { addWorldRow, changeWorldRow } from '../../server/utils/bigWorld'
-import { cardTop, freeSpot, isMoney, nameOfFile } from '../../types/player-board'
+import { cardClass, cardTop, freeSpot, isMoney, nameOfFile } from '../../types/player-board'
 
 // What players see where the map is: only what was switched on, and nothing that gives the rest away
 let db: Database.Database
@@ -59,6 +59,17 @@ describe('what players get', () => {
     expect(shownPicture(db, card.id)).toBeNull()
     changePlayerCard(db, card.id, { show_name: true })
     expect(seen().cards[0]).toMatchObject({ picture: null, name: 'Marta Quill' })
+  })
+
+  it('a photo can lose its pin and paper, and is a whole poster again as a poster', () => {
+    const card = addPlayerCard(db, campaign, { image: 'cutout.png', board_id: board })
+    expect(seen().cards[0]).toMatchObject({ no_pin: false, no_paper: false })
+    changePlayerCard(db, card.id, { no_pin: true })
+    expect(cardClass(seen().cards[0]!)).toBe('pb-card pb-card--photo pb-nopin')
+    changePlayerCard(db, card.id, { no_paper: true })
+    expect(cardClass(seen().cards[0]!)).toBe('pb-card pb-card--photo pb-nopin pb-bare')
+    changePlayerCard(db, card.id, { kind: 'wanted' })
+    expect(cardClass(seen().cards[0]!)).toBe('pb-card pb-card--wanted')
   })
 
   it('never gets On deck, "only you" cards or the strings to them', () => {
