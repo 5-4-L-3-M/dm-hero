@@ -5464,7 +5464,16 @@
     "stamp": "Stamp",
     "headline": "Headline",
     "lastSeen": "Last seen",
-    "pickHint": "Click a card to change it"
+    "pickHint": "Click a card to change it",
+    "picker": {
+      "wanted": "Who's wanted?",
+      "missing": "Who's missing?",
+      "other": "Pick a picture",
+      "own": "My own picture",
+      "none": "No picture",
+      "search": "Search by name"
+    },
+    "noName": "No name yet"
   },
   "companions": {
     "title": "Companions",

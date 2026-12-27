@@ -1,5 +1,14 @@
 # @dm-hero/app
 
+## 1.58.0
+
+### Minor Changes
+
+- **Posters with the pictures you already have**: a new Wanted or Missing poster asks who it is about. Click a face and the poster is there with their picture. Places, items and any other picture in DM Hero work too, and so do your own picture and none.
+- **Other picture** on a player board card offers the same choice.
+- **On deck**: hovering a picture shows it bigger, with its name. A picture of your own takes its name from the file, and one without a name says so instead of showing an empty bubble.
+- **Wanted, missing and job boards under Quests**: a new card starts the same way and can have a picture of its own.
+
 ## 1.57.1
 
 ### Patch Changes

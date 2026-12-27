@@ -27,6 +27,14 @@ describe('big world', () => {
     expect(b!.cards.map(c => c.title)).toEqual(['Wat', 'Lost goat'])
     expect(b!.cards[0]).toMatchObject({ entity_name: 'Wat', entity_type: 'NPC', state: 'open', reward: '5 gp' })
     expect(() => addWorldRow(db, 'board_cards', { board_id: board, title: ' ' })).toThrow()
+    // Its own picture wins over the entry's; without one, the entry's is back
+    db.prepare('UPDATE entities SET image_url = ? WHERE id = ?').run('wat.png', npc)
+    const picture = () => getBigWorld(db, campaign).boards[0]!.cards[0]!.image_url
+    expect(picture()).toBe('wat.png')
+    changeWorldRow(db, 'board_cards', wat, { image: 'sketch.png' })
+    expect(picture()).toBe('sketch.png')
+    changeWorldRow(db, 'board_cards', wat, { image: '../secret.png' })
+    expect(picture()).toBe('wat.png')
   })
 
   it('a truth ripens as clues are found, and warns on scenes that hold one', () => {

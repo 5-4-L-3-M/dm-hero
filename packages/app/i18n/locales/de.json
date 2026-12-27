@@ -5464,7 +5464,16 @@
     "stamp": "Stempel",
     "headline": "Überschrift",
     "lastSeen": "Zuletzt gesehen",
-    "pickHint": "Klicke auf eine Karte, um sie zu ändern"
+    "pickHint": "Klicke auf eine Karte, um sie zu ändern",
+    "picker": {
+      "wanted": "Wer wird gesucht?",
+      "missing": "Wer wird vermisst?",
+      "other": "Bild wählen",
+      "own": "Eigenes Bild",
+      "none": "Kein Bild",
+      "search": "Nach Namen suchen"
+    },
+    "noName": "Noch kein Name"
   },
   "companions": {
     "title": "Begleiter",

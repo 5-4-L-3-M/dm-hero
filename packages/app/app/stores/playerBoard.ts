@@ -73,7 +73,7 @@ export const usePlayerBoardStore = defineStore('playerBoard', {
       if (moved) this.strings = this.strings.filter(s => s.a !== id && s.b !== id)
       const saved = await $fetch<PlayerCard>(`/api/player-board/cards/${id}` as string, { method: 'PATCH', body: patch })
       // Only what this save was about: the rest may have moved on by now
-      for (const key of [...Object.keys(patch), ...(moved ? ['x', 'y', 'z'] : [])] as (keyof PlayerCard)[]) Object.assign(card, { [key]: saved[key] })
+      for (const key of [...Object.keys(patch), ...(moved ? ['x', 'y', 'z'] : []), ...('entity_id' in patch ? ['entity_name', 'entity_type', 'entity_image', 'info', 'show_name', 'show_info'] : [])] as (keyof PlayerCard)[]) Object.assign(card, { [key]: saved[key] })
     },
     toDeck(id: number) {
       return this.changeCard(id, { board_id: null })

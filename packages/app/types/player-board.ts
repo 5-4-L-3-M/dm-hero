@@ -81,6 +81,14 @@ export interface PlayerBoards {
 }
 
 export const cardName = (c: Pick<PlayerCard, 'title' | 'entity_name'>) => c.title ?? c.entity_name ?? ''
+/** "old-stone_bridge.png" is "Old stone bridge"; names a camera, browser or painter made up say nothing */
+export function nameOfFile(file: string): string | null {
+  const name = file.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').replace(/\s*\(\d+\)$/, '').replace(/\s+/g, ' ').trim()
+  const words = name.split(' ')
+  if (/^(img|image|dsc|dcim|pxl|photo|picture|screenshot|screen shot|unnamed|untitled|download|doc|gemini generated|chatgpt|dall)\b/i.test(name)) return null
+  if (!/[a-z\u00c0-\uffff]{3}/i.test(name) || words.some(w => w.length > 7 && /\d/.test(w) && /^[\da-z]+$/i.test(w))) return null
+  return (name[0]!.toUpperCase() + name.slice(1)).slice(0, 80)
+}
 export const cardImage = (c: Pick<PlayerCard, 'image' | 'entity_image'>) => c.image ?? c.entity_image
 
 /** What to draw where a picture would be: only the kind of thing, nothing about which one */

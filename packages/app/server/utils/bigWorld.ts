@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { entityInCampaign, requireCampaign } from './storyBoard'
+import { fileOrNull } from './playerBoards'
 import { getWorldBooks } from './worldBooks'
 import { getChampionData, requirePlayer } from './champions'
 import { cleanHex, oneOf } from '../../types/story'
@@ -31,7 +32,7 @@ const JOIN = 'LEFT JOIN entities e ON e.id = x.entity_id AND e.deleted_at IS NUL
 
 export function getBigWorld(db: Database.Database, campaignId: number): BigWorld {
   const cards = db.prepare(`
-    SELECT x.id, x.board_id, x.title, x.body, x.reward, x.state, x.entity_id, x.sort_order, e.image_url, ${LINK}
+    SELECT x.id, x.board_id, x.title, x.body, x.reward, x.state, x.entity_id, x.sort_order, x.image, COALESCE(x.image, e.image_url) AS image_url, ${LINK}
     FROM board_cards x JOIN boards b ON b.id = x.board_id ${JOIN}
     WHERE b.campaign_id = ? ORDER BY x.sort_order, x.id
   `).all(campaignId) as BoardCard[]
@@ -98,6 +99,7 @@ function fields(db: Database.Database, table: WorldTable, campaignId: number, b:
       set('reward', v => str(v, 200) || null)
       set('state', v => oneOf(CARD_STATES, v, 'open'))
       set('entity_id', entity)
+      set('image', fileOrNull)
       set('sort_order', order)
       if (b.board_id !== undefined) {
         const board = requireWorldRow(db, 'boards', b.board_id)
@@ -229,7 +231,7 @@ export function playerBoard(db: Database.Database, campaignId: number | null, bo
   `).get(...[boardId, campaignId].filter(Boolean)) as { id: number, name: string, color: string } | undefined
   if (!b) return { active: false, name: '', color: '', cards: [] }
   const cards = db.prepare(`
-    SELECT c.id, c.title, c.body, c.reward, c.state, e.image_url AS image
+    SELECT c.id, c.title, c.body, c.reward, c.state, COALESCE(c.image, e.image_url) AS image
     FROM board_cards c LEFT JOIN entities e ON e.id = c.entity_id AND e.deleted_at IS NULL
     WHERE c.board_id = ? AND c.state != 'done' ORDER BY c.sort_order, c.id
   `).all(b.id)

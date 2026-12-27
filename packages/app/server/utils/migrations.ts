@@ -4193,6 +4193,16 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 111: people of the coming session')
     },
   },
+  {
+    version: 112,
+    name: 'board_card_pictures',
+    up: (db) => {
+      // A poster on a quest board can have a picture of its own
+      const there = db.prepare('PRAGMA table_info(board_cards)').all() as { name: string }[]
+      if (!there.some(c => c.name === 'image')) db.exec('ALTER TABLE board_cards ADD COLUMN image TEXT')
+      console.log('✅ Migration 112: pictures on board cards')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

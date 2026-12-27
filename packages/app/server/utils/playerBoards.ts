@@ -15,7 +15,7 @@ const clamp = (v: unknown, min: number, max: number, or: number) => {
 }
 const textOrNull = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null)
 /** Only a plain name in the uploads folder */
-const fileOrNull = (v: unknown) => (typeof v === 'string' && /^[\w-][\w .()-]*\.\w{2,5}$/.test(v) ? v : null)
+export const fileOrNull = (v: unknown) => (typeof v === 'string' && /^[\w-][\w .()-]*\.\w{2,5}$/.test(v) ? v : null)
 const colorOrNull = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null)
 const fail = (statusCode: number, message: string) => createError({ statusCode, message })
 
@@ -117,6 +117,13 @@ function cleanCard(db: Database.Database, campaignId: number, body: Body, now: P
   if ('board_id' in body) {
     out.board_id = body.board_id === null ? null : boardRow(db, body.board_id).id
     if (out.board_id && boardRow(db, out.board_id).campaign_id !== campaignId) throw fail(400, 'That board belongs to another campaign')
+  }
+  if ('entity_id' in body && now.id) {
+    out.entity_id = entityInCampaign(db, campaignId, body.entity_id)
+    if (body.entity_id && !out.entity_id) throw fail(404, 'Entry not found')
+    // Whose name and details it now would show: kept back until the DM shows them
+    if (!now.title) out.show_name = 0
+    if (!now.info) out.show_info = 0
   }
   if ('image' in body) out.image = fileOrNull(body.image)
   if ('title' in body) out.title = textOrNull(body.title, now.kind === 'note' ? 1000 : 120)
