@@ -4203,6 +4203,16 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 112: pictures on board cards')
     },
   },
+  {
+    version: 113,
+    name: 'player_board_bare_photos',
+    up: (db) => {
+      // A photo on a player board can go without its pin and without its paper: a cutout stays a cutout
+      const there = db.prepare('PRAGMA table_info(player_board_items)').all() as { name: string }[]
+      for (const c of ['no_pin', 'no_paper']) if (!there.some(t => t.name === c)) db.exec(`ALTER TABLE player_board_items ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`)
+      console.log('✅ Migration 113: photos without pin or paper')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

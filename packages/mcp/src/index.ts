@@ -1252,6 +1252,8 @@ server.registerTool('save_player_board_card', {
     head: z.string().max(40).optional().describe('A poster\'s own headline instead of WANTED or MISSING'),
     stamp: z.string().max(20).optional().describe('Across a poster, such as FOUND or CAUGHT; empty = none'),
     pin: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().describe('Color of the pin'),
+    no_pin: z.boolean().optional().describe('A photo without its pin'),
+    no_paper: z.boolean().optional().describe('A photo without the paper behind it: for a cutout with a see-through background'),
     show_picture: z.boolean().optional(),
     show_name: z.boolean().optional(),
     show_info: z.boolean().optional(),

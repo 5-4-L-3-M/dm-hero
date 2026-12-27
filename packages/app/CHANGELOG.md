@@ -1,5 +1,12 @@
 # @dm-hero/app
 
+## 1.60.0
+
+### Minor Changes
+
+- **Pictures without pin or paper**: a photo on the player board has two new switches, Pin and Paper. With both off, a picture with a see-through background is only the cutout, on the board and in OBS. A cutout you upload starts that way by itself.
+- **Keeping a card in place** has a lock as its symbol now, so it isn't mixed up with the red pin.
+
 ## 1.59.0
 
 ### Minor Changes

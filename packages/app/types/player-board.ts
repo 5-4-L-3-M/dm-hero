@@ -67,6 +67,9 @@ export interface PlayerCard {
   only_me: boolean
   /** Stays where it is */
   pinned: boolean
+  /** A photo without the red pin; without the paper only the picture itself is left */
+  no_pin: boolean
+  no_paper: boolean
 }
 export interface CardString { id: number, a: number, b: number, color: string | null }
 export interface LiveBoard { kind: 'board' | 'quest', board_id: number }
@@ -89,6 +92,9 @@ export function nameOfFile(file: string): string | null {
   if (!/[a-z\u00c0-\uffff]{3}/i.test(name) || words.some(w => w.length > 7 && /\d/.test(w) && /^[\da-z]+$/i.test(w))) return null
   return (name[0]!.toUpperCase() + name.slice(1)).slice(0, 80)
 }
+/** What the card looks like. Only a photo can lose its pin and paper; as a poster it has them again. */
+export const cardClass = (c: { kind: CardKind, no_pin: boolean, no_paper: boolean }) =>
+  `pb-card pb-card--${c.kind}${c.kind === 'photo' && c.no_pin ? ' pb-nopin' : ''}${c.kind === 'photo' && c.no_paper ? ' pb-bare' : ''}`
 export const cardImage = (c: Pick<PlayerCard, 'image' | 'entity_image'>) => c.image ?? c.entity_image
 
 /** What to draw where a picture would be: only the kind of thing, nothing about which one */
@@ -116,6 +122,8 @@ export interface ShownCard {
   /** Drawn where the picture would be */
   shape: CardShape
   pin: string | null
+  no_pin: boolean
+  no_paper: boolean
   name: string
   caption: string
   head: string

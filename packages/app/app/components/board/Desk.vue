@@ -7,7 +7,7 @@
         <div class="sheet">
           <div v-for="c in cards" :key="c.id" class="slot" :class="{ 'slot--on': picked === c.id, 'slot--from': from === c.id, 'slot--fast': drag?.id === c.id, 'slot--still': c.pinned }" :style="placeOf(c)" role="button" tabindex="0" :aria-label="cardName(c) || $t(`playerBoard.tools.${c.kind}`)" @pointerdown="grabCard($event, c)" @dblclick="edit(c.id)" @keydown.enter.self="edit(c.id)">
             <BoardCard :card="c" :writing="picked === c.id && !stringing && drag?.id !== c.id" @caption="text => run(store.changeCard(c.id, { caption: text }))">
-              <v-menu v-if="!stringing" location="top" offset="6">
+              <v-menu v-if="!stringing && !(c.kind === 'photo' && c.no_pin)" location="top" offset="6">
                 <template #activator="{ props: menu }">
                   <button v-bind="menu" type="button" class="bare pin" :aria-label="$t('playerBoard.pinColor')" :title="$t('playerBoard.pinColor')" />
                 </template>
@@ -297,18 +297,20 @@ function picturePicked(p: PickedPicture) {
   else if (p.image) run(store.changeCard(what.id, { image: p.entity_id === what.entity_id ? null : p.image }))
   else run(store.changeCard(what.id, { image: null, ...(what.entity_image ? { show_picture: false } : {}) }))
 }
+/** A cutout goes up as just the cutout; the switches bring pin and paper back */
+const bareIfCutout = async (file: File) => (await isCutout(file) ? { no_pin: true, no_paper: true } : {})
 const fileInput = ref<HTMLInputElement | null>(null)
 async function chosen(e: Event) {
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
   const image = file && await upload(file)
-  if (image) make({ kind: 'photo', image, title: nameOfFile(file!.name) }, false)
+  if (image) make({ kind: 'photo', image, title: nameOfFile(file!.name), ...await bareIfCutout(file!) }, false)
 }
 async function dropFile(e: DragEvent) {
   const file = [...(e.dataTransfer?.files ?? [])].find(f => f.type.startsWith('image/'))
   const image = file && await upload(file)
-  if (image) make({ kind: 'photo', image, ...(dock.value?.contains(e.target as Node) ? { board_id: null } : {}) }, false)
+  if (image) make({ kind: 'photo', image, ...await bareIfCutout(file!), ...(dock.value?.contains(e.target as Node) ? { board_id: null } : {}) }, false)
 }
 const kit = [
   { key: 'note', icon: 'mdi-note', color: '#f1d873', run: () => make({ kind: 'note', color: NOTE_COLORS[0] }) },

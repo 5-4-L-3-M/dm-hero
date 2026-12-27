@@ -11,7 +11,7 @@ import { dispatchSubRoute, type SubRoutes } from '../utils/subRouter'
  * POST   /api/player-board/live { campaignId, kind: map|board|quest, board_id } → what's on the stream
  * POST   /api/player-board/boards { campaignId, name, look? }; PATCH { name, look, image (a picture behind the cards, null = the look) } / DELETE /api/player-board/boards/:id
  * POST   /api/player-board/cards { campaignId, kind: photo|note|money|wanted, board_id?, entity_id?, image?, title?, info?, amount?, caption? (players see it), color?, pin? (colors), x?, y?, w?, turn?, show_name? … }
- * PATCH  /api/player-board/cards/:id (show_picture, show_name, show_info, show_amount, only_me, pinned, x, y …) / DELETE
+ * PATCH  /api/player-board/cards/:id (show_picture, show_name, show_info, show_amount, only_me, pinned, no_pin, no_paper, x, y …) / DELETE
  * POST   /api/player-board/strings { a, b, color? } (card ids); PATCH { color } / DELETE /api/player-board/strings/:id
  * GET    /api/player-board/find?campaignId&q&kind  → people, places, items, money and pictures to put on it
  * Players get /display/player (see display.ts), which leaves out everything that isn't switched on.

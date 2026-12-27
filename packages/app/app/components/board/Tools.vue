@@ -5,6 +5,12 @@
       <button v-for="p in parts" :key="p" type="button" class="bare part" :class="{ 'part--on': card[`show_${p}`] }" :aria-pressed="card[`show_${p}`]" @click="set({ [`show_${p}`]: !card[`show_${p}`] })">
         <v-icon size="18">{{ card[`show_${p}`] ? 'mdi-eye' : 'mdi-eye-off' }}</v-icon>{{ $t(card.kind === 'missing' && p === 'info' ? 'playerBoard.lastSeen' : words && p === 'amount' ? 'playerBoard.reward' : `playerBoard.parts.${p}`) }}
       </button>
+      <template v-if="card.kind === 'photo'">
+        <button v-for="p in ['pin', 'paper'] as const" :key="p" type="button" class="bare part" :class="{ 'part--on': !card[`no_${p}`] }" :aria-pressed="!card[`no_${p}`]" @click="set({ [`no_${p}`]: !card[`no_${p}`] })">
+          <v-icon size="18">{{ card[`no_${p}`] ? 'mdi-eye-off' : 'mdi-eye' }}</v-icon>{{ $t(`playerBoard.parts.${p}`) }}
+          <v-tooltip activator="parent" location="top">{{ $t(`playerBoard.${p}Hint`) }}</v-tooltip>
+        </button>
+      </template>
       <button type="button" class="bare part part--me" :class="{ 'part--mine': card.only_me }" :aria-pressed="card.only_me" @click="set({ only_me: !card.only_me })">
         <v-icon size="18">{{ card.only_me ? 'mdi-eye-off' : 'mdi-eye' }}</v-icon>{{ $t(card.only_me ? 'playerBoard.onlyYou' : 'playerBoard.players') }}
         <v-tooltip activator="parent" location="top">{{ $t(card.only_me ? 'playerBoard.onlyYouHint' : 'playerBoard.playersHint') }}</v-tooltip>
@@ -63,7 +69,7 @@ const actions = computed(() => [
   { key: 'edit', icon: 'mdi-pencil', on: editing.value, run: () => (editing.value ? done() : (editing.value = true)) },
   ...(onBoard.value
     ? [
-        { key: props.card.pinned ? 'unpin' : 'pin', icon: props.card.pinned ? 'mdi-pin' : 'mdi-pin-outline', on: props.card.pinned, run: () => set({ pinned: !props.card.pinned }) },
+        { key: props.card.pinned ? 'unpin' : 'pin', icon: props.card.pinned ? 'mdi-lock' : 'mdi-lock-open-variant-outline', on: props.card.pinned, run: () => set({ pinned: !props.card.pinned }) },
         { key: 'deck', icon: 'mdi-tray-arrow-down', on: false, run: () => store.toDeck(props.card.id) },
       ]
     : props.boardId ? [{ key: 'board', icon: 'mdi-tray-arrow-up', on: false, run: () => set({ board_id: props.boardId }) }] : []),

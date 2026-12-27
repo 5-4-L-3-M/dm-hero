@@ -43,6 +43,10 @@ export const BOARD_CSS = `
 .pb-card--missing .pb-stamp { color: #1f7a45; }
 .pb-head { margin-bottom: 3cqw; font: 700 15.5cqw/1 Georgia, 'Times New Roman', serif; letter-spacing: 1cqw; overflow-wrap: anywhere; }
 .pb-card--wanted .pb-pic { filter: sepia(.35); }
+.pb-nopin .pb-paper::before { content: none; }
+.pb-bare .pb-paper { padding: 0; background: none; box-shadow: none; color: #fff; text-shadow: 0 0 .6cqw #000, 0 0 1.2cqw #000, 0 .5cqw 2.5cqw #000; }
+.pb-bare .pb-pic { max-height: none; object-fit: contain; }
+.pb-bare .pb-info { opacity: 1; }
 .pb-strings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: #c8362c; stroke-width: .42; stroke-linecap: round; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
 `
 
