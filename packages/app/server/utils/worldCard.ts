@@ -15,7 +15,7 @@ export const WORLD_CSS = `
   .w-top.still { top: 24px; height: 192px; justify-content: center; }
   .w-time { font-size: 27px; line-height: 1.15; font-weight: 700; color: #ffdf8c; }
   .w-name { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  .w-place { font-size: 52px; white-space: nowrap; }
+  .w-place { font-size: 45px; white-space: nowrap; }
   .w-place.two { white-space: normal; max-width: 320px; text-wrap: balance; }
   .w-parent { font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 20px; letter-spacing: 4px; line-height: 1.15; margin: 4px -4px 0 0; text-transform: uppercase; white-space: nowrap; color: #8fd8cd; text-shadow: 0 1px 3px #000; }
   .w-facts { position: absolute; left: 22px; right: 22px; bottom: 24px; height: 146px; display: flex; }
@@ -104,7 +104,7 @@ export const WORLD_JS = `
     const shrink = (el, size, least, room) => { el.style.whiteSpace = 'nowrap'; for (; size > least; size--) { el.style.fontSize = size + 'px'; if (el.scrollWidth <= room) return true } return el.scrollWidth <= room }
     const name = card.querySelector('.w-place'), parent = card.querySelector('.w-parent')
     if (name) {
-      if (!shrink(name, 52, 33, 350)) { name.style.whiteSpace = ''; name.classList.add('two'); for (let size = 30; size > 15; size--) { name.style.fontSize = size + 'px'; if (name.offsetHeight < size * 2.5) break } }
+      if (!shrink(name, 45, 31, 340)) { name.style.whiteSpace = ''; name.classList.add('two'); for (let size = 28; size > 15; size--) { name.style.fontSize = size + 'px'; if (name.offsetHeight < size * 2.5) break } }
       if (parent) shrink(parent, 20, 12, 370)
     }
     for (const el of card.querySelectorAll('[data-fit]')) shrink(el, +el.dataset.fit, 12, el.closest('.w-fact').clientWidth - 14 - (+el.dataset.room || 0))
