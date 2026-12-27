@@ -55,7 +55,7 @@ export const WORLD_JS = `
       const c = Math.cos(i * Math.PI / 6), s = Math.sin(i * Math.PI / 6), r = i % 2 ? 20 : 24
       d += 'M' + (32 + 15.5 * c) + ' ' + (32 + 15.5 * s) + 'L' + (32 + r * c) + ' ' + (32 + r * s)
     }
-    return '<g fill="none" stroke="url(#wg)" stroke-width="2.8" stroke-linecap="round"><circle cx="32" cy="32" r="10.5" fill="#f0c25a" fill-opacity=".45"/><path d="' + d + '"/></g>'
+    return '<g fill="none" stroke="url(#wg)" stroke-width="2.8" stroke-linecap="round"><circle cx="32" cy="32" r="10.5" fill="#ffdf8c"/><path d="' + d + '"/></g>'
   })()
   // stops = how many times of day there are, at = which one it is
   function arcSvg(t, moon) {
@@ -63,14 +63,16 @@ export const WORLD_JS = `
     const angle = i => t.stops < 2 ? 90 : 18 + 144 * i / (t.stops - 1)
     const now = angle(t.at), [x, y] = at(now), from = at(18), to = at(162)
     const line = t.night ? '#8fb3d9' : '#d9a955'
-    let s = '<path d="M' + from + ' A220 220 0 0 1 ' + to + '" fill="none" stroke="' + line + '" stroke-opacity=".45" stroke-width="3"/>'
+    // The line stops short of the sun or moon, so the glow is all that's behind it
+    let s = '<mask id="wm" maskUnits="userSpaceOnUse" x="0" y="0" width="563" height="422"><rect width="563" height="422" fill="#fff"/><circle cx="' + x + '" cy="' + y + '" r="' + (t.night ? 22 : 30) + '" fill="#000"/></mask><g mask="url(#wm)"><path d="M' + from + ' A220 220 0 0 1 ' + to + '" fill="none" stroke="' + line + '" stroke-opacity=".45" stroke-width="3"/>'
     if (now > 18 && !t.night) s += '<path d="M' + from + ' A220 220 0 0 1 ' + x + ' ' + y + '" fill="none" stroke="#e9bf6c" stroke-width="5"/>'
+    s += '</g>'
     for (let i = 0; i < t.stops; i++) if (i !== t.at) {
       const [a, b] = at(angle(i))
       s += '<path d="M' + a + ' ' + (b - 6) + 'l6 6 -6 6 -6 -6Z" fill="#17131d" stroke="' + line + '" stroke-width="2"/>'
     }
     if (t.night) s += [[120, 40], [176, 74], [70, 84], [396, 44], [458, 92], [500, 40], [226, 30]].map(([a, b], i) => '<path d="M' + a + ' ' + b + 'm0 -5l1.3 3.700 3.700 1.300 -3.700 1.300 -1.300 3.700 -1.300 -3.700 -3.700 -1.300 3.700 -1.300Z" fill="#dce9f7" opacity="' + (i % 2 ? .5 : .85) + '"/>').join('')
-    return s + '<circle cx="' + x + '" cy="' + y + '" r="62" fill="url(#' + (t.night ? 'wn' : 'wl') + ')"/><circle cx="' + x + '" cy="' + y + '" r="' + (t.night ? 20 : 26) + '" fill="#17131d"/><g transform="translate(' + (x - 33.6) + ' ' + (y - 33.6) + ') scale(1.05)">' + (t.night ? moonArt(moon || 'full') : SUN) + '</g>'
+    return s + '<circle cx="' + x + '" cy="' + y + '" r="62" fill="url(#' + (t.night ? 'wn' : 'wl') + ')"/><g transform="translate(' + (x - 33.6) + ' ' + (y - 33.6) + ') scale(1.05)">' + (t.night ? moonArt(moon || 'full') : SUN) + '</g>'
   }
   const W_RULE = '<g fill="#d9a955"><path d="M31 234L255 233v2ZM532 234L308 233v2Z"/><path d="M263 231.500l3 2.500-3 2.500-3-2.500ZM300 231.500l3 2.500-3 2.500-3-2.500Z"/></g><path d="M281.500 227l7 7-7 7-7-7Z" fill="#7fd0c4" stroke="#d9a955" stroke-width="1.6"/>'
   function worldHtml(w, fahrenheit, row) {
