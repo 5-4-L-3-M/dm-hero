@@ -1,11 +1,11 @@
 import { getDb } from '../../utils/db'
 import { entityInCampaign, getSettings, requireCampaign } from '../../utils/storyBoard'
-import { COLOR_BY, GROUP_BY, STORY_COLOR_COUNT, cleanHex, oneOf } from '../../../types/story'
+import { COLOR_BY, GROUP_BY, STORY_COLOR_COUNT, cleanCast, cleanHex, oneOf } from '../../../types/story'
 
-/** PATCH /api/story/settings { campaignId, color_by?, party_location_id?, group_by?, compact?, acts? } */
+/** PATCH /api/story/settings { campaignId, color_by?, party_location_id?, group_by?, compact?, acts?, cast? } */
 export default defineEventHandler(async (event) => {
   const db = getDb()
-  const body = await readBody<{ campaignId: number, color_by?: string, party_location_id?: number | null, group_by?: string, compact?: boolean, acts?: unknown, rep_consequences?: boolean, rep_rumors?: boolean, palette?: { custom?: unknown[], hidden?: unknown[] } }>(event)
+  const body = await readBody<{ campaignId: number, color_by?: string, party_location_id?: number | null, group_by?: string, compact?: boolean, acts?: unknown, rep_consequences?: boolean, rep_rumors?: boolean, palette?: { custom?: unknown[], hidden?: unknown[] }, cast?: unknown }>(event)
   const campaignId = requireCampaign(db, body?.campaignId)
   const current = getSettings(db, campaignId)
   const colorBy = body.color_by !== undefined ? oneOf(COLOR_BY, body.color_by, current.color_by) : current.color_by
@@ -28,10 +28,10 @@ export default defineEventHandler(async (event) => {
       }
     : current.palette
   db.prepare(`
-    INSERT INTO story_board_settings (campaign_id, color_by, party_location_id, group_by, compact, acts, rep_consequences, rep_rumors, palette) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO story_board_settings (campaign_id, color_by, party_location_id, group_by, compact, acts, rep_consequences, rep_rumors, palette, session_cast) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(campaign_id) DO UPDATE SET color_by = excluded.color_by, party_location_id = excluded.party_location_id,
       group_by = excluded.group_by, compact = excluded.compact, acts = excluded.acts,
-      rep_consequences = excluded.rep_consequences, rep_rumors = excluded.rep_rumors, palette = excluded.palette
-  `).run(campaignId, colorBy, party, groupBy, compact ? 1 : 0, acts.length ? JSON.stringify(acts) : null, consequences ? 1 : 0, rumors ? 1 : 0, JSON.stringify(palette))
+      rep_consequences = excluded.rep_consequences, rep_rumors = excluded.rep_rumors, palette = excluded.palette, session_cast = excluded.session_cast
+  `).run(campaignId, colorBy, party, groupBy, compact ? 1 : 0, acts.length ? JSON.stringify(acts) : null, consequences ? 1 : 0, rumors ? 1 : 0, JSON.stringify(palette), JSON.stringify(body.cast !== undefined ? cleanCast(body.cast) : current.cast))
   return getSettings(db, campaignId)
 })

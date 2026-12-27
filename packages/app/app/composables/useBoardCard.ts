@@ -11,12 +11,14 @@ export interface BoardCard {
   /** The card can be searched: the frame shows the magnifier */
   searchable: boolean
   q: string
+  /** Opens the search field from inside the card */
+  search: () => void
   showAll: (focus?: string | number | null) => void
 }
 export const BOARD_CARD: InjectionKey<BoardCard> = Symbol('boardCard')
 
 export function useBoardCard(): BoardCard {
-  return inject(BOARD_CARD, () => reactive<BoardCard>({ full: true, focus: null, hidden: 0, searchable: false, q: '', showAll: () => {} }), true)
+  return inject(BOARD_CARD, () => reactive<BoardCard>({ full: true, focus: null, hidden: 0, searchable: false, q: '', search: () => {}, showAll: () => {} }), true)
 }
 
 /**

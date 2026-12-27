@@ -4183,6 +4183,16 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 110: side stories and loose ends')
     },
   },
+  {
+    version: 111,
+    name: 'session_cast',
+    up: (db) => {
+      // Who the DM put on the coming session's list of people, or took off it
+      const there = db.prepare('PRAGMA table_info(story_board_settings)').all() as { name: string }[]
+      if (!there.some(c => c.name === 'session_cast')) db.exec('ALTER TABLE story_board_settings ADD COLUMN session_cast TEXT')
+      console.log('✅ Migration 111: people of the coming session')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

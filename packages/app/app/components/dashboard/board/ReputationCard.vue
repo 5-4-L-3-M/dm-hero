@@ -17,13 +17,13 @@ import RepBoard from '~/components/reputation/RepBoard.vue'
 
 /** How they feel about the party, one line each. Whoever is on the run sheet comes first, then the strongest feelings. */
 const rep = useReputationStore()
-const plan = useSessionPlan()
+const cast = useTonightCast()
 const card = useBoardCard()
 const { rowOf } = useRepBoard()
 card.searchable = true
 const list = computed(() => {
   const needle = card.q.toLowerCase().trim()
-  const soon = new Set(plan.linked.value.map(e => e.id))
+  const soon = new Set([...cast.scenes.value.flatMap(b => b.entities.filter(e => e.type !== 'NPC')), ...cast.people.value].map(e => e.id))
   const seen = new Set<number>()
   return rep.tracks.filter(t => !seen.has(t.subject_id) && seen.add(t.subject_id))
     .filter(t => !needle || t.subject_name.toLowerCase().includes(needle))

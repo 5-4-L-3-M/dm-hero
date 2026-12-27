@@ -66,7 +66,7 @@ const props = defineProps<{
 const emit = defineEmits<{ remove: [], lock: [], showAll: [focus: string | number | null] }>()
 const tone = useThemeTone()
 
-const card = reactive<BoardCard>({ full: !!props.full, focus: props.focus ?? null, hidden: 0, searchable: false, q: '', showAll: (focus = null) => emit('showAll', focus) })
+const card = reactive<BoardCard>({ full: !!props.full, focus: props.focus ?? null, hidden: 0, searchable: false, q: '', search: () => void openSearch(), showAll: (focus = null) => emit('showAll', focus) })
 provide(BOARD_CARD, card)
 
 const searching = ref(false)

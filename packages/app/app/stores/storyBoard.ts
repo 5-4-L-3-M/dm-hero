@@ -39,7 +39,7 @@ export const useStoryBoardStore = defineStore('storyBoard', {
     /** Quests not in the archive */
     activeQuests: s => s.quests.filter(q => !q.archived),
     questlines: (s): Questline[] => s.board?.questlines ?? [],
-    settings: (s): StoryBoardSettings => s.board?.settings ?? { color_by: 'storyline', party_location_id: null, group_by: 'storyline', compact: false, acts: null, rep_consequences: true, rep_rumors: true, palette: { custom: [], hidden: [] } },
+    settings: (s): StoryBoardSettings => s.board?.settings ?? { color_by: 'storyline', party_location_id: null, group_by: 'storyline', compact: false, acts: null, rep_consequences: true, rep_rumors: true, palette: { custom: [], hidden: [] }, cast: { add: [], off: [] } },
     sparks(): StoryBeat[] {
       return this.beats.filter(b => b.cluster_id === null)
     },
