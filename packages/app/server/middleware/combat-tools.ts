@@ -1,13 +1,17 @@
 import { createHash } from 'node:crypto'
 import { getDb } from '../utils/db'
 import { getClaudeConfig } from '../utils/assistant'
-import type { ActionPlan } from '../../types/action-steps'
+import { officialRules } from '../utils/abilities'
+import { ruleKey } from '../../types/abilities'
+import { planFromSpell, type ActionPlan } from '../../types/action-steps'
 
 /**
  * POST /api/combat/read-action  { name, text?, cost? }  → ActionPlan
  *   Reads a spell or multi-part action into steps with Claude (a small, cheap model),
  *   once: the result is kept by name + text and reused for everyone who has it.
  *   GET with ?name=&text= just looks it up (null if not read yet).
+ * POST /api/combat/spells  { names, casterLevel }  → { [name]: { plan, text, range } }
+ *   What the official rules (or an earlier reading) say these spells do, so nothing has to be read again.
  * POST /api/combat/demo  { encounterId }  → { id }
  *   Copies an encounter (with its people and effects) into a throwaway test run.
  * Served from middleware to stay out of the typed route union (see assistant-chat.ts).
@@ -15,6 +19,7 @@ import type { ActionPlan } from '../../types/action-steps'
 export default defineEventHandler(async (event) => {
   const path = event.path.split('?')[0]
   if (path === '/api/combat/read-action') return readAction(event)
+  if (path === '/api/combat/spells' && event.method === 'POST') return spells(event)
   if (path === '/api/combat/demo' && event.method === 'POST') return demo(event)
 })
 
@@ -79,6 +84,21 @@ async function readAction(event: Parameters<Parameters<typeof defineEventHandler
   db.prepare(`INSERT INTO action_steps (key, name, steps) VALUES (?, ?, ?)
     ON CONFLICT(key) DO UPDATE SET steps = excluded.steps, updated_at = CURRENT_TIMESTAMP`).run(key, name, JSON.stringify(plan))
   return plan
+}
+
+async function spells(event: Parameters<Parameters<typeof defineEventHandler>[0]>[0]) {
+  const body = await readBody<{ names?: unknown, casterLevel?: unknown }>(event)
+  const names = (Array.isArray(body?.names) ? body.names : []).map(String).slice(0, 60)
+  const read = getDb().prepare('SELECT steps FROM action_steps WHERE key = ?')
+  const rules = (await officialRules()).filter(r => r.kind === 'spell')
+  return Object.fromEntries(names.flatMap((name) => {
+    // The newer wording first when both are there
+    const found = rules.filter(r => ruleKey(r.name) === ruleKey(name))
+    const rule = found.find(r => !r.old) ?? found[0]
+    const saved = read.get(keyFor(name, '')) as { steps: string } | undefined
+    const plan = saved ? JSON.parse(saved.steps) as ActionPlan : rule ? planFromSpell(rule, Number(body.casterLevel) || 1) : null
+    return plan ? [[name, { plan, text: rule?.text ?? '', range: rule?.range ?? '' }]] : []
+  }))
 }
 
 async function demo(event: Parameters<Parameters<typeof defineEventHandler>[0]>[0]) {

@@ -4,7 +4,7 @@
       <!-- Scrolls with the wheel, like the menu; the edges fade where there is more -->
       <div ref="strip" class="party-bar__strip" :class="{ 'party-bar__strip--before': more.before, 'party-bar__strip--after': more.after }" @wheel="onWheel" @scroll.passive="measure">
         <div v-for="pc in party.party" :key="pc.id" class="party-bar__pc" :class="{ 'party-bar__pc--down': isDown(pc), 'party-bar__pc--with': outOf(pc).length }">
-          <button type="button" class="bare party-bar__face" :aria-label="$t('party.openSheet', { name: pc.name })" @click="tabs.open('player', pc.id, pc.name)">
+          <button type="button" :data-entry="`player:${pc.id}`" class="bare party-bar__face" :aria-label="$t('party.openSheet', { name: pc.name })" @click="tabs.open('player', pc.id, pc.name)">
             <v-avatar size="36" :color="pc.image_url ? undefined : 'surface-variant'">
               <v-img v-if="pc.image_url" :src="`/uploads/${pc.image_url}`" cover />
               <span v-else class="font-weight-bold">{{ pc.name[0] }}</span>

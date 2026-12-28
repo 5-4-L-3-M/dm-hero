@@ -54,5 +54,6 @@ export function themedHex(color: string, primary: string): string {
 
 export function useThemeTone() {
   const theme = useTheme()
-  return (color: string) => themed(color, String(theme.current.value.colors.primary))
+  // A theme color (rgb(var(--v-theme-…))) already fits the theme
+  return (color: string) => color.startsWith('#') ? themed(color, String(theme.current.value.colors.primary)) : color
 }

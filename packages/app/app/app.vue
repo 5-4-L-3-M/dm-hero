@@ -54,6 +54,7 @@
     <!-- Rest on a name anywhere: a small card -->
     <ClientOnly>
       <SharedHoverCard />
+      <SharedEntryMenu />
     </ClientOnly>
 
     <!-- Share dialog: can be opened from anywhere (share buttons on entity cards) -->

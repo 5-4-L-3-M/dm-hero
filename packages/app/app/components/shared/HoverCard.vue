@@ -6,6 +6,7 @@
       <div class="hcard__body">
         <div class="hcard__name"><SharedEntityIcon :type="hover.type" :status="typeof meta.status === 'string' ? meta.status : null" size="16" />{{ entity.name }}</div>
         <div v-if="facts.line" class="hcard__line">{{ facts.line }}</div>
+        <div v-if="god" class="hcard__god"><i :style="{ background: tone(god.color) }" />{{ $t('gods.championOf', { name: god.name }) }}</div>
         <div v-if="short" class="hcard__short">{{ short }}</div>
         <SharedFacts :facts="facts.marks" still />
         <SharedFacts :facts="facts.facts" still class="hcard__quiet" />
@@ -24,6 +25,7 @@ import { tagline, type EntityPeek } from '~~/types/entity-peek'
 /** Rest the pointer on a name: the key facts and one short line, whole. Clicking has the rest. */
 const hover = useHoverCardStore()
 const cards = useCardsStore()
+const world = useWorldStore()
 const campaign = useCampaignStore()
 const tone = useThemeTone()
 const { t, te } = useI18n()
@@ -35,11 +37,15 @@ const entity = ref<EntityPeek | null>(null)
 watch(() => [hover.type, hover.id, hover.open] as const, async ([type, id, open]) => {
   if (!type || !id || !open) return
   if (type === 'npc') cards.load(campaign.activeCampaignIdNumber)
+  if (type === 'player') world.load(campaign.activeCampaignIdNumber)
   entity.value = cache.get(id) ?? null
   const fresh = await $fetch<EntityPeek>(`/api/links/peek/${id}` as string).catch(() => null)
   if (fresh) cache.set(id, fresh)
   if (fresh && hover.id === id) entity.value = fresh
 })
+
+/** A champion's god, in the color of the ring around their face */
+const god = computed(() => (hover.type === 'player' && hover.id ? world.godOf(world.pathOf(hover.id)?.god_id ?? null) : null))
 
 const meta = computed(() => entity.value?.metadata ?? {})
 const facts = computed(() => {
@@ -60,6 +66,17 @@ const short = computed(() => {
 </script>
 
 <style scoped>
+.hcard__god {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+}
+.hcard__god i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
 .hcard {
   display: flex;
   width: 360px;

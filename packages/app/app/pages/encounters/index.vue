@@ -1,10 +1,9 @@
 <template>
   <v-container fluid>
-    <UiPageHeader :title="$t('encounters.title')" icon="mdi-sword-cross" color="#d9534f" :count="encounterStore.encounters.length" help="encounters">
+    <UiPageHeader v-if="!encounterStore.isEncounterOpen" :title="$t('encounters.title')" icon="mdi-sword-cross" color="#d9534f" :count="encounterStore.encounters.length" help="encounters">
       <template #actions>
         <ClientOnly><SharedPinboard /></ClientOnly>
         <v-btn
-          v-show="!encounterStore.isEncounterOpen"
           color="primary"
           prepend-icon="mdi-plus"
           @click="showCreateDialog = true"

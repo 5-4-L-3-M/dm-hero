@@ -1615,11 +1615,10 @@
         "neutral": "Neutral",
         "unset": "Side?"
       },
-      "sideLabel": "Side",
-      "statusLabel": "Status",
       "displayInitiative": "Initiative",
       "displayLog": "Fight log",
-      "displayLogHint": "Copy the link for the fight log (OBS browser source, about 563 × 422)"
+      "displayLogHint": "Copy the link for the fight log (OBS browser source, about 563 × 422)",
+      "addCondition": "Condition or effect"
     },
     "boss": {
       "actions": "Legendary actions",
@@ -1701,11 +1700,6 @@
       "reroll": "Reroll",
       "theyPassed": "They passed",
       "theyFailed": "They failed",
-      "steps": {
-        "choose": "Choose",
-        "targets": "Targets",
-        "roll": "Roll"
-      },
       "targetGroup": {
         "enemies": "Enemies",
         "allies": "Allies",
@@ -1719,16 +1713,15 @@
         "heal": "heals {dice}"
       },
       "hints": {
-        "choose": "What does {name} do? Click an action or spell. Hover any button to read it first.",
-        "targets": "Who is it aimed at? Click one or more targets, check the summary, then Next.",
-        "noTarget": "This one doesn't need a target. Press Next to use it.",
-        "attack": "Roll a d20 and add {bonus}. Meet or beat AC {ac} = Hit. A natural 20 = Crit.",
-        "save": "Ask {name} to roll a {ability} save ({bonus}). Meet or beat DC {dc} = they pass.",
-        "damage": "Roll {dice} for damage, or keep this roll. {extra} Change it if your table rolled real dice, then Apply.",
-        "heal": "Roll {dice} for healing, or keep this roll. Change it if needed, then Apply.",
+        "targets": "Who is it aimed at?",
+        "noTarget": "No target needed.",
+        "attack": "Roll a d20 {bonus}. {ac} or more hits.",
+        "save": "{name} rolls a {ability} save ({bonus}). {dc} or more saves.",
+        "damage": "{dice} damage. {extra} Rolled real dice? Type yours in.",
+        "heal": "{dice} healing. Rolled real dice? Type yours in.",
         "crit": "Crit: dice doubled.",
         "half": "They saved: half damage.",
-        "conditions": "Does it stick on {name}? Click a condition to add it, then Next."
+        "conditions": "Does it stick on {name}?"
       },
       "tip": {
         "action": "Their main thing this turn: attack, cast a spell, Dash, Dodge… Click to mark it used or unused.",
@@ -1749,6 +1742,11 @@
         "reroll": "Rolls the dice again.",
         "back": "Undo the last step: HP, conditions, slots and the log go back too.",
         "opportunity": "A creature leaves their reach: one melee attack as their reaction."
+      },
+      "takes": {
+        "none": "immune to {type}",
+        "half": "resists {type}",
+        "double": "weak to {type}"
       }
     },
     "log": {
@@ -3443,7 +3441,22 @@
       "lore": "Lore",
       "player": "Player",
       "quest": "Quest"
-    }
+    },
+    "closeAllKeeps": "Pinned and grouped tabs stay",
+    "backTo": "Back to {name}",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "keep": "Keep this tab",
+    "group": "Group",
+    "newGroup": "New group, like Players",
+    "groupName": "Group name",
+    "ungroup": "Ungroup",
+    "closeGroup": "Close the group",
+    "fold": "Fold",
+    "unfold": "Unfold",
+    "openHere": "Open",
+    "openNew": "Open in a new tab",
+    "openPinned": "Open and pin"
   },
   "entityLink": {
     "open": "Open this entry"
@@ -4397,7 +4410,8 @@
       "senses": "Senses",
       "languages": "Languages",
       "spell_dc": "Spell DC"
-    }
+    },
+    "clickToRoll": "Click to roll"
   },
   "icons": {
     "pickTitle": "Pick an icon",
@@ -5206,7 +5220,8 @@
     "addHold": "God with a hold",
     "addHoldHint": "Does a god have power over this person, place or thing? Mark which one, and how strongly.",
     "addHoldAsk": "Which god, and how strong?",
-    "letGo": "No hold"
+    "letGo": "No hold",
+    "championOf": "Champion of {name}"
   },
   "songs": {
     "add": "Song",

@@ -1615,11 +1615,10 @@
         "neutral": "Neutral",
         "unset": "Seite?"
       },
-      "sideLabel": "Seite",
-      "statusLabel": "Status",
       "displayInitiative": "Initiative",
       "displayLog": "Fight log",
-      "displayLogHint": "Copy the link for the fight log (OBS browser source, about 563 × 422)"
+      "displayLogHint": "Copy the link for the fight log (OBS browser source, about 563 × 422)",
+      "addCondition": "Zustand oder Effekt"
     },
     "boss": {
       "actions": "Legendary actions",
@@ -1701,11 +1700,6 @@
       "reroll": "Reroll",
       "theyPassed": "They passed",
       "theyFailed": "They failed",
-      "steps": {
-        "choose": "Choose",
-        "targets": "Targets",
-        "roll": "Roll"
-      },
       "targetGroup": {
         "enemies": "Enemies",
         "allies": "Allies",
@@ -1719,16 +1713,15 @@
         "heal": "heals {dice}"
       },
       "hints": {
-        "choose": "What does {name} do? Click an action or spell. Hover any button to read it first.",
-        "targets": "Who is it aimed at? Click one or more targets, check the summary, then Next.",
-        "noTarget": "This one doesn't need a target. Press Next to use it.",
-        "attack": "Roll a d20 and add {bonus}. Meet or beat AC {ac} = Hit. A natural 20 = Crit.",
-        "save": "Ask {name} to roll a {ability} save ({bonus}). Meet or beat DC {dc} = they pass.",
-        "damage": "Roll {dice} for damage, or keep this roll. {extra} Change it if your table rolled real dice, then Apply.",
-        "heal": "Roll {dice} for healing, or keep this roll. Change it if needed, then Apply.",
+        "targets": "Auf wen zielt es?",
+        "noTarget": "Kein Ziel nötig.",
+        "attack": "Wirf einen W20 {bonus}. Ab {ac} trifft es.",
+        "save": "{name} wirft einen {ability}-Rettungswurf ({bonus}). Ab {dc} geschafft.",
+        "damage": "{dice} Schaden. {extra} Echte Würfel geworfen? Trag deine Zahl ein.",
+        "heal": "{dice} Heilung. Echte Würfel geworfen? Trag deine Zahl ein.",
         "crit": "Crit: dice doubled.",
         "half": "They saved: half damage.",
-        "conditions": "Does it stick on {name}? Click a condition to add it, then Next."
+        "conditions": "Trifft es {name}?"
       },
       "tip": {
         "action": "Their main thing this turn: attack, cast a spell, Dash, Dodge… Click to mark it used or unused.",
@@ -1749,6 +1742,11 @@
         "reroll": "Rolls the dice again.",
         "back": "Undo the last step: HP, conditions, slots and the log go back too.",
         "opportunity": "A creature leaves their reach: one melee attack as their reaction."
+      },
+      "takes": {
+        "none": "immun gegen {type}",
+        "half": "resistent gegen {type}",
+        "double": "anfällig für {type}"
       }
     },
     "log": {
@@ -3443,7 +3441,22 @@
       "lore": "Lore",
       "player": "Spieler",
       "quest": "Quest"
-    }
+    },
+    "closeAllKeeps": "Angeheftete und gruppierte Tabs bleiben",
+    "backTo": "Zurück zu {name}",
+    "pin": "Anheften",
+    "unpin": "Lösen",
+    "keep": "Diesen Tab behalten",
+    "group": "Gruppe",
+    "newGroup": "Neue Gruppe, z. B. Spieler",
+    "groupName": "Name der Gruppe",
+    "ungroup": "Gruppe auflösen",
+    "closeGroup": "Gruppe schließen",
+    "fold": "Einklappen",
+    "unfold": "Ausklappen",
+    "openHere": "Öffnen",
+    "openNew": "In neuem Tab öffnen",
+    "openPinned": "Öffnen und anheften"
   },
   "entityLink": {
     "open": "Eintrag öffnen"
@@ -4397,7 +4410,8 @@
       "senses": "Sinne",
       "languages": "Sprachen",
       "spell_dc": "Zauber-SG"
-    }
+    },
+    "clickToRoll": "Klicken zum Würfeln"
   },
   "icons": {
     "pickTitle": "Symbol wählen",
@@ -5206,7 +5220,8 @@
     "addHold": "Gott mit Einfluss",
     "addHoldHint": "Hat ein Gott Macht über diese Person, diesen Ort oder dieses Ding? Markiere, welcher und wie stark.",
     "addHoldAsk": "Welcher Gott, und wie stark?",
-    "letGo": "Kein Einfluss"
+    "letGo": "Kein Einfluss",
+    "championOf": "Champion von {name}"
   },
   "songs": {
     "add": "Lied",

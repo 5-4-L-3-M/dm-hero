@@ -4,7 +4,7 @@
 
     <draggable :model-value="of('active')" item-key="id" group="quests" :animation="180" class="posters" @change="onChange('active', $event)">
       <template #item="{ element: q }: { element: Quest }">
-        <QuestPoster v-bind="lookOf(q)" :highlight="q.id === highlightId" @open="tabs.open('quest', q.id, q.name)" @status="setStatus(q, $event)" />
+        <QuestPoster :data-entry="`quest:${q.id}`" v-bind="lookOf(q)" :highlight="q.id === highlightId" @open="tabs.open('quest', q.id, q.name)" @status="setStatus(q, $event)" />
       </template>
     </draggable>
     <p v-if="!of('active').length && !store.loading" class="none">{{ $t(filtering ? 'quests.none' : 'quests.emptyBoard') }}</p>
@@ -23,7 +23,7 @@
     </div>
     <draggable v-if="openPile" :key="openPile" :model-value="of(openPile)" item-key="id" group="quests" :animation="180" class="posters posters--small" @change="onChange(openPile, $event)">
       <template #item="{ element: q }: { element: Quest }">
-        <QuestPoster v-bind="lookOf(q)" small :dim="openPile === 'failed'" :highlight="q.id === highlightId" @open="tabs.open('quest', q.id, q.name)" @status="setStatus(q, $event)" />
+        <QuestPoster :data-entry="`quest:${q.id}`" v-bind="lookOf(q)" small :dim="openPile === 'failed'" :highlight="q.id === highlightId" @open="tabs.open('quest', q.id, q.name)" @status="setStatus(q, $event)" />
       </template>
     </draggable>
     <StoryArchiveDialog v-model="archiveOpen" />

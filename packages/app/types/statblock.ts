@@ -89,6 +89,19 @@ export function rollParts(text: string): RollPart[] {
   return parts
 }
 
+/** "Melee Weapon Attack: +2 to hit, reach 5 ft., one target. Hit: 2 (1d4) bludgeoning damage." taken apart, so it needs no sentence */
+export function tidyAttack(text: string): { ranged: 'melee' | 'ranged' | 'both', reach: string, target: string, rest: string } | null {
+  const m = text.trim().match(/^(Melee or Ranged|Melee|Ranged) (?:Weapon |Spell )?Attack(?: Roll)?:\s*[+-]\s?\d+(?: to hit)?,\s*((?:reach|range)[^,]*?),\s*([^.]*?)\.\s*Hit:\s*(?:\d+\s*)?\(?\d+d\d+(?:\s*[+-−]\s*\d+)?\)?\s*(?:[a-z]+ damage)?([\s\S]*)$/i)
+  if (!m) return null
+  const rest = m[4]!.replace(/^[\s.,]+/, '').trim()
+  return {
+    ranged: /or/i.test(m[1]!) ? 'both' : /ranged/i.test(m[1]!) ? 'ranged' : 'melee',
+    reach: m[2]!.replace(/\bft\.?/g, 'ft').trim(),
+    target: /^one (?:target|creature)$/i.test(m[3]!) ? '' : m[3]!.trim(),
+    rest: rest && rest.charAt(0).toUpperCase() + rest.slice(1),
+  }
+}
+
 /** Number text → number or null */
 const num = (v: string | undefined) => (v === undefined ? null : Number(v.replace(/[^\d-]/g, '')) || null)
 

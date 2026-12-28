@@ -1,7 +1,7 @@
 <template>
   <div v-if="encounter">
-    <!-- Header, row 1: name and state -->
-    <div class="d-flex align-center ga-2 mb-2 flex-wrap">
+    <!-- One row: name and state, the turn, tools on the right -->
+    <div class="d-flex align-center ga-2 mb-3 flex-wrap">
       <v-btn icon="mdi-arrow-left" variant="text" @click="isDemo ? encounterStore.endDemo() : encounterStore.closeEncounter()" />
       <span class="text-headline-small enc-title">{{ encounter.name }}</span>
       <v-chip size="small" :color="statusColor(encounter.status)" variant="tonal">
@@ -10,10 +10,6 @@
       <v-chip v-if="isDemo" size="small" color="warning" variant="flat" prepend-icon="mdi-flask-outline">{{ $t('encounters.guided.testRun') }}</v-chip>
       <v-btn v-if="isDemo" size="small" color="warning" variant="tonal" @click="encounterStore.endDemo()">{{ $t('encounters.guided.endTestRun') }}</v-btn>
       <v-btn v-else-if="encounter.status === 'setup' || encounter.status === 'initiative'" size="small" variant="tonal" prepend-icon="mdi-flask-outline" @click="encounterStore.startDemo()">{{ $t('encounters.guided.testRun') }}</v-btn>
-    </div>
-
-    <!-- Row 2: turn controls on the left, tools on the right -->
-    <div class="d-flex align-center ga-2 mb-4 flex-wrap">
       <template v-if="isCombat">
         <v-btn icon="mdi-chevron-left" size="small" variant="tonal" @click="encounterStore.prevTurn()" />
         <v-chip color="primary" variant="flat" prepend-icon="mdi-refresh" class="font-weight-bold flex-shrink-0">
@@ -25,6 +21,7 @@
         <v-btn icon="mdi-chevron-right" size="small" variant="tonal" @click="onAdvanceTurn" />
       </template>
       <v-spacer />
+      <SharedPinboard />
       <v-btn
         v-if="encounter.status !== 'finished'"
         size="small"

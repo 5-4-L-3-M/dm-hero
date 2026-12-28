@@ -35,22 +35,37 @@
     <template v-for="s in sections" :key="s.key">
       <div class="sb-section">{{ $t(`statblock.sections.${s.key}`) }}</div>
       <div v-for="(f, i) in s.items" :key="i" class="sb-feature">
-        <span class="sb-fname">{{ f.name }}.</span>
-        <span class="sb-ftext"><SharedFormattedInline :parts="marked(f.text)" /></span>
-        <div v-if="rollable && rollPartsOf(f.text).length" class="sb-chips">
-          <v-chip
-            v-for="(p, j) in rollPartsOf(f.text)"
-            :key="j"
-            size="small"
-            :variant="p.dice ? 'flat' : 'outlined'"
-            :color="p.kind === 'hit' ? 'primary' : p.kind === 'damage' ? 'error' : undefined"
-            :prepend-icon="p.kind === 'hit' ? 'mdi-target' : p.kind === 'damage' ? 'mdi-sword' : 'mdi-shield-alert-outline'"
-            :disabled="!p.dice"
-            @click="p.dice && roll(`${f.name} · ${p.kind === 'hit' ? $t('statblock.toHit') : p.label}`, p.dice, p.kind === 'hit')"
-          >
-            {{ p.label }}
-          </v-chip>
-        </div>
+        <!-- An attack: its name, then only its numbers -->
+        <template v-if="attackOf(f.text)">
+          <div class="sb-line">
+            <span class="sb-fname">{{ f.name }}</span>
+            <StatblockRolls v-if="rollable" :parts="rollPartsOf(f.text)" @roll="p => rollPart(f, p)" />
+            <span class="sb-quiet">
+              <v-icon size="16">{{ REACH_ICONS[attackOf(f.text)!.ranged] }}</v-icon>{{ [attackOf(f.text)!.reach, attackOf(f.text)!.target].filter(Boolean).join(', ') }}
+              <v-tooltip activator="parent" location="top" max-width="380">{{ f.text }}</v-tooltip>
+            </span>
+          </div>
+          <div v-if="attackOf(f.text)!.rest" class="sb-ftext"><SharedFormattedInline :parts="marked(attackOf(f.text)!.rest)" /></div>
+        </template>
+        <!-- Spells: one row for each level -->
+        <template v-else-if="spellsOf(f)">
+          <div class="sb-line">
+            <span class="sb-fname">{{ f.name }}<v-tooltip v-if="spellsOf(f)!.intro" activator="parent" location="top" max-width="380">{{ spellsOf(f)!.intro }}</v-tooltip></span>
+            <StatblockRolls v-if="rollable" :parts="rollPartsOf(spellsOf(f)!.intro).filter(p => p.kind === 'hit')" @roll="p => rollPart(f, p)" />
+          </div>
+          <div v-for="(l, j) in spellsOf(f)!.sections" :key="j" class="sb-spells">
+            <span class="sb-quiet">{{ l.label }}</span>
+            <span><template v-for="(n, k) in l.names" :key="n">{{ k ? ', ' : '' }}<SharedRuleName :rule="{ name: capital(n), kind: 'spell' }">{{ capital(n) }}</SharedRuleName></template></span>
+          </div>
+          <div v-if="spellsOf(f)!.after" class="sb-ftext"><SharedFormattedInline :parts="marked(spellsOf(f)!.after)" /></div>
+        </template>
+        <template v-else>
+          <div class="sb-line">
+            <span class="sb-fname">{{ f.name }}</span>
+            <StatblockRolls v-if="rollable" :parts="rollPartsOf(f.text)" @roll="p => rollPart(f, p)" />
+          </div>
+          <div class="sb-ftext"><SharedFormattedInline :parts="marked(f.text)" /></div>
+        </template>
       </div>
     </template>
 
@@ -60,7 +75,8 @@
 </template>
 
 <script setup lang="ts">
-import { ABILITIES, FEATURE_SECTIONS, abilityMod, fmtMod, rollParts, type StatBlock, type StatFeature } from '~~/types/statblock'
+import { ABILITIES, FEATURE_SECTIONS, abilityMod, fmtMod, rollParts, tidyAttack, type RollPart, type StatBlock, type StatFeature } from '~~/types/statblock'
+import { spellSections } from '~~/types/action-steps'
 import { ABILITY_COLORS } from '~~/types/checks'
 import { ABILITY_ICONS } from '~/utils/checkIcons'
 import { rollDice } from '~~/types/rollTable'
@@ -68,7 +84,7 @@ import { parseInline } from '~/utils/formattedText'
 import { decorate } from '~/utils/gameTerms'
 
 /** A 5e stat block that reads at a glance; attacks, checks and HP roll on click. */
-const props = withDefaults(defineProps<{ block: StatBlock, name?: string | null, rollable?: boolean, compact?: boolean }>(), { name: null, rollable: true, compact: false })
+const props = withDefaults(defineProps<{ block: StatBlock, name?: string | null, rollable?: boolean, compact?: boolean, /** Their HP is on the screen already */ inFight?: boolean }>(), { name: null, rollable: true, compact: false, inFight: false })
 
 const { t } = useI18n()
 const tone = useThemeTone()
@@ -88,7 +104,7 @@ const numbers = computed(() => {
     { key: 'prof', icon: 'mdi-circle', color: '#b07cd8', label: t('players.character.proficiencyShort'), text: proficiency.value === null ? '' : fmtMod(proficiency.value) },
     { key: 'cr', icon: 'mdi-pentagon', color: '#a08b76', label: 'CR', text: b.cr ?? '', small: b.xp ? `${b.xp} XP` : undefined },
     { key: 'dc', icon: 'mdi-octagram', color: '#9575cd', label: t('statblock.fields.spell_dc'), text: String(b.spell_dc ?? '') },
-  ].filter(n => n.text)
+  ].filter(n => n.text && !(props.inFight && n.key === 'hp'))
 })
 const DETAIL_KEYS = ['saves', 'skills', 'vulnerabilities', 'resistances', 'immunities', 'condition_immunities', 'senses', 'languages'] as const
 const details = computed(() => DETAIL_KEYS.flatMap(k => (props.block[k] ? [{ key: k, value: props.block[k] as string }] : [])))
@@ -104,6 +120,24 @@ function rollPartsOf(text: string) {
   if (!cache.has(text)) cache.set(text, rollParts(text))
   return cache.get(text)!
 }
+
+const REACH_ICONS = { melee: 'mdi-sword', ranged: 'mdi-bow-arrow', both: 'mdi-arrow-projectile' }
+const capital = (n: string) => n.charAt(0).toUpperCase() + n.slice(1)
+const attacks = new Map<string, ReturnType<typeof tidyAttack>>()
+function attackOf(text: string) {
+  if (!attacks.has(text)) attacks.set(text, tidyAttack(text))
+  return attacks.get(text)!
+}
+/** Only what lists spells by level or by day */
+const lists = new Map<string, ReturnType<typeof spellSections> | null>()
+function spellsOf(f: StatFeature) {
+  if (!lists.has(f.text)) {
+    const list = /spell|cantrip/i.test(`${f.name} ${f.text}`) ? spellSections(f.text) : null
+    lists.set(f.text, list?.sections.length ? list : null)
+  }
+  return lists.get(f.text) ?? null
+}
+const rollPart = (f: StatFeature, p: RollPart) => p.dice && roll(`${f.name} · ${p.kind === 'hit' ? t('statblock.toHit') : p.label}`, p.dice, p.kind === 'hit')
 
 const rolls = ref<Array<{ id: number, label: string, total: number, detail: string, crit: boolean, fumble: boolean }>>([])
 let seq = 0
@@ -189,19 +223,32 @@ function roll(label: string, dice: string, d20 = false) {
   border-bottom: 1px solid rgba(var(--v-theme-primary), 0.4);
 }
 .sb-feature {
-  margin-bottom: 8px;
+  margin-bottom: 12px;
   font-size: 0.95rem;
+  line-height: 1.55;
 }
 .sb-fname {
+  font-size: 1rem;
   font-weight: 700;
-  font-style: italic;
-  margin-right: 4px;
 }
-.sb-chips {
+.sb-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 4px;
+  align-items: center;
+  gap: 4px 10px;
+}
+.sb-quiet {
+  font-size: 0.88rem;
+  opacity: 0.75;
+}
+.sb-ftext {
+  margin-top: 2px;
+}
+.sb-spells {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 10px;
+  padding: 3px 0;
 }
 .sb-notes {
   white-space: pre-line;
