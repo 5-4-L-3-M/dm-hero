@@ -1,3 +1,5 @@
+import { byName, finds } from '~~/types/sorting'
+
 export interface ListKind { key: string, label: string, icon: string, color: string }
 export type ListView = 'grid' | 'list'
 export type ListSort = 'az' | 'za' | 'new' | (string & {})
@@ -64,11 +66,10 @@ export function useGrowingList<T>(setup: Setup<T>) {
   const active = computed(() => !!search.value?.trim() || !!chosen.value.length)
 
   const shown = computed(() => {
-    const q = (search.value ?? '').trim().toLowerCase()
     const keys = new Set(chosen.value.map(o => o.key))
-    const list = setup.items().filter(item => (!q || `${setup.name(item)} ${setup.words?.(item) ?? ''}`.toLowerCase().includes(q))
+    const list = setup.items().filter(item => finds(`${setup.name(item)} ${setup.words?.(item) ?? ''}`, search.value)
       && (!keys.size || kindsOf(item).some(k => keys.has(k.key))))
-    const az = (a: T, b: T) => setup.name(a).localeCompare(setup.name(b), undefined, { numeric: true })
+    const az = (a: T, b: T) => byName(setup.name(a), setup.name(b))
     if (sort.value === 'own') return list
     if (sort.value === 'za') return list.sort((a, b) => az(b, a))
     if (sort.value === 'new') return list.sort((a, b) => String(setup.made!(b) ?? '').localeCompare(String(setup.made!(a) ?? ''), undefined, { numeric: true }) || az(a, b))

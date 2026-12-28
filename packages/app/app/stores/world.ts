@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import type { ChampionPath, God, Goal, GodHold, Song, Way } from '~~/types/champions'
+import { byName } from '~~/types/sorting'
 import type { BigWorld, Board, BoardCard, Decision, HarvestItem, Mark, MarkTarget, Truth, WorldBook } from '~~/types/bigWorld'
 
 interface Rows { boards: Board, truths: Truth, decisions: Decision, harvest: HarvestItem, gods: God, goals: Goal, songs: Song }
@@ -31,6 +32,8 @@ export const useWorldStore = defineStore('world', {
     waiting: s => s.decisions.filter(d => d.state === 'open'),
     later: s => s.decisions.filter(d => d.state === 'later'),
     pathOf: s => (playerId: number) => s.paths.find(p => p.player_id === playerId) ?? null,
+    /** Every list to choose a god from */
+    godsAZ: s => [...s.gods].sort((a, b) => byName(a.name, b.name)),
     godOf: s => (id: number | null | undefined) => s.gods.find(g => g.id === id) ?? null,
     holdsOn: s => (entityId: number) => s.holds.filter(h => h.entity_id === entityId),
     fresh: s => s.harvest.filter(h => h.state === 'new'),

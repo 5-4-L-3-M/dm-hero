@@ -5244,7 +5244,9 @@
     "holdsOn": "Hat Einfluss auf",
     "dashed": "Gestrichelter Rand: Das weißt nur du.",
     "onStep": "Stufe {n} von {of}: {name}",
-    "toChampion": "Weg von {name} öffnen"
+    "toChampion": "Weg von {name} öffnen",
+    "find": "Gottheit suchen",
+    "newName": "Neue Gottheit: Name"
   },
   "songs": {
     "add": "Lied",

@@ -1,5 +1,13 @@
 # @dm-hero/app
 
+## 1.61.3
+
+### Patch Changes
+
+- **Find a god fast**: every place you choose a god (the hold on a person or place, a champion's god, the map layer) lists them A to Z and has a search that also looks at what they are god of. The Gods tab has the same search and order.
+- "The" doesn't count in A to Z any more, in any list, and search ignores accents.
+- **Pictures on name tags**: the small picture beside a linked name showed at full size and pushed the text of a quest or scene away. It's a small round picture again.
+
 ## 1.61.2
 
 ### Patch Changes

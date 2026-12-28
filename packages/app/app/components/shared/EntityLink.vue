@@ -82,6 +82,15 @@ function openEntity(event: Event) {
   background: color-mix(in srgb, var(--kind, #8a8f98) 18%, transparent);
   transition: background 0.15s;
 }
+.entity-link--pill img {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: -1px 0 -1px -4px;
+  object-fit: cover;
+  object-position: 50% 15%;
+  border-radius: 50%;
+}
 .entity-link--pill:hover,
 .entity-link--pill:focus-visible {
   color: inherit;

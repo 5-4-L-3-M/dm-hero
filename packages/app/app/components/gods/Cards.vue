@@ -1,7 +1,14 @@
 <template>
   <div>
+    <SharedListBar :list="list" no-view class="mb-3" />
+    <p v-if="!store.gods.length" class="text-medium-emphasis mb-3">{{ $t('gods.empty') }}</p>
+    <form class="add" @submit.prevent="add">
+      <v-text-field v-model="name" :placeholder="$t('gods.newName')" density="compact" variant="outlined" hide-details maxlength="80" />
+      <v-btn type="submit" color="primary" variant="tonal" prepend-icon="mdi-plus" :disabled="!name.trim()">{{ $t('gods.add') }}</v-btn>
+    </form>
+    <p v-if="store.gods.length && !list.shown.length" class="text-medium-emphasis">{{ $t('listBar.none') }}</p>
     <SharedCardGrid>
-      <article v-for="g in store.gods" :key="g.id" class="gcard" :style="{ '--god': tone(g.color) }">
+      <article v-for="g in list.shown" :key="g.id" class="gcard" :style="{ '--god': tone(g.color) }">
         <header class="gcard__head">
           <!-- The symbol and the name both open their page -->
           <SharedEntityLink v-if="g.entity_id" :id="g.entity_id" :type="g.entity_type!" :name="g.name" class="gcard__symbol"><GodsSymbol :god="g" :size="64" lit /></SharedEntityLink>
@@ -57,12 +64,6 @@
       </article>
     </SharedCardGrid>
 
-    <p v-if="!store.gods.length" class="text-medium-emphasis mb-3">{{ $t('gods.empty') }}</p>
-    <form class="add" @submit.prevent="add">
-      <v-text-field v-model="name" :placeholder="$t('gods.name')" density="compact" variant="outlined" hide-details maxlength="80" />
-      <v-btn type="submit" color="primary" variant="tonal" prepend-icon="mdi-plus" :disabled="!name.trim()">{{ $t('gods.add') }}</v-btn>
-    </form>
-
     <input ref="picker" type="file" accept="image/png,image/webp,image/jpeg,image/gif" hidden @change="picked" />
     <SharedGameIconPicker v-if="drawing" :model-value="true" :item-name="drawing.name" :current="drawing.icon" guess="sparkles" @update:model-value="drawing = null" @pick="store.change('gods', drawing!.id, { icon: $event ?? 'sparkles', image_url: null })" />
     <UiDeleteConfirmDialog v-if="removing" :model-value="true" :title="$t('gods.remove', { name: removing.name })" :message="$t('gods.removeAsk')" @update:model-value="removing = null" @confirm="remove" @cancel="removing = null" />
@@ -80,6 +81,7 @@ const snackbar = useSnackbarStore()
 const tone = useThemeTone()
 const { t } = useI18n()
 const { champions } = useChampions()
+const list = useGrowingList<God>({ key: 'gods', items: () => store.gods, name: g => g.name, words: g => g.domain, made: g => g.id })
 
 const followers = (g: God) => champions.value.filter(c => store.pathOf(c.id)?.god_id === g.id)
 /** Strongest first */
@@ -221,7 +223,7 @@ async function picked() {
   align-items: center;
   gap: 8px;
   max-width: 420px;
-  margin-top: 14px;
+  margin-bottom: 16px;
 }
 .dot {
   display: grid;
