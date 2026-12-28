@@ -1,6 +1,6 @@
 /** The fight log the way the stream shows it: one entry for each attack or spell, however many lines it took */
 export interface LogLine { id: string, round: number, actor: string, text: string, kind: string }
-export interface Fighter { name: string, image: string | null, side: string | null, number: number | null }
+export interface Fighter { name: string, image: string | null, side: string | null, number: number | null, face?: string }
 export type Outcome = 'crit' | 'hit' | 'heal' | 'miss' | 'saved' | 'condition' | 'none'
 export interface FightTarget { who: Fighter, outcome: Outcome, amount: number | null, conditions: string[] }
 export interface FightAction { id: string, round: number, by: Fighter, what: string, spell: boolean, to: FightTarget[] }
@@ -17,8 +17,15 @@ export function joinLog(lines: LogLine[], fighters: Map<string, Fighter>, amount
   const who = (name: string) => fighters.get(name) ?? plain(name)
   const actions: FightAction[] = []
   const latest = new Map<string, FightAction>()
+  // By the name in the log: a player is shown by first name only
+  const nameOf = new Map<FightTarget, string>()
+  const target = (name: string): FightTarget => {
+    const t: FightTarget = { who: who(name), outcome: 'none', amount: null, conditions: [] }
+    nameOf.set(t, name)
+    return t
+  }
   const begin = (l: LogLine, what: string, spell: boolean, to: string[]) => {
-    const action: FightAction = { id: l.id, round: l.round, by: who(l.actor), what, spell, to: to.map(name => ({ who: who(name), outcome: 'none', amount: null, conditions: [] })) }
+    const action: FightAction = { id: l.id, round: l.round, by: who(l.actor), what, spell, to: to.map(target) }
     actions.push(action)
     latest.set(l.actor, action)
     return action
@@ -33,24 +40,23 @@ export function joinLog(lines: LogLine[], fighters: Map<string, Fighter>, amount
     const name = names.find(n => rest.startsWith(`${n}: `)) ?? rest.slice(0, Math.max(0, rest.indexOf(': ')))
     const result = rest.slice(name.length + 2)
     const action = latest.get(l.actor) ?? begin(l, '', false, [])
-    let target = action.to.find(t => fullName(t.who) === name)
-    if (!target) action.to.push(target = { who: who(name), outcome: 'none', amount: null, conditions: [] })
+    let on = action.to.find(t => nameOf.get(t) === name)
+    if (!on) action.to.push(on = target(name))
     if (l.kind === 'damage' || l.kind === 'heal') {
-      if (l.kind === 'heal') target.outcome = 'heal'
-      else if (target.outcome !== 'crit') target.outcome = 'hit'
-      if (amounts) target.amount = (target.amount ?? 0) + (Number(result.match(/\d+/)?.[0]) || 0)
+      if (l.kind === 'heal') on.outcome = 'heal'
+      else if (on.outcome !== 'crit') on.outcome = 'hit'
+      if (amounts) on.amount = (on.amount ?? 0) + (Number(result.match(/\d+/)?.[0]) || 0)
     }
-    else if (l.kind === 'miss') target.outcome = / save /.test(result) ? 'saved' : 'miss'
-    else if (l.kind === 'hit') target.outcome = /^[ck]rit/i.test(result) ? 'crit' : 'hit'
+    else if (l.kind === 'miss') on.outcome = / save /.test(result) ? 'saved' : 'miss'
+    else if (l.kind === 'hit') on.outcome = /^[ck]rit/i.test(result) ? 'crit' : 'hit'
     else if (l.kind === 'condition') {
-      target.conditions.push(result)
-      if (target.outcome === 'none') target.outcome = 'condition'
+      on.conditions.push(result)
+      if (on.outcome === 'none') on.outcome = 'condition'
     }
   }
   return actions.reverse()
 }
 
-const fullName = (f: Fighter) => (f.number ? `${f.name} #${f.number}` : f.name)
 /** "Bram, Sir Odo, the Old" is two people when one of them is called that */
 function splitNames(text: string, names: string[]): string[] {
   const out: string[] = []
@@ -78,3 +84,10 @@ export function actionIcon(what: string, spell: boolean, has: (name: string) => 
   const found = LOOKS.find(([re, icon]) => re.test(what) && has(icon))?.[1]
   return found ?? (has(own) ? own : spell ? 'sparkles' : 'crossed-swords')
 }
+
+const CREATURES: [RegExp, string][] = [
+  [/undead/i, 'death-skull'], [/beast/i, 'wolf-head'], [/dragon/i, 'dragon-head'], [/fiend|demon|devil/i, 'daemon-skull'], [/aberration/i, 'tentacles-skull'],
+  [/construct/i, 'golem-head'], [/elemental/i, 'fire-silhouette'], [/giant/i, 'ogre'], [/monstrosity/i, 'minotaur'], [/ooze/i, 'slime'], [/plant/i, 'tree-face'], [/fey/i, 'fairy'], [/celestial/i, 'angel-outfit'],
+]
+/** Someone without a picture: what kind of creature it is, a hood for people */
+export const creatureIcon = (kind: unknown) => CREATURES.find(([re]) => re.test(String(kind ?? '')))?.[1] ?? 'cowled'

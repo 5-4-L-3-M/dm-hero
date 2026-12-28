@@ -87,7 +87,7 @@ export function spellNames(text: string): string[] {
   return text
     .replace(/\([^)]*\)/g, '')
     .split(/[,;/]|\band\b/)
-    .map(s => s.replace(/^[^:]*:\s*/, '').replace(/[.*_]/g, '').trim())
+    .map(s => s.replace(/^[^:]*:\s*/, '').replace(/[.*_]/g, '').replace(/^[\s–—-]+|[\s–—-]+$/g, ''))
     .filter(s => s.length > 1 && s.length < 40)
 }
 
