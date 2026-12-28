@@ -76,6 +76,13 @@ export function cleanColumns(v: unknown): string[] {
   return list.map(x => String(x).trim().slice(0, 60)).filter(Boolean).slice(0, 8)
 }
 
+/** What was typed for a roll, as a number. On a d100 "00" is 100, the way the dice show it. */
+export function typedRoll(typed: string, dice: string): number | null {
+  const v = typed.trim()
+  if (!/^\d{1,4}$/.test(v)) return null
+  return /^0+$/.test(v) && parseDice(dice)?.sides === 100 ? 100 : Number(v)
+}
+
 export function rowFor(rows: RollTableRow[], n: number): RollTableRow | null {
   return rows.find(r => n >= r.min && n <= r.max) ?? null
 }

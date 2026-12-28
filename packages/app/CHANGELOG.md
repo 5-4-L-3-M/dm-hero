@@ -1,5 +1,13 @@
 # @dm-hero/app
 
+## 1.61.1
+
+### Patch Changes
+
+- **Roll tables, made for real dice**: clicking a table on the dashboard opens the whole chart right on the card, with the die to grab on top. Type what you rolled or click the row, and it lights up. The same goes for the Roll tables page, side tabs and sessions.
+- One chart per champion: their faces are on top, one click switches.
+- The app still rolls if you want it to, with the small dice button.
+
 ## 1.61.0
 
 ### Minor Changes

@@ -1,8 +1,8 @@
 <template>
   <div>
     <div v-if="columns?.length" class="chart__head">{{ columns.join(' · ') }}</div>
-    <div v-for="(r, i) in rows" :key="r.id ?? i" class="step" :class="{ 'step--hit': hit === r || (hit?.id && hit.id === r.id), 'step--off': find?.trim() && !r.result.toLowerCase().includes(find.trim().toLowerCase()) && found }" :style="{ '--ab': stepColor(rowHeight(rows, r)) }">
-      <span class="step__n">{{ r.min === r.max ? r.min : `${r.min}–${r.max}` }}</span>
+    <div v-for="(r, i) in rows" :key="r.id ?? i" class="step" :class="{ 'step--hit': isHit(r), 'step--off': find?.trim() && !r.result.toLowerCase().includes(find.trim().toLowerCase()) && found, 'step--pick': pickable }" :style="{ '--ab': stepColor(rowHeight(rows, r)) }" @click="tap($event, r)">
+      <component :is="pickable ? 'button' : 'span'" :type="pickable ? 'button' : undefined" class="step__n" :class="{ bare: pickable }" :aria-pressed="pickable ? isHit(r) : undefined">{{ r.min === r.max ? r.min : `${r.min}–${r.max}` }}</component>
       <RollTablesCells :row="r" class="step__text" />
       <v-btn v-if="starrable" :icon="r.starred ? 'mdi-star' : 'mdi-star-outline'" size="x-small" variant="text" class="step__star" :class="{ 'step__star--on': r.starred }" :color="r.starred ? 'amber' : undefined" :aria-pressed="!!r.starred" :aria-label="$t(r.starred ? 'rollTables.unstar' : 'rollTables.star')" :title="$t(r.starred ? 'rollTables.unstar' : 'rollTables.star')" @click="$emit('star', r)" />
     </div>
@@ -14,8 +14,14 @@ import { rowHeight, type RollTableRow } from '~~/types/rollTable'
 import { stepColor } from '~/utils/rollColors'
 
 /** The rows of a roll table: the number in its color from low to high, then what happens */
-const props = defineProps<{ rows: RollTableRow[], columns?: string[], hit?: RollTableRow | null, starrable?: boolean, find?: string }>()
-defineEmits<{ star: [row: RollTableRow] }>()
+const props = defineProps<{ rows: RollTableRow[], columns?: string[], hit?: RollTableRow | null, starrable?: boolean, /** Click a row to mark it as what was rolled */ pickable?: boolean, find?: string }>()
+const emit = defineEmits<{ star: [row: RollTableRow], pick: [row: RollTableRow] }>()
+const isHit = (r: RollTableRow) => props.hit === r || (!!props.hit?.id && props.hit.id === r.id)
+function tap(e: Event, row: RollTableRow) {
+  // Names, stars and marked text keep their own click
+  if (!props.pickable || (e.target as Element).closest('a, button:not(.step__n), [role="button"]') || window.getSelection()?.toString()) return
+  emit('pick', row)
+}
 /** The search is in these rows (not only in the name): the others step back */
 const found = computed(() => props.rows.some(r => r.result.toLowerCase().includes((props.find ?? '').trim().toLowerCase())))
 </script>
@@ -50,6 +56,17 @@ const found = computed(() => props.rows.some(r => r.result.toLowerCase().include
   color: color-mix(in srgb, var(--ab) 60%, rgb(var(--v-theme-on-surface)));
   background: color-mix(in srgb, var(--ab) 26%, transparent);
 }
+.step--pick,
+.step--pick .step__n {
+  cursor: pointer;
+}
+.step--pick .step__n {
+  min-width: 54px;
+  font-size: 15.5px;
+}
+.step--pick .step__text {
+  font-size: 15.5px;
+}
 .step__text {
   flex: 1;
   min-width: 0;
@@ -70,7 +87,8 @@ const found = computed(() => props.rows.some(r => r.result.toLowerCase().include
 }
 .step--hit,
 .step--hit:hover {
-  background: color-mix(in srgb, var(--ab) 22%, transparent);
+  background: color-mix(in srgb, var(--ab) 26%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--ab);
 }
 .step--off {
   opacity: 0.35;

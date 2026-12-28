@@ -1,10 +1,10 @@
 <template>
   <article class="rcard" :class="{ 'rcard--open': open }" :style="{ '--ab': tone(color ?? '#9575cd') }">
     <div class="rcard__top">
-      <!-- The die is the button -->
-      <button type="button" class="bare die" :class="{ 'die--rolling': rolling }" :disabled="!table.rows.length" :aria-label="$t('rollTables.rollDie', { dice })" @click="roll">
+      <!-- Which die it takes; the whole top opens the chart -->
+      <button type="button" class="bare die" :aria-label="$t(open ? 'rollTables.close' : 'rollTables.open')" @click="open = !open">
         <span class="die__pic"><v-icon :size="compact ? 38 : 46" class="die__line">{{ dieIcon(dice) }}-outline</v-icon><v-icon :size="compact ? 38 : 46" class="die__fill">{{ dieIcon(dice) }}</v-icon></span>
-        <span class="die__name">{{ $t('rollTables.rollDie', { dice }) }}</span>
+        <span class="die__name">{{ dice }}</span>
       </button>
       <button type="button" class="bare rcard__name" :aria-expanded="open" @click="open = !open">
         <span class="rcard__title">{{ table.name }}</span>
@@ -25,17 +25,8 @@
       </div>
     </div>
 
-    <!-- What came up, big; the table can stay closed -->
-    <div v-if="last" class="rolled" :style="last.row ? { '--ab': stepColor(rowHeight(table.rows, last.row)) } : undefined" aria-live="polite">
-      <div class="rolled__n">{{ last.total }}<small v-if="last.rolls.length > 1">{{ last.rolls.join(' + ') }}</small></div>
-      <RollTablesCells v-if="last.row" :row="last.row" class="rolled__text" />
-      <div v-else class="rolled__text">{{ $t('rollTables.noRow') }}</div>
-      <v-btn icon="mdi-close" size="x-small" variant="text" :aria-label="$t('rollTables.clear')" :title="$t('rollTables.clear')" @click="last = null" />
-    </div>
-
     <div v-if="open" class="rcard__rows">
-      <RollTablesChart v-if="table.rows.length" :rows="table.rows" :columns="table.columns" :hit="last?.row ?? null" :find="search" starrable @star="star" />
-      <div v-else class="text-body-small text-medium-emphasis">{{ $t('rollTables.noRows') }}</div>
+      <RollTablesRead v-model="rolled" :table="table" :find="search" starrable no-die @star="star" />
       <div v-if="!compact && table.tags.length" class="rcard__tags">
         <span v-for="t in table.tags" :key="`${t.kind}${t.ref_id}`"><SharedEntityLink v-if="t.kind === 'entity'" pill :id="t.ref_id" :type="t.type" :name="t.name" /><template v-else><v-icon size="15" class="mr-1">mdi-calendar-star</v-icon>{{ t.name }}</template></span>
       </div>
@@ -44,10 +35,9 @@
 </template>
 
 <script setup lang="ts">
-import { dieIcon, rollDice, rowFor, rowHeight, tableDice, type RollTable, type RollTableRow } from '~~/types/rollTable'
-import { stepColor } from '~/utils/rollColors'
+import { dieIcon, tableDice, type RollTable, type RollTableRow } from '~~/types/rollTable'
 
-/** One roll table, closed: its die, its name, a star. Click the die to roll, the name to see the rows. */
+/** One roll table, closed: its die, its name, a star. Click it to see the whole chart. */
 const props = defineProps<{ table: RollTable, compact?: boolean, startOpen?: boolean, color?: string, search?: string }>()
 const emit = defineEmits<{ edit: [table: RollTable], delete: [table: RollTable], changed: [table: RollTable] }>()
 const tone = useThemeTone()
@@ -55,26 +45,17 @@ const snackbar = useSnackbarStore()
 const { t } = useI18n()
 
 const dice = computed(() => tableDice(props.table))
-const last = ref<{ total: number, rolls: number[], row: RollTableRow | null } | null>(null)
+const rolled = ref<number | null>(null)
 const open = ref(!!props.startOpen)
 // Found in the rows, not in the name: show where
 watch(() => props.search?.trim().toLowerCase(), (q) => {
   if (q) open.value = q.length > 2 && !props.table.name.toLowerCase().includes(q) && props.table.rows.some(r => r.result.toLowerCase().includes(q))
 })
 
-const rolling = ref(false)
-function roll() {
-  const r = rollDice(dice.value)
-  last.value = { ...r, row: rowFor(props.table.rows, r.total) }
-  rolling.value = false
-  requestAnimationFrame(() => (rolling.value = true))
-}
-
 const starWord = (on: boolean | undefined) => t(on ? 'rollTables.unstar' : 'rollTables.star')
 async function save(body: { starred?: boolean, star?: { row_id: number, on: boolean } }) {
   try {
     const saved = await $fetch<RollTable>(`/api/roll-tables/${props.table.id}`, { method: 'PATCH', body })
-    if (last.value?.row) last.value.row = rowFor(saved.rows, last.value.total)
     // eslint-disable-next-line vue/no-mutating-props -- lists that don't listen still show the star
     Object.assign(props.table, saved)
     emit('changed', saved)
@@ -137,17 +118,6 @@ const star = (row: RollTableRow) => save({ star: { row_id: row.id!, on: !row.sta
 .die:focus-visible .die__name {
   background: color-mix(in srgb, var(--ab) 35%, transparent);
 }
-.die--rolling .die__pic {
-  animation: rolls 0.45s ease-out;
-}
-@keyframes rolls {
-  from { transform: rotate(-200deg) scale(0.8); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .die--rolling .die__pic {
-    animation: none;
-  }
-}
 .rcard__name {
   flex: 1;
   min-width: 0;
@@ -185,34 +155,6 @@ const star = (row: RollTableRow) => save({ star: { row_id: row.id!, on: !row.sta
 .quiet:hover,
 .quiet:focus-visible {
   opacity: 1;
-}
-.rolled {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin: 0 10px 10px;
-  padding: 10px 6px 10px 14px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--ab) 18%, transparent);
-}
-.rolled__n {
-  min-width: 34px;
-  font-size: 32px;
-  font-weight: 800;
-  line-height: 1;
-  text-align: center;
-  color: var(--ab);
-}
-.rolled__n small {
-  display: block;
-  margin-top: 3px;
-  font-size: 11px;
-  font-weight: 400;
-}
-.rolled__text {
-  flex: 1;
-  min-width: 0;
-  font-size: 15.5px;
 }
 .rcard__rows {
   padding: 0 10px 10px;

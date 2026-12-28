@@ -4197,10 +4197,8 @@
         "title": "Roll tables",
         "pick": "Roll any table…",
         "hint": "Tables tagged to someone or something on the run sheet show up here.",
-        "clickDie": "Click a die to roll.",
-        "whom": "For whom?",
-        "others": "Pick someone else",
-        "again": "Roll again"
+        "back": "All charts",
+        "side": "Open in the side tab"
       },
       "reference": {
         "title": "DM Screen"
@@ -4336,12 +4334,12 @@
     "result": "Result",
     "columnsHint": "Split a row into columns with {'|'} — e.g. “Round 1 {'|'} CON save DC 10”. Name the columns here.",
     "columnsPlaceholder": "Round {'|'} Save",
-    "rollDie": "Roll {dice}",
     "star": "Mark as important",
     "unstar": "No longer important",
-    "clear": "Clear the result",
-    "open": "Show the rows",
-    "close": "Hide the rows"
+    "open": "Open the chart",
+    "close": "Close the chart",
+    "yourRoll": "Your roll",
+    "forMe": "Roll it for me"
   },
   "monsters": {
     "title": "Monsters",
@@ -5617,8 +5615,8 @@
     },
     "rollTables": {
       "what": "Things you roll for: weather, loot, names, anything.",
-      "do1": "Click a table to open it, then roll.",
-      "do2": "The result stays on top, so you can read it out.",
+      "do1": "Click a table and the whole chart opens. Roll your real dice.",
+      "do2": "Type what you rolled, or click the row, and it lights up.",
       "do3": "Tag a table to a place or quest to have it at hand there."
     },
     "playerBoard": {
