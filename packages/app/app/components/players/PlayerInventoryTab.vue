@@ -5,11 +5,18 @@
     <template v-else-if="inventory">
       <div class="top">
         <PlayerPurse ref="purseRef" :player-id="playerId" />
-        <BagWeight :carried="carried" :strength="inventory.strength" :thresholds="inventory.thresholds" class="top__load" />
+        <BagWeight v-if="!npc" :carried="carried" :strength="inventory.strength" :thresholds="inventory.thresholds" class="top__load" />
+        <v-menu v-else v-model="looting" :close-on-content-click="false" location="bottom end" width="520" max-width="94vw">
+          <template #activator="{ props: menu }">
+            <v-btn v-bind="menu" color="primary" variant="tonal" class="text-none" prepend-icon="mdi-sack">{{ $t('loot.title') }}</v-btn>
+          </template>
+          <v-card border elevation="8" class="overflow-y-auto"><PlayersLootCard :from="playerId" :title="$t('loot.open', { name: npc })" @close="looting = false" @changed="reloadAll" /></v-card>
+        </v-menu>
       </div>
 
       <!-- What sort of thing? Only the kinds they have -->
       <div class="filters">
+        <v-text-field v-if="inventory.items.length > 12" v-model="search" :placeholder="$t('common.search')" prepend-inner-icon="mdi-magnify" density="compact" variant="solo-filled" flat hide-details clearable rounded="pill" class="filters__find" />
         <button v-for="k in kinds" :key="k.kind" type="button" class="bare kind" :class="{ 'kind--on': only === k.kind }" :style="{ '--kind': tone(ITEM_KIND_LOOKS[k.kind].color) }" :aria-pressed="only === k.kind" @click="only = only === k.kind ? null : k.kind">
           <v-icon size="17">{{ ITEM_KIND_LOOKS[k.kind].icon }}</v-icon>{{ $t(`inventory.kinds.${k.kind}`) }}<small>{{ k.count }}</small>
         </button>
@@ -66,7 +73,8 @@ import PlayerPurse from '~/components/players/PlayerPurse.vue'
 import { serializeInventoryNotes, totalCarried, type InventoryEntry, type PlayerInventory } from '~~/types/inventory'
 import { ITEM_KINDS, ITEM_KIND_LOOKS, itemKind, type ItemKind } from '~~/types/item-kinds'
 
-const props = defineProps<{ playerId: number }>()
+/** A champion's bag, or with `npc` (their name) what someone else has on them: no weight, but it can be looted */
+const props = defineProps<{ playerId: number, npc?: string }>()
 const emit = defineEmits<{ changed: [] }>()
 
 const entitiesStore = useEntitiesStore()
@@ -81,6 +89,8 @@ const inventory = ref<PlayerInventory | null>(null)
 const purseRef = ref<{ reload: () => Promise<void> } | null>(null)
 const loading = ref(false)
 const only = ref<ItemKind | null>(null)
+const looting = ref(false)
+const search = ref('')
 const openId = ref<number | null>(null)
 const showAdd = ref(false)
 const adding = ref(false)
@@ -95,7 +105,7 @@ const kinds = computed(() => ITEM_KINDS
   .filter(k => k.count))
 /** Same kinds together, in the order of the filters */
 const shown = computed(() => (inventory.value?.items ?? [])
-  .filter(i => !only.value || kindOf(i) === only.value)
+  .filter(i => (!only.value || kindOf(i) === only.value) && i.name.toLowerCase().includes((search.value ?? '').trim().toLowerCase()))
   .sort((a, b) => ITEM_KINDS.indexOf(kindOf(a)) - ITEM_KINDS.indexOf(kindOf(b)) || a.name.localeCompare(b.name)))
 // The last one of a kind left the bag: back to everything
 watch(kinds, (list) => {
@@ -128,6 +138,7 @@ async function load() {
 watch(() => props.playerId, () => {
   inventory.value = null
   only.value = null
+  search.value = ''
   openId.value = null
   load()
 }, { immediate: true })
@@ -255,7 +266,8 @@ async function addItem() {
   }
 }
 
-defineExpose({ reload: () => Promise.all([load(), purseRef.value?.reload()]) })
+const reloadAll = () => Promise.all([load(), purseRef.value?.reload()])
+defineExpose({ reload: reloadAll })
 
 // Typed a name that matches nothing → create it right from the list
 const quickItemSearch = ref('')
@@ -281,6 +293,9 @@ function quickItemCreated(e: { id: number, name: string }) {
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 10px;
+}
+.filters__find {
+  flex: 0 1 200px;
 }
 .kind {
   display: inline-flex;

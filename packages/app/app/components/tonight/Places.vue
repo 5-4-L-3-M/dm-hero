@@ -1,6 +1,6 @@
 <template>
   <div class="tplaces">
-    <button v-for="p in places" :key="p.id" type="button" class="bare tplaces__place" @click="tabs.open('location', p.id, p.name)">
+    <button v-for="p in places" :key="p.id" type="button" :data-entry="`location:${p.id}`" class="bare tplaces__place" @click="tabs.open('location', p.id, p.name)">
       <v-icon size="18" color="success">mdi-map-marker</v-icon>
       <span>{{ p.name }}</span>
       <v-icon v-if="store.stocked.includes(p.id)" size="16" class="tplaces__shop">mdi-store</v-icon>

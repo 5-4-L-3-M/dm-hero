@@ -4213,6 +4213,46 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 113: photos without pin or paper')
     },
   },
+  {
+    version: 114,
+    name: 'god_domain',
+    up: (db) => {
+      // What a god is the god of, in a few words under the name
+      const there = db.prepare('PRAGMA table_info(gods)').all() as { name: string }[]
+      if (!there.some(t => t.name === 'domain')) db.exec("ALTER TABLE gods ADD COLUMN domain TEXT NOT NULL DEFAULT ''")
+      console.log('✅ Migration 114: what a god is the god of')
+    },
+  },
+  {
+    version: 115,
+    name: 'why_it_matters',
+    up: (db) => {
+      // What a god is after; why a champion's goal matters and how it could end.
+      // Steps and clues keep theirs in the JSON they already live in.
+      const add = (table: string, column: string) => {
+        const there = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+        if (!there.some(t => t.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`)
+      }
+      add('gods', 'wants')
+      add('champion_goals', 'why')
+      add('champion_goals', 'ends')
+      console.log('✅ Migration 115: why it matters')
+    },
+  },
+  {
+    version: 116,
+    name: 'quest_items',
+    up: (db) => {
+      // Items that matter to a quest. On its own, so saving an item never loses it
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS quest_items (
+          item_id INTEGER PRIMARY KEY REFERENCES entities(id) ON DELETE CASCADE,
+          quest_id INTEGER REFERENCES entities(id) ON DELETE SET NULL
+        )
+      `)
+      console.log('✅ Migration 116: quest items')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

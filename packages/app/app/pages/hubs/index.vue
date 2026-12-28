@@ -31,8 +31,9 @@
       </nav>
 
       <p v-if="!open" class="about">{{ $t('bigWorld.books.about') }}</p>
+      <SharedListBar v-if="!open" :list="hubList" no-view />
       <div v-if="!open" class="hubs">
-        <button v-for="b in world.books" :key="b.id" type="button" class="bare hub" :style="{ '--book': tone(tint(b)) }" @click="pick(b.id)">
+        <button v-for="b in hubList.shown" :key="b.id" type="button" class="bare hub" :style="{ '--book': tone(tint(b)) }" @click="pick(b.id)">
           <img v-if="b.image_url || b.map_image" :src="`/uploads/${b.image_url || b.map_image}`" alt="" class="hub__pic" />
           <span v-else class="hub__pic hub__pic--none"><v-icon size="56">mdi-city-variant-outline</v-icon></span>
           <span v-if="partyIn(b)" class="hub__here"><v-icon size="16">mdi-map-marker</v-icon>{{ $t('bigWorld.books.partyHere') }}</span>
@@ -66,10 +67,12 @@
         </div>
 
         <!-- Where you can go in it, as pictures -->
-        <div v-if="open.places.length" class="inside">
-          <SharedPlaceTile v-for="p in shops" :id="p.id" :key="p.id" :name="p.name" :image="p.image_url" :type="p.type" />
-          <button v-if="open.places.length > shops.length" type="button" class="bare inside__more" @click="allPlaces = true">{{ $t('bigWorld.books.morePlaces', { n: open.places.length - shops.length }) }}</button>
+        <SharedListBar :list="places" />
+        <div v-if="open.places.length" class="inside" :class="{ 'inside--rows': rows }">
+          <SharedPlaceTile v-for="p in shops" :id="p.id" :key="p.id" :name="p.name" :image="p.image_url" :type="p.type" :row="rows" />
+          <button v-if="places.shown.length > shops.length" type="button" class="bare inside__more" @click="allPlaces = true">{{ $t('bigWorld.books.morePlaces', { n: places.shown.length - shops.length }) }}</button>
         </div>
+        <p v-if="places.active && !places.shown.length" class="page__none mb-4">{{ $t('listBar.none') }}</p>
         <p v-if="!open.places.length" class="page__none mb-4">{{ $t('bigWorld.books.noPlaces') }}</p>
       </template>
 
@@ -177,6 +180,8 @@ const open = computed(() => (route.query.all ? null : world.books.find(b => b.id
 const pick = (id: number) => router.replace({ query: { book: id } })
 const tint = (b: WorldBook) => b.color ?? BOX_COLORS[world.books.indexOf(b) % BOX_COLORS.length]!
 const tone = useThemeTone()
+const { t, te } = useI18n()
+const typeName = (type: string) => (te(`locations.types.${type}`) ? t(`locations.types.${type}`) : type)
 /** Everyone and everywhere of this book a god has a hold on, weighed by how strong it is */
 const sway = computed(() => {
   const b = open.value
@@ -215,10 +220,20 @@ const ties = computed(() => (open.value
 
 // Pictures first, then the ones with people in them
 const allPlaces = ref(false)
-const shops = computed(() => {
-  const list = [...(open.value?.places ?? [])].sort((a, b) => Number(!!b.image_url) - Number(!!a.image_url) || Number(b.listed) - Number(a.listed) || a.name.localeCompare(b.name))
-  return allPlaces.value ? list : list.slice(0, 14)
+const { getLocationTypeIcon, getLocationTypeColor } = useEntityIcons()
+const places = useGrowingList({
+  key: 'hub-places',
+  own: true,
+  items: () => [...(open.value?.places ?? [])].sort((a, b) => Number(!!b.image_url) - Number(!!a.image_url) || Number(b.listed) - Number(a.listed) || a.name.localeCompare(b.name)),
+  name: p => p.name,
+  kinds: p => (p.type ? [{ key: p.type, label: typeName(p.type), icon: getLocationTypeIcon(p.type), color: getLocationTypeColor(p.type) }] : []),
+  words: p => (p.type ? typeName(p.type) : ''),
+  orders: { kind: (a, b) => typeName(a.type ?? '~').localeCompare(typeName(b.type ?? '~')) },
 })
+const hubList = useGrowingList({ key: 'hubs', own: true, items: () => world.books, name: b => b.name })
+const rows = computed(() => places.view === 'list' && places.long)
+/** Once something is searched or filtered, everything it found is worth showing */
+const shops = computed(() => (allPlaces.value || places.active ? places.shown : places.shown.slice(0, rows.value ? 30 : 14)))
 
 const adding = ref(false)
 const notHubs = computed(() => story.locations.filter(l => !world.books.some(b => b.home_id === l.id)))
@@ -243,6 +258,7 @@ async function remove() {
 const allPeople = ref(false)
 watch(() => open.value?.id, () => {
   allPlaces.value = false
+  places.clear()
   removing.value = false
   allPeople.value = false
   writing.value = false
@@ -426,6 +442,13 @@ async function saveRules() {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 12px;
   margin-bottom: 24px;
+}
+.inside--rows {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 12px;
+}
+.inside--rows .inside__more {
+  min-height: 44px;
 }
 .inside__more {
   min-height: 60px;

@@ -43,6 +43,7 @@
       @folder-deleted="onFolderDeleted"
     >
       <SharedListFilter :filter="filter" kind="npc" words="npcs" :badges="['relations', 'items', 'locations', 'lore', 'players', 'documents', 'images']" />
+      <SharedListBar :list="bar" no-search inline />
     </SharedFolderRow>
 
     <!-- Folder-open view: contents above + pool below -->
@@ -134,7 +135,7 @@
       <v-empty-state v-if="filter.active.value && !shownNpcs.length" icon="mdi-filter-off-outline" :title="$t('listFilter.none')">
         <template #actions><v-btn variant="tonal" color="primary" @click="filter.clear()">{{ $t('listFilter.clear') }}</v-btn></template>
       </v-empty-state>
-      <SharedCardGrid>
+      <SharedCardGrid :rows="bar.view === 'list' && bar.long">
         <NpcCard
           v-for="npc in shownNpcs" :key="npc.id"
           :npc="npc"
@@ -735,7 +736,8 @@ const filter = useListFilter({
   statusOf: e => e.metadata?.status ?? '',
   statusLook: key => (key === NO_STATUS ? { label: t('listFilter.noStatus'), ...NO_STATUS_LOOK } : statusLooks.people.value.find(o => o.key === key) ?? { label: key, ...npcStatusLook(key) }),
 })
-const shownNpcs = filter.shown
+const bar = useGrowingList({ key: 'npcs', own: true, items: () => filter.shown.value, name: e => e.name, made: e => e.created_at })
+const shownNpcs = computed(() => bar.shown)
 </script>
 
 <style scoped>

@@ -10,50 +10,26 @@
         </div>
       </v-alert>
 
-      <!-- What's left this turn -->
-      <div class="d-flex align-center flex-wrap ga-2 mb-3">
-        <v-chip
-          v-for="pill in pills"
-          :key="pill.key"
-          :variant="pill.used ? 'outlined' : 'flat'"
-          :color="pill.used ? 'grey' : pill.color"
-          :prepend-icon="pill.used ? 'mdi-check' : pill.icon"
-          @click="togglePill(pill.key)"
-        >
-          {{ $t(`encounters.guided.${pill.key}`) }}
+      <!-- What's left this turn: lit = still there -->
+      <div class="left">
+        <button v-for="pill in pills" :key="pill.key" type="button" class="bare left__one" :class="{ 'left__one--used': pill.used }" :style="{ '--c': `rgb(var(--v-theme-${pill.color}))` }" :aria-pressed="!pill.used" @click="togglePill(pill.key)">
+          <v-icon size="18">{{ pill.used ? 'mdi-check' : pill.icon }}</v-icon>{{ $t(`encounters.guided.${pill.key}`) }}
           <v-tooltip activator="parent" location="top" max-width="280">{{ $t(`encounters.guided.tip.${pill.key}`) }}</v-tooltip>
-        </v-chip>
+        </button>
         <v-chip v-if="state.attacks_left > 0" color="strike" variant="flat" prepend-icon="mdi-sword">
           {{ $t('encounters.guided.attacksLeft', { n: state.attacks_left }) }}
           <v-tooltip activator="parent" location="top" max-width="280">{{ $t('encounters.guided.tip.attacksLeft') }}</v-tooltip>
         </v-chip>
-        <div class="d-flex align-center ga-1">
+        <label class="left__move">
           <v-icon size="18">mdi-shoe-print</v-icon>
-          <v-text-field
-            :model-value="state.moved"
-            type="number"
-            min="0"
-            step="5"
-            density="compact"
-            variant="outlined"
-            hide-details
-            :suffix="speed ? `/ ${speed} ft` : 'ft'"
-            style="width: 130px;"
-            @change="(e: Event) => saveState({ moved: Number((e.target as HTMLInputElement).value) || 0 })"
-          />
+          <input class="bare" type="number" min="0" step="5" :value="state.moved" :aria-label="$t('encounters.guided.tip.movement')" @change="saveState({ moved: Number(($event.target as HTMLInputElement).value) || 0 })" />
+          <span>{{ speed ? `/ ${speed} ft` : 'ft' }}</span>
           <v-tooltip activator="parent" location="top" max-width="280">{{ $t('encounters.guided.tip.movement') }}</v-tooltip>
-        </div>
-        <v-spacer />
-        <v-btn v-if="isTurn !== false" color="primary" variant="flat" prepend-icon="mdi-skip-next" @click="emit('endTurn')">
-          {{ $t('encounters.guided.endTurn') }}
-          <v-tooltip activator="parent" location="top">{{ $t('encounters.guided.tip.endTurn') }}</v-tooltip>
-        </v-btn>
-      </div>
+        </label>
 
-      <!-- Spell slots and limited uses: click a dot to spend or get one back -->
-      <div v-if="slotLevels.length || useKeys.length" class="d-flex align-center flex-wrap ga-3 mb-3">
-        <div v-for="lvl in slotLevels" :key="lvl" class="d-flex align-center ga-1">
-          <span class="text-body-small">{{ $t('encounters.guided.slotLevel', { n: lvl }) }}</span>
+        <!-- Spell slots and limited uses: click a dot to spend or get one back -->
+        <span v-for="lvl in slotLevels" :key="lvl" class="left__dots">
+          {{ $t('encounters.guided.slotLevel', { n: lvl }) }}
           <v-icon
             v-for="n in res.slots[lvl]!.max"
             :key="n"
@@ -64,9 +40,10 @@
           >
             {{ n <= res.slots[lvl]!.max - res.slots[lvl]!.used ? 'mdi-circle' : 'mdi-circle-outline' }}
           </v-icon>
-        </div>
-        <div v-for="k in useKeys" :key="k" class="d-flex align-center ga-1">
-          <span class="text-body-small">{{ k }}</span>
+          <v-tooltip activator="parent" location="top">{{ $t('encounters.guided.tip.slots') }}</v-tooltip>
+        </span>
+        <span v-for="k in useKeys" :key="k" class="left__dots">
+          {{ k }}
           <v-icon
             v-for="n in res.uses[k]!.max"
             :key="n"
@@ -77,66 +54,49 @@
           >
             {{ n <= res.uses[k]!.max - res.uses[k]!.used ? 'mdi-square-rounded' : 'mdi-square-rounded-outline' }}
           </v-icon>
-        </div>
-        <v-btn size="x-small" variant="text" prepend-icon="mdi-plus" @click="addSlotLevel">
-          {{ $t('encounters.guided.addSlots') }}
-          <v-tooltip activator="parent" location="top">{{ $t('encounters.guided.tip.slots') }}</v-tooltip>
+        </span>
+        <button type="button" class="bare left__add" :aria-label="$t('encounters.guided.addSlots')" @click="addSlotLevel">
+          <v-icon size="18">mdi-plus</v-icon><v-tooltip activator="parent" location="top">{{ $t('encounters.guided.addSlots') }}</v-tooltip>
+        </button>
+        <v-spacer />
+        <v-btn v-if="isTurn !== false" color="primary" variant="flat" prepend-icon="mdi-skip-next" @click="emit('endTurn')">
+          {{ $t('encounters.guided.endTurn') }}
+          <v-tooltip activator="parent" location="top">{{ $t('encounters.guided.tip.endTurn') }}</v-tooltip>
         </v-btn>
-      </div>
-      <v-btn v-else size="x-small" variant="text" prepend-icon="mdi-plus" class="mb-2" @click="addSlotLevel">
-        {{ $t('encounters.guided.addSlots') }}
-        <v-tooltip activator="parent" location="top">{{ $t('encounters.guided.tip.slots') }}</v-tooltip>
-      </v-btn>
-
-      <!-- Where you are: Choose → Targets → Roll → Done -->
-      <div class="steps mb-2">
-        <template v-for="(s, i) in STEP_KEYS" :key="s">
-          <span class="step-dot" :class="{ 'step-dot--on': stepIndex === i, 'step-dot--done': stepIndex > i }">{{ i + 1 }}</span>
-          <span class="step-label" :class="{ 'step-label--on': stepIndex === i }">{{ $t(`encounters.guided.steps.${s}`) }}</span>
-          <v-icon v-if="i < STEP_KEYS.length - 1" size="14" class="mx-1 text-medium-emphasis">mdi-chevron-right</v-icon>
-        </template>
-      </div>
-      <div class="hint mb-3">
-        <v-icon size="16" class="mr-1">mdi-information-outline</v-icon>{{ hint }}
       </div>
 
       <!-- 1. Choose what they do -->
       <template v-if="!plan">
-        <div v-for="group in groups" :key="group.key" class="mb-2">
-          <div class="text-body-small text-medium-emphasis mb-1">
-            {{ $t(`encounters.guided.group.${group.key}`) }}
-          </div>
-          <div class="d-flex flex-wrap ga-1">
-            <v-btn
-              v-for="a in group.items"
-              :key="a.name"
-              size="small"
-              :variant="isSpent(a.cost) ? 'outlined' : 'tonal'"
-              :color="isSpent(a.cost) ? 'grey' : group.color"
-              :loading="loadingName === a.name"
-              @click="pick(a)"
-            >
-              {{ a.name }}
-              <v-tooltip activator="parent" location="top" max-width="360">
-                <div class="font-weight-bold mb-1">{{ a.name }}</div>
-                <div>{{ a.text || $t('encounters.guided.tip.spellButton') }}</div>
-                <div v-if="isSpent(a.cost)" class="mt-1 text-warning">{{ $t('encounters.guided.tip.spent') }}</div>
-              </v-tooltip>
-            </v-btn>
-          </div>
+        <div class="groups">
+          <section v-for="group in groups" :key="group.key" class="group" :style="{ '--c': `rgb(var(--v-theme-${group.color}))` }">
+            <h4>{{ $t(`encounters.guided.group.${group.key}`) }}</h4>
+            <div class="group__list">
+              <button v-for="a in group.items" :key="a.name" type="button" class="bare do" :class="{ 'do--spent': isSpent(a.cost), 'do--busy': loadingName === a.name }" @click="pick(a)">
+                <span class="do__icon" :style="{ '--i': tone(lookOf(a).color) }"><v-icon size="22">{{ lookOf(a).icon }}</v-icon></span>
+                <span class="do__text">
+                  <strong>{{ a.name }}</strong>
+                  <small v-if="factsOf(a).length"><span v-for="f in factsOf(a)" :key="f">{{ f }}</span></small>
+                </span>
+                <v-tooltip activator="parent" location="top" max-width="380">
+                  <div class="font-weight-bold mb-1">{{ a.name }}</div>
+                  <div class="do__full">{{ a.text || known[a.name]?.text || $t('encounters.guided.tip.spellButton') }}</div>
+                  <div v-if="isSpent(a.cost)" class="mt-1 text-warning">{{ $t('encounters.guided.tip.spent') }}</div>
+                </v-tooltip>
+              </button>
+            </div>
+          </section>
+          <button type="button" class="bare do do--custom" @click="custom">
+            <v-icon size="20">mdi-plus</v-icon>{{ $t('encounters.guided.custom') }}
+            <v-tooltip activator="parent" location="top" max-width="280">{{ $t('encounters.guided.tip.custom') }}</v-tooltip>
+          </button>
         </div>
-        <div v-if="!groups.length" class="text-body-medium text-medium-emphasis mb-2">{{ $t('encounters.guided.noActions') }}</div>
-        <v-btn size="small" variant="text" prepend-icon="mdi-plus" @click="custom">
-          {{ $t('encounters.guided.custom') }}
-          <v-tooltip activator="parent" location="top" max-width="280">{{ $t('encounters.guided.tip.custom') }}</v-tooltip>
-        </v-btn>
+        <div v-if="!groups.length" class="text-body-medium text-medium-emphasis mt-2">{{ $t('encounters.guided.noActions') }}</div>
       </template>
 
       <!-- 2. Targets (and a quick look at what the action does) -->
       <template v-else-if="!resolving">
-        <div class="d-flex align-center ga-2 mb-1 flex-wrap">
+        <div class="d-flex align-center ga-2 mt-3 mb-1 flex-wrap">
           <span class="text-headline-small">{{ plan.name }}</span>
-          <v-chip size="x-small" variant="tonal">{{ $t(`encounters.guided.${plan.cost}`) }}</v-chip>
           <v-chip v-if="plan.concentration" size="x-small" color="magic" variant="flat" prepend-icon="mdi-head-flash">{{ $t('encounters.guided.conc') }}</v-chip>
         </div>
 
@@ -205,30 +165,21 @@
         </div>
 
         <!-- Targets, by side -->
-        <div v-for="g in targetGroups" :key="g.key" class="mb-2">
-          <div class="text-body-small text-medium-emphasis mb-1">{{ $t(`encounters.guided.targetGroup.${g.key}`) }}</div>
-          <div class="d-flex flex-wrap ga-1">
-            <v-chip
-              v-for="x in g.items"
-              :key="x.id"
-              size="small"
-              :variant="targetIds.includes(x.id) ? 'flat' : 'outlined'"
-              :color="targetIds.includes(x.id) ? 'primary' : undefined"
-              :prepend-icon="targetIds.includes(x.id) ? 'mdi-target' : undefined"
-              @click="toggleTarget(x.id)"
-            >
-              {{ fullName(x) }}
-              <span v-if="x.statblock?.ac != null" class="ml-1 text-medium-emphasis">· AC {{ x.statblock.ac }}</span>
-            </v-chip>
-          </div>
-        </div>
-
-        <div v-if="targets.length" class="vs-grid my-3">
-          <EncountersEncounterMiniCard :p="p" />
-          <v-icon size="28" class="align-self-center">mdi-arrow-right-bold</v-icon>
-          <div class="d-flex flex-column ga-2">
-            <EncountersEncounterMiniCard v-for="x in targets" :key="x.id" :p="x" :save-ability="saveStep?.ability" />
-          </div>
+        <div class="ask">{{ hint }}</div>
+        <div class="groups">
+          <section v-for="g in targetGroups" :key="g.key" class="group">
+            <h4>{{ $t(`encounters.guided.targetGroup.${g.key}`) }}</h4>
+            <div class="group__list">
+              <button v-for="x in g.items" :key="x.id" type="button" class="bare aim" :class="{ 'aim--on': targetIds.includes(x.id) }" :aria-pressed="targetIds.includes(x.id)" @click="toggleTarget(x.id)">
+                <v-avatar size="34"><v-img v-if="x.entity_image" :src="`/uploads/${x.entity_image}`" cover /><v-icon v-else size="20">mdi-account</v-icon></v-avatar>
+                <span class="do__text">
+                  <strong>{{ fullName(x) }}</strong>
+                  <small><span v-for="f in targetFacts(x)" :key="f">{{ f }}</span></small>
+                </span>
+                <v-icon v-if="targetIds.includes(x.id)" size="20">mdi-target</v-icon>
+              </button>
+            </div>
+          </section>
         </div>
 
         <div class="d-flex ga-2 mt-3">
@@ -243,9 +194,10 @@
 
       <!-- 3. Roll it, one target at a time -->
       <template v-else>
-        <div class="text-headline-small mb-1">
+        <div class="text-headline-small mt-3 mb-1">
           {{ plan.name }}<span v-if="currentTarget && currentTarget.id !== p.id"> → {{ fullName(currentTarget) }}</span>
         </div>
+        <div class="ask">{{ hint }}</div>
         <div v-if="targets.length > 1" class="text-body-small text-medium-emphasis mb-3">{{ $t('encounters.guided.targetOf', { n: targetIndex + 1, total: targets.length }) }}</div>
 
         <div class="d-flex flex-wrap ga-2 align-center mb-3">
@@ -296,10 +248,12 @@
 import type { CombatResources, EncounterParticipant, TurnState } from '~~/types/encounter'
 import { sideOf } from '~~/types/encounter'
 import type { ActionCost, ActionPlan, ActionStep } from '~~/types/action-steps'
-import { planFromText, resourcesFromBlock, rollDice, spellNames } from '~~/types/action-steps'
+import { planFromText, resourcesFromBlock, rollDice, spellSections } from '~~/types/action-steps'
+import { DAMAGE } from '~/utils/gameTerms'
 import { CONDITIONS } from '~~/types/combat-conditions'
 
 const { t } = useI18n()
+const tone = useThemeTone()
 const encounterStore = useEncounterStore()
 const snackbarStore = useSnackbarStore()
 
@@ -323,7 +277,6 @@ const emit = defineEmits<{
 const STEP_ICONS: Record<ActionStep['kind'], string> = { attack: 'mdi-sword', save: 'mdi-shield-half-full', damage: 'mdi-water', heal: 'mdi-heart-plus', condition: 'mdi-tag', note: 'mdi-note-text-outline' }
 const ADDABLE: ActionStep['kind'][] = ['attack', 'save', 'damage', 'heal', 'condition']
 const CANT_ACT = ['Incapacitated', 'Stunned', 'Paralyzed', 'Unconscious', 'Petrified', 'Banished']
-const STEP_KEYS = ['choose', 'targets', 'roll'] as const
 const COSTS = computed(() => (['action', 'bonus', 'reaction', 'free', 'legendary'] as ActionCost[]).map(c => ({ title: t(`encounters.guided.${c}`), value: c })))
 
 const fullName = (x: EncounterParticipant) => (x.duplicate_index > 0 ? `${x.display_name} #${x.duplicate_index + 1}` : x.display_name)
@@ -383,8 +336,8 @@ function addSlotLevel() {
 }
 
 // ---- What they can do ----
-interface Choice { name: string, text: string, cost: ActionCost, spell?: boolean, perDay?: number }
-const groups = computed(() => {
+interface Choice { name: string, text: string, cost: ActionCost, spell?: boolean, perDay?: number, level?: number | null }
+const groups = computed((): Array<{ key: string, color: string, items: Choice[] }> => {
   const b = props.p.statblock
   const isSpellList = (n: string) => /^(spells?|cantrips?)\b/i.test(n) || /^spells?\s*\(/i.test(n)
   const feats = (list: Array<{ name: string, text: string }> | undefined, cost: ActionCost): Choice[] =>
@@ -400,22 +353,25 @@ const groups = computed(() => {
   ].filter(g => g.items.length)
 })
 
-/**
- * Spells out of a Spellcasting trait or a Spells line:
- * "Wisdom (spell save DC 15). At will: sacred flame (2d8), command. 3/day each: hold person, spiritual weapon."
- */
 function spellsIn(text: string, plainList: boolean): Choice[] {
-  const label = /(at will|\d+\s*\/\s*day(?:\s*each)?|cantrips?(?:\s*\([^)]*\))?|\d+(?:st|nd|rd|th)[- ]level(?:\s*\([^)]*\))?|\d+(?:st|nd|rd|th)(?:\s*\([^)]*\))?)\s*:/gi
-  const marks = [...text.matchAll(label)]
-  const sections: Array<{ label: string, body: string }> = marks.length
-    ? marks.map((m, i) => ({ label: m[1]!, body: text.slice(m.index! + m[0].length, marks[i + 1]?.index ?? text.length) }))
-    : (plainList ? [{ label: '', body: text }] : [])
-  return sections.flatMap(({ label: l, body }) => {
-    const list = body.split(/\.\s+(?=[A-Z])/)[0]!
-    const perDay = l.match(/(\d+)\s*\/\s*day/i)?.[1]
-    return spellNames(list).map(n => ({ name: n.charAt(0).toUpperCase() + n.slice(1), text: '', cost: 'action' as ActionCost, spell: true, perDay: perDay ? Number(perDay) : undefined }))
-  })
+  return spellSections(text, plainList).sections.flatMap(s => s.names.map((n) => {
+    const name = n.charAt(0).toUpperCase() + n.slice(1)
+    return { name, text: '', cost: known.value[name]?.plan.cost ?? 'action', spell: true, perDay: s.perDay ?? undefined, level: s.level }
+  }))
 }
+
+// What the official rules (or an earlier reading) say their spells do
+const known = ref<Record<string, { plan: ActionPlan, text: string, range: string }>>({})
+const casterLevel = computed(() => {
+  const b = props.p.statblock
+  const said = (b?.traits ?? []).map(f => f.text.match(/(\d+)(?:st|nd|rd|th)-level spellcaster/i)?.[1]).find(Boolean)
+  return Number(said) || (b?.cr?.includes('/') ? 1 : Number(b?.cr) || 1)
+})
+const spellList = computed(() => groups.value.find(g => g.key === 'spells')?.items.map(s => s.name).join('|') ?? '')
+watch([spellList, casterLevel], async ([names, level]) => {
+  if (!names) return
+  known.value = await $fetch<typeof known.value>('/api/combat/spells' as string, { method: 'POST', body: { names: names.split('|'), casterLevel: level } }).catch(() => known.value)
+}, { immediate: true })
 
 // ---- Their numbers ----
 function proficiency(): number {
@@ -432,6 +388,40 @@ function hitBonus(choice: Choice | null, given: number): number {
   const b = props.p.statblock
   if (choice?.spell || /spell attack/i.test(choice?.text ?? '')) return b?.spell_attack ?? (proficiency() + Math.max(mod(b?.int), mod(b?.wis), mod(b?.cha)))
   return proficiency() + Math.max(mod(b?.str), mod(b?.dex))
+}
+
+/** What someone makes a spell with: from their DC when it's written down */
+const mental = computed(() => {
+  const b = props.p.statblock
+  return b?.spell_dc ? b.spell_dc - 8 - proficiency() : Math.max(mod(b?.int), mod(b?.wis), mod(b?.cha))
+})
+/** Their own numbers where the reading left a blank */
+function fillIn(pl: ActionPlan, choice: Choice | null): ActionPlan {
+  const copy: ActionPlan = JSON.parse(JSON.stringify(pl))
+  for (const s of copy.steps) {
+    if (s.kind === 'attack') s.bonus = hitBonus(choice, s.bonus)
+    if (s.kind === 'save' && !s.dc) s.dc = props.p.statblock?.spell_dc ?? 8 + proficiency() + mental.value
+    if (s.kind === 'heal') s.dice = s.dice.replace('+mod', mental.value ? fmt(mental.value) : '')
+  }
+  return copy
+}
+const inShort = computed(() => new Map(groups.value.flatMap(g => g.items).map((a) => {
+  const pl = a.spell ? known.value[a.name]?.plan : planFromText(a.name, a.text, a.cost)
+  return [a.name, pl ? fillIn(pl, a) : null]
+})))
+/** The numbers on a button: "+2 to hit", "1d4 bludgeoning" */
+function factsOf(a: Choice): string[] {
+  const facts = (inShort.value.get(a.name)?.steps ?? []).map(shortStep).filter(Boolean).slice(0, 3)
+  return a.spell && a.level ? [t('encounters.guided.slotLevel', { n: a.level }), ...facts] : facts
+}
+function lookOf(a: Choice): { icon: string, color: string } {
+  const all = inShort.value.get(a.name)?.steps ?? []
+  const hurt = all.find(s => s.kind === 'damage')
+  const look = hurt?.kind === 'damage' && hurt.type ? DAMAGE[hurt.type] : undefined
+  if (look) return look
+  if (all.some(s => s.kind === 'heal')) return { icon: 'mdi-heart-plus', color: '#3fa777' }
+  if (a.spell) return { icon: 'mdi-auto-fix', color: '#9575cd' }
+  return { icon: /multiattack/i.test(a.name) ? 'mdi-sword-cross' : a.cost === 'reaction' ? 'mdi-reply' : 'mdi-star-four-points', color: '#8a94a0' }
 }
 
 // ---- 1 → 2: picking ----
@@ -458,9 +448,8 @@ async function pick(a: Choice) {
   targetIds.value = []
   editing.value = false
   if (a.spell) {
-    // Spells by name: read once with the AI, then kept for everyone
-    const cached = await $fetch<ActionPlan | null>('/api/combat/read-action', { query: { name: a.name, text: '' } }).catch(() => null)
-    if (cached) setPlan(cached)
+    // From the rules; one of your own is read once with the AI, then kept for everyone
+    if (known.value[a.name]) setPlan(known.value[a.name]!.plan)
     else await readWithAi(false)
     return
   }
@@ -470,14 +459,7 @@ async function pick(a: Choice) {
 }
 
 function setPlan(pl: ActionPlan) {
-  const copy: ActionPlan = JSON.parse(JSON.stringify(pl))
-  const b = props.p.statblock
-  // Fill in their own numbers where the reading left a blank
-  for (const s of copy.steps) {
-    if (s.kind === 'attack') s.bonus = hitBonus(picked.value, s.bonus)
-    if (s.kind === 'save' && !s.dc) s.dc = b?.spell_dc ?? 8 + proficiency() + Math.max(mod(b?.int), mod(b?.wis), mod(b?.cha))
-  }
-  plan.value = copy
+  plan.value = fillIn(pl, picked.value)
   castLevel.value = pl.level || 1
 }
 
@@ -530,14 +512,27 @@ const conditionSteps = computed(() => (plan.value?.steps ?? []).filter(s => s.ki
 /** Self-only things (a heal on yourself, a buff) don't need a target */
 const needsTarget = computed(() => !!(attackStep.value || saveStep.value || amountSteps.value.some(s => s.kind === 'damage')))
 
-const summary = computed(() => (plan.value?.steps ?? []).map((s) => {
+function shortStep(s: ActionStep): string {
   if (s.kind === 'attack') return t('encounters.guided.sum.attack', { bonus: fmt(s.bonus) })
   if (s.kind === 'save') return t('encounters.guided.sum.save', { ability: s.ability, dc: s.dc, half: s.half ? t('encounters.guided.sum.half') : '' })
   if (s.kind === 'damage') return `${s.dice}${s.type ? ` ${s.type}` : ''}`
   if (s.kind === 'heal') return t('encounters.guided.sum.heal', { dice: s.dice })
   if (s.kind === 'condition') return s.rounds ? `${s.condition} (${s.rounds})` : s.condition
   return ''
-}).filter(Boolean).join(' · '))
+}
+const summary = computed(() => (plan.value?.steps ?? []).map(shortStep).filter(Boolean).join(' · '))
+/** What matters about a target for this: AC, their save, and a damage type they shrug off */
+function targetFacts(x: EncounterParticipant): string[] {
+  const b = x.statblock
+  const types = amountSteps.value.flatMap(s => (s.kind === 'damage' && s.type ? [s.type.toLowerCase()] : []))
+  const shrugs = (list: string | null | undefined, key: string) => types.filter(ty => list?.toLowerCase().includes(ty)).map(ty => t(`encounters.guided.takes.${key}`, { type: ty }))
+  return [
+    b?.ac != null && !saveStep.value ? `AC ${b.ac}` : '',
+    saveStep.value ? `${saveStep.value.ability} ${targetSave(x, saveStep.value.ability)}` : '',
+    x.max_hp ? `${x.current_hp}/${x.max_hp} HP` : '',
+    ...shrugs(b?.immunities, 'none'), ...shrugs(b?.resistances, 'half'), ...shrugs(b?.vulnerabilities, 'double'),
+  ].filter(Boolean)
+}
 
 const targetOptions = computed(() => props.participants.filter(x => !x.in_reserve && (!x.kind || x.kind === 'normal') && x.combat_status !== 'absent'))
 const targetGroups = computed(() => {
@@ -554,6 +549,12 @@ const targetGroups = computed(() => {
 })
 const targets = computed(() => targetIds.value.map(id => props.participants.find(x => x.id === id)).filter(Boolean) as EncounterParticipant[])
 function toggleTarget(id: number) {
+  // One attack, one target: straight to the roll (Back undoes it)
+  if (!editing.value && (plan.value?.targets ?? 1) === 1 && plan.value?.steps.some(s => s.kind === 'attack')) {
+    targetIds.value = [id]
+    start()
+    return
+  }
   targetIds.value = targetIds.value.includes(id) ? targetIds.value.filter(x => x !== id) : [...targetIds.value, id]
 }
 
@@ -776,12 +777,9 @@ function reset() {
   history.value = []
 }
 
-const stepIndex = computed(() => (!plan.value ? 0 : !resolving.value ? 1 : 2))
-
-// The little instruction under the steps
+// The one line that says what to do now
 const hint = computed(() => {
   const x = currentTarget.value
-  if (!plan.value) return t('encounters.guided.hints.choose', { name: fullName(props.p) })
   if (!resolving.value) return needsTarget.value ? t('encounters.guided.hints.targets') : t('encounters.guided.hints.noTarget')
   if (phase.value === 'attack' && attackStep.value) return t('encounters.guided.hints.attack', { bonus: fmt(attackStep.value.bonus), ac: x.statblock?.ac ?? '?' })
   if (phase.value === 'save' && saveStep.value) return t('encounters.guided.hints.save', { name: fullName(x), ability: saveStep.value.ability, bonus: targetSave(x, saveStep.value.ability), dc: saveStep.value.dc })
@@ -800,45 +798,154 @@ watch(() => props.p.id, reset)
 .pip {
   cursor: pointer;
 }
-.steps {
+.left {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  align-items: center;
+  gap: 8px 14px;
 }
-.step-dot {
-  width: 22px;
-  height: 22px;
-  border-radius: 11px;
+.left__one {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-size: 12px;
+  gap: 6px;
+  padding: 6px 13px 6px 10px;
+  margin-right: -6px;
+  font-size: 14.5px;
+  font-weight: 600;
+  border-radius: 18px;
+  color: rgb(var(--v-theme-surface));
+  background: var(--c);
+  cursor: pointer;
+}
+.left__one--used {
+  color: inherit;
+  font-weight: 500;
+  background: rgba(var(--v-theme-on-surface), 0.07);
+  opacity: 0.55;
+}
+.left__move,
+.left__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14.5px;
+}
+.left__move input {
+  width: 38px;
+  padding: 3px 5px;
+  font-size: 16px;
   font-weight: 700;
-  background: rgba(var(--v-theme-on-surface), 0.12);
+  text-align: right;
+  border-radius: 6px;
+  background: rgba(var(--v-theme-on-surface), 0.07);
+  appearance: textfield;
 }
-.step-dot--on {
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-on-primary));
+.left__move input::-webkit-inner-spin-button {
+  display: none;
 }
-.step-dot--done {
-  background: rgba(var(--v-theme-success), 0.6);
+.left__dots {
+  font-weight: 600;
 }
-.step-label {
-  font-size: 13px;
+.left__add {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -8px;
+  border-radius: 50%;
   opacity: 0.6;
+  cursor: pointer;
 }
-.step-label--on {
+.left__add:hover {
   opacity: 1;
-  font-weight: 700;
+  background: rgba(var(--v-theme-on-surface), 0.08);
 }
-.hint {
+.groups {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 26px;
+  margin-top: 16px;
+}
+.group h4 {
+  margin-bottom: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--c);
+}
+.group__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.do,
+.aim {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 15px 6px 8px;
+  text-align: left;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.do:hover,
+.do:focus-visible,
+.aim:hover {
+  background: rgba(var(--v-theme-on-surface), 0.13);
+}
+.do--spent {
+  opacity: 0.45;
+}
+.do--busy {
+  animation: busy 0.8s ease-in-out infinite alternate;
+}
+@keyframes busy {
+  to { opacity: 0.4; }
+}
+.do__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  color: var(--i);
+  background: color-mix(in srgb, var(--i) 20%, transparent);
+}
+.do__text {
+  display: grid;
+  line-height: 1.25;
+}
+.do__text strong {
+  font-size: 15.5px;
+}
+.do__text small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-size: 13.5px;
+  opacity: 0.85;
+}
+.do__full {
+  white-space: pre-line;
+}
+.do--custom {
+  gap: 6px;
+  padding: 6px 14px;
   font-size: 14px;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: rgba(var(--v-theme-info), 0.12);
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.28);
+  background: none;
+}
+.aim--on {
+  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 32%, transparent);
+  outline: 2px solid rgb(var(--v-theme-primary));
+}
+.ask {
+  margin-bottom: 10px;
+  font-size: 16px;
 }
 .summary {
   font-size: 15px;
@@ -849,15 +956,5 @@ watch(() => props.p.id, reset)
 }
 .step-note {
   max-width: 520px;
-}
-.vs-grid {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 12px;
-}
-@media (max-width: 800px) {
-  .vs-grid {
-    grid-template-columns: 1fr;
-  }
 }
 </style>

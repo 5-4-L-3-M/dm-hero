@@ -13,6 +13,9 @@ export const ENTITY_COLORS: Readonly<Record<EntityPreviewType, string>> = {
   get quest() { return color('quest') },
 }
 
+/** The gold "!" on anything a quest needs */
+export const QUEST_ITEM_COLOR = '#e0ac3b'
+
 /** Little link counts on the list cards: the color of the kind they lead to */
 export const COUNT_LOOKS: Record<string, { icon: string, color: string }> = {
   'relations': { icon: 'mdi-account-group', get color() { return ENTITY_COLORS.npc } },

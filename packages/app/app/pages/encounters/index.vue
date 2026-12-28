@@ -1,10 +1,9 @@
 <template>
   <v-container fluid>
-    <UiPageHeader :title="$t('encounters.title')" icon="mdi-sword-cross" color="#d9534f" :count="encounterStore.encounters.length" help="encounters">
+    <UiPageHeader v-if="!encounterStore.isEncounterOpen" :title="$t('encounters.title')" icon="mdi-sword-cross" color="#d9534f" :count="encounterStore.encounters.length" help="encounters">
       <template #actions>
         <ClientOnly><SharedPinboard /></ClientOnly>
         <v-btn
-          v-show="!encounterStore.isEncounterOpen"
           color="primary"
           prepend-icon="mdi-plus"
           @click="showCreateDialog = true"
@@ -26,6 +25,8 @@
 
     <!-- Fights as pictures: what's next first, spares apart, the past in a closed pile -->
     <template v-if="!encounterStore.isEncounterOpen && !encounterStore.loading">
+      <SharedListBar :list="list" no-view />
+      <p v-if="list.active && !list.shown.length" class="py-4">{{ $t('listBar.none') }}</p>
       <section v-for="g in groups" :key="g.key" class="fights">
         <h2 v-if="g.key === 'spare'" class="fights__head"><v-icon size="22">mdi-shield-half-full</v-icon>{{ $t('encounters.spare') }}</h2>
         <div class="fights__grid" :class="{ 'fights__grid--small': g.key === 'spare' }">
@@ -33,8 +34,8 @@
         </div>
       </section>
       <template v-if="finished.length">
-        <StoryPile :label="$t('encounters.statuses.finished')" icon="mdi-flag-checkered" color="#8a94a0" accepts="scene" :count="finished.length" :images="pastImages" :open="pastOpen" @toggle="pastOpen = !pastOpen" />
-        <div v-if="pastOpen" class="fights__grid fights__grid--small mt-3">
+        <StoryPile :label="$t('encounters.statuses.finished')" icon="mdi-flag-checkered" color="#8a94a0" accepts="scene" :count="finished.length" :images="pastImages" :open="pastOpen || list.active" @toggle="pastOpen = !pastOpen" />
+        <div v-if="pastOpen || list.active" class="fights__grid fights__grid--small mt-3">
           <EncountersEncounterTile v-for="e in finished" :key="e.id" small :encounter="e" :name="e.name" @open="encounterStore.openEncounter(e.id)" @rename="startRename(e)" @delete="startDelete(e)" />
         </div>
       </template>
@@ -191,14 +192,24 @@ async function confirmDelete() {
 const isSpare = (e: Encounter) => /^(backup|reserve)\b/i.test(e.name)
 const spareName = (name: string) => name.replace(/^(backup|reserve)\s*[:\-–]?\s*/i, '') || name
 const ORDER: Record<Encounter['status'], number> = { active: 0, initiative: 1, setup: 2, finished: 3 }
+const DANGER = { easy: '#5fae6b', low: '#a3b84c', moderate: '#dba53a', high: '#e0733c', brutal: '#d9434f' }
+const list = useGrowingList({
+  key: 'encounters',
+  own: true,
+  items: () => encounterStore.encounters,
+  name: e => e.name,
+  words: e => (e.faces ?? []).map(f => f.name).join(' '),
+  kinds: e => (e.danger ? [{ key: e.danger, label: t(`encounters.danger.${e.danger}`), icon: 'mdi-skull', color: DANGER[e.danger] }] : []),
+  made: e => e.created_at,
+})
 const groups = computed(() => {
-  const open = encounterStore.encounters.filter(e => e.status !== 'finished').sort((a, b) => ORDER[a.status] - ORDER[b.status])
+  const open = list.shown.filter(e => e.status !== 'finished').sort((a, b) => ORDER[a.status] - ORDER[b.status])
   return [
     { key: 'next', list: open.filter(e => !isSpare(e) || e.status !== 'setup') },
     { key: 'spare', list: open.filter(e => isSpare(e) && e.status === 'setup') },
   ].filter(g => g.list.length)
 })
-const finished = computed(() => encounterStore.encounters.filter(e => e.status === 'finished'))
+const finished = computed(() => list.shown.filter(e => e.status === 'finished'))
 const pastOpen = ref(false)
 const pastImages = computed(() => finished.value.map(e => e.faces?.find(f => !f.player && f.image)?.image).filter((i): i is string => !!i))
 

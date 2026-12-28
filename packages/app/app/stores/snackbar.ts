@@ -2,9 +2,13 @@ import { defineStore } from 'pinia'
 
 export type SnackbarColor = 'success' | 'error' | 'warning' | 'info'
 
+interface SnackbarAction { label: string, go: () => unknown }
+
 interface SnackbarOptions {
   timeout?: number
   persistent?: boolean
+  /** One button on it, such as Undo */
+  action?: SnackbarAction
 }
 
 interface SnackbarState {
@@ -13,6 +17,7 @@ interface SnackbarState {
   color: SnackbarColor
   timeout: number
   persistent: boolean
+  action: SnackbarAction | null
 }
 
 export const useSnackbarStore = defineStore('snackbar', {
@@ -22,6 +27,7 @@ export const useSnackbarStore = defineStore('snackbar', {
     color: 'info',
     timeout: 4000,
     persistent: false,
+    action: null,
   }),
 
   actions: {
@@ -30,6 +36,7 @@ export const useSnackbarStore = defineStore('snackbar', {
       this.color = color
       this.timeout = options.persistent ? -1 : (options.timeout ?? 4000)
       this.persistent = options.persistent ?? false
+      this.action = options.action ?? null
       this.show = true
     },
 

@@ -5,6 +5,10 @@
 export interface God {
   id: number
   name: string
+  /** What they are the god of, in a few words */
+  domain: string
+  /** What they are after, in the DM's words */
+  wants: string
   color: string
   /** A drawing from the game-icons set, used until a symbol of its own is added */
   icon: string
@@ -21,7 +25,14 @@ export const LOUD = ['quiet', 'sign', 'dream', 'voice'] as const
 export const LOUD_ICONS = ['mdi-minus', 'mdi-bird', 'mdi-weather-night', 'mdi-account-voice'] as const
 
 /** `id` stays the same when steps are moved, so clues keep to their step */
-export interface PathStep { id: number, name: string, loud: number }
+export interface PathStep {
+  id: number
+  name: string
+  loud: number
+  /** What this step is for, and the ways it could be resolved */
+  why?: string
+  ends?: string
+}
 export interface ChampionPath {
   player_id: number
   god_id: number | null
@@ -48,8 +59,37 @@ export type WayState = typeof WAY_STATES[number]
 export const WAY_STATE_ICONS: Record<WayState, string> = {
   open: 'mdi-circle-outline', hinted: 'mdi-circle-half-full', used: 'mdi-check-circle', closed: 'mdi-close-circle-outline',
 }
-export interface Way { kind: WayKind, text: string, state: WayState, entity_id: number | null, /** The step it helps with; null = any time */ step: number | null }
-export interface Goal { id: number, player_id: number, title: string, done: boolean, ways: Way[], sort_order: number }
+/** A clue. The texts and links after `step` are only there once filled in. */
+export interface Way {
+  /** Stays the same when clues are moved or rewritten */
+  id: number
+  kind: WayKind
+  text: string
+  state: WayState
+  entity_id: number | null
+  /** The step it helps with; null = any time */
+  step: number | null
+  /** Why it matters, what it gives away, and anything else */
+  why?: string
+  tells?: string
+  notes?: string
+  /** Where it can be found */
+  place_id?: number | null
+  /** Entries and scenes it has to do with */
+  links?: number[]
+  beats?: number[]
+}
+export interface Goal {
+  id: number
+  player_id: number
+  title: string
+  /** Why it matters and how it ties to their god; the ways it could end */
+  why: string
+  ends: string
+  done: boolean
+  ways: Way[]
+  sort_order: number
+}
 
 /** A god's hold on a place, a person or anything else: 1 a touch, 2 firm, 3 theirs */
 export interface GodHold { god_id: number, entity_id: number, strength: number, secret: boolean }
@@ -74,18 +114,44 @@ export function cleanSteps(v: unknown): PathStep[] {
     const own = count(s.id)
     const id = own && !used.has(own) ? own : ++next
     used.add(id)
-    return { id, name: text(s.name, 60), loud: clamp(s.loud, 3) }
+    return { id, name: text(s.name, 60), loud: clamp(s.loud, 3), ...filled(s, ['why', 'ends']) }
   })
 }
-export const cleanWays = (v: unknown): Way[] => rows(v)
-  .map(w => ({
-    kind: WAY_KINDS.find(k => k === w.kind) ?? 'person',
-    text: text(w.text, 400),
-    state: WAY_STATES.find(s => s === w.state) ?? 'open',
-    entity_id: count(w.entity_id),
-    step: count(w.step),
-  }))
-  .filter(w => w.text || w.entity_id).slice(0, 12)
+/** The long texts that have something in them */
+function filled(row: Record<string, unknown>, keys: string[]): Record<string, string> {
+  return Object.fromEntries(keys.map(k => [k, text(row[k], 20000)]).filter(([, v]) => v))
+}
+const ids = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map(count))].filter(n => n !== null).slice(0, 30)
+export function cleanWays(v: unknown): Way[] {
+  const list = rows(v).filter(w => text(w.text, 400) || count(w.entity_id)).slice(0, 40)
+  const used = new Set<number>()
+  let next = Math.max(0, ...list.map(w => count(w.id) ?? 0))
+  return list.map((w) => {
+    const own = count(w.id)
+    const id = own && !used.has(own) ? own : ++next
+    used.add(id)
+    const [links, beats, place] = [ids(w.links), ids(w.beats), count(w.place_id)]
+    return {
+      id,
+      kind: WAY_KINDS.find(k => k === w.kind) ?? 'person',
+      text: text(w.text, 400),
+      state: WAY_STATES.find(s => s === w.state) ?? 'open',
+      entity_id: count(w.entity_id),
+      step: count(w.step),
+      ...filled(w, ['why', 'tells', 'notes']),
+      ...(place ? { place_id: place } : {}),
+      ...(links.length ? { links } : {}),
+      ...(beats.length ? { beats } : {}),
+    }
+  })
+}
+/** A list sent back without the long texts (an older connector) must not lose them: what a row leaves out stays as it was */
+export function keepUnsent<T extends { id: number }>(sent: unknown, saved: T[], same: (a: Record<string, unknown>, b: T) => boolean = () => false): Array<Record<string, unknown>> {
+  return rows(sent).map((r) => {
+    const old = saved.find(o => (r.id ? o.id === Number(r.id) : same(r, o)))
+    return old ? { ...old, ...Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)) } : r
+  })
+}
 /** Only web addresses: the link is opened as it is */
 export function cleanLink(v: unknown): string | null {
   const link = text(v, 500)

@@ -2,6 +2,7 @@
 
 import { CONDITIONS } from './combat-conditions'
 import type { CombatResources } from './encounter'
+import type { OfficialRule } from './abilities'
 import type { StatBlock } from './statblock'
 
 export type ActionCost = 'action' | 'bonus' | 'reaction' | 'free' | 'legendary'
@@ -87,8 +88,58 @@ export function spellNames(text: string): string[] {
   return text
     .replace(/\([^)]*\)/g, '')
     .split(/[,;/]|\band\b/)
-    .map(s => s.replace(/^[^:]*:\s*/, '').replace(/[.*_]/g, '').trim())
+    .map(s => s.replace(/^[^:]*:\s*/, '').replace(/[.*_]/g, '').replace(/^[\s–—-]+|[\s–—-]+$/g, ''))
     .filter(s => s.length > 1 && s.length < 40)
+}
+
+/** One line of a spell list: "3/day each", "1st level (3 slots)", "At will" */
+export interface SpellSection { label: string, /** 0 = cantrip, null = it doesn't say */ level: number | null, perDay: number | null, names: string[] }
+/**
+ * Spells out of a Spellcasting trait or a Spells line:
+ * "Wisdom (spell save DC 15). At will: sacred flame (2d8), command. 3/day each: hold person, spiritual weapon."
+ * `intro` is what stands before the list, `after` what comes behind it.
+ */
+export function spellSections(text: string, plainList = false): { intro: string, sections: SpellSection[], after: string } {
+  const label = /(at will|\d+\s*\/\s*day(?:\s*each)?|cantrips?(?:\s*\([^)]*\))?|\d+(?:st|nd|rd|th)[- ]level(?:\s*\([^)]*\))?|\d+(?:st|nd|rd|th)(?:\s*\([^)]*\))?)\s*:/gi
+  const marks = [...text.matchAll(label)]
+  if (!marks.length) return plainList ? { intro: '', sections: [{ label: '', level: null, perDay: null, names: spellNames(text.split(/\.\s+(?=[A-Z])/)[0]!) }], after: '' } : { intro: text, sections: [], after: '' }
+  let after = ''
+  const sections = marks.map((m, i) => {
+    const body = text.slice(m.index + m[0].length, marks[i + 1]?.index ?? text.length)
+    const list = body.split(/\.\s+(?=[A-Z])/)[0]!
+    if (i === marks.length - 1) after = body.slice(list.length + 1).trim()
+    const said = m[1]!
+    return {
+      label: said.charAt(0).toUpperCase() + said.slice(1),
+      level: /cantrip/i.test(said) ? 0 : Number(said.match(/^(\d+)(?:st|nd|rd|th)/i)?.[1]) || null,
+      perDay: Number(said.match(/^(\d+)\s*\/\s*day/i)?.[1]) || null,
+      names: spellNames(list),
+    }
+  })
+  return { intro: text.slice(0, marks[0]!.index).replace(/[\s–—-]+$/, ''), sections, after }
+}
+
+/** Reads an official spell into steps. A bonus or DC of 0 and "+mod" are the caster's own. `casterLevel` raises cantrips. */
+export function planFromSpell(rule: Pick<OfficialRule, 'name' | 'text' | 'level' | 'cast' | 'conc'>, casterLevel = 1): ActionPlan {
+  const steps: ActionStep[] = []
+  // What it does at its own level; the rest is about higher ones
+  const [does, more = ''] = rule.text.split(/\n?\s*(?:\*\*Higher levels|Cantrip Upgrade|Using a Higher-Level Spell Slot|At Higher Levels)/, 2) as [string, string?]
+  if (/\b(?:melee|ranged) spell attack\b/i.test(does)) steps.push({ kind: 'attack', bonus: 0 })
+  const save = does.match(/\b(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throws?\b/i)
+  if (save) steps.push({ kind: 'save', ability: ABILITIES[save[1]!.toLowerCase()]!, dc: 0, half: /half (?:as much|the)? ?(?:initial )?damage/i.test(does) })
+  const better = rule.level === 0 ? [...more.matchAll(/(\d+)\s*\((\d+d\d+)\)/g)].filter(m => Number(m[1]) <= casterLevel).at(-1)?.[2] : undefined
+  const hurt = [...does.matchAll(new RegExp(`(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)\\s+(${DAMAGE_TYPES})\\s+damage`, 'gi'))]
+  for (const [i, m] of hurt.entries()) {
+    if (hurt.findIndex(x => x[0].toLowerCase() === m[0].toLowerCase()) === i) steps.push({ kind: 'damage', dice: i === 0 && better ? better : m[1]!.replace(/\s/g, ''), type: m[2]!.toLowerCase() })
+  }
+  const heal = does.match(/regains?[^.]*?(\d+d\d+)( plus your spellcasting ability modifier)?/i)
+  if (heal) steps.push({ kind: 'heal', dice: `${heal[1]}${heal[2] ? '+mod' : ''}` })
+  if (save) {
+    for (const c of CONDITIONS) if (new RegExp(`\\b${c.key} condition\\b`, 'i').test(does)) steps.push({ kind: 'condition', condition: c.name })
+  }
+  if (!steps.length) steps.push({ kind: 'note', text: does.trim() })
+  const cost: ActionCost = /bonus/i.test(rule.cast ?? '') ? 'bonus' : /reaction/i.test(rule.cast ?? '') ? 'reaction' : 'action'
+  return { name: rule.name, cost, level: rule.level ?? null, concentration: !!rule.conc, steps, source: 'text' }
 }
 
 /** Spell slots from text like "Slots: 1st x4, 2nd x3" or "1st level (2 slots)" */

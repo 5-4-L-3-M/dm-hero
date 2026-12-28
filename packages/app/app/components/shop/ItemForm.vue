@@ -94,6 +94,7 @@
         </v-row>
 
         <v-switch v-model="form.isService" color="primary" density="compact" hide-details class="mt-2" prepend-icon="mdi-hand-heart" :label="$t('shop.service.switch')" @update:model-value="form.service = !!$event" />
+        <div v-if="form.id && !form.isService" class="mt-3"><SharedQuestItemPick :item-id="form.item_id" :shop-id="form.id" @item="form.item_id = $event" /></div>
         <!-- Under the counter, and what it takes to buy -->
         <v-switch v-model="form.secret" color="primary" density="compact" hide-details class="mt-2" prepend-icon="mdi-incognito" :label="$t('shop.blackMarket.switch')" />
         <v-text-field

@@ -4,7 +4,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import type Database from 'better-sqlite3'
 import { getUploadPath } from './paths'
 import { cleanIds } from '../../types/bigWorld'
-import { VEIL_MAX, cleanSteps, cleanWays, type ChampionData, type ChampionPath, type God, type Goal, type GodHold, type Song, type Veil } from '../../types/champions'
+import { VEIL_MAX, cleanSteps, cleanWays, keepUnsent, type ChampionData, type ChampionPath, type God, type Goal, type GodHold, type Song, type Veil } from '../../types/champions'
 
 type Body = Record<string, unknown>
 
@@ -21,12 +21,12 @@ const whole = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(
 
 export function getChampionData(db: Database.Database, campaignId: number): ChampionData {
   const gods = db.prepare(`
-    SELECT g.id, g.name, g.color, g.icon, g.image_url, e.id AS entity_id, e.name AS entity_name, t.name AS entity_type, g.sort_order
+    SELECT g.id, g.name, g.domain, g.wants, g.color, g.icon, g.image_url, e.id AS entity_id, e.name AS entity_name, t.name AS entity_type, g.sort_order
     FROM gods g LEFT JOIN entities e ON e.id = g.entity_id AND e.deleted_at IS NULL LEFT JOIN entity_types t ON t.id = e.type_id
     WHERE g.campaign_id = ? ORDER BY g.sort_order, g.id
   `).all(campaignId) as God[]
   const paths = (db.prepare('SELECT * FROM champion_paths WHERE campaign_id = ?').all(campaignId) as Array<Body>).map(readPath)
-  const goals = (db.prepare('SELECT id, player_id, title, done, ways, sort_order FROM champion_goals WHERE campaign_id = ? ORDER BY done, sort_order, id').all(campaignId) as Array<Omit<Goal, 'ways' | 'done'> & { ways: string, done: number }>)
+  const goals = (db.prepare('SELECT id, player_id, title, why, ends, done, ways, sort_order FROM champion_goals WHERE campaign_id = ? ORDER BY done, sort_order, id').all(campaignId) as Array<Omit<Goal, 'ways' | 'done'> & { ways: string, done: number }>)
     .map(g => ({ ...g, done: !!g.done, ways: cleanWays(parse(g.ways)) }))
   const holds = (db.prepare(`
     SELECT h.god_id, h.entity_id, h.strength, h.secret FROM god_holds h
@@ -71,7 +71,7 @@ export function setPath(db: Database.Database, body: Body): ChampionPath {
   const path = readPath(saved ?? { player_id: player })
   if (body.god_id !== undefined) path.god_id = body.god_id ? requireGod(db, campaignId, body.god_id) : null
   if (body.covered !== undefined) path.covered = !!body.covered
-  if (body.steps !== undefined) path.steps = cleanSteps(body.steps)
+  if (body.steps !== undefined) path.steps = cleanSteps(keepUnsent(body.steps, path.steps))
   path.at = whole(body.at ?? path.at, path.steps.length)
   db.prepare(`
     INSERT INTO champion_paths (player_id, campaign_id, god_id, covered, steps, at) VALUES (?, ?, ?, ?, ?, ?)

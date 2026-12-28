@@ -17,8 +17,9 @@
         </v-col>
       </v-row>
 
-      <SharedCardGrid v-else-if="maps.length > 0">
-        <article v-for="map in maps" :key="map.id" class="map-card" role="button" tabindex="0" @click="selectMap(map)" @keydown.enter.self="selectMap(map)">
+      <SharedListBar v-if="!loading" :list="bar" no-view />
+      <SharedCardGrid v-if="!loading && maps.length > 0">
+        <article v-for="map in bar.shown" :key="map.id" class="map-card" role="button" tabindex="0" @click="selectMap(map)" @keydown.enter.self="selectMap(map)">
           <img :src="`/uploads/${map.image_url}`" alt="" class="map-card__pic" loading="lazy" />
           <div class="map-card__row">
             <strong class="map-card__name">{{ map.name }}</strong>
@@ -33,7 +34,7 @@
       </SharedCardGrid>
 
       <v-empty-state
-        v-else
+        v-else-if="!loading"
         icon="mdi-map"
         :title="$t('maps.noMaps')"
         :text="$t('maps.noMapsText')"
@@ -1704,6 +1705,8 @@ watch(activeCampaignId, () => {
   loadMaps()
   closeMap() // Close any open map when campaign changes
 })
+
+const bar = useGrowingList({ key: 'maps', own: true, items: () => maps.value, name: m => m.name, words: m => m.description ?? '' })
 </script>
 
 <style scoped>

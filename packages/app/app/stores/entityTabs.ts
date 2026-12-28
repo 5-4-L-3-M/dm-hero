@@ -13,10 +13,20 @@ export interface EntityTab {
   type: EntityPreviewType
   id: number
   name: string
+  /** Opened on purpose: a plain click never takes its place */
+  kept?: boolean
+  /** Pinned and grouped tabs stay when the rest is closed */
+  pinned?: boolean
+  group?: number | null
 }
+export interface TabGroup { id: number, name: string, color: string, folded?: boolean }
+type Entry = Pick<EntityTab, 'type' | 'id' | 'name'>
 
-/** Most tabs kept open; opening one more drops the oldest that isn't active. */
-const MAX_TABS = 20
+/** Most tabs kept open; opening one more drops the oldest that is neither pinned nor in a group. */
+const MAX_TABS = 40
+export const GROUP_COLORS = ['#4f8fe0', '#3fa777', '#d19a2a', '#d9534f', '#9575cd', '#2fa8b5', '#d563a0', '#8a94a0']
+/** Stays on "close all" */
+export const isSafe = (t: EntityTab) => !!t.pinned || !!t.group
 const STORAGE_PREFIX = 'dmhero.entityTabs.'
 /** The pinned DM Screen tab (rules reference) always sits first in the strip */
 export const REFERENCE_KEY = 'reference'
@@ -24,7 +34,7 @@ export const REFERENCE_KEY = 'reference'
 export const PAGE_KEY = 'page'
 /** The tab for a spell, ability or condition: one, and the next click takes its place */
 export const RULE_KEY = 'rule'
-export interface PageTab { title: string, icon: string, color?: string }
+export interface PageTab { title: string, icon: string, color?: string, /** Whose page it is: another one may take its place */ own?: symbol }
 const WIDTH_KEY = 'dmhero.entityTabs.width'
 export const PANEL_MIN_WIDTH = 320
 export const PANEL_DEFAULT_WIDTH = 460
@@ -50,11 +60,16 @@ export function toPreviewType(entityType: string | null | undefined): EntityPrev
   return (['npc', 'location', 'item', 'faction', 'lore', 'player', 'quest'] as const).find(x => x === t) ?? null
 }
 
-interface Saved { tabs: EntityTab[], activeKey: string | null, open: boolean, wide: boolean }
+interface Saved { tabs: EntityTab[], groups?: TabGroup[], activeKey: string | null, open: boolean, wide: boolean }
 
 export const useEntityTabsStore = defineStore('entityTabs', {
   state: () => ({
     tabs: [] as EntityTab[],
+    groups: [] as TabGroup[],
+    /** What the click-through tab showed before, for its back button */
+    past: [] as Entry[],
+    /** An editor is open on the active tab: it must not be swapped out */
+    editing: false,
     activeKey: null as string | null,
     panelOpen: false,
     wide: false,
@@ -70,6 +85,11 @@ export const useEntityTabsStore = defineStore('entityTabs', {
   getters: {
     activeTab: state => state.tabs.find(t => entityTabKey(t) === state.activeKey) ?? null,
     count: state => state.tabs.length,
+    /** The one tab that plain clicks use again */
+    loose: state => state.tabs.find(t => !t.kept && !isSafe(t)) ?? null,
+    pinnedTabs: state => state.tabs.filter(t => t.pinned),
+    inGroup: state => (id: number) => state.tabs.filter(t => !t.pinned && t.group === id),
+    freeTabs: state => state.tabs.filter(t => !isSafe(t)),
     /** Width actually used: never wider than the window leaves room for */
     panelWidth: (state) => {
       const max = typeof window === 'undefined' ? 1400 : Math.max(PANEL_MIN_WIDTH, window.innerWidth - 360)
@@ -83,6 +103,8 @@ export const useEntityTabsStore = defineStore('entityTabs', {
       if (this.campaignId === campaignId) return
       this.campaignId = campaignId
       this.tabs = []
+      this.groups = []
+      this.past = []
       this.activeKey = null
       this.rule = null
       this.panelOpen = false
@@ -94,6 +116,8 @@ export const useEntityTabsStore = defineStore('entityTabs', {
         this.tabs = Array.isArray(saved.tabs)
           ? saved.tabs.filter(t => toPreviewType(t?.type) && Number.isFinite(t?.id)).slice(0, MAX_TABS)
           : []
+        this.groups = (Array.isArray(saved.groups) ? saved.groups : []).filter(g => Number.isFinite(g?.id) && typeof g.name === 'string')
+        for (const t of this.tabs) if (t.group && !this.groups.some(g => g.id === t.group)) t.group = null
         this.activeKey = saved.activeKey === REFERENCE_KEY || this.tabs.some(t => entityTabKey(t) === saved.activeKey) ? saved.activeKey! : (this.tabs[0] ? entityTabKey(this.tabs[0]) : null)
         this.panelOpen = !!saved.open && (this.tabs.length > 0 || this.activeKey === REFERENCE_KEY)
         this.width = savedWidth()
@@ -107,7 +131,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
     save() {
       if (!this.campaignId) return
       try {
-        const data: Saved = { tabs: this.tabs, activeKey: this.activeKey === PAGE_KEY || this.activeKey === RULE_KEY ? null : this.activeKey, open: this.panelOpen, wide: this.wide }
+        const data: Saved = { tabs: this.tabs, groups: this.groups, activeKey: this.activeKey === PAGE_KEY || this.activeKey === RULE_KEY ? null : this.activeKey, open: this.panelOpen, wide: this.wide }
         localStorage.setItem(STORAGE_PREFIX + this.campaignId, JSON.stringify(data))
       }
       catch {
@@ -115,23 +139,101 @@ export const useEntityTabsStore = defineStore('entityTabs', {
       }
     },
 
-    /** Open (or switch to) an entity's tab and show the panel. background = add the tab, stay where you are. */
-    open(type: EntityPreviewType, id: number, name?: string, background = false) {
+    /**
+     * Show an entry in the panel. A plain click uses the same tab again; `fresh` gives it a tab of its own
+     * (in the background when the panel is already showing something).
+     */
+    open(type: EntityPreviewType, id: number, name?: string, fresh = false) {
       const key = entityTabKey({ type, id })
       const existing = this.tabs.find(t => entityTabKey(t) === key)
+      const own = fresh || this.editing
       if (existing) {
         if (name) existing.name = name
+        if (fresh) existing.kept = true
       }
       else {
-        this.tabs.push({ type, id, name: name ?? '' })
+        const tab: EntityTab = { type, id, name: name ?? '' }
+        const loose = own ? null : this.loose
+        if (loose) {
+          this.past.push({ type: loose.type, id: loose.id, name: loose.name })
+          this.past.splice(0, this.past.length - 30)
+          this.tabs.splice(this.tabs.indexOf(loose), 1, tab)
+        }
+        else {
+          if (own) tab.kept = true
+          else this.past = []
+          this.tabs.push(tab)
+        }
         while (this.tabs.length > MAX_TABS) {
-          const dropAt = this.tabs.findIndex(t => entityTabKey(t) !== key)
+          const dropAt = this.tabs.findIndex(t => entityTabKey(t) !== key && !isSafe(t))
+          if (dropAt < 0) break
           this.tabs.splice(dropAt, 1)
         }
       }
-      if (!background || !this.panelOpen || !this.activeKey) this.activeKey = key
+      if (!own || !this.panelOpen || !this.activeKey) this.show(key)
       this.panelOpen = true
       this.save()
+    },
+    /** To the front, unfolding its group */
+    show(key: string) {
+      this.activeKey = key
+      const group = this.groups.find(g => g.id === this.tabs.find(t => entityTabKey(t) === key)?.group)
+      if (group) group.folded = false
+    },
+    /** The click-through tab goes back to what it showed before */
+    back() {
+      const loose = this.loose
+      const to = this.past.pop()
+      if (!loose || !to) return
+      const key = entityTabKey(to)
+      if (this.tabs.some(t => entityTabKey(t) === key)) this.tabs.splice(this.tabs.indexOf(loose), 1)
+      else this.tabs.splice(this.tabs.indexOf(loose), 1, { ...to })
+      this.show(key)
+      this.save()
+    },
+
+    /** Change how a tab is held: kept, pinned, in a group */
+    hold(key: string, patch: Partial<Pick<EntityTab, 'kept' | 'pinned' | 'group'>>) {
+      const tab = this.tabs.find(t => entityTabKey(t) === key)
+      if (!tab) return
+      if (tab === this.loose) this.past = []
+      Object.assign(tab, { kept: true }, patch)
+      this.save()
+    },
+    /** Drag: put a tab before another one, or at the end of a group (`group` null = with the free ones) */
+    move(key: string, to: { before?: string, group?: number | null, pinned?: boolean }) {
+      const tab = this.tabs.find(t => entityTabKey(t) === key)
+      const before = to.before ? this.tabs.find(t => entityTabKey(t) === to.before) : null
+      if (!tab || tab === before) return
+      this.hold(key, before ? { pinned: !!before.pinned, group: before.group ?? null } : { pinned: !!to.pinned, group: to.group ?? null })
+      this.tabs.splice(this.tabs.indexOf(tab), 1)
+      this.tabs.splice(before ? this.tabs.indexOf(before) : this.tabs.length, 0, tab)
+      this.save()
+    },
+    addGroup(name: string, key?: string): number {
+      const id = Math.max(0, ...this.groups.map(g => g.id)) + 1
+      this.groups.push({ id, name, color: GROUP_COLORS.find(c => !this.groups.some(g => g.color === c)) ?? GROUP_COLORS[id % GROUP_COLORS.length]! })
+      if (key) this.hold(key, { group: id, pinned: false })
+      this.save()
+      return id
+    },
+    changeGroup(id: number, patch: Partial<Omit<TabGroup, 'id'>>) {
+      const group = this.groups.find(g => g.id === id)
+      if (group) Object.assign(group, patch)
+      this.save()
+    },
+    /** The group goes, its tabs stay open unless `close` */
+    removeGroup(id: number, close = false) {
+      this.groups = this.groups.filter(g => g.id !== id)
+      if (close) this.dropTabs(t => t.group === id && !t.pinned)
+      for (const t of this.tabs) if (t.group === id) t.group = null
+      this.save()
+    },
+    dropTabs(gone: (t: EntityTab) => boolean) {
+      this.tabs = this.tabs.filter(t => !gone(t))
+      if (this.activeKey && this.activeKey.includes(':') && !this.activeTab) this.activeKey = this.tabs[0] ? entityTabKey(this.tabs[0]) : null
+      if (!this.activeKey) this.panelOpen = false
+      if (!this.loose) this.past = []
     },
 
     openRule(rule: RuleRef) {
@@ -169,7 +271,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
 
     activate(key: string) {
       if (key !== REFERENCE_KEY && !(key === PAGE_KEY && this.page) && !(key === RULE_KEY && this.rule) && !this.tabs.some(t => entityTabKey(t) === key)) return
-      this.activeKey = key
+      this.show(key)
       this.save()
     },
 
@@ -186,6 +288,7 @@ export const useEntityTabsStore = defineStore('entityTabs', {
       const i = this.tabs.findIndex(t => entityTabKey(t) === key)
       if (i === -1) return
       this.tabs.splice(i, 1)
+      if (!this.loose) this.past = []
       if (this.activeKey === key) {
         const next = this.tabs[i] ?? this.tabs[i - 1] ?? null
         this.activeKey = next ? entityTabKey(next) : null
@@ -201,12 +304,17 @@ export const useEntityTabsStore = defineStore('entityTabs', {
       this.save()
     },
 
+    /** Pinned and grouped tabs stay */
     closeAll() {
-      this.tabs = []
       this.page = null
       this.rule = null
-      this.activeKey = this.activeKey === REFERENCE_KEY ? REFERENCE_KEY : null
-      this.panelOpen = this.activeKey === REFERENCE_KEY
+      this.dropTabs(t => !isSafe(t))
+      if (this.activeKey !== REFERENCE_KEY && !this.activeTab) this.activeKey = this.tabs[0] ? entityTabKey(this.tabs[0]) : null
+      if (!this.activeKey) this.panelOpen = false
+      this.save()
+    },
+    closeOthers(key: string) {
+      this.dropTabs(t => entityTabKey(t) !== key && !isSafe(t))
       this.save()
     },
 

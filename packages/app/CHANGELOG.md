@@ -1,5 +1,24 @@
 # @dm-hero/app
 
+## 1.61.0
+
+### Minor Changes
+
+- **Quest items**: mark any item as a quest item, with or without the quest it belongs to. A gold "!" then follows it everywhere: in bags, shops, links, hover cards and side tabs. The quest lists its items and who has them.
+- **NPCs carry things**: an NPC has a bag and a purse like the champions. In a fight, Loot on a beaten foe shows what they had: tap what gets taken, then the face that takes it. Coins split evenly in one click, and Undo puts it all back.
+- **Champions & gods, fleshed out**: a goal and every step have room for why it matters and the ways it could be resolved. A clue opens in the side tab, with where it can be found, what it gives away, and links to people, items and scenes.
+- **Gods**: a line for their domain, what they want, and champions you open by their name. "Has a hold on" explains itself.
+- **Links look alike everywhere**: a picture, the name, and the dots of the gods' hold.
+- **Side tabs stay few**: a click opens in the tab you're in, with a Back arrow. Right click opens a new tab. Pin tabs so they survive "close all", and group them under a name and a color.
+- **Long lists**: search, sort, filter and a grid or list view for hubs and their places, people, items, factions, lore, maps, groups, encounters, roll tables and shops. Each list remembers how you left it.
+- **Encounters, easier to read**: big pictures, difficulty at a glance, less text, and a calmer sheet for the foe whose turn it is.
+- **Fight log on stream, drawn new**: faces, symbols and colors show who did what to whom, the newest line big.
+
+### Patch Changes
+
+- A scene that was archived stays visible on the clue it belongs to.
+- The ring around a champion's bond says in words what its color means.
+
 ## 1.60.0
 
 ### Minor Changes

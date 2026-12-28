@@ -40,6 +40,8 @@
     <WorldRevealWarnings :beat-id="beat.id" />
     <SharedFormattedText v-if="beat.body" :key="beat.id" :text="beat.body" :cast="beat.entities" class="scene__text" />
 
+    <ChampionsCluesHere :beat-id="beat.id" :entity-id="beat.location_id" />
+
     <!-- Tied to the scene but not named in the notes -->
     <div v-if="people.length" class="scene__faces">
       <SharedFace v-for="p in people" :id="p.id" :key="p.id" :name="p.name" :type="p.type" :image="story.entityById(p.id)?.image_url" :size="52" />

@@ -3,6 +3,7 @@
     <button type="button" class="bare item__head" :aria-expanded="open" @click="emit('toggle')">
       <span class="item__pic"><img v-if="row.image_url" :src="`/uploads/${row.image_url}`" alt="" /><v-icon v-else size="22">{{ look.icon }}</v-icon></span>
       <span class="item__name">{{ row.name }}</span>
+      <SharedQuestMark :item-id="row.item_id" />
       <span v-if="row.quantity > 1" class="item__qty">×{{ row.quantity }}</span>
       <v-icon v-if="row.missing" size="17" color="error" :title="$t(`inventory.missing.${row.missing}`)">{{ MISSING_ICONS[row.missing] }}</v-icon>
       <v-icon v-else-if="row.equipped" size="17" class="item__worn" :title="$t('inventory.columns.equipped')">mdi-check-circle</v-icon>
@@ -31,6 +32,7 @@
           <button type="button" class="bare" :aria-label="$t('inventory.increase')" @click="emit('save', { quantity: row.quantity + 1 })"><v-icon size="16">mdi-plus</v-icon></button>
         </span>
         <label class="pill pill--num"><v-icon size="16">mdi-weight</v-icon><input class="bare item__weight" type="number" min="0" step="0.1" :value="weightToDisplay(row.weight)" placeholder="–" :aria-label="$t('inventory.columns.weightEach')" @change="emit('weight', ($event.target as HTMLInputElement).value)" />{{ weightUnit }}</label>
+        <SharedQuestItemPick :item-id="row.item_id" />
       </div>
       <input class="bare item__note" :value="row.text ?? ''" :placeholder="$t('inventory.note')" :aria-label="$t('inventory.note')" maxlength="300" @change="emit('save', { text: ($event.target as HTMLInputElement).value.trim() || null })" @keydown.enter="($event.target as HTMLInputElement).blur()" />
 
@@ -57,7 +59,7 @@
             <v-list-item v-if="row.missing" prepend-icon="mdi-check" :title="$t('inventory.missing.back')" @click="emit('save', { missing: null })" />
           </v-list>
         </v-menu>
-        <button type="button" class="bare act act--drop" @click="dropping ? emit('drop') : (dropping = true)" @blur="dropping = false"><v-icon size="17">mdi-delete-outline</v-icon>{{ dropping ? $t('inventory.dropSure') : $t('inventory.drop') }}</button>
+        <button type="button" class="bare act act--drop" @click="dropping ? emit('drop') : (dropping = true)" @blur="dropping = false"><v-icon size="17">mdi-delete-outline</v-icon>{{ dropping ? $t(quests.of(row.item_id) ? 'questItems.dropSure' : 'inventory.dropSure') : $t('inventory.drop') }}</button>
         <SharedEntityLink :id="row.item_id" type="Item" :name="row.name" class="ml-auto">{{ $t('inventory.openPage') }}</SharedEntityLink>
       </div>
     </div>
@@ -80,6 +82,7 @@ const emit = defineEmits<{
   drop: []
 }>()
 const tone = useThemeTone()
+const quests = useQuestItemsStore()
 const { weightUnit, weightToDisplay } = useUnits()
 const MISSING_ICONS: Record<MissingReason, string> = { stolen: 'mdi-incognito', lost: 'mdi-map-marker-question-outline', taken: 'mdi-shield-lock-outline' }
 

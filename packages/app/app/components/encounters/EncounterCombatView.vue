@@ -144,58 +144,48 @@
       <v-card-text>
         <div class="turn-layout">
           <div class="turn-left">
+            <!-- Who it is; side and status are one button each -->
             <div class="d-flex align-center ga-3 mb-3">
-              <v-avatar :style="avatarTone(viewed)" class="who-tile" size="48">
-                <v-img v-if="viewed.entity_image" :src="`/uploads/${viewed.entity_image}`" />
-                <v-icon v-else>{{ getEntityIcon(viewed) }}</v-icon>
+              <v-avatar :style="avatarTone(viewed)" class="who-tile" size="60">
+                <v-img v-if="viewed.entity_image" :src="`/uploads/${viewed.entity_image}`" cover />
+                <v-icon v-else size="32">{{ getEntityIcon(viewed) }}</v-icon>
               </v-avatar>
-              <div class="flex-grow-1">
-                <div class="text-headline-small">{{ fullName(viewed) }}</div>
-                <div class="d-flex ga-1 flex-wrap">
-                  <v-chip size="x-small" variant="tonal">{{ viewed.entity_type }}</v-chip>
-                  <v-chip v-if="viewed.initiative != null" size="x-small" variant="tonal" color="info" prepend-icon="mdi-lightning-bolt">
-                    {{ viewed.initiative }}
-                  </v-chip>
-                  <v-chip v-if="viewed.statblock?.ac != null" size="x-small" variant="tonal" prepend-icon="mdi-shield">AC {{ viewed.statblock.ac }}</v-chip>
-                  <v-chip v-if="viewed.statblock?.spell_dc != null" size="x-small" variant="tonal" color="magic" prepend-icon="mdi-auto-fix">
-                    {{ $t('encounters.combat.spellDc', { dc: viewed.statblock.spell_dc }) }}
-                  </v-chip>
-                  <v-chip v-if="viewed.statblock?.spell_attack != null" size="x-small" variant="tonal" color="magic" prepend-icon="mdi-target">
-                    {{ $t('encounters.combat.spellAttack', { bonus: fmtSigned(viewed.statblock.spell_attack) }) }}
-                  </v-chip>
+              <div class="flex-grow-1 min-w-0">
+                <div class="who-name">{{ fullName(viewed) }}</div>
+                <div class="d-flex ga-2 flex-wrap mt-1">
+                  <v-menu>
+                    <template #activator="{ props: menu }">
+                      <button v-bind="menu" type="button" class="bare pick" :style="{ '--c': SIDE_COLORS[sideOf(viewed) ?? 'neutral'] }">
+                        <i />{{ $t(`encounters.combat.side.${sideOf(viewed) ?? 'unset'}`) }}<v-icon size="17">mdi-menu-down</v-icon>
+                      </button>
+                    </template>
+                    <v-list density="compact">
+                      <v-list-item v-for="s in SIDES" :key="s" :title="$t(`encounters.combat.side.${s}`)" :active="sideOf(viewed) === s" @click="setSide(viewed, s)"><template #prepend><i class="side-dot" :style="{ background: SIDE_COLORS[s] }" /></template></v-list-item>
+                    </v-list>
+                  </v-menu>
+                  <v-menu>
+                    <template #activator="{ props: menu }">
+                      <button v-bind="menu" type="button" class="bare pick" :style="{ '--c': `rgb(var(--v-theme-${STATUS_COLORS[viewed.combat_status || 'active']}))` }">
+                        <v-icon size="16">{{ STATUS_ICONS[viewed.combat_status || 'active'] }}</v-icon>{{ $t(`encounters.combat.status.${viewed.combat_status || 'active'}`) }}<v-icon size="17">mdi-menu-down</v-icon>
+                      </button>
+                    </template>
+                    <v-list density="compact">
+                      <v-list-item v-for="s in COMBAT_STATUSES" :key="s" :prepend-icon="STATUS_ICONS[s]" :title="$t(`encounters.combat.status.${s}`)" :active="(viewed.combat_status || 'active') === s" @click="setStatus(viewed, s)" />
+                    </v-list>
+                  </v-menu>
+                  <!-- Down and out: what's in their pockets -->
+                  <v-menu v-if="canLoot(viewed)" v-model="looting" :close-on-content-click="false" location="bottom start" width="520" max-width="94vw">
+                    <template #activator="{ props: menu }">
+                      <button v-bind="menu" type="button" class="bare pick" :style="{ '--c': '#c9a45a' }"><v-icon size="16">mdi-sack</v-icon>{{ $t('loot.title') }}</button>
+                    </template>
+                    <v-card border elevation="8" class="overflow-y-auto"><PlayersLootCard :key="viewed.id" :from="viewed.entity_id" :title="$t('loot.open', { name: fullName(viewed) })" :copy="participants.filter(p => p.entity_id && p.entity_id === viewed!.entity_id).length > 1" @close="looting = false" /></v-card>
+                  </v-menu>
                 </div>
               </div>
-            </div>
-
-            <!-- Side and status -->
-            <div class="state-block mb-3">
-              <div class="state-row">
-                <span class="state-label">{{ $t('encounters.combat.sideLabel') }}</span>
-                <v-chip
-                  v-for="s in SIDES"
-                  :key="s"
-                  size="small"
-                  :variant="sideOf(viewed) === s ? 'flat' : 'outlined'"
-                  :color="sideOf(viewed) === s ? SIDE_COLORS[s] : undefined"
-                  @click="setSide(viewed, s)"
-                >
-                  {{ $t(`encounters.combat.side.${s}`) }}
-                </v-chip>
-              </div>
-              <div class="state-row">
-                <span class="state-label">{{ $t('encounters.combat.statusLabel') }}</span>
-                <v-chip
-                  v-for="s in COMBAT_STATUSES"
-                  :key="s"
-                  size="small"
-                  :prepend-icon="STATUS_ICONS[s]"
-                  :variant="(viewed.combat_status || 'active') === s ? 'flat' : 'outlined'"
-                  :color="(viewed.combat_status || 'active') === s ? STATUS_COLORS[s] : undefined"
-                  @click="setStatus(viewed, s)"
-                >
-                  {{ $t(`encounters.combat.status.${s}`) }}
-                </v-chip>
-              </div>
+              <v-menu v-if="!(viewed.boss || viewed.statblock?.legendary?.length)">
+                <template #activator="{ props: menu }"><v-btn v-bind="menu" icon="mdi-dots-horizontal" size="small" variant="text" :aria-label="$t('common.moreActions')" /></template>
+                <v-list density="compact"><v-list-item prepend-icon="mdi-crown" :title="$t('encounters.boss.makeBoss')" @click="makeBoss(viewed)" /></v-list>
+              </v-menu>
             </div>
 
             <!-- Death saves while downed -->
@@ -226,184 +216,68 @@
               </div>
             </v-sheet>
 
-            <!-- HP Section -->
-            <div class="mb-3">
-              <div class="d-flex align-center ga-2 mb-1">
-                <v-text-field
-                  v-model.number="liveCurrentHp"
-                  type="number"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  :label="$t('encounters.hp')"
-                  style="max-width: 90px;"
-                />
-                <span class="text-headline-small">/</span>
-                <v-text-field
-                  v-model.number="liveMaxHp"
-                  type="number"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  label="Max"
-                  style="max-width: 90px;"
-                />
-                <span v-if="viewed.temp_hp > 0" class="text-info text-body-medium">(+{{ viewed.temp_hp }} {{ $t('encounters.tempHp') }})</span>
+            <!-- HP: type over it, or type an amount and hit or heal -->
+            <div class="hp">
+              <div class="hp__now">
+                <v-icon size="24" :color="liveHpColor">mdi-heart</v-icon>
+                <input v-model.number="liveCurrentHp" type="number" class="bare" :aria-label="$t('encounters.hp')" :style="{ width: `${String(liveCurrentHp).length + 1}ch` }" />
+                <span>/</span>
+                <input v-model.number="liveMaxHp" type="number" class="bare hp__max" aria-label="Max" :style="{ width: `${String(liveMaxHp).length + 1.5}ch` }" />
+                <small v-if="viewed.temp_hp > 0" class="text-info">+{{ viewed.temp_hp }} {{ $t('encounters.tempHp') }}</small>
               </div>
-              <v-progress-linear
-                :model-value="liveHpPct"
-                :color="liveHpColor"
-                height="10"
-                rounded
-                class="mb-3"
-              />
-
-              <!-- Damage / Heal controls -->
-              <div class="d-flex align-center ga-2 flex-wrap">
-                <v-text-field
-                  v-model.number="hpAmount"
-                  type="number"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  min="0"
-                  style="max-width: 100px;"
-                  @keydown.enter="onDamage"
-                />
-                <v-btn color="error" variant="tonal" prepend-icon="mdi-sword" :disabled="!hpAmount" @click="onDamage">
-                  {{ $t('encounters.damage') }}
-                </v-btn>
-                <v-btn color="success" variant="tonal" prepend-icon="mdi-heart" :disabled="!hpAmount" @click="onHeal">
-                  {{ $t('encounters.heal') }}
-                </v-btn>
+              <div class="hp__change">
+                <input v-model.number="hpAmount" type="number" min="0" class="bare" placeholder="0" :aria-label="$t('encounters.damage')" @keydown.enter="onDamage" />
+                <v-btn color="error" variant="flat" prepend-icon="mdi-sword" :disabled="!hpAmount" @click="onDamage">{{ $t('encounters.damage') }}</v-btn>
+                <v-btn color="success" variant="flat" prepend-icon="mdi-heart" :disabled="!hpAmount" @click="onHeal">{{ $t('encounters.heal') }}</v-btn>
               </div>
+              <v-progress-linear :model-value="liveHpPct" :color="liveHpColor" height="8" rounded class="hp__bar" />
             </div>
 
-            <!-- Concentration -->
-            <div class="mb-3">
-              <div v-if="viewed.concentration" class="d-flex align-center ga-2">
-                <v-chip color="magic" variant="flat" prepend-icon="mdi-head-flash" closable @click:close="endConcentration(viewed)">
-                  {{ $t('encounters.combat.concentratingOn', { spell: viewed.concentration }) }}
-                </v-chip>
-                <span v-if="keptUpBy(viewed).length" class="text-body-small text-medium-emphasis">
-                  {{ $t('encounters.combat.keepingUp', { list: keptUpBy(viewed).join(', ') }) }}
-                </span>
-              </div>
-              <v-btn v-else size="small" variant="tonal" color="magic" prepend-icon="mdi-head-flash" @click="openConcentration(viewed)">
-                {{ $t('encounters.combat.startConcentrating') }}
-              </v-btn>
-            </div>
-
-            <!-- Conditions: click to add, click a lit one for its timer -->
-            <div class="mb-3">
-              <div class="text-body-medium font-weight-medium mb-1">{{ $t('encounters.conditions.title') }}</div>
-              <div class="d-flex flex-wrap ga-1">
-                <template v-for="c in CONDITIONS.filter(x => !x.hidden)" :key="c.key">
-                  <v-menu v-if="conditionEffect(viewed, c.key)" :close-on-content-click="false">
-                    <template #activator="{ props: mp }">
-                      <v-chip
-                        v-bind="mp"
-                        size="small"
-                        variant="flat"
-                        :color="c.color"
-                        :prepend-icon="c.icon"
-                        :title="c.rule"
-                      >
-                        {{ c.name }}
-                        <span v-if="timerText(conditionEffect(viewed, c.key)!)" class="ml-1">({{ timerText(conditionEffect(viewed, c.key)!) }})</span>
-                      </v-chip>
-                    </template>
-                    <EncountersEncounterEffectMenu
-                      :effect="conditionEffect(viewed, c.key)!"
-                      :rule="c.rule"
-                      @update="u => updateEffect(viewed!, conditionEffect(viewed!, c.key)!.id, u)"
-                      @remove="removeEffect(viewed!, conditionEffect(viewed!, c.key)!.id)"
-                    />
-                  </v-menu>
-                  <v-chip v-else size="small" variant="outlined" :prepend-icon="c.icon" :title="c.rule" @click="addCondition(viewed, c)">
-                    {{ c.name }}
+            <!-- Only what's on them; the button has all the rest -->
+            <div class="on-them">
+              <v-chip v-if="viewed.concentration" color="magic" variant="flat" prepend-icon="mdi-head-flash" closable @click:close="endConcentration(viewed)">
+                {{ $t('encounters.combat.concentratingOn', { spell: viewed.concentration }) }}
+                <v-tooltip v-if="keptUpBy(viewed).length" activator="parent" location="top">{{ $t('encounters.combat.keepingUp', { list: keptUpBy(viewed).join(', ') }) }}</v-tooltip>
+              </v-chip>
+              <v-menu v-for="c in participantConditions(viewed)" :key="c.def.key" :close-on-content-click="false">
+                <template #activator="{ props: mp }">
+                  <v-chip v-bind="mp" variant="flat" :color="c.def.color" :prepend-icon="c.def.icon" closable :title="c.def.rule" @click:close="removeEffect(viewed, c.effect.id)">
+                    {{ c.def.name }}<span v-if="timerText(c.effect)" class="ml-1">({{ timerText(c.effect) }})</span>
                   </v-chip>
                 </template>
-              </div>
-            </div>
+                <EncountersEncounterEffectMenu :effect="c.effect" :rule="c.def.rule" @update="u => updateEffect(viewed!, c.effect.id, u)" @remove="removeEffect(viewed!, c.effect.id)" />
+              </v-menu>
+              <v-menu v-for="effect in otherEffects" :key="effect.id" :close-on-content-click="false">
+                <template #activator="{ props: mp }">
+                  <v-chip v-bind="mp" :color="effect.source_participant_id ? 'magic' : 'charge'" variant="flat" :prepend-icon="effect.icon || effectIcon(effect)" closable @click:close="removeEffect(viewed, effect.id)">
+                    {{ effect.name }}<span v-if="timerText(effect)" class="ml-1">({{ timerText(effect) }})</span>
+                  </v-chip>
+                </template>
+                <EncountersEncounterEffectMenu :effect="effect" :source-name="sourceName(effect)" @update="u => updateEffect(viewed!, effect.id, u)" @remove="removeEffect(viewed!, effect.id)" />
+              </v-menu>
 
-            <!-- Effects -->
-            <div class="mb-3">
-              <div class="d-flex align-center ga-2 mb-2">
-                <span class="text-body-medium font-weight-medium">{{ $t('encounters.effects') }}</span>
-                <v-spacer />
-                <v-btn size="small" variant="tonal" prepend-icon="mdi-plus" @click="showEffectInput = !showEffectInput">
-                  {{ $t('encounters.addEffect') }}
-                </v-btn>
-              </div>
-
-              <!-- Add effect inline form -->
-              <div v-if="showEffectInput" class="d-flex align-center ga-2 mb-2 flex-wrap">
-                <v-text-field
-                  v-model="newEffectName"
-                  :label="$t('encounters.effectName')"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  style="max-width: 160px;"
-                  @keydown.enter="onAddEffect"
-                />
-                <v-select
-                  v-model="newEffectDuration"
-                  :items="durationTypes"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  style="max-width: 150px;"
-                />
-                <v-text-field
-                  v-if="newEffectDuration === 'rounds'"
-                  v-model.number="newEffectRounds"
-                  type="number"
-                  :label="$t('encounters.rounds')"
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  min="1"
-                  style="max-width: 80px;"
-                />
-                <v-select
-                  v-if="concentrators.length"
-                  v-model="newEffectSource"
-                  :items="concentrators"
-                  :label="$t('encounters.combat.keptUpBy')"
-                  clearable
-                  density="compact"
-                  variant="outlined"
-                  hide-details
-                  style="max-width: 190px;"
-                />
-                <v-btn icon="mdi-check" size="small" color="primary" variant="tonal" :disabled="!newEffectName.trim()" @click="onAddEffect" />
-              </div>
-
-              <!-- Active effects list -->
-              <div v-if="otherEffects.length" class="d-flex flex-wrap ga-1">
-                <v-menu v-for="effect in otherEffects" :key="effect.id" :close-on-content-click="false">
-                  <template #activator="{ props: mp }">
-                    <v-chip
-                      v-bind="mp"
-                      size="small"
-                      :color="effect.source_participant_id ? 'magic' : 'charge'"
-                      :prepend-icon="effect.icon || effectIcon(effect)"
-                    >
-                      {{ effect.name }}
-                      <span v-if="timerText(effect)" class="ml-1">({{ timerText(effect) }})</span>
-                    </v-chip>
-                  </template>
-                  <EncountersEncounterEffectMenu
-                    :effect="effect"
-                    :source-name="sourceName(effect)"
-                    @update="u => updateEffect(viewed!, effect.id, u)"
-                    @remove="removeEffect(viewed!, effect.id)"
-                  />
-                </v-menu>
-              </div>
-              <div v-else class="text-body-small text-medium-emphasis">{{ $t('encounters.noEffects') }}</div>
+              <v-menu v-model="addingEffect" :close-on-content-click="false" location="bottom start">
+                <template #activator="{ props: menu }">
+                  <button v-bind="menu" type="button" class="bare on-them__add"><v-icon size="18">mdi-plus</v-icon>{{ $t('encounters.combat.addCondition') }}</button>
+                </template>
+                <v-card width="430" class="pa-3" border elevation="8">
+                  <div class="conds">
+                    <button v-for="c in CONDITIONS.filter(x => !x.hidden)" :key="c.key" type="button" class="bare cond" :class="{ 'cond--on': conditionEffect(viewed, c.key) }" :style="{ '--c': tone(c.color) }" :aria-pressed="!!conditionEffect(viewed, c.key)" @click="toggleCondition(viewed, c)">
+                      <v-icon size="19">{{ c.icon }}</v-icon>{{ c.name }}
+                      <v-tooltip activator="parent" location="top" max-width="280">{{ c.rule }}</v-tooltip>
+                    </button>
+                    <button v-if="!viewed.concentration" type="button" class="bare cond" :style="{ '--c': tone(CONCENTRATION_COLOR) }" @click="addingEffect = false; openConcentration(viewed)"><v-icon size="19">mdi-head-flash</v-icon>{{ $t('encounters.combat.startConcentrating') }}</button>
+                  </div>
+                  <!-- Something of your own -->
+                  <div class="d-flex align-center ga-2 mt-3 flex-wrap">
+                    <v-text-field v-model="newEffectName" :label="$t('encounters.effectName')" density="compact" variant="outlined" hide-details style="min-width: 150px;" @keydown.enter="onAddEffect" />
+                    <v-select v-model="newEffectDuration" :items="durationTypes" density="compact" variant="outlined" hide-details style="max-width: 140px;" />
+                    <v-text-field v-if="newEffectDuration === 'rounds'" v-model.number="newEffectRounds" type="number" :label="$t('encounters.rounds')" density="compact" variant="outlined" hide-details min="1" style="max-width: 80px;" />
+                    <v-select v-if="concentrators.length" v-model="newEffectSource" :items="concentrators" :label="$t('encounters.combat.keptUpBy')" clearable density="compact" variant="outlined" hide-details style="min-width: 190px;" />
+                    <v-btn icon="mdi-check" size="small" color="primary" variant="tonal" :disabled="!newEffectName.trim()" :aria-label="$t('encounters.addEffect')" @click="onAddEffect" />
+                  </div>
+                </v-card>
+              </v-menu>
             </div>
 
             <!-- Boss tools -->
@@ -415,9 +289,6 @@
               @update="b => emit('updateParticipant', viewed!.id, { boss: b })"
               @toggle-lair="onToggleLair"
             />
-            <v-btn v-else size="x-small" variant="text" prepend-icon="mdi-crown" class="mb-2" @click="makeBoss(viewed)">
-              {{ $t('encounters.boss.makeBoss') }}
-            </v-btn>
 
             <!-- Notes -->
             <v-textarea
@@ -426,7 +297,7 @@
               density="compact"
               variant="outlined"
               hide-details
-              rows="4"
+              rows="1"
               auto-grow
               @blur="onNotesBlur"
             />
@@ -434,7 +305,7 @@
 
           <!-- Their stat block: attacks and checks roll on click -->
           <div class="turn-right">
-            <StatblockView v-if="viewed.statblock" :key="viewed.id" :block="viewed.statblock" />
+            <StatblockView v-if="viewed.statblock" :key="viewed.id" :block="viewed.statblock" in-fight />
             <div v-else class="text-center text-medium-emphasis py-8">
               <v-icon size="36">mdi-clipboard-text-outline</v-icon>
               <div class="text-body-medium mt-2">{{ $t('encounters.noStatblock') }}</div>
@@ -588,7 +459,7 @@ const STATUS_ICONS: Record<CombatStatus, string> = {
 }
 
 const hpAmount = ref<number | undefined>()
-const showEffectInput = ref(false)
+const addingEffect = ref(false)
 const openEntry = useOpenEntry()
 const newEffectName = ref('')
 const newEffectDuration = ref('infinite')
@@ -669,6 +540,10 @@ const fmtSigned = (n: number) => (n >= 0 ? `+${n}` : String(n))
 function isOut(p: EncounterParticipant) {
   return (p.combat_status ?? 'active') !== 'active'
 }
+/** Anyone beaten who isn't one of the champions */
+const canLoot = (p: EncounterParticipant) => isOut(p) && p.combat_status !== 'absent' && p.entity_type !== 'Player' && (!p.kind || p.kind === 'normal')
+const looting = ref(false)
+watch(() => props.participants[viewIndex.value]?.id, () => (looting.value = false))
 function statusIcon(p: EncounterParticipant) {
   return STATUS_ICONS[p.combat_status ?? 'active']
 }
@@ -734,6 +609,12 @@ async function addCondition(p: EncounterParticipant, c: ConditionDef) {
     duration_rounds: null,
     source_participant_id: activeTurn.value?.concentration && activeTurn.value.id !== p.id ? activeTurn.value.id : null,
   })
+}
+
+/** The lit one again: it's over */
+function toggleCondition(p: EncounterParticipant, c: ConditionDef) {
+  const on = conditionEffect(p, c.key)
+  return on ? removeEffect(p, on.id) : addCondition(p, c)
 }
 
 async function updateEffect(p: EncounterParticipant, effectId: number, updates: Partial<EncounterEffect>) {
@@ -947,7 +828,7 @@ async function onAddEffect() {
   newEffectName.value = ''
   newEffectDuration.value = 'infinite'
   newEffectRounds.value = 1
-  showEffectInput.value = false
+  addingEffect.value = false
 }
 
 function effectIcon(e: EncounterEffect): string {
@@ -1065,23 +946,134 @@ function avatarTone(p: EncounterParticipant): { '--who': string } {
     max-height: none;
   }
 }
-.state-block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.min-w-0 {
+  min-width: 0;
 }
-.state-row {
+.who-name {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 7px 3px 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c) 24%, transparent);
+  cursor: pointer;
+}
+.pick:hover {
+  background: color-mix(in srgb, var(--c) 40%, transparent);
+}
+.pick i {
+  background: var(--c);
+}
+.pick i,
+.side-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.side-dot {
+  margin-right: 12px;
+}
+.hp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+.hp__now {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.state-label {
-  min-width: 56px;
-  font-size: 12px;
+  gap: 4px;
+  font-size: 26px;
   font-weight: 700;
-  text-transform: uppercase;
-  opacity: 0.6;
+}
+.hp input {
+  padding: 1px 4px;
+  font: inherit;
+  text-align: center;
+  border-radius: 8px;
+  appearance: textfield;
+}
+.hp input:hover,
+.hp input:focus {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+.hp input::-webkit-inner-spin-button {
+  display: none;
+}
+.hp__max {
+  opacity: 0.7;
+}
+.hp__change {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hp__change input {
+  width: 68px;
+  height: 36px;
+  font-size: 19px;
+  font-weight: 700;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+.hp__bar {
+  flex-basis: 100%;
+}
+.on-them {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.on-them__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 13px 5px 9px;
+  font-size: 14px;
+  border-radius: 16px;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.3);
+  cursor: pointer;
+}
+.on-them__add:hover {
+  background: rgba(var(--v-theme-on-surface), 0.07);
+}
+.conds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.cond {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  font-size: 13.5px;
+  text-align: left;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.cond .v-icon {
+  color: var(--c);
+}
+.cond:hover {
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+}
+.cond--on {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--c) 45%, transparent);
+}
+.cond--on .v-icon {
+  color: inherit;
 }
 .death-saves {
   border-color: rgba(var(--v-theme-error), 0.5) !important;

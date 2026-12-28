@@ -1,17 +1,13 @@
 <template>
-  <article class="clue" :class="`clue--${way.state}`" :style="{ '--k': tone(WAY_LOOKS[way.kind].color) }" :draggable="!writing">
-    <button v-if="about?.image_url" type="button" class="bare clue__pic" :aria-label="about.name" @click="openEntry(about.type, about.id, about.name, $event.target as Element)"><img :src="`/uploads/${about.image_url}`" alt="" loading="lazy" draggable="false" /></button>
-    <span v-else class="clue__pic"><v-icon size="24">{{ WAY_LOOKS[way.kind].icon }}</v-icon></span>
-    <div class="clue__main">
-      <v-menu>
-        <template #activator="{ props: menu }"><button v-bind="menu" type="button" class="bare clue__kind"><v-icon size="15">{{ WAY_LOOKS[way.kind].icon }}</v-icon>{{ $t(`champions.kinds.${way.kind}`) }}<em v-if="of">{{ of }}</em></button></template>
-        <v-list density="compact">
-          <v-list-item v-for="k in WAY_KINDS" :key="k" :title="$t(`champions.kinds.${k}`)" :active="way.kind === k" @click="$emit('change', { kind: k })"><template #prepend><v-icon size="18" class="mr-3" :color="tone(WAY_LOOKS[k].color)">{{ WAY_LOOKS[k].icon }}</v-icon></template></v-list-item>
-        </v-list>
-      </v-menu>
-      <textarea v-if="writing" v-focus class="bare clue__edit" rows="2" maxlength="400" :value="way.text" @blur="rewrite($event.target as HTMLTextAreaElement)" @keydown.enter.prevent="($event.target as HTMLTextAreaElement).blur()" @keydown.esc="writing = false" />
-      <SharedFormattedText v-else :text="way.text || about?.name || ''" class="clue__text" @click="writing = true" />
-    </div>
+  <article class="clue" :class="`clue--${way.state}`" :style="{ '--k': tone(WAY_LOOKS[way.kind].color) }" draggable="true">
+    <button type="button" class="bare clue__open" @click="world.clue = { goal: goal.id, way: way.id }">
+      <span class="clue__pic"><img v-if="about?.image_url" :src="`/uploads/${about.image_url}`" alt="" loading="lazy" draggable="false" /><v-icon v-else size="24">{{ WAY_LOOKS[way.kind].icon }}</v-icon></span>
+      <span class="clue__main">
+        <span class="clue__kind"><v-icon size="15">{{ WAY_LOOKS[way.kind].icon }}</v-icon>{{ $t(`champions.kinds.${way.kind}`) }}<em v-if="of">{{ of }}</em></span>
+        <span class="clue__text">{{ way.text || about?.name }}</span>
+        <span v-if="place || way.notes || way.why" class="clue__more"><template v-if="place"><v-icon size="14">mdi-map-marker</v-icon>{{ place.name }}</template><v-icon v-if="way.notes || way.why" size="15" :title="$t('common.notes')">mdi-text-box-outline</v-icon></span>
+      </span>
+    </button>
     <v-menu>
       <template #activator="{ props: menu }">
         <button v-bind="menu" type="button" class="bare clue__state"><v-icon size="16">{{ WAY_STATE_ICONS[way.state] }}</v-icon>{{ $t(`champions.states.${way.state}`) }}<v-tooltip activator="parent" location="top" max-width="240">{{ $t(`champions.stateHint.${way.state}`) }}</v-tooltip></button>
@@ -30,25 +26,18 @@
 </template>
 
 <script setup lang="ts">
-import { WAY_KINDS, WAY_LOOKS, WAY_STATES, WAY_STATE_ICONS, type Goal, type PathStep, type Way } from '~~/types/champions'
+import { WAY_LOOKS, WAY_STATES, WAY_STATE_ICONS, type Goal, type PathStep, type Way } from '~~/types/champions'
 
-/** One clue: what sort it is, who or where it's about, and whether they found it */
+/** One clue: what sort it is, who or where it's about, and whether they found it. Click for everything about it. */
 const props = defineProps<{ goal: Goal, way: Way, i: number, steps: PathStep[], /** The goal's name, when there's more than one */ of?: string }>()
 const emit = defineEmits<{ change: [patch: Partial<Way>], remove: [] }>()
 const story = useStoryBoardStore()
 const snackbar = useSnackbarStore()
-const openEntry = useOpenEntry()
+const world = useWorldStore()
 const tone = useThemeTone()
 const { t } = useI18n()
-const vFocus = { mounted: (el: HTMLElement) => el.focus() }
 const about = computed(() => story.entityById(props.way.entity_id))
-const writing = ref(false)
-function rewrite(box: HTMLTextAreaElement) {
-  if (!writing.value) return
-  writing.value = false
-  const text = box.value.trim()
-  if (text && text !== props.way.text) emit('change', { text })
-}
+const place = computed(() => story.entityById(props.way.place_id))
 /** A scene of theirs at the end of the run sheet */
 async function toNext() {
   const { way, goal } = props
@@ -69,7 +58,6 @@ async function toNext() {
   gap: 11px;
   min-height: 70px;
   padding: 8px 10px;
-  cursor: grab;
   background: color-mix(in srgb, var(--k) 12%, transparent);
   border-radius: 13px;
 }
@@ -83,9 +71,6 @@ async function toNext() {
   color: var(--k);
   background: color-mix(in srgb, var(--k) 24%, transparent);
   border-radius: 12px;
-}
-button.clue__pic {
-  cursor: pointer;
 }
 .clue__pic img {
   width: 100%;
@@ -103,7 +88,6 @@ button.clue__pic {
   gap: 5px;
   font-size: 12.5px;
   font-weight: 700;
-  cursor: pointer;
   color: var(--k);
 }
 .clue__kind em {
@@ -115,18 +99,27 @@ button.clue__pic {
 .clue__text {
   font-size: 14.5px;
   font-weight: 600;
+  display: block;
   line-height: 1.35;
-  cursor: text;
 }
-.clue__text :deep(p) {
-  margin: 0;
+.clue__more {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  opacity: 0.75;
 }
-.clue__edit {
-  width: 100%;
-  padding: 4px 8px;
-  resize: none;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  border-radius: 7px;
+.clue__open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.clue:hover {
+  background: color-mix(in srgb, var(--k) 22%, transparent);
 }
 .clue__state {
   display: inline-flex;

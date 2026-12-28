@@ -54,9 +54,10 @@
         </div>
       </v-overlay>
 
-      <SharedCardGrid>
+      <SharedListBar :list="bar" no-search />
+      <SharedCardGrid :rows="bar.view === 'list' && bar.long">
         <PlayerCard
-          v-for="player in filteredPlayers" :key="player.id"
+          v-for="player in bar.shown" :key="player.id"
           :player="player"
           :is-highlighted="highlightedId === player.id"
           @view="openInTab"
@@ -371,4 +372,6 @@ async function handleGroupCreated() {
     await loadAllCountsForCampaign(activeCampaignId.value)
   }
 }
+
+const bar = useGrowingList({ key: 'players', own: true, items: () => filteredPlayers.value ?? [], name: e => e.name, made: e => e.created_at })
 </script>

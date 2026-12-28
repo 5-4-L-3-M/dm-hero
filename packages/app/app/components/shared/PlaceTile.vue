@@ -1,5 +1,5 @@
 <template>
-  <a class="ptile" role="button" tabindex="0" :style="{ '--type': tone(getLocationTypeColor(type)) }" @pointerenter="hover.over('location', id, $event.currentTarget as HTMLElement)" @pointerleave="hover.out()" @click="go" @keydown.enter.prevent="go">
+  <a class="ptile" :class="{ 'ptile--row': row }" role="button" tabindex="0" :style="{ '--type': tone(getLocationTypeColor(type)) }" @pointerenter="hover.over('location', id, $event.currentTarget as HTMLElement)" @pointerleave="hover.out()" @click="go" @keydown.enter.prevent="go">
     <img v-if="image" :src="`/uploads/${image}`" alt="" loading="lazy" class="ptile__pic" />
     <span v-else class="ptile__pic ptile__pic--none"><v-icon size="34">{{ getLocationTypeIcon(type) }}</v-icon></span>
     <span class="ptile__name"><v-icon v-if="image" size="16">{{ getLocationTypeIcon(type) }}</v-icon>{{ name }}</span>
@@ -8,7 +8,7 @@
 
 <script setup lang="ts">
 /** A place as its picture and name: rest on it for the card, click for the side tab */
-const props = defineProps<{ id: number, name: string, image?: string | null, type?: string | null }>()
+const props = defineProps<{ id: number, name: string, image?: string | null, type?: string | null, /** One slim line instead of a picture */ row?: boolean }>()
 defineOptions({ inheritAttrs: false })
 const hover = useHoverCardStore()
 const open = useOpenEntry()
@@ -58,5 +58,18 @@ function go(e: Event) {
 }
 .ptile__name .v-icon {
   color: var(--type);
+}
+.ptile--row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ptile--row .ptile__pic {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+.ptile--row .ptile__pic--none :deep(.v-icon) {
+  font-size: 22px;
 }
 </style>

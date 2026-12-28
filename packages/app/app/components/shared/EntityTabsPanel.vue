@@ -22,52 +22,7 @@
     <div class="d-flex flex-column fill-height">
       <!-- Tab strip -->
       <div class="d-flex align-center flex-shrink-0 entity-tabs-panel__strip">
-        <v-tabs
-          :model-value="tabs.activeKey"
-          density="compact"
-          show-arrows
-          class="flex-grow-1"
-          style="min-width: 0"
-          @update:model-value="onTabPicked"
-        >
-          <v-tab :value="REFERENCE_KEY" class="entity-tabs-panel__tab entity-tabs-panel__tab--pinned text-none">
-            <v-icon size="small" :start="!narrow" color="primary" :aria-label="$t('dmReference.title')">mdi-book-open-variant</v-icon>
-            <!-- Narrow panel: the open page's tab needs the room more -->
-            <v-tooltip v-if="narrow" activator="parent" location="bottom">{{ $t('dmReference.title') }}</v-tooltip>
-            <span v-else class="entity-tabs-panel__tab-name">{{ $t('dmReference.title') }}</span>
-          </v-tab>
-          <v-tab v-if="tabs.page" :value="PAGE_KEY" class="entity-tabs-panel__tab text-none" @auxclick.middle.prevent="closePage">
-            <v-icon size="small" class="mr-1" :style="tabs.page.color ? { color: tone(tabs.page.color) } : undefined">{{ tabs.page.icon }}</v-icon>
-            <span class="entity-tabs-panel__tab-name">{{ tabs.page.title }}</span>
-            <v-icon size="16" class="ml-1 entity-tabs-panel__close" role="button" :aria-label="$t('entityTabs.closeTab')" @mousedown.stop.prevent @pointerdown.stop @click.stop.prevent="closePage">mdi-close</v-icon>
-          </v-tab>
-          <v-tab v-if="tabs.rule" :value="RULE_KEY" class="entity-tabs-panel__tab text-none" @auxclick.middle.prevent="closeRule">
-            <v-icon size="small" class="mr-1" :style="{ color: tone(ruleLook(tabs.rule).color) }">{{ ruleLook(tabs.rule).icon }}</v-icon>
-            <span class="entity-tabs-panel__tab-name">{{ tabs.rule.name }}</span>
-            <v-icon size="16" class="ml-1 entity-tabs-panel__close" role="button" :aria-label="$t('entityTabs.closeTab')" @mousedown.stop.prevent @pointerdown.stop @click.stop.prevent="closeRule">mdi-close</v-icon>
-          </v-tab>
-          <v-tab
-            v-for="tab in tabs.tabs"
-            :key="keyOf(tab)"
-            :value="keyOf(tab)"
-            class="entity-tabs-panel__tab text-none"
-            @auxclick.middle.prevent="closeTab(keyOf(tab))"
-          >
-            <SharedEntityIcon :id="tab.id" :type="tab.type" size="small" class="mr-1" />
-            <span class="entity-tabs-panel__tab-name">{{ tab.name || '…' }}</span>
-            <v-icon
-              size="16"
-              class="ml-1 entity-tabs-panel__close"
-              role="button"
-              :aria-label="$t('entityTabs.closeTab')"
-              @mousedown.stop.prevent
-              @pointerdown.stop
-              @click.stop.prevent="closeTab(keyOf(tab))"
-            >
-              mdi-close
-            </v-icon>
-          </v-tab>
-        </v-tabs>
+        <SharedTabStrip />
         <v-btn icon="mdi-magnify" variant="text" size="small" :color="searchOpen ? 'primary' : undefined" @click="toggleSearch">
           <v-icon>mdi-magnify</v-icon>
           <v-tooltip activator="parent" location="bottom">{{ $t('entityTabs.search') }} (Ctrl+O)</v-tooltip>
@@ -77,27 +32,16 @@
             <v-btn v-bind="menuProps" icon="mdi-dots-vertical" variant="text" size="small" />
           </template>
           <v-list density="compact">
-            <v-list-item prepend-icon="mdi-close-box-multiple-outline" :title="$t('entityTabs.closeAll')" @click="tabs.closeAll()" />
+            <v-list-item v-if="!narrow" :prepend-icon="tabs.wide ? 'mdi-arrow-collapse-right' : 'mdi-arrow-expand-left'" :title="$t(tabs.wide ? 'entityTabs.narrower' : 'entityTabs.wider')" @click="tabs.toggleWide()" />
+            <v-list-item prepend-icon="mdi-close-box-multiple-outline" :title="$t('entityTabs.closeAll')" :subtitle="tabs.tabs.some(isSafe) ? $t('entityTabs.closeAllKeeps') : undefined" @click="tabs.closeAll()" />
             <v-list-item
               v-if="tabs.activeKey && !showReference && tabs.count > 1"
               prepend-icon="mdi-close-box-outline"
               :title="$t('entityTabs.closeOthers')"
-              @click="closeOthers"
+              @click="tabs.closeOthers(tabs.activeKey!)"
             />
           </v-list>
         </v-menu>
-        <v-btn
-          v-if="!narrow"
-          :icon="tabs.wide ? 'mdi-arrow-collapse-right' : 'mdi-arrow-expand-left'"
-          variant="text"
-          size="small"
-          @click="tabs.toggleWide()"
-        >
-          <v-icon>{{ tabs.wide ? 'mdi-arrow-collapse-right' : 'mdi-arrow-expand-left' }}</v-icon>
-          <v-tooltip activator="parent" location="bottom">
-            {{ tabs.wide ? $t('entityTabs.narrower') : $t('entityTabs.wider') }}
-          </v-tooltip>
-        </v-btn>
         <v-btn icon="mdi-chevron-right" variant="text" size="small" @click="tabs.setPanelOpen(false)">
           <v-icon>mdi-chevron-right</v-icon>
           <v-tooltip activator="parent" location="bottom">{{ $t('entityTabs.hide') }}</v-tooltip>
@@ -150,6 +94,9 @@
       <!-- Active entry -->
       <template v-else-if="active">
         <div class="d-flex align-center px-4 pt-3 pb-1 flex-shrink-0">
+          <v-btn v-if="active === tabs.loose && tabs.past.length" icon="mdi-arrow-left" variant="text" size="small" class="ml-n2 mr-1" :aria-label="$t('entityTabs.backTo', { name: tabs.past.at(-1)!.name })" @click="tabs.back()">
+            <v-icon>mdi-arrow-left</v-icon><v-tooltip activator="parent" location="bottom">{{ $t('entityTabs.backTo', { name: tabs.past.at(-1)!.name }) }}</v-tooltip>
+          </v-btn>
           <SharedEntityIcon :id="active.id" :type="active.type" class="mr-2" />
           <div class="text-title-large font-weight-medium text-truncate flex-grow-1">{{ active.name }}</div>
           <SharedSendToBoard :entity-id="active.id" />
@@ -203,8 +150,7 @@
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
 import { ENTITY_FULL_DIALOGS, entityPageLink } from '~/utils/entityPreview'
-import { entityTabKey, toPreviewType, PAGE_KEY, REFERENCE_KEY, RULE_KEY, type EntityTab } from '~/stores/entityTabs'
-import { ruleLook } from '~/utils/rules'
+import { entityTabKey, isSafe, toPreviewType, PAGE_KEY, REFERENCE_KEY, RULE_KEY, type EntityTab } from '~/stores/entityTabs'
 import type { PreviewEntity } from './EntityPreviewBody.vue'
 
 /**
@@ -222,32 +168,12 @@ const active = computed(() => tabs.activeTab)
 const showReference = computed(() => tabs.activeKey === REFERENCE_KEY)
 const showPage = computed(() => tabs.activeKey === PAGE_KEY)
 const showRule = computed(() => tabs.activeKey === RULE_KEY)
-const tone = useThemeTone()
 const fullOpen = ref(false)
 const viewOpen = ref(false)
+watch(fullOpen, on => (tabs.editing = on))
 const bodyRef = ref<{ reload: () => Promise<void> } | null>(null)
 
 const keyOf = (tab: EntityTab) => entityTabKey(tab)
-
-// Closing a tab must not switch to (or scroll to) another one: the tab strip
-// re-picks a tab while it rearranges, so ignore its picks for a moment
-let closingUntil = 0
-function closeTab(key: string) {
-  closingUntil = Date.now() + 400
-  tabs.close(key)
-}
-function closePage() {
-  closingUntil = Date.now() + 400
-  tabs.closePage()
-}
-function closeRule() {
-  closingUntil = Date.now() + 400
-  tabs.closeRule()
-}
-function onTabPicked(key: unknown) {
-  if (Date.now() < closingUntil) return
-  tabs.activate(String(key))
-}
 
 // --- resizing: drag the left edge ----------------------------------------------
 const resizing = ref(false)
@@ -326,13 +252,6 @@ function onLoaded(entity: PreviewEntity | null) {
   if (entity && active.value) tabs.rename(active.value.type, active.value.id, entity.name)
 }
 
-function closeOthers() {
-  const keep = tabs.activeKey
-  for (const tab of [...tabs.tabs]) {
-    if (keyOf(tab) !== keep) tabs.close(keyOf(tab))
-  }
-}
-
 function goToPage() {
   if (!active.value) return
   router.push(entityPageLink(active.value.type, active.value.id, active.value.name))
@@ -355,30 +274,6 @@ function goToPage() {
 }
 .entity-tabs-panel__strip {
   min-height: 48px;
-}
-.entity-tabs-panel__tab {
-  max-width: 220px;
-  padding-inline: 10px 2px !important;
-}
-.entity-tabs-panel__tab--pinned {
-  padding-inline: 10px !important;
-}
-.entity-tabs-panel__close {
-  border-radius: 50%;
-  opacity: 0.6;
-}
-.entity-tabs-panel__close:hover {
-  opacity: 1;
-  background: rgba(var(--v-theme-on-surface), 0.12);
-}
-.entity-tabs-panel__tab-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 140px;
-}
-.entity-tabs-panel__tab--pinned {
-  min-width: 0;
 }
 .entity-tabs-panel__title {
   min-width: 0;

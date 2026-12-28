@@ -3,7 +3,7 @@
     <PlayersPartyRest />
     <v-sheet v-for="pc in party.party" :key="pc.id" border rounded="lg" class="pa-2">
       <div class="d-flex align-center ga-3">
-        <button type="button" class="bare pc-open" @click="tabs.open('player', pc.id, pc.name)">
+        <button type="button" :data-entry="`player:${pc.id}`" class="bare pc-open" @click="tabs.open('player', pc.id, pc.name)">
           <v-avatar size="40" :color="pc.image_url ? undefined : 'surface-variant'">
             <v-img v-if="pc.image_url" :src="`/uploads/${pc.image_url}`" cover />
             <v-icon v-else size="22">mdi-account-star</v-icon>

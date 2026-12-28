@@ -1,3 +1,6 @@
+import { FIGHT_CSS, FIGHT_JS, OUTCOME_ICONS } from '../utils/fightCard'
+import { actionIcon, creatureIcon, joinLog, type Fighter, type LogLine } from '../utils/fightLog'
+import { loadIconSet } from '../utils/gameIcons'
 import { WORLD_CSS, WORLD_JS } from '../utils/worldCard'
 import { createReadStream, existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -72,23 +75,7 @@ export default defineEventHandler((event) => {
 
   if (path === '/display/log.json') {
     // The fight log, newest first. ?numbers=0 hides damage and healing amounts.
-    const row = db.prepare('SELECT combat_log FROM encounters WHERE id = ?').get(enc.id) as { combat_log: string | null } | undefined
-    let entries: Array<{ id: string, round: number, actor: string, text: string, kind: string }> = []
-    try {
-      entries = row?.combat_log ? JSON.parse(row.combat_log) : []
-    }
-    catch {
-      entries = []
-    }
-    const hide = q.numbers === '0'
-    return {
-      active: true,
-      round: enc.round,
-      entries: (Array.isArray(entries) ? entries.filter(x => x && typeof x === 'object' && 'text' in x) : []).slice(-60).reverse().map(e => ({
-        ...e,
-        text: hide && (e.kind === 'damage' || e.kind === 'heal') ? e.text.replace(/:\s*\+?\d+(\s*HP)?/, ':') : e.text,
-      })),
-    }
+    return fightLog(db, enc, q.numbers !== '0')
   }
 
   const all = loadParticipants(db, enc.id) as unknown as DisplayRow[]
@@ -116,6 +103,30 @@ export default defineEventHandler((event) => {
     })
   return { active: true, name: enc.name, round: enc.round, order, colors: Object.fromEntries(CONDITIONS.map(c => [c.key, c.color])) }
 })
+
+/** How many entries the page has room for */
+const SHOWN_ACTIONS = 4
+async function fightLog(db: ReturnType<typeof getDb>, enc: { id: number, round: number }, amounts: boolean) {
+  const row = db.prepare('SELECT combat_log FROM encounters WHERE id = ?').get(enc.id) as { combat_log: string | null } | undefined
+  let lines: unknown = []
+  try {
+    lines = JSON.parse(row?.combat_log ?? '[]')
+  }
+  catch { /* nothing to read, then */ }
+  const clean = Array.isArray(lines) ? lines.filter((l): l is LogLine => !!l && typeof l === 'object' && typeof l.text === 'string' && typeof l.actor === 'string') : []
+  const fighters = new Map((loadParticipants(db, enc.id) as unknown as DisplayRow[]).map((p): [string, Fighter] => {
+    const number = p.duplicate_index > 0 ? p.duplicate_index + 1 : null
+    return [number ? `${p.display_name} #${number}` : p.display_name, {
+      // Players by their first name, like on the party strip
+      name: p.entity_type === 'Player' ? p.display_name.split(' ')[0]! : p.display_name,
+      number, image: p.entity_image ? `/uploads/${p.entity_image}` : null, side: sideColor(p), face: creatureIcon(p.statblock?.kind),
+    }]
+  }))
+  const { icons } = await loadIconSet()
+  const actions = joinLog(clean, fighters, amounts).slice(0, SHOWN_ACTIONS).map(a => ({ ...a, icon: actionIcon(a.what, a.spell, n => n in icons) }))
+  const used = new Set([...Object.values(OUTCOME_ICONS), ...actions.flatMap(a => [a.icon, a.by.face, ...a.to.map(t => t.who.face)])])
+  return { active: true, round: enc.round, actions, outcomes: OUTCOME_ICONS, icons: Object.fromEntries([...used].flatMap(n => (n && icons[n] ? [[n, icons[n]]] : []))) }
+}
 
 interface StreamTag { label: string, color: string, ink: string, icon: string }
 const streamTag = (key: string, label: string, color: string, icon = ''): StreamTag => ({ label, color, ink: inkOn(color), icon: ICON_PATHS[icon.replace('mdi-', '')] ?? CONDITION_PATHS[key] ?? '' })
@@ -193,6 +204,7 @@ interface DisplayRow {
   current_hp: number
   max_hp: number
   temp_hp: number | null
+  statblock?: { kind?: string | null } | null
   effects: Array<{ name: string, duration_type: string, remaining_rounds: number | null }>
 }
 
@@ -317,32 +329,18 @@ const LOG_PAGE = /* html */ `<!DOCTYPE html>
 <meta charset="utf-8">
 <title>Fight log</title>
 <style>
-  :root { --accent: #FFC107; --bg: 0.6; }
+  :root { --bg: 0.6; }
   html, body { margin: 0; height: 100%; background: transparent; font-family: 'Segoe UI', system-ui, sans-serif; color: #fff; overflow: hidden; }
-  /* Fills the OBS source (made for about 563 × 422) */
-  #wrap { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; padding: 14px 16px; background: rgba(12, 12, 20, var(--bg)); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
-  #head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-  #head .title { font-weight: 800; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; opacity: .85; }
-  #head .round:empty { display: none; }
-  #head .round { font-weight: 800; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #111; background: var(--accent); padding: 2px 12px; border-radius: 999px; }
-  #list { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 6px; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
-  .r { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; opacity: .55; margin-top: 4px; }
-  .l { display: flex; align-items: baseline; gap: 8px; font-size: 17px; line-height: 1.35; text-shadow: 0 1px 3px #000; animation: in .35s ease-out; }
-  .l:first-of-type { font-size: 18px; }
-  .d { flex-shrink: 0; width: 9px; height: 9px; border-radius: 5px; transform: translateY(-1px); }
-  .a { font-weight: 800; }
-  #idle { font-size: 15px; opacity: .65; }
-  body.world #head { display: none; }
-  body.world #list { position: relative; -webkit-mask-image: none; mask-image: none; }
-  body.world #wrap { padding: 0; border-color: transparent; }
-${WORLD_CSS}
-  #wrap { transition: opacity .4s ease; }
+  /* Fills the OBS source and keeps its shape (made for 563 × 422) */
+  #wrap { position: relative; box-sizing: border-box; height: 100%; overflow: hidden; background: rgba(12, 12, 20, var(--bg)); border-radius: 16px; transition: opacity .4s ease; }
+  #idle { padding: 14px 16px; font-size: 15px; opacity: .65; }
   body.idle-hide.idle #wrap { opacity: 0; }
-  @keyframes in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+${WORLD_CSS}
+${FIGHT_CSS}
 </style>
 </head>
 <body>
-<div id="wrap"><div id="head"><span class="title" id="title">Fight log</span><span class="round" id="round"></span></div><div id="list"></div></div>
+<div id="wrap"></div>
 <script>
 ${WORLD_JS}
   const params = new URLSearchParams(location.search)
@@ -353,38 +351,30 @@ ${WORLD_JS}
   const idle = params.get('idle') || 'world'
   if (idle === 'hide') document.body.classList.add('idle-hide')
   const fahrenheit = params.get('temp') !== 'c'
-  const COLORS = { action: '#E57373', spell: '#B39DDB', hit: '#66BB6A', miss: '#9E9E9E', damage: '#EF5350', heal: '#26A69A', condition: '#FF8A65', note: '#90A4AE' }
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-  let last = ''
+${FIGHT_JS}
+  let last = '', newest = null
   async function tick() {
     try {
       const d = await (await fetch('/display/log.json?' + q.toString(), { cache: 'no-store' })).json()
       const key = JSON.stringify(d)
       if (key === last) return
       last = key
-      const list = document.getElementById('list'), round = document.getElementById('round'), title = document.getElementById('title')
+      const wrap = document.getElementById('wrap')
       document.body.classList.toggle('idle', !d.active)
-      if (!d.active) {
-        round.textContent = ''
-        title.textContent = 'Fight log'
-        const card = d.world ? worldHtml(d.world, fahrenheit) : ''
-        document.body.classList.toggle('world', !!card)
-        list.toggleAttribute('data-world', !!card)
-        list.innerHTML = card || '<div id="idle">No fight running</div>'
-        fitWorld(list)
+      const card = !d.active && d.world ? worldHtml(d.world, fahrenheit) : ''
+      wrap.toggleAttribute('data-world', !!card)
+      wrap.toggleAttribute('data-fight', d.active)
+      if (d.active) {
+        // Only something new comes in moving; a number added to it just appears
+        const id = d.actions[0]?.id ?? null
+        wrap.innerHTML = fightHtml(d, id !== newest)
+        newest = id
+        fitFight(wrap)
         return
       }
-      document.body.classList.remove('world')
-      list.removeAttribute('data-world')
-      title.textContent = 'Fight log'
-      round.textContent = 'Round ' + d.round
-      if (!d.entries.length) { list.innerHTML = '<div id="idle">Waiting for the first move…</div>'; return }
-      let html = '', r = null
-      for (const e of d.entries) {
-        if (e.round !== r) { r = e.round; html += '<div class="r">Round ' + r + '</div>' }
-        html += '<div class="l"><span class="d" style="background:' + (COLORS[e.kind] || '#9E9E9E') + '"></span><span><span class="a">' + esc(e.actor) + '</span> ' + esc(e.text) + '</span></div>'
-      }
-      list.innerHTML = html
+      wrap.innerHTML = card || '<div id="idle">No fight running</div>'
+      fitWorld(wrap)
     } catch (e) { /* app closed or restarting: keep the last view */ }
   }
   tick()

@@ -40,6 +40,7 @@
       @folder-deleted="onFolderDeleted"
     >
       <SharedListFilter :filter="filter" kind="item" words="items" :badges="['owners', 'players', 'locations', 'factions', 'lore', 'documents', 'images']" />
+      <SharedListBar :list="bar" no-search inline />
     </SharedFolderRow>
 
     <!-- Folder open view -->
@@ -123,7 +124,7 @@
       <v-empty-state v-if="filter.active.value && !shownItems.length" icon="mdi-filter-off-outline" :title="$t('listFilter.none')">
         <template #actions><v-btn variant="tonal" color="primary" @click="filter.clear()">{{ $t('listFilter.clear') }}</v-btn></template>
       </v-empty-state>
-      <SharedCardGrid>
+      <SharedCardGrid :rows="bar.view === 'list' && bar.long">
         <ItemCard
           v-for="item in shownItems" :key="item.id"
           :item="item"
@@ -593,5 +594,6 @@ const filter = useListFilter({
   kindsOf: e => [itemKind(e.metadata?.type, e.name)],
   kindLook: key => ({ label: t(`inventory.kinds.${key}`), ...ITEM_KIND_LOOKS[key as ItemKind] }),
 })
-const shownItems = filter.shown
+const bar = useGrowingList({ key: 'items', own: true, items: () => filter.shown.value, name: e => e.name, made: e => e.created_at })
+const shownItems = computed(() => bar.shown)
 </script>

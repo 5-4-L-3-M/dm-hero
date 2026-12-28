@@ -1615,11 +1615,10 @@
         "neutral": "Neutral",
         "unset": "Side?"
       },
-      "sideLabel": "Side",
-      "statusLabel": "Status",
       "displayInitiative": "Initiative",
       "displayLog": "Fight log",
-      "displayLogHint": "Copy the link for the fight log (OBS browser source, about 563 × 422)"
+      "displayLogHint": "Copy the link for the fight log (OBS browser source, about 563 × 422)",
+      "addCondition": "Condition or effect"
     },
     "boss": {
       "actions": "Legendary actions",
@@ -1701,11 +1700,6 @@
       "reroll": "Reroll",
       "theyPassed": "They passed",
       "theyFailed": "They failed",
-      "steps": {
-        "choose": "Choose",
-        "targets": "Targets",
-        "roll": "Roll"
-      },
       "targetGroup": {
         "enemies": "Enemies",
         "allies": "Allies",
@@ -1719,16 +1713,15 @@
         "heal": "heals {dice}"
       },
       "hints": {
-        "choose": "What does {name} do? Click an action or spell. Hover any button to read it first.",
-        "targets": "Who is it aimed at? Click one or more targets, check the summary, then Next.",
-        "noTarget": "This one doesn't need a target. Press Next to use it.",
-        "attack": "Roll a d20 and add {bonus}. Meet or beat AC {ac} = Hit. A natural 20 = Crit.",
-        "save": "Ask {name} to roll a {ability} save ({bonus}). Meet or beat DC {dc} = they pass.",
-        "damage": "Roll {dice} for damage, or keep this roll. {extra} Change it if your table rolled real dice, then Apply.",
-        "heal": "Roll {dice} for healing, or keep this roll. Change it if needed, then Apply.",
+        "targets": "Who is it aimed at?",
+        "noTarget": "No target needed.",
+        "attack": "Roll a d20 {bonus}. {ac} or more hits.",
+        "save": "{name} rolls a {ability} save ({bonus}). {dc} or more saves.",
+        "damage": "{dice} damage. {extra} Rolled real dice? Type yours in.",
+        "heal": "{dice} healing. Rolled real dice? Type yours in.",
         "crit": "Crit: dice doubled.",
         "half": "They saved: half damage.",
-        "conditions": "Does it stick on {name}? Click a condition to add it, then Next."
+        "conditions": "Does it stick on {name}?"
       },
       "tip": {
         "action": "Their main thing this turn: attack, cast a spell, Dash, Dodge… Click to mark it used or unused.",
@@ -1749,6 +1742,11 @@
         "reroll": "Rolls the dice again.",
         "back": "Undo the last step: HP, conditions, slots and the log go back too.",
         "opportunity": "A creature leaves their reach: one melee attack as their reaction."
+      },
+      "takes": {
+        "none": "immune to {type}",
+        "half": "resists {type}",
+        "double": "weak to {type}"
       }
     },
     "log": {
@@ -3443,7 +3441,22 @@
       "lore": "Lore",
       "player": "Player",
       "quest": "Quest"
-    }
+    },
+    "closeAllKeeps": "Pinned and grouped tabs stay",
+    "backTo": "Back to {name}",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "keep": "Keep this tab",
+    "group": "Group",
+    "newGroup": "New group, like Players",
+    "groupName": "Group name",
+    "ungroup": "Ungroup",
+    "closeGroup": "Close the group",
+    "fold": "Fold",
+    "unfold": "Unfold",
+    "openHere": "Open",
+    "openNew": "Open in a new tab",
+    "openPinned": "Open and pin"
   },
   "entityLink": {
     "open": "Open this entry"
@@ -4397,7 +4410,8 @@
       "senses": "Senses",
       "languages": "Languages",
       "spell_dc": "Spell DC"
-    }
+    },
+    "clickToRoll": "Click to roll"
   },
   "icons": {
     "pickTitle": "Pick an icon",
@@ -5158,13 +5172,31 @@
       "hinted": "They saw something of it, but not the point",
       "used": "They have it",
       "closed": "It can no longer help"
-    }
+    },
+    "why": "Why it matters",
+    "goalWhyHint": "What is this really about, and how does it tie to {god}?",
+    "ends": "Ways to resolve it",
+    "goalEndsHint": "How could this end? List a few ways.",
+    "stepWhy": "What it’s for",
+    "stepWhyHint": "What changes for them on this step?",
+    "stepEndsHint": "How could they get past it? List a few ways.",
+    "clueWhyHint": "What does it have to do with the goal?",
+    "tells": "What it gives away",
+    "tellsHint": "What do they know once they have it?",
+    "found": "Where to find it",
+    "pickPlace": "Pick a place",
+    "linked": "Has to do with",
+    "linkThing": "Link something",
+    "linkScene": "Link a scene",
+    "notesHint": "Anything else: read-aloud text, rolls, what if they miss it.",
+    "clueOf": "Clue for {name}",
+    "backToClue": "Back to the clue",
+    "helpsWith": "The step it helps with"
   },
   "gods": {
     "add": "God",
     "name": "Name",
     "empty": "Add your first god: a name, a color and a symbol.",
-    "symbol": "Change the symbol",
     "ownSymbol": "Upload my own",
     "pickSymbol": "Pick a drawing",
     "dropSymbol": "Back to the drawing",
@@ -5173,8 +5205,8 @@
     "removeAsk": "Their holds go too. Champions keep their steps.",
     "follows": "Champions",
     "holds": "Has a hold on",
-    "noHolds": "Nobody yet. Open a place or a person and click a symbol.",
-    "hold": "Gods here",
+    "noHolds": "No hold on anyone yet. Open a place or a person and click \"God with a hold\".",
+    "hold": "Gods with a hold here",
     "strength": {
       "0": "No hold",
       "1": "A touch",
@@ -5196,7 +5228,25 @@
     "mapAll": "All, strongest first",
     "mapOff": "Off",
     "sway": "Who holds sway",
-    "failed": "That image didn't work. Use a PNG, WebP, JPG or GIF."
+    "failed": "That image didn't work. Use a PNG, WebP, JPG or GIF.",
+    "domain": "God of",
+    "domainHint": "Sea, storms and drowning",
+    "strengthHint": {
+      "1": "{name}: a small hold",
+      "2": "{name}: a strong hold",
+      "3": "{name}: theirs completely"
+    },
+    "addHold": "God with a hold",
+    "addHoldHint": "Does a god have power over this person, place or thing? Mark which one, and how strongly.",
+    "addHoldAsk": "Which god, and how strong?",
+    "letGo": "No hold",
+    "championOf": "Champion of {name}",
+    "wants": "What they want",
+    "wantsHint": "What is this god after?",
+    "holdsOn": "Has a hold on",
+    "dashed": "A dashed edge: only you know.",
+    "onStep": "Step {n} of {of}: {name}",
+    "toChampion": "Open {name}’s road"
   },
   "songs": {
     "add": "Song",
@@ -5659,5 +5709,54 @@
     "changePicture": "Change the picture",
     "storyAndPlace": "Story and place",
     "howBig": "How big, where, what for"
+  },
+  "things": {
+    "unlink": "Unlink {name}",
+    "write": "Write: {what}"
+  },
+  "questItems": {
+    "one": "Quest item",
+    "for": "Quest item: {quest}",
+    "make": "Quest item?",
+    "hint": "Marks it with a gold ! in shops, bags and loot, so it doesn't get sold or left behind.",
+    "change": "Pick another quest, or take the mark off",
+    "which": "Which quest?",
+    "noQuest": "Quest item, no quest yet",
+    "not": "Not a quest item",
+    "with": "Carried by {names}",
+    "dropSure": "Quest item. Drop it?"
+  },
+  "loot": {
+    "title": "Loot",
+    "open": "Loot {name}",
+    "empty": "Nothing on them yet. Add what the party finds.",
+    "pick": "Tap what gets taken, then tap who takes it",
+    "found": "Found something else",
+    "coins": "Coins",
+    "split": "Split the coins",
+    "done": "{name} has it now",
+    "doneSplit": "Coins split",
+    "undone": "Put back",
+    "copies": "There is more than one of them here, so the others keep theirs.",
+    "bag": "What they carry",
+    "nothing": "Pick something first",
+    "everything": "everything",
+    "items": "{n} thing | {n} things",
+    "addBag": "Things they carry"
+  },
+  "listBar": {
+    "view": "How it looks",
+    "grid": "Pictures",
+    "list": "List",
+    "none": "Nothing matches.",
+    "sorts": {
+      "own": "Usual order",
+      "az": "A to Z",
+      "za": "Z to A",
+      "new": "Newest first",
+      "kind": "By kind",
+      "cheap": "Cheapest first",
+      "dear": "Dearest first"
+    }
   }
 }
