@@ -1,7 +1,8 @@
 import { dispatchSubRoute, type SubRoutes } from '../../utils/subRouter'
 import { getDb } from '../../utils/db'
 import { requireCampaign } from '../../utils/storyBoard'
-import { convertNpcText, getMonster, getNpcBlock, listMonsters, saveMonster, setNpcBlock, type MonsterInput } from '../../utils/monsters'
+import { convertNpcText, getMonster, getNpcBlock, listMonsters, saveMonster, type MonsterInput } from '../../utils/monsters'
+import { saveBlock } from '../../utils/sheet'
 import type { StatBlock } from '../../../types/statblock'
 
 /**
@@ -60,7 +61,7 @@ export const monsterRoutes: SubRoutes = {
     PUT: defineEventHandler(async (event) => {
       const n = npc(getRouterParam(event, 'entityId'))
       const body = await readBody<{ block: StatBlock | null }>(event)
-      setNpcBlock(getDb(), n.id, body?.block ?? null)
+      saveBlock(getDb(), n.id, body?.block ?? null)
       return { block: getNpcBlock(getDb(), n.id) }
     }),
   },
@@ -76,7 +77,7 @@ export const monsterRoutes: SubRoutes = {
       if (!block) throw createError({ statusCode: 400, message: 'No stats found in the notes' })
       const db = getDb()
       db.transaction(() => {
-        setNpcBlock(db, n.id, block, n.description)
+        saveBlock(db, n.id, block, n.description)
         if (body.trimNotes && found) db.prepare('UPDATE entities SET description = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(found.rest, n.id)
       })()
       return { block: getNpcBlock(db, n.id), rest: body.trimNotes && found ? found.rest : n.description }

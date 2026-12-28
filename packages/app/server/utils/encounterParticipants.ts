@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3'
-import { partyResources } from './partyStatus'
+import { getPartyStatus, isTestRun, partyResources } from './partyStatus'
 import { getNpcBlock } from './monsters'
 import { sheetBonuses } from '../../types/sheet'
 import type { StatBlock } from '../../types/statblock'
@@ -103,7 +103,13 @@ export function loadParticipants(db: Database.Database, encounterId: number | st
     const r = partyResources(db, p.entity_id)
     return Object.keys(r.slots).length || Object.keys(r.uses).length ? r : null
   }
+  // Set up but not started: champions show the HP they'd walk in with today, not what it was when they were added
+  const enc = db.prepare('SELECT name, status, campaign_id FROM encounters WHERE id = ?').get(encounterId) as { name: string, status: string, campaign_id: number } | undefined
+  const waiting = !!enc && ['setup', 'initiative'].includes(enc.status) && !isTestRun(enc.name) && rows.some(r => r.entity_type === 'Player')
+  const party = new Map((waiting ? getPartyStatus(db, enc.campaign_id) : []).map(pc => [pc.id, pc]))
   return rows.map(({ monster_block, stat_values, ...p }) => {
+    const today = p.entity_id && p.duplicate_index === 0 ? party.get(p.entity_id) : undefined
+    if (today?.max_hp) Object.assign(p, { max_hp: today.max_hp, current_hp: Math.min(today.max_hp, today.current_hp ?? today.max_hp), temp_hp: today.temp_hp })
     let statblock: StatBlock | null = null
     if (monster_block) statblock = parseJson<StatBlock>(monster_block)
     else if (p.entity_id) statblock = getNpcBlock(db, p.entity_id) ?? blockFromStats(stat_values)

@@ -1,5 +1,12 @@
 # @dm-hero/app
 
+## 1.61.2
+
+### Patch Changes
+
+- **One set of numbers per champion**: max HP, AC, speed, initiative and passive Perception live on the profile, ability scores on the stat sheet. Change one anywhere (profile, stat sheet or stat block) and the others follow, the "At a glance" table on the written Character Sheet included. Copies that had drifted apart are put right when the app starts.
+- A fight that's set up but not started shows champions with the HP they have today, and so does a test run.
+
 ## 1.61.1
 
 ### Patch Changes
