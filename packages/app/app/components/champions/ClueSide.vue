@@ -84,9 +84,10 @@ const save = (patch: Partial<Way>) => {
 const linked = computed(() => [...new Set([way.value?.entity_id, ...(way.value?.links ?? [])])].filter((id): id is number => !!id && !!story.entityById(id)))
 const unlink = (id: number) => save({ links: (way.value!.links ?? []).filter(x => x !== id), ...(way.value!.entity_id === id ? { entity_id: null } : {}) })
 const beats = computed(() => story.beats.map(b => ({ id: b.id, name: b.title })))
-const scenes = computed(() => story.beats.filter(b => way.value?.beats?.includes(b.id)))
+// Archived scenes stay on the clue: it was found there
+const scenes = computed(() => (story.board?.beats ?? []).filter(b => way.value?.beats?.includes(b.id)))
 const sceneId = ref<number | null>(null)
-const scene = computed(() => story.beats.find(b => b.id === sceneId.value) ?? null)
+const scene = computed(() => scenes.value.find(b => b.id === sceneId.value) ?? null)
 watch(() => world.clue, () => (sceneId.value = null))
 
 const head = ref<HTMLTextAreaElement | null>(null)

@@ -5723,7 +5723,7 @@
     "which": "Which quest?",
     "noQuest": "Quest item, no quest yet",
     "not": "Not a quest item",
-    "with": "{names} has it",
+    "with": "Carried by {names}",
     "dropSure": "Quest item. Drop it?"
   },
   "loot": {
