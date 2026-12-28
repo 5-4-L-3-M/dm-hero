@@ -34,12 +34,12 @@
       <v-icon size="18" :style="{ color: tone(ruleLook(tabs.rule).color) }">{{ ruleLook(tabs.rule).icon }}</v-icon><span class="tab__name">{{ tabs.rule.name }}</span>
       <v-icon size="16" class="tab__close" role="button" :aria-label="$t('entityTabs.closeTab')" @click.stop="tabs.closeRule()">mdi-close</v-icon>
     </button>
-    <div class="free" @dragover.prevent @drop.prevent="drop({})">
-      <button v-for="t in tabs.freeTabs" :key="keyOf(t)" v-bind="handle(t)" type="button" class="bare tab" :class="{ 'tab--loose': !t.kept }" role="tab" :aria-selected="tabs.activeKey === keyOf(t)" @click="tabs.activate(keyOf(t))" @dblclick="tabs.hold(keyOf(t), {})" @contextmenu.prevent.stop="menuFor($event, t)" @auxclick.middle.prevent="tabs.close(keyOf(t))" @drop.prevent.stop="drop({ before: keyOf(t) })">
-        <SharedEntityIcon :id="t.id" :type="t.type" :size="18" /><span class="tab__name">{{ t.name || '…' }}</span>
-        <v-icon size="16" class="tab__close" role="button" :aria-label="$t('entityTabs.closeTab')" @click.stop="tabs.close(keyOf(t))">mdi-close</v-icon>
-      </button>
-    </div>
+    <button v-for="t in tabs.freeTabs" :key="keyOf(t)" v-bind="handle(t)" type="button" class="bare tab" :class="{ 'tab--loose': !t.kept }" role="tab" :aria-selected="tabs.activeKey === keyOf(t)" @click="tabs.activate(keyOf(t))" @dblclick="tabs.hold(keyOf(t), {})" @contextmenu.prevent.stop="menuFor($event, t)" @auxclick.middle.prevent="tabs.close(keyOf(t))" @drop.prevent.stop="drop({ before: keyOf(t) })">
+      <SharedEntityIcon :id="t.id" :type="t.type" :size="18" /><span class="tab__name">{{ t.name || '…' }}</span>
+      <v-icon size="16" class="tab__close" role="button" :aria-label="$t('entityTabs.closeTab')" @click.stop="tabs.close(keyOf(t))">mdi-close</v-icon>
+    </button>
+    <!-- Drop here to take a tab out of its group -->
+    <div class="strip__end" @dragover.prevent @drop.prevent="drop({})" />
 
     <!-- Right click on a tab -->
     <v-menu v-model="menu.open" :target="menu.at" :close-on-content-click="false">
@@ -138,7 +138,8 @@ function rename(e: Event) {
 }
 .tab {
   display: inline-flex;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 66px;
   align-items: center;
   gap: 6px;
   height: 34px;
@@ -155,17 +156,25 @@ function rename(e: Event) {
   background: rgba(var(--v-theme-primary), 0.2);
 }
 .tab--pin,
-.tab:first-child {
+.strip > .tab:first-child {
+  flex-shrink: 0;
+  min-width: 0;
   padding: 0 8px;
 }
 .tab--loose .tab__name {
   font-style: italic;
 }
 .tab__name {
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tab .v-icon {
+  flex-shrink: 0;
 }
 .tab__close {
   border-radius: 50%;
@@ -175,32 +184,35 @@ function rename(e: Event) {
   opacity: 1;
   background: rgba(var(--v-theme-on-surface), 0.14);
 }
-.pins,
-.free,
+/* A group's tabs shrink along with the others */
 .group {
+  display: contents;
+}
+.group .tab {
+  box-shadow: inset 0 -2px var(--g);
+}
+.pins {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   gap: 3px;
 }
-.free {
-  flex: 1 0 auto;
-  min-height: 34px;
+.strip__end {
+  flex: 1 0 10px;
+  height: 34px;
 }
 .pins--into {
   min-width: 26px;
 }
-.group {
-  padding: 0 3px;
-  border-radius: 9px;
-  box-shadow: inset 0 -2px var(--g);
+.group--into .group__name {
+  outline: 2px solid rgb(var(--v-theme-on-surface));
 }
-.group--into,
 .pins--into {
   background: rgba(var(--v-theme-on-surface), 0.12);
 }
 .group__name {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 6px;
   padding: 4px 9px;

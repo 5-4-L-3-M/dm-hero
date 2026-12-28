@@ -32,6 +32,7 @@
             <v-btn v-bind="menuProps" icon="mdi-dots-vertical" variant="text" size="small" />
           </template>
           <v-list density="compact">
+            <v-list-item v-if="!narrow" :prepend-icon="tabs.wide ? 'mdi-arrow-collapse-right' : 'mdi-arrow-expand-left'" :title="$t(tabs.wide ? 'entityTabs.narrower' : 'entityTabs.wider')" @click="tabs.toggleWide()" />
             <v-list-item prepend-icon="mdi-close-box-multiple-outline" :title="$t('entityTabs.closeAll')" :subtitle="tabs.tabs.some(isSafe) ? $t('entityTabs.closeAllKeeps') : undefined" @click="tabs.closeAll()" />
             <v-list-item
               v-if="tabs.activeKey && !showReference && tabs.count > 1"
@@ -41,18 +42,6 @@
             />
           </v-list>
         </v-menu>
-        <v-btn
-          v-if="!narrow"
-          :icon="tabs.wide ? 'mdi-arrow-collapse-right' : 'mdi-arrow-expand-left'"
-          variant="text"
-          size="small"
-          @click="tabs.toggleWide()"
-        >
-          <v-icon>{{ tabs.wide ? 'mdi-arrow-collapse-right' : 'mdi-arrow-expand-left' }}</v-icon>
-          <v-tooltip activator="parent" location="bottom">
-            {{ tabs.wide ? $t('entityTabs.narrower') : $t('entityTabs.wider') }}
-          </v-tooltip>
-        </v-btn>
         <v-btn icon="mdi-chevron-right" variant="text" size="small" @click="tabs.setPanelOpen(false)">
           <v-icon>mdi-chevron-right</v-icon>
           <v-tooltip activator="parent" location="bottom">{{ $t('entityTabs.hide') }}</v-tooltip>

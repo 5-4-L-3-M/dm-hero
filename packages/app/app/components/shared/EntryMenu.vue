@@ -1,6 +1,6 @@
 <template>
   <v-menu v-model="open" :target="at">
-    <v-list v-if="entry" density="compact">
+    <v-list v-if="entry" density="compact" border rounded="lg" elevation="8" bg-color="surface">
       <v-list-item prepend-icon="mdi-tab" :title="$t('entityTabs.openHere')" @click="tabs.open(entry.type, entry.id, entry.name)" />
       <v-list-item prepend-icon="mdi-tab-plus" :title="$t('entityTabs.openNew')" @click="tabs.open(entry.type, entry.id, entry.name, true)" />
       <v-list-item prepend-icon="mdi-pin" :title="$t('entityTabs.openPinned')" @click="pin" />

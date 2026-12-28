@@ -7,6 +7,11 @@
     origin="top start"
   >
     <v-list density="compact" nav elevation="8">
+      <v-list-item v-if="tabType" class="px-2" @click="openTab">
+        <template #prepend><v-icon icon="mdi-tab-plus" size="small" class="mr-2" /></template>
+        <v-list-item-title class="text-body-medium">{{ $t('entityTabs.openNew') }}</v-list-item-title>
+      </v-list-item>
+      <v-divider v-if="tabType" class="my-1" />
       <!-- Entity Link Options -->
       <template v-for="config in linkConfigs" :key="config.targetType">
         <!-- Single relation type: direct click, no submenu -->
@@ -123,6 +128,7 @@
 <script setup lang="ts">
 import { QUICK_LINK_CONFIG, type QuickLinkTargetConfig, type SourceEntityType } from '~~/types/quick-link'
 import type { GroupInfo } from '~~/types/group'
+import { toPreviewType } from '~/stores/entityTabs'
 
 const { t } = useI18n()
 const campaignStore = useCampaignStore()
@@ -139,6 +145,13 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   groups: () => [],
 })
+
+const tabs = useEntityTabsStore()
+const tabType = computed(() => toPreviewType(props.sourceType))
+function openTab() {
+  tabs.open(tabType.value!, props.sourceEntity.id, props.sourceEntity.name, true)
+  internalShow.value = false
+}
 
 // Load all campaign groups when menu opens
 const allGroups = ref<GroupInfo[]>([])
