@@ -39,13 +39,12 @@
         </template>
         <v-card class="pa-3" border elevation="8" max-width="360">
           <strong>{{ $t('gods.addHoldAsk') }}</strong>
-          <div v-for="g in others" :key="g.id" class="pick">
-            <GodsSymbol :god="g" :size="28" lit /><span class="pick__name">{{ g.name }}</span>
-            <button v-for="n in 3" :key="n" type="button" class="bare level level--small" :style="{ '--god': tone(g.color) }" :aria-label="`${g.name}: ${$t(`gods.strength.${n}`)}`" @click="store.setHold(g.id, entityId, { strength: n })">
+          <GodsPick v-slot="{ god: g }" :gods="others" class="mt-2">
+            <button v-for="n in 3" :key="n" type="button" class="bare level level--small" :aria-label="`${g.name}: ${$t(`gods.strength.${n}`)}`" @click="store.setHold(g.id, entityId, { strength: n })">
               <GodsPips :n="n" :color="g.color" />
               <v-tooltip activator="parent" location="top" max-width="260">{{ $t(`gods.strength.${n}`) }}: {{ $t(`gods.strengthHint.${n}`, { name: g.name }) }}</v-tooltip>
             </button>
-          </div>
+          </GodsPick>
         </v-card>
       </v-menu>
     </template>
@@ -77,8 +76,8 @@ const TORN = [0, 1, 2, 4]
 
 const holds = computed(() => store.holdsOn(props.entityId))
 const of = (g: God) => holds.value.find(h => h.god_id === g.id)
-const shown = computed(() => store.gods.filter(of).sort((a, b) => of(b)!.strength - of(a)!.strength))
-const others = computed(() => store.gods.filter(g => !of(g)))
+const shown = computed(() => store.godsAZ.filter(of).sort((a, b) => of(b)!.strength - of(a)!.strength))
+const others = computed(() => store.godsAZ.filter(g => !of(g)))
 const hint = (g: God) => {
   const h = of(g)!
   return [t(`gods.strengthHint.${h.strength}`, { name: g.name }), h.secret && t('gods.secret')].filter(Boolean).join(' · ')
@@ -143,18 +142,6 @@ const thin = computed(() => veil(props.entityId))
 .holds__add:hover {
   opacity: 1;
   background: rgba(var(--v-theme-on-surface), 0.07);
-}
-.pick {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-}
-.pick__name {
-  flex: 1;
-  min-width: 0;
-  margin: 0 8px 0 4px;
-  font-size: 14px;
 }
 .level {
   display: flex;

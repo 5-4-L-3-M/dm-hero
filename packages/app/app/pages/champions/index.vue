@@ -35,13 +35,16 @@
             <template #activator="{ props: menu }">
               <button v-bind="menu" type="button" class="bare god"><GodsSymbol :god="god" :size="36" :lit="!!god" /><span>{{ god?.name ?? $t('champions.noGod') }}</span><v-icon size="18">mdi-menu-down</v-icon></button>
             </template>
-            <v-list density="compact">
-              <v-list-item v-for="g in world.gods" :key="g.id" :title="g.name" :active="g.id === god?.id" @click="save({ god_id: g.id })">
-                <template #prepend><GodsSymbol :god="g" :size="28" lit class="mr-3" /></template>
-              </v-list-item>
-              <v-list-item v-if="god" prepend-icon="mdi-close" :title="$t('champions.none')" @click="save({ god_id: null })" />
-              <v-list-item prepend-icon="mdi-plus" :title="$t('gods.add')" @click="tab = 'gods'" />
-            </v-list>
+            <v-card class="pa-3" border elevation="8">
+              <GodsPick :gods="world.godsAZ" :current="god?.id" @pick="save({ god_id: $event.id })">
+                <template #last>
+                  <v-list density="compact" bg-color="transparent" class="pb-0">
+                    <v-list-item v-if="god" prepend-icon="mdi-close" :title="$t('champions.none')" @click="save({ god_id: null })" />
+                    <v-list-item prepend-icon="mdi-plus" :title="$t('gods.add')" @click="tab = 'gods'" />
+                  </v-list>
+                </template>
+              </GodsPick>
+            </v-card>
           </v-menu>
           <button v-if="god" type="button" class="bare veiled" :class="{ 'veiled--on': !path?.covered }" :aria-pressed="!path?.covered" @click="save({ covered: !path?.covered })">
             <v-icon size="17">{{ path?.covered ? 'mdi-eye-off' : 'mdi-eye' }}</v-icon>{{ path?.covered ? $t('champions.covered') : $t('champions.known') }}

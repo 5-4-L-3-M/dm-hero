@@ -84,13 +84,16 @@
               <v-tooltip activator="parent" location="bottom">{{ $t('gods.map') }}</v-tooltip>
             </v-btn>
           </template>
-          <v-list density="compact">
-            <v-list-item v-if="godLayer !== null" prepend-icon="mdi-eye-off" :title="$t('gods.mapOff')" @click="godLayer = null" />
-            <v-list-item prepend-icon="mdi-creation" :title="$t('gods.mapAll')" :active="godLayer === 0" @click="godLayer = 0" />
-            <v-list-item v-for="g in world.gods" :key="g.id" :title="g.name" :active="godLayer === g.id" @click="godLayer = g.id">
-              <template #prepend><GodsSymbol :god="g" :size="26" lit class="mr-3" /></template>
-            </v-list-item>
-          </v-list>
+          <v-card class="pa-3" border elevation="8">
+            <GodsPick :gods="world.godsAZ" :current="godLayer" @pick="godLayer = $event.id">
+              <template #first>
+                <v-list density="compact" bg-color="transparent" class="pt-0">
+                  <v-list-item v-if="godLayer !== null" prepend-icon="mdi-eye-off" :title="$t('gods.mapOff')" @click="godLayer = null" />
+                  <v-list-item prepend-icon="mdi-creation" :title="$t('gods.mapAll')" :active="godLayer === 0" @click="godLayer = 0" />
+                </v-list>
+              </template>
+            </GodsPick>
+          </v-card>
         </v-menu>
 
         <!-- Fog of war -->

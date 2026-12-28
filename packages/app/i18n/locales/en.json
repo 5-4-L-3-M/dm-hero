@@ -5244,7 +5244,9 @@
     "holdsOn": "Has a hold on",
     "dashed": "A dashed edge: only you know.",
     "onStep": "Step {n} of {of}: {name}",
-    "toChampion": "Open {name}’s road"
+    "toChampion": "Open {name}’s road",
+    "find": "Find a god",
+    "newName": "Add a god: name"
   },
   "songs": {
     "add": "Song",
