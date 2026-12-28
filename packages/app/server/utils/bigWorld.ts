@@ -135,6 +135,7 @@ function fields(db: Database.Database, table: WorldTable, campaignId: number, b:
       break
     case 'gods':
       set('name', v => str(v, 80))
+      set('domain', v => str(v, 80))
       set('color', v => cleanHex(v) ?? '#d19a2a')
       set('icon', v => (/^[a-z0-9-]{1,60}$/.test(String(v)) ? v : 'sparkles'))
       if (b.image_url === null) out.image_url = null

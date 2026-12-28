@@ -5164,7 +5164,6 @@
     "add": "God",
     "name": "Name",
     "empty": "Add your first god: a name, a color and a symbol.",
-    "symbol": "Change the symbol",
     "ownSymbol": "Upload my own",
     "pickSymbol": "Pick a drawing",
     "dropSymbol": "Back to the drawing",
@@ -5173,8 +5172,8 @@
     "removeAsk": "Their holds go too. Champions keep their steps.",
     "follows": "Champions",
     "holds": "Has a hold on",
-    "noHolds": "Nobody yet. Open a place or a person and click a symbol.",
-    "hold": "Gods here",
+    "noHolds": "No hold on anyone yet. Open a place or a person and click \"God with a hold\".",
+    "hold": "Gods with a hold here",
     "strength": {
       "0": "No hold",
       "1": "A touch",
@@ -5196,7 +5195,18 @@
     "mapAll": "All, strongest first",
     "mapOff": "Off",
     "sway": "Who holds sway",
-    "failed": "That image didn't work. Use a PNG, WebP, JPG or GIF."
+    "failed": "That image didn't work. Use a PNG, WebP, JPG or GIF.",
+    "domain": "God of",
+    "domainHint": "Sea, storms and drowning",
+    "strengthHint": {
+      "1": "{name}: a small hold",
+      "2": "{name}: a strong hold",
+      "3": "{name}: theirs completely"
+    },
+    "addHold": "God with a hold",
+    "addHoldHint": "Does a god have power over this person, place or thing? Mark which one, and how strongly.",
+    "addHoldAsk": "Which god, and how strong?",
+    "letGo": "No hold"
   },
   "songs": {
     "add": "Song",

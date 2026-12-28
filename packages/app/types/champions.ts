@@ -5,6 +5,8 @@
 export interface God {
   id: number
   name: string
+  /** What they are the god of, in a few words */
+  domain: string
   color: string
   /** A drawing from the game-icons set, used until a symbol of its own is added */
   icon: string

@@ -21,7 +21,7 @@ const whole = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.round(
 
 export function getChampionData(db: Database.Database, campaignId: number): ChampionData {
   const gods = db.prepare(`
-    SELECT g.id, g.name, g.color, g.icon, g.image_url, e.id AS entity_id, e.name AS entity_name, t.name AS entity_type, g.sort_order
+    SELECT g.id, g.name, g.domain, g.color, g.icon, g.image_url, e.id AS entity_id, e.name AS entity_name, t.name AS entity_type, g.sort_order
     FROM gods g LEFT JOIN entities e ON e.id = g.entity_id AND e.deleted_at IS NULL LEFT JOIN entity_types t ON t.id = e.type_id
     WHERE g.campaign_id = ? ORDER BY g.sort_order, g.id
   `).all(campaignId) as God[]

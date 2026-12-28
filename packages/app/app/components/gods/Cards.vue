@@ -3,29 +3,28 @@
     <SharedCardGrid>
       <article v-for="g in store.gods" :key="g.id" class="gcard" :style="{ '--god': tone(g.color) }">
         <header class="gcard__head">
-          <!-- Click the symbol: a drawing, or an image of your own -->
-          <v-menu>
-            <template #activator="{ props: menu }">
-              <button v-bind="menu" type="button" class="bare gcard__symbol" :aria-label="$t('gods.symbol')" :title="$t('gods.symbol')"><GodsSymbol :god="g" :size="64" lit /></button>
-            </template>
-            <v-list density="compact">
-              <v-list-item prepend-icon="mdi-upload" :title="$t('gods.ownSymbol')" @click="upload(g)" />
-              <v-list-item prepend-icon="mdi-draw" :title="$t('gods.pickSymbol')" @click="drawing = g" />
-              <v-list-item v-if="g.image_url" prepend-icon="mdi-undo" :title="$t('gods.dropSymbol')" @click="store.change('gods', g.id, { image_url: null })" />
-            </v-list>
-          </v-menu>
+          <!-- The symbol and the name both open their page -->
+          <SharedEntityLink v-if="g.entity_id" :id="g.entity_id" :type="g.entity_type!" :name="g.name" class="gcard__symbol"><GodsSymbol :god="g" :size="64" lit /></SharedEntityLink>
+          <GodsSymbol v-else :god="g" :size="64" lit />
           <div class="flex-grow-1 min-w-0">
-            <input :value="g.name" class="bare gcard__name" maxlength="80" :aria-label="$t('gods.name')" @change="rename(g, $event.target as HTMLInputElement)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
-            <SharedEntityLink v-if="g.entity_id" :id="g.entity_id" :type="g.entity_type!" :name="$t('gods.entry')" class="gcard__entry" />
+            <h3 class="gcard__name"><SharedEntityLink v-if="g.entity_id" :id="g.entity_id" :type="g.entity_type!" :name="g.name" /><template v-else>{{ g.name }}</template></h3>
+            <div v-if="g.domain" class="gcard__domain">{{ g.domain }}</div>
           </div>
           <v-menu :close-on-content-click="false">
             <template #activator="{ props: menu }"><v-btn v-bind="menu" icon="mdi-tune" size="small" variant="text" :aria-label="$t('common.edit')" /></template>
             <v-card width="300" class="pa-3" border elevation="8">
+              <v-text-field :model-value="g.name" :label="$t('gods.name')" variant="outlined" density="compact" hide-details maxlength="80" class="mb-3" @change="rename(g, $event.target as HTMLInputElement)" />
+              <v-text-field :model-value="g.domain" :label="$t('gods.domain')" :placeholder="$t('gods.domainHint')" variant="outlined" density="compact" hide-details maxlength="80" class="mb-3" @change="store.change('gods', g.id, { domain: ($event.target as HTMLInputElement).value.trim() })" />
               <div class="d-flex flex-wrap ga-2 mb-3">
                 <button v-for="c in BOX_COLORS" :key="c" type="button" class="bare dot" :class="{ 'dot--on': g.color === c }" :style="{ background: tone(c) }" :aria-label="c" @click="store.change('gods', g.id, { color: c })" />
                 <label class="dot dot--any"><v-icon size="16">mdi-eyedropper</v-icon><input type="color" :value="g.color" :aria-label="$t('customize.color')" @change="store.change('gods', g.id, { color: ($event.target as HTMLInputElement).value })" /></label>
               </div>
               <v-autocomplete :model-value="g.entity_id" :items="story.entities" item-title="name" item-value="id" :label="$t('gods.entry')" variant="outlined" density="compact" hide-details clearable @update:model-value="store.change('gods', g.id, { entity_id: $event ?? null })" />
+              <v-list density="compact" class="mt-1" bg-color="transparent">
+                <v-list-item prepend-icon="mdi-upload" :title="$t('gods.ownSymbol')" @click="upload(g)" />
+                <v-list-item prepend-icon="mdi-draw" :title="$t('gods.pickSymbol')" @click="drawing = g" />
+                <v-list-item v-if="g.image_url" prepend-icon="mdi-undo" :title="$t('gods.dropSymbol')" @click="store.change('gods', g.id, { image_url: null })" />
+              </v-list>
               <v-btn size="small" variant="text" color="error" prepend-icon="mdi-delete-outline" class="mt-2" @click="removing = g">{{ $t('gods.remove', { name: g.name }) }}</v-btn>
             </v-card>
           </v-menu>
@@ -35,7 +34,7 @@
           <span v-for="c in followers(g)" :key="c.id" class="pill" :style="{ '--pc': c.color }"><i />{{ c.first }}</span>
         </div>
         <div v-for="n in [3, 2, 1]" v-show="held(g, n).length" :key="n" class="gcard__holds">
-          <span class="gcard__pips" :title="$t(`gods.strength.${n}`)"><i v-for="p in 3" :key="p" :class="{ on: p <= n }" /></span>
+          <span class="gcard__level"><GodsPips :n="n" :color="g.color" :size="9" />{{ $t(`gods.strength.${n}`) }}<v-tooltip activator="parent" location="top" max-width="260">{{ $t(`gods.strengthHint.${n}`, { name: g.name }) }}</v-tooltip></span>
           <span class="d-flex flex-wrap ga-2"><span v-for="h in held(g, n)" :key="h.entity_id" class="held" :class="{ 'held--secret': h.secret }"><SharedEntityIcon :type="h.type" size="14" /><SharedEntityLink :id="h.entity_id" :type="h.type" :name="h.name" /></span></span>
         </div>
         <p v-if="!store.holds.some(h => h.god_id === g.id)" class="gcard__none">{{ $t('gods.noHolds') }}</p>
@@ -120,26 +119,26 @@ async function picked() {
   gap: 12px;
 }
 .gcard__symbol {
+  display: inline-grid;
   border-radius: 50%;
-  cursor: pointer;
 }
 .gcard__symbol:hover {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--god) 35%, transparent);
 }
 .gcard__name {
-  width: 100%;
-  padding: 2px 6px;
-  margin-left: -6px;
+  margin: 0;
   font-size: 20px;
   font-weight: 700;
-  border-radius: 6px;
+  line-height: 1.25;
 }
-.gcard__name:hover,
-.gcard__name:focus {
-  background: rgba(var(--v-theme-on-surface), 0.06);
+.gcard__name :deep(.entity-link:not(:hover, :focus-visible)) {
+  text-decoration: none;
 }
-.gcard__entry {
-  font-size: 13px;
+.gcard__domain {
+  margin-top: 2px;
+  font-size: 14.5px;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--god) 65%, rgb(var(--v-theme-on-surface)));
 }
 .gcard__row,
 .gcard__holds {
@@ -153,19 +152,14 @@ async function picked() {
   align-items: baseline;
   gap: 10px;
 }
-.gcard__pips {
+.gcard__level {
   display: inline-flex;
   flex-shrink: 0;
-  gap: 3px;
-}
-.gcard__pips i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1.5px solid var(--god);
-}
-.gcard__pips .on {
-  background: var(--god);
+  align-items: center;
+  gap: 6px;
+  width: 92px;
+  font-size: 13px;
+  cursor: default;
 }
 .gcard__none {
   margin-top: 10px;

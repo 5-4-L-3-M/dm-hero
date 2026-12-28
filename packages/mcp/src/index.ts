@@ -1424,11 +1424,12 @@ server.registerTool('save_improv_note', {
 }, async ({ campaignId, noteId, remove, sessionId, entityId, ...f }) => saveWorldRow('harvest', noteId, remove, { campaignId, ...f, session_id: sessionId, entity_id: entityId }))
 
 server.registerTool('save_god', {
-  description: 'Add a god (name) or change one (godId): color (#rrggbb), icon (a game-icons.net name such as "big-wave"), entityId of the entry about them. Their own symbol image is added by the DM in the app. get_world lists gods, champion paths, goals, holds, veils and songs.',
+  description: 'Add a god (name) or change one (godId): domain (what they are the god of, a few words, shown under the name), color (#rrggbb), icon (a game-icons.net name such as "big-wave"), entityId of the entry about them. Their own symbol image is added by the DM in the app. get_world lists gods, champion paths, goals, holds, veils and songs.',
   inputSchema: {
     campaignId: z.number().int().positive(),
     godId: z.number().int().positive().optional(),
     name: z.string().optional(),
+    domain: z.string().max(80).optional(),
     color: z.string().optional(),
     icon: z.string().optional(),
     entityId: z.number().int().positive().nullable().optional(),

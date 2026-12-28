@@ -4213,6 +4213,16 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 113: photos without pin or paper')
     },
   },
+  {
+    version: 114,
+    name: 'god_domain',
+    up: (db) => {
+      // What a god is the god of, in a few words under the name
+      const there = db.prepare('PRAGMA table_info(gods)').all() as { name: string }[]
+      if (!there.some(t => t.name === 'domain')) db.exec("ALTER TABLE gods ADD COLUMN domain TEXT NOT NULL DEFAULT ''")
+      console.log('✅ Migration 114: what a god is the god of')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

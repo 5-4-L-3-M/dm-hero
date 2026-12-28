@@ -5164,7 +5164,6 @@
     "add": "Gottheit",
     "name": "Name",
     "empty": "Füge die erste Gottheit hinzu: Name, Farbe und Symbol.",
-    "symbol": "Symbol ändern",
     "ownSymbol": "Eigenes hochladen",
     "pickSymbol": "Zeichnung wählen",
     "dropSymbol": "Zurück zur Zeichnung",
@@ -5173,8 +5172,8 @@
     "removeAsk": "Ihr Einfluss geht mit. Champions behalten ihre Schritte.",
     "follows": "Champions",
     "holds": "Hat Einfluss auf",
-    "noHolds": "Noch niemanden. Öffne einen Ort oder eine Person und klicke ein Symbol.",
-    "hold": "Götter hier",
+    "noHolds": "Noch kein Einfluss. Öffne einen Ort oder eine Person und klicke „Gott mit Einfluss“.",
+    "hold": "Götter mit Einfluss hier",
     "strength": {
       "0": "Kein Einfluss",
       "1": "Ein Hauch",
@@ -5196,7 +5195,18 @@
     "mapAll": "Alle, stärkste zuerst",
     "mapOff": "Aus",
     "sway": "Wer das Sagen hat",
-    "failed": "Das Bild ging nicht. Nimm PNG, WebP, JPG oder GIF."
+    "failed": "Das Bild ging nicht. Nimm PNG, WebP, JPG oder GIF.",
+    "domain": "Gottheit für",
+    "domainHint": "Meer, Stürme und Ertrinken",
+    "strengthHint": {
+      "1": "{name}: ein wenig Einfluss",
+      "2": "{name}: viel Einfluss",
+      "3": "{name}: gehört ganz dazu"
+    },
+    "addHold": "Gott mit Einfluss",
+    "addHoldHint": "Hat ein Gott Macht über diese Person, diesen Ort oder dieses Ding? Markiere, welcher und wie stark.",
+    "addHoldAsk": "Welcher Gott, und wie stark?",
+    "letGo": "Kein Einfluss"
   },
   "songs": {
     "add": "Lied",

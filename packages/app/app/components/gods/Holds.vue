@@ -1,29 +1,51 @@
 <template>
-  <div v-if="store.gods.length" class="holds" :class="{ 'holds--mini': mini }">
-    <!-- On a card: only who has a hold. On a page: every god, quiet until clicked -->
-    <template v-for="g in shown" :key="g.id">
-      <span v-if="mini" class="hold" :class="{ 'hold--secret': of(g)!.secret }" :style="{ '--god': tone(g.color) }">
+  <div v-if="store.gods.length" class="holds">
+    <template v-if="mini">
+      <span v-for="g in shown" :key="g.id" class="hold" :class="{ 'hold--secret': of(g)!.secret }" :style="{ '--god': tone(g.color) }">
         <GodsSymbol :god="g" :size="20" lit />
-        <v-tooltip activator="parent" location="top">{{ label(g) }}</v-tooltip>
+        <v-tooltip activator="parent" location="top" max-width="260">{{ hint(g) }}</v-tooltip>
       </span>
-      <v-menu v-else :close-on-content-click="false" location="bottom">
+    </template>
+    <template v-else>
+      <span v-if="shown.length" class="holds__label">{{ $t('gods.hold') }}</span>
+      <!-- Who has a hold, by name; the rest are behind the button -->
+      <v-menu v-for="g in shown" :key="g.id" :close-on-content-click="false" location="bottom">
         <template #activator="{ props: menu }">
-          <button v-bind="menu" type="button" class="bare hold" :class="{ 'hold--on': of(g), 'hold--secret': of(g)?.secret }" :style="{ '--god': tone(g.color) }" :aria-label="label(g)">
-            <GodsSymbol :god="g" :size="34" :lit="!!of(g)" />
-            <span v-if="of(g)" class="pips"><i v-for="n in 3" :key="n" :class="{ on: n <= of(g)!.strength }" /></span>
-            <v-tooltip activator="parent" location="top">{{ label(g) }}</v-tooltip>
+          <button v-bind="menu" type="button" class="bare held" :class="{ 'held--secret': of(g)!.secret }" :style="{ '--god': tone(g.color) }">
+            <GodsSymbol :god="g" :size="26" lit />{{ g.name }}<GodsPips :n="of(g)!.strength" :color="g.color" />
+            <v-tooltip activator="parent" location="top" max-width="260">{{ hint(g) }}</v-tooltip>
           </button>
         </template>
-        <v-card class="pa-2 pop" border elevation="8" :style="{ '--god': tone(g.color) }">
+        <v-card class="pa-2" border elevation="8" :style="{ '--god': tone(g.color) }">
           <strong class="px-1">{{ g.name }}</strong>
           <div class="d-flex ga-1 mt-1">
-            <button v-for="n in 3" :key="n" type="button" class="bare level" :class="{ 'level--on': of(g)?.strength === n }" @click="set(g, n)">
-              <span class="pips"><i v-for="p in 3" :key="p" :class="{ on: p <= n }" /></span>{{ $t(`gods.strength.${n}`) }}
+            <button v-for="n in 3" :key="n" type="button" class="bare level" :class="{ 'level--on': of(g)!.strength === n }" @click="store.setHold(g.id, entityId, { strength: n })">
+              <GodsPips :n="n" :color="g.color" :size="9" />{{ $t(`gods.strength.${n}`) }}
+              <v-tooltip activator="parent" location="bottom" max-width="260">{{ $t(`gods.strengthHint.${n}`, { name: g.name }) }}</v-tooltip>
             </button>
           </div>
-          <button v-if="of(g)" type="button" class="bare secret" :aria-pressed="of(g)!.secret" @click="store.setHold(g.id, entityId, { strength: of(g)!.strength, secret: !of(g)!.secret })">
+          <button type="button" class="bare act" :aria-pressed="of(g)!.secret" @click="store.setHold(g.id, entityId, { strength: of(g)!.strength, secret: !of(g)!.secret })">
             <v-icon size="17">{{ of(g)!.secret ? 'mdi-eye-off' : 'mdi-eye' }}</v-icon>{{ of(g)!.secret ? $t('gods.secret') : $t('gods.open') }}
           </button>
+          <button type="button" class="bare act" @click="store.setHold(g.id, entityId, { strength: 0 })"><v-icon size="17">mdi-close</v-icon>{{ $t('gods.letGo') }}</button>
+        </v-card>
+      </v-menu>
+      <v-menu v-if="others.length" :close-on-content-click="false" location="bottom">
+        <template #activator="{ props: menu }">
+          <button v-bind="menu" type="button" class="bare holds__add">
+            <v-icon size="17">mdi-plus</v-icon>{{ $t('gods.addHold') }}
+            <v-tooltip activator="parent" location="top" max-width="260">{{ $t('gods.addHoldHint') }}</v-tooltip>
+          </button>
+        </template>
+        <v-card class="pa-3" border elevation="8" max-width="360">
+          <strong>{{ $t('gods.addHoldAsk') }}</strong>
+          <div v-for="g in others" :key="g.id" class="pick">
+            <GodsSymbol :god="g" :size="28" lit /><span class="pick__name">{{ g.name }}</span>
+            <button v-for="n in 3" :key="n" type="button" class="bare level level--small" :style="{ '--god': tone(g.color) }" :aria-label="`${g.name}: ${$t(`gods.strength.${n}`)}`" @click="store.setHold(g.id, entityId, { strength: n })">
+              <GodsPips :n="n" :color="g.color" />
+              <v-tooltip activator="parent" location="top" max-width="260">{{ $t(`gods.strength.${n}`) }}: {{ $t(`gods.strengthHint.${n}`, { name: g.name }) }}</v-tooltip>
+            </button>
+          </div>
         </v-card>
       </v-menu>
     </template>
@@ -55,13 +77,12 @@ const TORN = [0, 1, 2, 4]
 
 const holds = computed(() => store.holdsOn(props.entityId))
 const of = (g: God) => holds.value.find(h => h.god_id === g.id)
-const shown = computed(() => (props.mini ? store.gods.filter(of).sort((a, b) => of(b)!.strength - of(a)!.strength) : store.gods))
-const label = (g: God) => {
-  const h = of(g)
-  return [g.name, t(`gods.strength.${h?.strength ?? 0}`), h?.secret && t('gods.secret')].filter(Boolean).join(' · ')
+const shown = computed(() => store.gods.filter(of).sort((a, b) => of(b)!.strength - of(a)!.strength))
+const others = computed(() => store.gods.filter(g => !of(g)))
+const hint = (g: God) => {
+  const h = of(g)!
+  return [t(`gods.strengthHint.${h.strength}`, { name: g.name }), h.secret && t('gods.secret')].filter(Boolean).join(' · ')
 }
-/** The one that's on already: the god lets go */
-const set = (g: God, n: number) => store.setHold(g.id, props.entityId, { strength: of(g)?.strength === n ? 0 : n })
 
 const own = computed(() => store.veils.find(v => v.entity_id === props.entityId)?.thin ?? null)
 const thin = computed(() => veil(props.entityId))
@@ -81,38 +102,59 @@ const thin = computed(() => veil(props.entityId))
   padding: 2px;
   border-radius: 50%;
 }
-button.hold {
-  opacity: 0.45;
-  cursor: pointer;
-}
-button.hold:hover,
-button.hold:focus-visible,
-button.hold--on {
-  opacity: 1;
-}
 .hold--secret {
   outline: 2px dashed var(--god);
   outline-offset: 0;
 }
-.pips {
+.holds__label {
+  margin-right: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.held {
   display: inline-flex;
-  gap: 2px;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 11px 3px 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 18px;
+  border: 1.5px solid transparent;
+  background: color-mix(in srgb, var(--god) 22%, transparent);
+  cursor: pointer;
 }
-.hold .pips {
-  position: absolute;
-  bottom: -3px;
-  padding: 2px 4px;
-  border-radius: 6px;
-  background: rgb(var(--v-theme-surface));
+.held:hover {
+  background: color-mix(in srgb, var(--god) 38%, transparent);
 }
-.pips i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  border: 1px solid var(--god);
+.held--secret {
+  border: 1.5px dashed var(--god);
 }
-.pips .on {
-  background: var(--god);
+.holds__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px 5px 9px;
+  font-size: 13.5px;
+  border-radius: 18px;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.3);
+  opacity: 0.8;
+  cursor: pointer;
+}
+.holds__add:hover {
+  opacity: 1;
+  background: rgba(var(--v-theme-on-surface), 0.07);
+}
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.pick__name {
+  flex: 1;
+  min-width: 0;
+  margin: 0 8px 0 4px;
+  font-size: 14px;
 }
 .level {
   display: flex;
@@ -124,9 +166,8 @@ button.hold--on {
   border-radius: 8px;
   cursor: pointer;
 }
-.level .pips i {
-  width: 9px;
-  height: 9px;
+.level--small {
+  padding: 8px 7px;
 }
 .level:hover {
   background: color-mix(in srgb, var(--god) 18%, transparent);
@@ -134,7 +175,7 @@ button.hold--on {
 .level--on {
   background: color-mix(in srgb, var(--god) 32%, transparent);
 }
-.secret {
+.act {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -145,7 +186,7 @@ button.hold--on {
   border-radius: 8px;
   cursor: pointer;
 }
-.secret:hover {
+.act:hover {
   background: rgba(var(--v-theme-on-surface), 0.07);
 }
 .veil {
