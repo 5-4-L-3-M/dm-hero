@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
-import { cellsOf, faceOf, parseHeader, parseRows, rollButtons, rollDice, rowFor, tableDice, type RollTable } from '../../types/rollTable'
+import { cellsOf, faceOf, parseHeader, parseRows, rollButtons, rollDice, rowFor, tableDice, typedRoll, type RollTable } from '../../types/rollTable'
 
 let db: Database.Database
 vi.mock('../../server/utils/db', async (importOriginal) => {
@@ -67,6 +67,19 @@ describe('roll tables', () => {
     expect((await call<RollTable>('PATCH', String(t.id), { columns: [] })).columns).toEqual([])
     await call('DELETE', String(t.id))
     expect(await call<RollTable[]>('GET', '', undefined, { campaignId, entityId: docks })).toEqual([])
+  })
+})
+
+describe('a roll typed in from real dice', () => {
+  it('reads numbers, and nothing else', () => {
+    expect(typedRoll(' 14 ', 'd20')).toBe(14)
+    expect(typedRoll('', 'd20')).toBeNull()
+    expect(typedRoll('1x', 'd20')).toBeNull()
+  })
+  it('takes 00 as 100 on a d100 only', () => {
+    expect(typedRoll('00', 'd100')).toBe(100)
+    expect(typedRoll('07', 'd100')).toBe(7)
+    expect(typedRoll('0', 'd6')).toBe(0)
   })
 })
 

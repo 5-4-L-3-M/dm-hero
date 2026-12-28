@@ -4197,10 +4197,8 @@
         "title": "Würfeltabellen",
         "pick": "Beliebige Tabelle würfeln…",
         "hint": "Tabellen, die der nächsten Sitzung zugeordnet sind, erscheinen hier.",
-        "clickDie": "Klick auf einen Würfel, um zu würfeln.",
-        "whom": "Für wen?",
-        "others": "Jemand anderes wählen",
-        "again": "Noch einmal würfeln"
+        "back": "Alle Tabellen",
+        "side": "Im Seitentab öffnen"
       },
       "reference": {
         "title": "SL-Schirm"
@@ -4336,12 +4334,12 @@
     "result": "Ergebnis",
     "columnsHint": "Teile eine Zeile mit {'|'} in Spalten – z. B. „Runde 1 {'|'} KON-Rettungswurf SG 10“. Benenne die Spalten hier.",
     "columnsPlaceholder": "Runde {'|'} Rettungswurf",
-    "rollDie": "{dice} würfeln",
     "star": "Als wichtig markieren",
     "unstar": "Nicht mehr wichtig",
-    "clear": "Ergebnis löschen",
-    "open": "Zeilen zeigen",
-    "close": "Zeilen verbergen"
+    "open": "Tabelle öffnen",
+    "close": "Tabelle schließen",
+    "yourRoll": "Dein Wurf",
+    "forMe": "Für mich würfeln"
   },
   "monsters": {
     "title": "Monster",
@@ -5617,8 +5615,8 @@
     },
     "rollTables": {
       "what": "Worauf du würfelst: Wetter, Beute, Namen, alles.",
-      "do1": "Klick auf eine Tabelle und würfle.",
-      "do2": "Das Ergebnis bleibt oben stehen, zum Vorlesen.",
+      "do1": "Klick auf eine Tabelle, dann öffnet sie sich ganz. Würfle mit echten Würfeln.",
+      "do2": "Tipp deinen Wurf ein oder klick auf die Zeile, dann leuchtet sie auf.",
       "do3": "Verknüpfe eine Tabelle mit Ort oder Quest, dann ist sie dort zur Hand."
     },
     "playerBoard": {
