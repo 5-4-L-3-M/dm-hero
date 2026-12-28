@@ -1,4 +1,5 @@
 import { getDb } from '../../../../utils/db'
+import { matchCopies } from '../../../../utils/sheet'
 
 export default defineEventHandler(async (event) => {
   const db = getDb()
@@ -43,6 +44,9 @@ export default defineEventHandler(async (event) => {
     .run(entityId, title, content || '', date, maxSortOrder.max_order + 1)
 
   const documentId = result.lastInsertRowid
+
+  // A champion's written sheet keeps the numbers of their profile
+  matchCopies(db, Number(entityId))
 
   // Return created document
   const document = db

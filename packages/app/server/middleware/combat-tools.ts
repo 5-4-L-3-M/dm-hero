@@ -109,12 +109,15 @@ async function demo(event: Parameters<Parameters<typeof defineEventHandler>[0]>[
   const copy = db.transaction(() => {
     const id = Number(db.prepare(`INSERT INTO encounters (campaign_id, session_id, name, status, round, current_turn_index, notepad, guided)
       VALUES (?, NULL, ?, 'initiative', 0, 0, ?, 1)`).run(enc.campaign_id, `${enc.name} (test run)`, enc.notepad ?? null).lastInsertRowid)
-    const parts = db.prepare('SELECT * FROM encounter_participants WHERE encounter_id = ? ORDER BY sort_order').all(encounterId) as Array<Record<string, unknown>>
+    const parts = db.prepare(`SELECT p.*, CASE WHEN t.name = 'Player' THEN CAST(json_extract(e.metadata, '$.hp') AS INTEGER) END AS own_hp
+      FROM encounter_participants p LEFT JOIN entities e ON e.id = p.entity_id LEFT JOIN entity_types t ON t.id = e.type_id
+      WHERE p.encounter_id = ? ORDER BY p.sort_order`).all(encounterId) as Array<Record<string, unknown>>
     const cols = ['entity_id', 'monster_id', 'display_name', 'duplicate_index', 'initiative', 'current_hp', 'max_hp', 'temp_hp', 'sort_order', 'notes', 'kind', 'in_reserve', 'boss']
     const ins = db.prepare(`INSERT INTO encounter_participants (encounter_id, ${cols.join(', ')}) VALUES (?, ${cols.map(() => '?').join(', ')})`)
     for (const p of parts) {
-      // Everyone starts fresh: full HP, in the fight
-      const row: Record<string, unknown> = { ...p, current_hp: p.max_hp, temp_hp: 0 }
+      // Everyone starts fresh: full HP (a champion's of today), in the fight
+      const max = p.own_hp || p.max_hp
+      const row: Record<string, unknown> = { ...p, max_hp: max, current_hp: max, temp_hp: 0 }
       ins.run(id, ...cols.map(c => row[c] ?? null))
     }
     return id

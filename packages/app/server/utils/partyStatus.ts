@@ -74,7 +74,7 @@ interface Fighter {
 }
 
 /** A test run is a rehearsal: it never touches the party's real HP */
-const isTestRun = (name: string) => name.endsWith('(test run)')
+export const isTestRun = (name: string) => name.endsWith('(test run)')
 
 /** The PCs standing in the campaign's running fight */
 function fightersOf(db: Database.Database, campaignId: number): Map<number, Fighter> {

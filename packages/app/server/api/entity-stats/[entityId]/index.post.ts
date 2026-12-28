@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
       values_json = excluded.values_json,
       updated_at = datetime('now')
   `).run(entityId, body.template_id, valuesJson)
-  if (before?.hasStats) settleSheet(db, entityId, before)
+  settleStats(db, entityId, before)
 
   const row = db
     .prepare<unknown[], EntityStatsDbRow>(
