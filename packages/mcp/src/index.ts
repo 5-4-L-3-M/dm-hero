@@ -1424,12 +1424,13 @@ server.registerTool('save_improv_note', {
 }, async ({ campaignId, noteId, remove, sessionId, entityId, ...f }) => saveWorldRow('harvest', noteId, remove, { campaignId, ...f, session_id: sessionId, entity_id: entityId }))
 
 server.registerTool('save_god', {
-  description: 'Add a god (name) or change one (godId): domain (what they are the god of, a few words, shown under the name), color (#rrggbb), icon (a game-icons.net name such as "big-wave"), entityId of the entry about them. Their own symbol image is added by the DM in the app. get_world lists gods, champion paths, goals, holds, veils and songs.',
+  description: 'Add a god (name) or change one (godId): domain (what they are the god of, a few words, shown under the name), wants (what they are after, short), color (#rrggbb), icon (a game-icons.net name such as "big-wave"), entityId of the entry about them. Their own symbol image is added by the DM in the app. get_world lists gods, champion paths, goals, holds, veils and songs.',
   inputSchema: {
     campaignId: z.number().int().positive(),
     godId: z.number().int().positive().optional(),
     name: z.string().optional(),
     domain: z.string().max(80).optional(),
+    wants: z.string().max(4000).optional(),
     color: z.string().optional(),
     icon: z.string().optional(),
     entityId: z.number().int().positive().nullable().optional(),
@@ -1438,31 +1439,40 @@ server.registerTool('save_god', {
 }, async ({ campaignId, godId, remove, entityId, ...f }) => saveWorldRow('gods', godId, remove, { campaignId, ...f, entity_id: entityId }))
 
 server.registerTool('save_champion_path', {
-  description: 'A champion\'s track with their god (playerId = the player character\'s entity id): godId, covered (the champion doesn\'t know who it is), steps (id + name + loud: 0 silence, 1 a sign, 2 a dream, 3 a voice; replaces the list, so send each step\'s id back or its clues lose it; the last step is being a champion again), at (how many steps are done; they\'re working on the next one). The DM names the steps and decides when someone moves: suggest a move, and only save it once they say yes.',
+  description: 'A champion\'s track with their god (playerId = the player character\'s entity id): godId, covered (the champion doesn\'t know who it is), steps (id + name + loud: 0 silence, 1 a sign, 2 a dream, 3 a voice; replaces the list, so send each step\'s id back or its clues lose it; the last step is being a champion again; why = what the step is for, ends = the ways it could be resolved, both markdown and kept when left out), at (how many steps are done; they\'re working on the next one). The DM names the steps and decides when someone moves: suggest a move, and only save it once they say yes.',
   inputSchema: {
     playerId: z.number().int().positive(),
     godId: z.number().int().positive().nullable().optional(),
     covered: z.boolean().optional(),
-    steps: z.array(z.object({ id: z.number().int().positive().optional(), name: z.string(), loud: z.number().int().min(0).max(3) })).max(12).optional(),
+    steps: z.array(z.object({ id: z.number().int().positive().optional(), name: z.string(), loud: z.number().int().min(0).max(3), why: z.string().optional(), ends: z.string().optional() })).max(12).optional(),
     at: z.number().int().min(0).optional(),
   },
 }, async ({ playerId, godId, ...f }) => asText((await callApi('/api/world/paths', { method: 'PUT', body: JSON.stringify(given({ ...f, player_id: playerId, god_id: godId })) })).body))
 
 server.registerTool('save_champion_goal', {
-  description: 'Something a champion is after (playerId + title), or change one (goalId): done, ways = four to six ways to get there, of different kinds (kind person / place / record / sign / dream / roll; text; state open / hinted / used / closed; entity_id of the person or place, so it shows when the party is near; step = the id of the step on their track it helps with, null = any time; replaces the list, so send all of them).',
+  description: 'Something a champion is after (playerId + title), or change one (goalId): why (why it matters and how it ties to their god, markdown), ends (the ways it could end, markdown), done, ways = the clues: four to six ways to get there, of different kinds (kind person / place / record / sign / dream / roll; text; state open / hinted / used / closed; entity_id of the person or place, so it shows when the party is near; step = the id of the step on their track it helps with, null = any time; why it matters, tells = what it gives away, notes, all markdown; place_id = where it can be found; links = entity ids and beats = scene ids it has to do with; replaces the list, so send all of them with their id; what a clue leaves out stays as it was).',
   inputSchema: {
     campaignId: z.number().int().positive(),
     goalId: z.number().int().positive().optional(),
     playerId: z.number().int().positive().optional(),
     title: z.string().optional(),
     done: z.boolean().optional(),
+    why: z.string().optional(),
+    ends: z.string().optional(),
     ways: z.array(z.object({
+      id: z.number().int().positive().optional(),
       kind: z.enum(['person', 'place', 'record', 'sign', 'dream', 'roll']),
       text: z.string(),
       state: z.enum(['open', 'hinted', 'used', 'closed']).optional(),
       entity_id: z.number().int().positive().nullable().optional(),
       step: z.number().int().positive().nullable().optional(),
-    })).max(12).optional(),
+      why: z.string().optional(),
+      tells: z.string().optional(),
+      notes: z.string().optional(),
+      place_id: z.number().int().positive().nullable().optional(),
+      links: z.array(z.number().int().positive()).optional(),
+      beats: z.array(z.number().int().positive()).optional(),
+    })).max(40).optional(),
     remove: z.boolean().optional(),
   },
 }, async ({ campaignId, goalId, playerId, remove, ...f }) => saveWorldRow('goals', goalId, remove, { campaignId, ...f, player_id: playerId }))

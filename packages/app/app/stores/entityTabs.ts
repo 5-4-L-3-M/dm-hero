@@ -34,7 +34,7 @@ export const REFERENCE_KEY = 'reference'
 export const PAGE_KEY = 'page'
 /** The tab for a spell, ability or condition: one, and the next click takes its place */
 export const RULE_KEY = 'rule'
-export interface PageTab { title: string, icon: string, color?: string }
+export interface PageTab { title: string, icon: string, color?: string, /** Whose page it is: another one may take its place */ own?: symbol }
 const WIDTH_KEY = 'dmhero.entityTabs.width'
 export const PANEL_MIN_WIDTH = 320
 export const PANEL_DEFAULT_WIDTH = 460

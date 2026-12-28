@@ -13,7 +13,7 @@
     @mousedown.middle.prevent
     @keydown.enter.stop.prevent="openEntity"
   >
-    <SharedEntityIcon v-if="pill" :id="id" :type="type" size="15" /><slot>{{ name }}</slot>
+    <template v-if="pill"><img v-if="picture" :src="`/uploads/${picture}`" alt="" loading="lazy" /><SharedEntityIcon v-else :id="id" :type="type" size="15" /></template><slot>{{ name }}</slot>
   </a>
   <span v-else :class="{ 'entity-link--pill': pill }"><slot>{{ name }}</slot></span>
 </template>
@@ -42,6 +42,8 @@ const open = useOpenEntry()
 const hover = useHoverCardStore()
 const tone = useThemeTone()
 
+const story = useStoryBoardStore()
+const picture = computed(() => (props.pill ? story.entityById(props.id)?.image_url : null))
 const previewType = computed(() => toPreviewType(props.type))
 
 function openEntity(event: Event) {

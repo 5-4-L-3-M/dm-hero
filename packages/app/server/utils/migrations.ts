@@ -4223,6 +4223,22 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 114: what a god is the god of')
     },
   },
+  {
+    version: 115,
+    name: 'why_it_matters',
+    up: (db) => {
+      // What a god is after; why a champion's goal matters and how it could end.
+      // Steps and clues keep theirs in the JSON they already live in.
+      const add = (table: string, column: string) => {
+        const there = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+        if (!there.some(t => t.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`)
+      }
+      add('gods', 'wants')
+      add('champion_goals', 'why')
+      add('champion_goals', 'ends')
+      console.log('✅ Migration 115: why it matters')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

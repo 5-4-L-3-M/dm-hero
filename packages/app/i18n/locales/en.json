@@ -5172,7 +5172,26 @@
       "hinted": "They saw something of it, but not the point",
       "used": "They have it",
       "closed": "It can no longer help"
-    }
+    },
+    "why": "Why it matters",
+    "goalWhyHint": "What is this really about, and how does it tie to {god}?",
+    "ends": "Ways to resolve it",
+    "goalEndsHint": "How could this end? List a few ways.",
+    "stepWhy": "What it’s for",
+    "stepWhyHint": "What changes for them on this step?",
+    "stepEndsHint": "How could they get past it? List a few ways.",
+    "clueWhyHint": "What does it have to do with the goal?",
+    "tells": "What it gives away",
+    "tellsHint": "What do they know once they have it?",
+    "found": "Where to find it",
+    "pickPlace": "Pick a place",
+    "linked": "Has to do with",
+    "linkThing": "Link something",
+    "linkScene": "Link a scene",
+    "notesHint": "Anything else: read-aloud text, rolls, what if they miss it.",
+    "clueOf": "Clue for {name}",
+    "backToClue": "Back to the clue",
+    "helpsWith": "The step it helps with"
   },
   "gods": {
     "add": "God",
@@ -5221,7 +5240,13 @@
     "addHoldHint": "Does a god have power over this person, place or thing? Mark which one, and how strongly.",
     "addHoldAsk": "Which god, and how strong?",
     "letGo": "No hold",
-    "championOf": "Champion of {name}"
+    "championOf": "Champion of {name}",
+    "wants": "What they want",
+    "wantsHint": "What is this god after?",
+    "holdsOn": "Has a hold on",
+    "dashed": "A dashed edge: only you know.",
+    "onStep": "Step {n} of {of}: {name}",
+    "toChampion": "Open {name}’s road"
   },
   "songs": {
     "add": "Song",
@@ -5684,5 +5709,9 @@
     "changePicture": "Change the picture",
     "storyAndPlace": "Story and place",
     "howBig": "How big, where, what for"
+  },
+  "things": {
+    "unlink": "Unlink {name}",
+    "write": "Write: {what}"
   }
 }

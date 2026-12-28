@@ -9,6 +9,10 @@
         <span class="goal__wants">{{ $t('champions.wants') }}</span>
         <input class="bare goal__title" :value="g.title" maxlength="200" :aria-label="$t('champions.goalHint')" @change="retitle(g, $event.target as HTMLInputElement)" @keydown.enter="blur" />
         <button type="button" class="bare round quiet" :aria-label="$t('champions.removeGoal')" @click="removing = g"><v-icon size="17">mdi-close</v-icon><v-tooltip activator="parent" location="top">{{ $t('champions.removeGoal') }}</v-tooltip></button>
+        <div v-if="!g.done && (!compact || g.why || g.ends)" class="goal__notes">
+          <SharedNote icon="mdi-star-four-points" :text="g.why" :title="$t('champions.why')" :hint="$t('champions.goalWhyHint', { god: god?.name ?? $t('champions.theGod') })" @save="change(g, { why: $event })" />
+          <SharedNote icon="mdi-directions-fork" :text="g.ends" :title="$t('champions.ends')" :hint="$t('champions.goalEndsHint')" @save="change(g, { ends: $event })" />
+        </div>
       </div>
       <input v-if="naming || !goals.length" ref="nameBox" class="bare goals__new" maxlength="200" :placeholder="$t('champions.goalHint')" @blur="addGoal($event.target as HTMLInputElement)" @keydown.enter="blur" @keydown.esc="naming = false" />
       <button v-else-if="!compact" type="button" class="bare plus" @click="naming = true"><v-icon size="16">mdi-plus</v-icon>{{ $t('champions.addGoal') }}</button>
@@ -48,8 +52,14 @@
               </v-list>
             </v-menu>
           </header>
+          <!-- Closed, it still says what it's for -->
+          <p v-if="!isOpen(s) && s.why" class="step__why">{{ plain(s.why) }}</p>
+          <div v-if="isOpen(s) && (!compact || s.why || s.ends)" class="step__notes">
+            <SharedNote icon="mdi-star-four-points" :text="s.why" :title="$t('champions.stepWhy')" :hint="$t('champions.stepWhyHint')" @save="edit(s.i, { why: $event })" />
+            <SharedNote icon="mdi-directions-fork" :text="s.ends" :title="$t('champions.ends')" :hint="$t('champions.stepEndsHint')" @save="edit(s.i, { ends: $event })" />
+          </div>
           <div v-if="isOpen(s)" class="clues">
-            <ChampionsClue v-for="c in visible(cluesAt(s.id))" :key="`${c.goal.id}-${c.i}`" v-bind="c" :steps="steps" :of="live.length > 1 ? c.goal.title : ''" @change="setClue(c, $event)" @remove="removeClue(c)" @dragstart="dragged = c" @dragend="dragged = over = null" />
+            <ChampionsClue v-for="c in visible(cluesAt(s.id))" :key="`${c.goal.id}-${c.way.id}`" v-bind="c" :steps="steps" :of="live.length > 1 ? c.goal.title : ''" @change="setClue(c, $event)" @remove="removeClue(c)" @dragstart="dragged = c" @dragend="dragged = over = null" />
             <ChampionsClueNew v-if="live.length" :goals="live" @add="addClue($event, s.id)" />
           </div>
         </div>
@@ -66,7 +76,7 @@
     <section v-if="steps.length ? !compact || cluesAt(null).length : live.length" class="any" :class="{ 'any--into': over === 0 }" @dragover="hover($event, 0)" @dragleave="over = null" @drop.prevent="drop(null)">
       <h3 v-if="steps.length"><v-icon size="20">mdi-all-inclusive</v-icon>{{ $t('champions.anyTime') }}<small v-if="!compact">{{ $t('champions.anyTimeHint') }}</small></h3>
       <div class="clues">
-        <ChampionsClue v-for="c in visible(cluesAt(null))" :key="`${c.goal.id}-${c.i}`" v-bind="c" :steps="steps" :of="live.length > 1 ? c.goal.title : ''" @change="setClue(c, $event)" @remove="removeClue(c)" @dragstart="dragged = c" @dragend="dragged = over = null" />
+        <ChampionsClue v-for="c in visible(cluesAt(null))" :key="`${c.goal.id}-${c.way.id}`" v-bind="c" :steps="steps" :of="live.length > 1 ? c.goal.title : ''" @change="setClue(c, $event)" @remove="removeClue(c)" @dragstart="dragged = c" @dragend="dragged = over = null" />
         <ChampionsClueNew v-if="live.length" :goals="live" @add="addClue($event, null)" />
       </div>
     </section>
@@ -98,6 +108,8 @@ const live = computed(() => goals.value.filter(g => !g.done))
 const nameOf = (i: number) => steps.value[i]?.name || t('champions.step', { n: i + 1 })
 const shownSteps = computed(() => steps.value.map((s, i) => ({ ...s, i })).filter(s => !props.compact || s.i === Math.min(at.value, steps.value.length - 1)))
 
+/** The first line, without its markup */
+const plain = (text: string) => text.split('\n').find(l => l.trim())!.replace(/^[#\-*\s]+|\*\*/g, '')
 const failed = () => snackbar.error(t('champions.saveFailed'))
 const save = (patch: Partial<ChampionPath>) => world.savePath(props.playerId, patch).catch(failed)
 const change = (g: Goal, patch: Partial<Goal>) => world.change('goals', g.id, patch).catch(failed)
@@ -138,7 +150,7 @@ const setClue = (c: Clue, patch: Partial<Way>) => change(c.goal, { ways: c.goal.
 const removeClue = (c: Clue) => change(c.goal, { ways: c.goal.ways.filter((_, n) => n !== c.i) })
 function addClue({ goal, kind, text }: { goal: number, kind: Way['kind'], text: string }, step: number | null) {
   const g = live.value.find(x => x.id === goal)
-  if (g) change(g, { ways: [...g.ways, { kind, text, state: 'open', entity_id: entityIn(text), step }] })
+  if (g) change(g, { ways: [...g.ways, { id: Math.max(0, ...g.ways.map(w => w.id)) + 1, kind, text, state: 'open', entity_id: entityIn(text), step }] })
 }
 /** The longest entry name the text holds: that's who or where it's about */
 function entityIn(text: string): number | null {
@@ -189,6 +201,32 @@ function retitle(g: Goal, box: HTMLInputElement) {
 }
 .goal > .round:first-child {
   color: rgb(var(--v-theme-primary));
+}
+.goal {
+  flex-wrap: wrap;
+}
+.goal__notes,
+.step__notes {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 12px 26px;
+  align-items: start;
+  padding: 4px 4px 10px 40px;
+}
+.step__notes {
+  padding: 10px 4px 4px 0;
+}
+.road--compact .goal__notes {
+  padding-left: 4px;
+}
+.step__why {
+  margin: 0 0 4px;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.8;
 }
 .goal__wants {
   opacity: 0.75;

@@ -30,12 +30,28 @@
           </v-menu>
         </header>
 
-        <div v-if="followers(g).length" class="gcard__row">
-          <span v-for="c in followers(g)" :key="c.id" class="pill" :style="{ '--pc': c.color }"><i />{{ c.first }}</span>
-        </div>
-        <div v-for="n in [3, 2, 1]" v-show="held(g, n).length" :key="n" class="gcard__holds">
-          <span class="gcard__level"><GodsPips :n="n" :color="g.color" :size="9" />{{ $t(`gods.strength.${n}`) }}<v-tooltip activator="parent" location="top" max-width="260">{{ $t(`gods.strengthHint.${n}`, { name: g.name }) }}</v-tooltip></span>
-          <span class="d-flex flex-wrap ga-2"><span v-for="h in held(g, n)" :key="h.entity_id" class="held" :class="{ 'held--secret': h.secret }"><SharedEntityIcon :type="h.type" size="14" /><SharedEntityLink :id="h.entity_id" :type="h.type" :name="h.name" /></span></span>
+        <SharedNote icon="mdi-star-four-points" :text="g.wants" :title="$t('gods.wants')" :hint="$t('gods.wantsHint')" class="mt-3" @save="store.change('gods', g.id, { wants: $event })" />
+
+        <!-- Their champion, and how far along -->
+        <NuxtLink v-for="c in followers(g)" :key="c.id" :to="`/champions?who=${c.id}`" class="gcard__champ">
+          <img v-if="c.image_url" :src="`/uploads/${c.image_url}`" alt="" />
+          <span><b>{{ c.first }}</b><small v-if="stepOf(c.id)">{{ stepOf(c.id) }}</small></span>
+          <v-icon size="18" class="ml-auto">mdi-chevron-right</v-icon>
+          <v-tooltip activator="parent" location="top">{{ $t('gods.toChampion', { name: c.first }) }}</v-tooltip>
+        </NuxtLink>
+
+        <div v-if="held(g).length" class="gcard__holds">
+          <span class="gcard__label">{{ $t('gods.holdsOn') }}<v-icon size="16">mdi-information-outline</v-icon>
+            <v-tooltip activator="parent" location="top" max-width="300">
+              <div v-for="n in 3" :key="n"><GodsPips :n="n" :color="g.color" :size="9" class="mr-2" /><b>{{ $t(`gods.strength.${n}`) }}</b> {{ $t(`gods.strengthHint.${n}`, { name: g.name }) }}</div>
+              <div class="mt-1">{{ $t('gods.dashed') }}</div>
+            </v-tooltip>
+          </span>
+          <SharedThing v-for="h in held(g).slice(0, 6)" :id="h.entity_id" :key="h.entity_id" :dots="h.strength" :color="g.color" :secret="h.secret" :hint="[$t(`gods.strengthHint.${h.strength}`, { name: g.name }), h.secret && $t('gods.secret')].filter(Boolean).join(' · ')" />
+          <v-menu v-if="held(g).length > 6" location="bottom start" :close-on-content-click="false">
+            <template #activator="{ props: menu }"><button v-bind="menu" type="button" class="bare gcard__more">{{ $t('bigWorld.books.more', { n: held(g).length - 6 }) }}</button></template>
+            <v-card class="d-flex flex-wrap ga-2 pa-3" max-width="420" max-height="60vh" border elevation="8"><SharedThing v-for="h in held(g).slice(6)" :id="h.entity_id" :key="h.entity_id" :dots="h.strength" :color="g.color" :secret="h.secret" /></v-card>
+          </v-menu>
         </div>
         <p v-if="!store.holds.some(h => h.god_id === g.id)" class="gcard__none">{{ $t('gods.noHolds') }}</p>
       </article>
@@ -66,10 +82,14 @@ const { t } = useI18n()
 const { champions } = useChampions()
 
 const followers = (g: God) => champions.value.filter(c => store.pathOf(c.id)?.god_id === g.id)
-const held = (g: God, strength: number) => store.holds.filter(h => h.god_id === g.id && h.strength === strength).flatMap((h) => {
-  const e = story.entities.find(x => x.id === h.entity_id)
-  return e ? [{ ...h, name: e.name, type: e.type }] : []
-})
+/** Strongest first */
+const held = (g: God) => store.holds.filter(h => h.god_id === g.id && story.entityById(h.entity_id)).sort((a, b) => b.strength - a.strength)
+function stepOf(id: number) {
+  const path = store.pathOf(id)
+  if (!path?.steps.length) return ''
+  if (path.at >= path.steps.length) return t('champions.reached')
+  return t('gods.onStep', { n: path.at + 1, of: path.steps.length, name: path.steps[path.at]!.name || '…' })
+}
 
 const name = ref('')
 async function add() {
@@ -140,61 +160,61 @@ async function picked() {
   line-height: 1.3;
   color: color-mix(in srgb, var(--god) 65%, rgb(var(--v-theme-on-surface)));
 }
-.gcard__row,
+.gcard__champ {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 6px 10px 6px 6px;
+  margin-top: 12px;
+  color: inherit;
+  text-decoration: none;
+  background: color-mix(in srgb, var(--god) 14%, transparent);
+  border-radius: 12px;
+}
+.gcard__champ:hover {
+  background: color-mix(in srgb, var(--god) 26%, transparent);
+}
+.gcard__champ img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 50%;
+}
+.gcard__champ small {
+  display: block;
+  font-size: 13px;
+  opacity: 0.8;
+}
 .gcard__holds {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 7px;
+  margin-top: 12px;
 }
-.gcard__holds {
-  flex-wrap: nowrap;
-  align-items: baseline;
-  gap: 10px;
+.gcard__more {
+  padding: 4px 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px dashed rgba(var(--v-theme-on-surface), 0.28);
+  border-radius: 11px;
 }
-.gcard__level {
+.gcard__label {
   display: inline-flex;
-  flex-shrink: 0;
+  flex: 1 0 100%;
   align-items: center;
   gap: 6px;
-  width: 92px;
-  font-size: 13px;
-  cursor: default;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.gcard__label .v-icon {
+  opacity: 0.6;
 }
 .gcard__none {
   margin-top: 10px;
   font-size: 13px;
   opacity: 0.6;
-}
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
-  font-size: 13px;
-  font-weight: 700;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--pc) 20%, transparent);
-}
-.pill i {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--pc);
-}
-.held {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 1px 9px;
-  font-size: 13.5px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  background: color-mix(in srgb, var(--god) 15%, transparent);
-}
-.held--secret {
-  border: 1.5px dashed var(--god);
-  background: none;
 }
 .add {
   display: flex;

@@ -35,6 +35,7 @@
     <!-- Entry tabs: entities opened with the eye button, kept open across pages -->
     <ClientOnly>
       <SharedEntityTabsPanel />
+      <ChampionsClueSide />
     </ClientOnly>
 
     <!-- Quick preview for clickable entry names inside dialogs -->

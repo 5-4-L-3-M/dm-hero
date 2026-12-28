@@ -105,6 +105,8 @@
           <SharedFormattedText v-if="entity.notes" :text="entity.notes" fold class="text-body-medium mt-3" />
         </template>
 
+        <ChampionsCluesHere v-if="entityId && type !== 'player'" :entity-id="entityId" />
+
         <!-- Images beyond the main one -->
         <SharedPreviewSection v-if="gallery.length > 1" id="images" :title="$t('preview.sections.images')" icon="mdi-image-multiple" :count="gallery.length">
           <div class="gallery">

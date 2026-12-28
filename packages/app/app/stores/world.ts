@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { ChampionPath, God, Goal, GodHold, Song } from '~~/types/champions'
+import type { ChampionPath, God, Goal, GodHold, Song, Way } from '~~/types/champions'
 import type { BigWorld, Board, BoardCard, Decision, HarvestItem, Mark, MarkTarget, Truth, WorldBook } from '~~/types/bigWorld'
 
 interface Rows { boards: Board, truths: Truth, decisions: Decision, harvest: HarvestItem, gods: God, goals: Goal, songs: Song }
@@ -22,6 +22,8 @@ export const useWorldStore = defineStore('world', {
     holds: [] as GodHold[],
     veils: [] as BigWorld['veils'],
     songs: [] as Song[],
+    /** The clue open in the side panel */
+    clue: null as { goal: number, way: number } | null,
   }),
 
   getters: {
@@ -97,6 +99,10 @@ export const useWorldStore = defineStore('world', {
       if (path) Object.assign(path, patch)
       const saved = await $fetch<ChampionPath>('/api/world/paths', { method: 'PUT', body: { ...patch, player_id: playerId } })
       this.paths = [...this.paths.filter(p => p.player_id !== playerId), saved]
+    },
+    saveClue(goalId: number, wayId: number, patch: Partial<Way>) {
+      const goal = this.goals.find(g => g.id === goalId)
+      return goal ? this.change('goals', goalId, { ways: goal.ways.map(w => (w.id === wayId ? { ...w, ...patch } : w)) }) : Promise.resolve()
     },
     /** 0 = the god lets go */
     async setHold(godId: number, entityId: number, patch: { strength: number, secret?: boolean }) {

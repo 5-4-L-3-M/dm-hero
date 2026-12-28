@@ -8,26 +8,30 @@ const props = defineProps<{ title: string, icon: string, color?: string }>()
 const open = defineModel<boolean>({ default: false })
 const tabs = useEntityTabsStore()
 const shown = ref(false)
+/** The page of the side panel that is ours; another one may take its place */
+const own = Symbol('page')
+const page = () => ({ title: props.title, icon: props.icon, color: props.color, own })
+const mine = () => tabs.page?.own === own
 
 watch(open, async (on) => {
   if (on) {
-    tabs.openPage({ title: props.title, icon: props.icon, color: props.color })
+    tabs.openPage(page())
     await nextTick()
-    shown.value = true
+    shown.value = mine()
   }
   else if (shown.value) {
     shown.value = false
-    tabs.closePage()
+    if (mine()) tabs.closePage()
   }
 }, { immediate: import.meta.client })
 watch(() => [props.title, props.icon, props.color], () => {
-  if (open.value) tabs.page = { title: props.title, icon: props.icon, color: props.color }
+  if (open.value && mine()) tabs.page = page()
 })
 // Its tab was closed, or something else took its place
-watch(() => tabs.page, (page) => {
-  if (!page) open.value = false
+watch(() => tabs.page, () => {
+  if (open.value && !mine()) open.value = false
 })
 onBeforeUnmount(() => {
-  if (open.value) tabs.closePage()
+  if (open.value && mine()) tabs.closePage()
 })
 </script>

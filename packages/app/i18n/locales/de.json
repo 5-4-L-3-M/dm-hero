@@ -5172,7 +5172,26 @@
       "hinted": "Sie haben etwas davon gesehen, aber nicht den Kern",
       "used": "Sie haben ihn",
       "closed": "Hilft nicht mehr"
-    }
+    },
+    "why": "Warum es wichtig ist",
+    "goalWhyHint": "Worum geht es wirklich, und was hat es mit {god} zu tun?",
+    "ends": "Wege zur Lösung",
+    "goalEndsHint": "Wie könnte es enden? Ein paar Wege.",
+    "stepWhy": "Wofür er da ist",
+    "stepWhyHint": "Was ändert sich auf dieser Stufe?",
+    "stepEndsHint": "Wie kommen sie weiter? Ein paar Wege.",
+    "clueWhyHint": "Was hat es mit dem Ziel zu tun?",
+    "tells": "Was er verrät",
+    "tellsHint": "Was wissen sie, wenn sie ihn haben?",
+    "found": "Wo er zu finden ist",
+    "pickPlace": "Ort wählen",
+    "linked": "Hat zu tun mit",
+    "linkThing": "Etwas verknüpfen",
+    "linkScene": "Szene verknüpfen",
+    "notesHint": "Alles andere: Vorlesetext, Würfe, was wenn sie ihn verpassen.",
+    "clueOf": "Hinweis für {name}",
+    "backToClue": "Zurück zum Hinweis",
+    "helpsWith": "Die Stufe, bei der er hilft"
   },
   "gods": {
     "add": "Gottheit",
@@ -5221,7 +5240,13 @@
     "addHoldHint": "Hat ein Gott Macht über diese Person, diesen Ort oder dieses Ding? Markiere, welcher und wie stark.",
     "addHoldAsk": "Welcher Gott, und wie stark?",
     "letGo": "Kein Einfluss",
-    "championOf": "Champion von {name}"
+    "championOf": "Champion von {name}",
+    "wants": "Was sie wollen",
+    "wantsHint": "Worauf ist diese Gottheit aus?",
+    "holdsOn": "Hat Einfluss auf",
+    "dashed": "Gestrichelter Rand: Das weißt nur du.",
+    "onStep": "Stufe {n} von {of}: {name}",
+    "toChampion": "Weg von {name} öffnen"
   },
   "songs": {
     "add": "Lied",
@@ -5684,5 +5709,9 @@
     "changePicture": "Bild ändern",
     "storyAndPlace": "Geschichte und Ort",
     "howBig": "Wie groß, wo, wofür"
+  },
+  "things": {
+    "unlink": "{name} lösen",
+    "write": "Schreiben: {what}"
   }
 }

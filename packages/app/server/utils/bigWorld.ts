@@ -9,7 +9,7 @@ import {
   cleanClues, cleanIds, cleanKnows, cleanNear,
   type BigWorld, type Board, type BoardCard, type Decision, type HarvestItem, type MarkRow, type MarkTarget, type Truth,
 } from '../../types/bigWorld'
-import { cleanLink, cleanWays } from '../../types/champions'
+import { cleanLink, cleanWays, keepUnsent } from '../../types/champions'
 
 type Body = Record<string, unknown>
 type Row = Record<string, unknown> & { id: number, campaign_id: number }
@@ -136,6 +136,7 @@ function fields(db: Database.Database, table: WorldTable, campaignId: number, b:
     case 'gods':
       set('name', v => str(v, 80))
       set('domain', v => str(v, 80))
+      set('wants', v => str(v, 4000))
       set('color', v => cleanHex(v) ?? '#d19a2a')
       set('icon', v => (/^[a-z0-9-]{1,60}$/.test(String(v)) ? v : 'sparkles'))
       if (b.image_url === null) out.image_url = null
@@ -146,7 +147,14 @@ function fields(db: Database.Database, table: WorldTable, campaignId: number, b:
       if (b.player_id !== undefined) out.player_id = requirePlayer(db, campaignId, b.player_id)
       set('title', v => str(v, 200))
       set('done', v => (v ? 1 : 0))
-      set('ways', v => JSON.stringify(cleanWays(v).map(w => ({ ...w, entity_id: entity(w.entity_id) }))))
+      set('why', v => str(v, 20000))
+      set('ends', v => str(v, 20000))
+      set('ways', v => JSON.stringify(cleanWays(v).map((w) => {
+        const place = entity(w.place_id)
+        const links = (w.links ?? []).filter(entity)
+        const beats = (w.beats ?? []).filter(b => db.prepare('SELECT 1 FROM story_beats WHERE id = ? AND campaign_id = ?').get(b, campaignId))
+        return { ...w, entity_id: entity(w.entity_id), place_id: place ?? undefined, links: links.length ? links : undefined, beats: beats.length ? beats : undefined }
+      })))
       set('sort_order', order)
       break
     case 'songs':
@@ -178,6 +186,10 @@ export function addWorldRow(db: Database.Database, table: WorldTable, body: Body
 
 export function changeWorldRow(db: Database.Database, table: WorldTable, id: unknown, body: Body) {
   const now = requireWorldRow(db, table, id)
+  if (table === 'champion_goals' && body.ways !== undefined) {
+    const { ways } = db.prepare('SELECT ways FROM champion_goals WHERE id = ?').get(now.id) as { ways: string }
+    body = { ...body, ways: keepUnsent(body.ways, cleanWays(parse(ways)), (a, b) => String(a.text ?? '').trim() === b.text && a.kind === b.kind) }
+  }
   const row = fields(db, table, now.campaign_id, body)
   const keys = Object.keys(row)
   if (keys.length) db.prepare(`UPDATE ${table} SET ${keys.map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...Object.values(row), now.id)
