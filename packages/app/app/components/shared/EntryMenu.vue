@@ -3,6 +3,7 @@
     <v-list v-if="entry" density="compact" border rounded="lg" elevation="8" bg-color="surface">
       <v-list-item prepend-icon="mdi-tab" :title="$t('entityTabs.openHere')" @click="tabs.open(entry.type, entry.id, entry.name)" />
       <v-list-item prepend-icon="mdi-tab-plus" :title="$t('entityTabs.openNew')" @click="tabs.open(entry.type, entry.id, entry.name, true)" />
+      <v-list-item v-if="entry.type === 'item'" prepend-icon="mdi-exclamation-thick" :title="$t(quests.of(entry.id) ? 'questItems.not' : 'questItems.make')" @click="quests.mark({ item: entry.id }, quests.of(entry.id) ? false : null)" />
       <v-list-item prepend-icon="mdi-pin" :title="$t('entityTabs.openPinned')" @click="pin" />
     </v-list>
   </v-menu>
@@ -15,6 +16,7 @@ import { entityTabKey, toPreviewType, type EntityTab } from '~/stores/entityTabs
 const tabs = useEntityTabsStore()
 const hover = useHoverCardStore()
 const story = useStoryBoardStore()
+const quests = useQuestItemsStore()
 const open = ref(false)
 const at = ref<[number, number]>([0, 0])
 const entry = ref<Pick<EntityTab, 'type' | 'id' | 'name'> | null>(null)

@@ -5713,5 +5713,50 @@
   "things": {
     "unlink": "{name} lösen",
     "write": "Schreiben: {what}"
+  },
+  "questItems": {
+    "one": "Questgegenstand",
+    "for": "Questgegenstand: {quest}",
+    "make": "Questgegenstand?",
+    "hint": "Markiert ihn mit einem goldenen ! in Läden, Taschen und Beute, damit er nicht verkauft oder vergessen wird.",
+    "change": "Andere Quest wählen oder Markierung entfernen",
+    "which": "Welche Quest?",
+    "noQuest": "Questgegenstand, noch ohne Quest",
+    "not": "Kein Questgegenstand",
+    "with": "Bei {names}",
+    "dropSure": "Questgegenstand. Ablegen?"
+  },
+  "loot": {
+    "title": "Beute",
+    "open": "{name} plündern",
+    "empty": "Noch nichts dabei. Füge hinzu, was die Gruppe findet.",
+    "pick": "Tippe an, was genommen wird, dann wer es nimmt",
+    "found": "Noch etwas gefunden",
+    "coins": "Münzen",
+    "split": "Münzen aufteilen",
+    "done": "{name} hat es jetzt",
+    "doneSplit": "Münzen aufgeteilt",
+    "undone": "Zurückgelegt",
+    "copies": "Davon gibt es hier mehrere, die anderen behalten ihre Sachen.",
+    "bag": "Was sie bei sich haben",
+    "nothing": "Erst etwas auswählen",
+    "everything": "alles",
+    "items": "{n} Ding | {n} Dinge",
+    "addBag": "Dinge, die sie bei sich haben"
+  },
+  "listBar": {
+    "view": "Ansicht",
+    "grid": "Bilder",
+    "list": "Liste",
+    "none": "Nichts passt.",
+    "sorts": {
+      "own": "Übliche Reihenfolge",
+      "az": "A bis Z",
+      "za": "Z bis A",
+      "new": "Neueste zuerst",
+      "kind": "Nach Art",
+      "cheap": "Günstigste zuerst",
+      "dear": "Teuerste zuerst"
+    }
   }
 }

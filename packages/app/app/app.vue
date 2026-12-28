@@ -78,8 +78,9 @@
       location="top"
     >
       {{ snackbarStore.message }}
-      <template v-if="snackbarStore.persistent" #actions>
-        <v-btn variant="text" @click="snackbarStore.hide()">
+      <template v-if="snackbarStore.persistent || snackbarStore.action" #actions>
+        <v-btn v-if="snackbarStore.action" variant="text" class="font-weight-bold" @click="snackbarAction">{{ snackbarStore.action.label }}</v-btn>
+        <v-btn v-else variant="text" @click="snackbarStore.hide()">
           {{ $t('common.close') }}
         </v-btn>
       </template>
@@ -151,6 +152,11 @@ const filteredSearchResults = computed(() =>
 // Stores
 const campaignStore = useCampaignStore()
 const snackbarStore = useSnackbarStore()
+function snackbarAction() {
+  const go = snackbarStore.action?.go
+  snackbarStore.hide()
+  go?.()
+}
 const notesStore = useNotesStore()
 const rulesStore = useRulesStore()
 const entityPeek = useEntityPeekStore()

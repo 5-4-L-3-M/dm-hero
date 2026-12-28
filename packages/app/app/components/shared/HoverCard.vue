@@ -4,9 +4,10 @@
     <div v-else-if="entity" class="hcard" :style="{ '--kind': tone(ENTITY_COLORS[hover.type!]) }">
       <img v-if="entity.image_url" :src="`/uploads/${entity.image_url}`" alt="" class="hcard__pic" />
       <div class="hcard__body">
-        <div class="hcard__name"><SharedEntityIcon :type="hover.type" :status="typeof meta.status === 'string' ? meta.status : null" size="16" />{{ entity.name }}</div>
+        <div class="hcard__name"><SharedEntityIcon :type="hover.type" :status="typeof meta.status === 'string' ? meta.status : null" size="16" />{{ entity.name }}<SharedQuestMark v-if="hover.type === 'item'" :item-id="hover.id" :size="18" /></div>
         <div v-if="facts.line" class="hcard__line">{{ facts.line }}</div>
         <div v-if="god" class="hcard__god"><i :style="{ background: tone(god.color) }" />{{ $t('gods.championOf', { name: god.name }) }}</div>
+        <div v-if="questItem?.quest_name" class="hcard__god"><i :style="{ background: tone(QUEST_ITEM_COLOR) }" />{{ $t('questItems.for', { quest: questItem.quest_name }) }}</div>
         <div v-if="short" class="hcard__short">{{ short }}</div>
         <SharedFacts :facts="facts.marks" still />
         <SharedFacts :facts="facts.facts" still class="hcard__quiet" />
@@ -16,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { ENTITY_COLORS } from '~/utils/entityColors'
+import { ENTITY_COLORS, QUEST_ITEM_COLOR } from '~/utils/entityColors'
 import { cardText } from '~/utils/formattedText'
 import { npcStatusLook } from '~/utils/npc-icons'
 import { ruleLook } from '~/utils/rules'
@@ -46,6 +47,9 @@ watch(() => [hover.type, hover.id, hover.open] as const, async ([type, id, open]
 
 /** A champion's god, in the color of the ring around their face */
 const god = computed(() => (hover.type === 'player' && hover.id ? world.godOf(world.pathOf(hover.id)?.god_id ?? null) : null))
+
+const questItems = useQuestItemsStore()
+const questItem = computed(() => (hover.type === 'item' ? questItems.of(hover.id) : null))
 
 const meta = computed(() => entity.value?.metadata ?? {})
 const facts = computed(() => {

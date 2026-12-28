@@ -19,6 +19,7 @@ export function useLiveRefresh() {
       useTonightStore().campaignId === id ? useTonightStore().load(id) : Promise.resolve(),
       useWorldStore().campaignId === id ? useWorldStore().load(id, true) : Promise.resolve(),
       usePlayerBoardStore().campaignId === id ? usePlayerBoardStore().load(id, true) : Promise.resolve(),
+      useQuestItemsStore().campaignId === id ? useQuestItemsStore().load(id, true) : Promise.resolve(),
       rep.load(id, true),
       usePinboardStore().fetchPins(id),
       useNotesStore().fetchNotes(id),

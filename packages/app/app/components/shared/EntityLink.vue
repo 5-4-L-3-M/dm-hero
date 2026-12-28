@@ -13,7 +13,7 @@
     @mousedown.middle.prevent
     @keydown.enter.stop.prevent="openEntity"
   >
-    <template v-if="pill"><img v-if="picture" :src="`/uploads/${picture}`" alt="" loading="lazy" /><SharedEntityIcon v-else :id="id" :type="type" size="15" /></template><slot>{{ name }}</slot>
+    <template v-if="pill"><img v-if="picture" :src="`/uploads/${picture}`" alt="" loading="lazy" /><SharedEntityIcon v-else :id="id" :type="type" size="15" /></template><slot>{{ name }}</slot><SharedQuestMark v-if="pill && previewType === 'item'" :item-id="id" :size="17" />
   </a>
   <span v-else :class="{ 'entity-link--pill': pill }"><slot>{{ name }}</slot></span>
 </template>

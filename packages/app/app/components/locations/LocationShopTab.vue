@@ -56,12 +56,14 @@
           :on="offer?.relation_id === o.relation_id"
           @pick="pickOffer(o, $event)"
         >
+          <SharedQuestMark :item-id="o.item_id" />
           <span v-if="o.quantity > 1 || o.equipped" class="mark"><v-icon v-if="o.equipped" size="14" :aria-label="$t('shop.buyFrom.equipped')">mdi-shield-sword</v-icon><template v-if="o.quantity > 1">×{{ o.quantity }}</template></span>
         </ShopCard>
       </div>
     </template>
 
     <template v-else>
+      <SharedListBar v-if="mode !== 'edit'" :list="wares" />
       <section v-for="part in parts" :key="part.key" :class="{ shop__under: part.secret }">
         <div v-if="part.title" class="shop__line"><v-icon size="18">{{ part.icon }}</v-icon>{{ part.title }}</div>
         <div v-if="part.secret && !part.items.length" class="shop__none">{{ $t('shop.blackMarket.empty') }}</div>
@@ -83,7 +85,8 @@
               :editing="mode === 'edit'"
               @pick="pick(row, $event)"
             >
-              <template v-if="row.requirement || row.req_subject_id || RARE[row.category ?? 'gear']" #default>
+              <template v-if="row.requirement || row.req_subject_id || RARE[row.category ?? 'gear'] || quests.of(row.item_id)" #default>
+                <SharedQuestMark :item-id="row.item_id" />
                 <span v-if="row.requirement || row.req_subject_id" class="mark" :class="row.req_met === null ? '' : row.req_met ? 'text-success' : 'text-error'"><v-icon size="15">{{ row.req_met ? 'mdi-lock-open-variant' : 'mdi-lock' }}</v-icon></span>
                 <span v-if="RARE[row.category ?? 'gear']" class="mark mark--rare" :style="{ color: tone(RARE[row.category!]!) }"><v-icon size="15">mdi-creation</v-icon></span>
               </template>
@@ -135,6 +138,7 @@ const campaignStore = useCampaignStore()
 const snackbarStore = useSnackbarStore()
 const partyStore = usePartyStore()
 const hover = useHoverCardStore()
+const quests = useQuestItemsStore()
 const openEntry = useOpenEntry()
 const tone = useThemeTone()
 const { version } = useLiveRefresh()
@@ -206,15 +210,30 @@ const tools = computed(() => [
   { key: 'buy', icon: 'mdi-hand-coin', on: mode.value === 'buy', count: 0, short: t('shop.buyFrom.button'), label: t('shop.buyFrom.button'), go: () => toggle('buy') },
   { key: 'edit', icon: 'mdi-pencil', on: mode.value === 'edit', count: 0, short: t('shop.deal.editMode'), label: t('shop.deal.editHint'), go: () => toggle('edit') },
 ])
+const wares = useGrowingList({
+  key: 'shop',
+  own: true,
+  long: 13,
+  items: () => items.value,
+  name: i => i.name,
+  words: i => i.description ?? '',
+  kinds: i => (i.is_service
+    ? [{ key: 'service', label: t('shop.service.title'), icon: 'mdi-hand-heart', color: '#4f8fe0' }]
+    : [{ key: i.category ?? 'gear', label: t(`shop.categories.${i.category ?? 'gear'}`), icon: i.category && i.category !== 'gear' ? 'mdi-creation' : 'mdi-package-variant-closed', color: RARE[i.category ?? ''] ?? '#8a94a0' }]),
+  orders: { cheap: (a, b) => (a.price_cp ?? Infinity) - (b.price_cp ?? Infinity) || 0, dear: (a, b) => (b.price_cp ?? -1) - (a.price_cp ?? -1) },
+})
 const parts = computed(() => {
-  const open = items.value.filter(i => !i.secret)
-  const under = items.value.filter(i => i.secret)
+  // While it's being rearranged, everything is there in its own order
+  const list = mode.value === 'edit' ? items.value : wares.shown
+  const rows = mode.value !== 'edit' && wares.long && wares.view === 'list'
+  const open = list.filter(i => !i.secret)
+  const under = list.filter(i => i.secret)
   const goods = open.filter(i => !i.is_service)
   const services = open.filter(i => i.is_service)
   return [
-    { key: 'goods', items: goods, rows: false, secret: false, title: '', icon: '' },
+    { key: 'goods', items: goods, rows, secret: false, title: '', icon: '' },
     { key: 'services', items: services, rows: true, secret: false, title: goods.length ? t('shop.service.title') : '', icon: 'mdi-hand-heart' },
-    { key: 'secret', items: under, rows: false, secret: true, title: t('shop.blackMarket.title'), icon: 'mdi-incognito' },
+    { key: 'secret', items: under, rows, secret: true, title: t('shop.blackMarket.title'), icon: 'mdi-incognito' },
   ].filter(p => (p.secret ? showSecret.value : p.items.length || mode.value === 'edit'))
 })
 
@@ -401,6 +420,7 @@ async function confirmBuy({ each, count, keep }: { each: number, count: number, 
 watch(() => props.locationId, () => {
   items.value = []
   mode.value = 'sell'
+  wares.clear()
   showSecret.value = dealOpen.value = false
   load()
 }, { immediate: true })

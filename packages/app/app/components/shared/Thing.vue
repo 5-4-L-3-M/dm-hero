@@ -4,6 +4,7 @@
     <SharedEntityLink :id="id" :type="kind" :name="name" class="thing__open">
       <img v-if="picture" :src="`/uploads/${picture}`" alt="" loading="lazy" /><i v-else><SharedEntityIcon :id="id" :type="kind" size="17" /></i>
       <span class="thing__name">{{ name }}</span>
+      <SharedQuestMark v-if="kind === 'item'" :item-id="id" :size="18" />
       <GodsPips v-if="dots" :n="dots" :color="color ?? '#8a94a0'" :size="8" />
       <v-tooltip v-if="hint" activator="parent" location="top" max-width="260">{{ hint }}</v-tooltip>
     </SharedEntityLink>

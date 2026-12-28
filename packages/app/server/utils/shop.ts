@@ -195,7 +195,7 @@ export function orderShopItems(db: Database.Database, locationId: number, ids: n
 }
 
 /** The Items-list entry a shop row sells (creates one for custom rows). */
-function ensureItemEntity(db: Database.Database, row: ShopItem, campaignId: number, denoms: Denomination[]): number {
+export function ensureItemEntity(db: Database.Database, row: ShopItem, campaignId: number, denoms: Denomination[]): number {
   if (row.item_id && getEntityCampaignId(db, row.item_id, 'Item') !== null) return row.item_id
 
   const type = db.prepare('SELECT id FROM entity_types WHERE name = \'Item\'').get() as { id: number }

@@ -5713,5 +5713,50 @@
   "things": {
     "unlink": "Unlink {name}",
     "write": "Write: {what}"
+  },
+  "questItems": {
+    "one": "Quest item",
+    "for": "Quest item: {quest}",
+    "make": "Quest item?",
+    "hint": "Marks it with a gold ! in shops, bags and loot, so it doesn't get sold or left behind.",
+    "change": "Pick another quest, or take the mark off",
+    "which": "Which quest?",
+    "noQuest": "Quest item, no quest yet",
+    "not": "Not a quest item",
+    "with": "{names} has it",
+    "dropSure": "Quest item. Drop it?"
+  },
+  "loot": {
+    "title": "Loot",
+    "open": "Loot {name}",
+    "empty": "Nothing on them yet. Add what the party finds.",
+    "pick": "Tap what gets taken, then tap who takes it",
+    "found": "Found something else",
+    "coins": "Coins",
+    "split": "Split the coins",
+    "done": "{name} has it now",
+    "doneSplit": "Coins split",
+    "undone": "Put back",
+    "copies": "There is more than one of them here, so the others keep theirs.",
+    "bag": "What they carry",
+    "nothing": "Pick something first",
+    "everything": "everything",
+    "items": "{n} thing | {n} things",
+    "addBag": "Things they carry"
+  },
+  "listBar": {
+    "view": "How it looks",
+    "grid": "Pictures",
+    "list": "List",
+    "none": "Nothing matches.",
+    "sorts": {
+      "own": "Usual order",
+      "az": "A to Z",
+      "za": "Z to A",
+      "new": "Newest first",
+      "kind": "By kind",
+      "cheap": "Cheapest first",
+      "dear": "Dearest first"
+    }
   }
 }

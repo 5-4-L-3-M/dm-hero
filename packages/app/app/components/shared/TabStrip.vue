@@ -8,7 +8,7 @@
 
     <div class="pins" :class="{ 'pins--into': over === 'pins' }" @dragover.prevent="over = 'pins'" @dragleave="over = ''" @drop.prevent="drop({ pinned: true })">
       <button v-for="t in tabs.pinnedTabs" :key="keyOf(t)" v-bind="handle(t)" type="button" class="bare tab tab--pin" role="tab" :aria-selected="tabs.activeKey === keyOf(t)" :aria-label="t.name" @click="tabs.activate(keyOf(t))" @contextmenu.prevent.stop="menuFor($event, t)">
-        <SharedEntityIcon :id="t.id" :type="t.type" :size="20" />
+        <SharedTabPic :id="t.id" :type="t.type" :size="26" />
         <v-tooltip activator="parent" location="bottom">{{ t.name }}</v-tooltip>
       </button>
     </div>
@@ -20,7 +20,7 @@
       </button>
       <template v-if="!g.folded">
         <button v-for="t in tabs.inGroup(g.id)" :key="keyOf(t)" v-bind="handle(t)" type="button" class="bare tab" role="tab" :aria-selected="tabs.activeKey === keyOf(t)" @click="tabs.activate(keyOf(t))" @contextmenu.prevent.stop="menuFor($event, t)" @auxclick.middle.prevent="tabs.close(keyOf(t))" @drop.prevent.stop="drop({ before: keyOf(t) })">
-          <SharedEntityIcon :id="t.id" :type="t.type" :size="18" /><span class="tab__name">{{ t.name || '…' }}</span>
+          <SharedTabPic :id="t.id" :type="t.type" :size="22" /><span class="tab__name">{{ t.name || '…' }}</span>
           <v-icon size="16" class="tab__close" role="button" :aria-label="$t('entityTabs.closeTab')" @click.stop="tabs.close(keyOf(t))">mdi-close</v-icon>
         </button>
       </template>
@@ -35,7 +35,7 @@
       <v-icon size="16" class="tab__close" role="button" :aria-label="$t('entityTabs.closeTab')" @click.stop="tabs.closeRule()">mdi-close</v-icon>
     </button>
     <button v-for="t in tabs.freeTabs" :key="keyOf(t)" v-bind="handle(t)" type="button" class="bare tab" :class="{ 'tab--loose': !t.kept }" role="tab" :aria-selected="tabs.activeKey === keyOf(t)" @click="tabs.activate(keyOf(t))" @dblclick="tabs.hold(keyOf(t), {})" @contextmenu.prevent.stop="menuFor($event, t)" @auxclick.middle.prevent="tabs.close(keyOf(t))" @drop.prevent.stop="drop({ before: keyOf(t) })">
-      <SharedEntityIcon :id="t.id" :type="t.type" :size="18" /><span class="tab__name">{{ t.name || '…' }}</span>
+      <SharedTabPic :id="t.id" :type="t.type" :size="22" /><span class="tab__name">{{ t.name || '…' }}</span>
       <v-icon size="16" class="tab__close" role="button" :aria-label="$t('entityTabs.closeTab')" @click.stop="tabs.close(keyOf(t))">mdi-close</v-icon>
     </button>
     <!-- Drop here to take a tab out of its group -->
@@ -143,7 +143,8 @@ function rename(e: Event) {
   align-items: center;
   gap: 6px;
   height: 34px;
-  padding: 0 5px 0 10px;
+  position: relative;
+  padding: 0 10px 0 7px;
   font-size: 13.5px;
   border-radius: 9px;
   cursor: pointer;
@@ -176,13 +177,23 @@ function rename(e: Event) {
 .tab .v-icon {
   flex-shrink: 0;
 }
+/* Lies over the end of the name, only on the tab you're at: short names stay readable */
 .tab__close {
+  position: absolute;
+  right: 4px;
+  opacity: 0;
+  background: rgb(var(--v-theme-surface));
   border-radius: 50%;
-  opacity: 0.5;
+}
+.tab:hover .tab__close,
+.tab[aria-selected='true'] .tab__close {
+  opacity: 1;
+}
+.tab[aria-selected='true'] {
+  padding-right: 24px;
 }
 .tab__close:hover {
-  opacity: 1;
-  background: rgba(var(--v-theme-on-surface), 0.14);
+  background: rgba(var(--v-theme-on-surface), 0.24);
 }
 /* A group's tabs shrink along with the others */
 .group {

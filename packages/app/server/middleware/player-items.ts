@@ -4,7 +4,7 @@ import { ITEM_KIND_LOOKS, type ItemKind } from '../../types/item-kinds'
 
 /**
  * Small moves from a champion's bag:
- * POST  /api/players/:id/give { relationId, to, quantity? }  → hands an item (or a few of it) to another champion
+ * POST  /api/players/:id/give { relationId, to, quantity? }  → hands an item (or a few of it) to another champion; an NPC can give theirs too
  * PATCH /api/items/:id/kind { kind }  → what sort of thing it is, nothing else on the item changes
  * Served from middleware to stay out of the typed route union (see assistant-chat.ts).
  */
@@ -19,11 +19,12 @@ export default defineEventHandler(async (event) => {
     const body = await readBody<{ relationId: number, to: number, quantity?: number }>(event)
     const from = Number(give[1])
     const to = Number(body?.to)
-    // Both have to be champions of the same campaign
+    // Someone of the same campaign gives it, a champion gets it
     const both = db.prepare(`
-      SELECT COUNT(*) AS n FROM entities e JOIN entity_types t ON t.id = e.type_id AND t.name = 'Player'
+      SELECT COUNT(*) AS n FROM entities e JOIN entity_types t ON t.id = e.type_id AND t.name IN ('Player', 'NPC')
       WHERE e.id IN (?, ?) AND e.deleted_at IS NULL AND e.campaign_id = (SELECT campaign_id FROM entities WHERE id = ?)
-    `).get(from, to, from) as { n: number }
+        AND (e.id = ? OR t.name = 'Player')
+    `).get(from, to, from, from) as { n: number }
     if (both.n !== 2 || !giveItem(db, from, Number(body.relationId), to, body.quantity)) {
       throw createError({ statusCode: 404, message: 'No such item or champion' })
     }

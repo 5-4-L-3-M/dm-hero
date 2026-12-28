@@ -173,6 +173,13 @@
                       <v-list-item v-for="s in COMBAT_STATUSES" :key="s" :prepend-icon="STATUS_ICONS[s]" :title="$t(`encounters.combat.status.${s}`)" :active="(viewed.combat_status || 'active') === s" @click="setStatus(viewed, s)" />
                     </v-list>
                   </v-menu>
+                  <!-- Down and out: what's in their pockets -->
+                  <v-menu v-if="canLoot(viewed)" v-model="looting" :close-on-content-click="false" location="bottom start" width="520" max-width="94vw">
+                    <template #activator="{ props: menu }">
+                      <button v-bind="menu" type="button" class="bare pick" :style="{ '--c': '#c9a45a' }"><v-icon size="16">mdi-sack</v-icon>{{ $t('loot.title') }}</button>
+                    </template>
+                    <v-card border elevation="8" class="overflow-y-auto"><PlayersLootCard :key="viewed.id" :from="viewed.entity_id" :title="$t('loot.open', { name: fullName(viewed) })" :copy="participants.filter(p => p.entity_id && p.entity_id === viewed!.entity_id).length > 1" @close="looting = false" /></v-card>
+                  </v-menu>
                 </div>
               </div>
               <v-menu v-if="!(viewed.boss || viewed.statblock?.legendary?.length)">
@@ -533,6 +540,10 @@ const fmtSigned = (n: number) => (n >= 0 ? `+${n}` : String(n))
 function isOut(p: EncounterParticipant) {
   return (p.combat_status ?? 'active') !== 'active'
 }
+/** Anyone beaten who isn't one of the champions */
+const canLoot = (p: EncounterParticipant) => isOut(p) && p.combat_status !== 'absent' && p.entity_type !== 'Player' && (!p.kind || p.kind === 'normal')
+const looting = ref(false)
+watch(() => props.participants[viewIndex.value]?.id, () => (looting.value = false))
 function statusIcon(p: EncounterParticipant) {
   return STATUS_ICONS[p.combat_status ?? 'active']
 }

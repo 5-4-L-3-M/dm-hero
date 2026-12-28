@@ -14,6 +14,8 @@
         </template>
       </UiPageHeader>
 
+      <SharedListBar :list="bar" no-search no-view />
+
       <v-progress-linear v-if="loading" indeterminate class="mb-3" />
       <div v-if="!loading && !shown.length" class="text-center text-medium-emphasis py-12">
         <v-icon size="48" class="mb-2">mdi-dice-multiple-outline</v-icon>
@@ -66,17 +68,29 @@ async function load() {
 watch(campaignId, load, { immediate: true })
 
 const categories = computed(() => [...new Set(tables.value.map(x => x.category).filter((x): x is string => !!x))].sort())
-const shown = computed(() => {
+const found = computed(() => {
   const q = (search.value ?? '').toLowerCase().trim()
   return tables.value.filter(x => !q || x.name.toLowerCase().includes(q) || x.rows.some(r => r.result.toLowerCase().includes(q)) || x.tags.some(tg => tg.name.toLowerCase().includes(q)))
 })
+const colorOf = (name: string) => SCREEN_COLORS[(categories.value.indexOf(name) + 1) % SCREEN_COLORS.length]!
+const bar = useGrowingList({
+  key: 'roll-tables',
+  own: true,
+  items: () => found.value,
+  name: x => x.name,
+  kinds: (x) => {
+    const name = x.category || t('rollTables.general')
+    return [{ key: name, label: name, icon: 'mdi-dice-multiple', color: colorOf(name) }]
+  },
+})
+const shown = computed(() => bar.shown)
 const groups = computed(() => {
   const out: Array<{ name: string, color: string, tables: RollTable[] }> = []
   for (const tb of shown.value) {
     const name = tb.category || t('rollTables.general')
     let g = out.find(x => x.name === name)
     // By its place among all categories, so searching doesn't change it
-    if (!g) out.push(g = { name, color: SCREEN_COLORS[(categories.value.indexOf(name) + 1) % SCREEN_COLORS.length]!, tables: [] })
+    if (!g) out.push(g = { name, color: colorOf(name), tables: [] })
     g.tables.push(tb)
   }
   return out

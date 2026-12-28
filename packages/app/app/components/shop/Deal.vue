@@ -13,6 +13,9 @@
 
     <div v-if="deal.lock" class="deal__lock" :class="{ 'deal__lock--met': deal.lock.met }"><v-icon size="17">{{ deal.lock.met ? 'mdi-lock-open-variant' : 'mdi-lock' }}</v-icon>{{ deal.lock.text }}</div>
 
+    <!-- Before a quest item changes hands: say so -->
+    <div v-if="quests.of(deal.item_id)" class="deal__lock deal__quest"><SharedQuestMark :item-id="deal.item_id" />{{ quests.of(deal.item_id)!.quest_name ? $t('questItems.for', { quest: quests.of(deal.item_id)!.quest_name }) : $t('questItems.one') }}</div>
+
     <ShopFaces v-if="!buying" v-model="who" :party="party" :purses="purses" :denoms="denoms" class="my-4" />
 
     <div class="deal__haggle">
@@ -74,6 +77,7 @@ const props = defineProps<{ deal: DealTerms, party: { id: number, name: string, 
 const who = defineModel<number | null>({ required: true })
 const emit = defineEmits<{ close: [], go: [deal: { each: number, count: number, keep: boolean }] }>()
 const open = useOpenEntry()
+const quests = useQuestItemsStore()
 
 const each = ref(props.deal.price ?? 0)
 const count = ref(1)
@@ -176,6 +180,10 @@ button.deal__name:hover {
   margin-top: 12px;
   font-size: 13.5px;
   color: rgb(var(--v-theme-error));
+}
+.deal__quest {
+  font-weight: 600;
+  color: inherit;
 }
 .deal__lock--met {
   color: rgb(var(--v-theme-success));

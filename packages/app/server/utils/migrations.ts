@@ -4239,6 +4239,20 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 115: why it matters')
     },
   },
+  {
+    version: 116,
+    name: 'quest_items',
+    up: (db) => {
+      // Items that matter to a quest. On its own, so saving an item never loses it
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS quest_items (
+          item_id INTEGER PRIMARY KEY REFERENCES entities(id) ON DELETE CASCADE,
+          quest_id INTEGER REFERENCES entities(id) ON DELETE SET NULL
+        )
+      `)
+      console.log('✅ Migration 116: quest items')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

@@ -43,9 +43,10 @@
       </v-overlay>
 
       <!-- Group Cards -->
-      <SharedCardGrid>
+      <SharedListBar :list="bar" no-search />
+      <SharedCardGrid :rows="bar.view === 'list' && bar.long">
         <GroupCard
-          v-for="group in filteredGroups" :key="group.id"
+          v-for="group in bar.shown" :key="group.id"
           :group="group"
           :counts="groupCounts[group.id]"
           :is-highlighted="highlightedId === group.id"
@@ -445,6 +446,8 @@ async function confirmDeleteAll() {
 onMounted(() => {
   loadGroups()
 })
+
+const bar = useGrowingList({ key: 'groups', own: true, items: () => filteredGroups.value ?? [], name: e => e.name, made: e => e.created_at })
 </script>
 
 <style scoped>

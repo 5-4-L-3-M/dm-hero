@@ -33,8 +33,13 @@
             <SharedNotYet v-if="adding === 'notYet' && entityId" :entity-id="entityId" can-add only-add class="adds__text" />
             <button type="button" class="bare" @click="adding = 'wants'"><v-icon size="17">mdi-plus</v-icon>{{ $t('reading.wants') }}<v-tooltip activator="parent" location="top">{{ $t('reading.wantsHint') }}</v-tooltip></button>
             <button type="button" class="bare" @click="adding = adding === 'notYet' ? null : 'notYet'"><v-icon size="17">mdi-plus</v-icon>{{ $t('notYet.title') }}<v-tooltip activator="parent" location="top" max-width="260">{{ $t('reading.notYetHint') }}</v-tooltip></button>
+            <button v-if="!carries && adding !== 'bag'" type="button" class="bare" @click="adding = 'bag'"><v-icon size="17">mdi-plus</v-icon>{{ $t('loot.addBag') }}</button>
             <button v-if="statRef && !statRef.block" type="button" class="bare" @click="statRef.add()"><v-icon size="17">{{ statRef.found ? 'mdi-auto-fix' : 'mdi-plus' }}</v-icon>{{ statRef.found ? $t('statblock.fromNotes') : $t('statblock.title') }}</button>
           </div>
+          <!-- What they have on them, ready to be looted -->
+          <SharedPreviewSection v-if="entityId && (adding === 'bag' || carries)" id="npc-bag" :title="$t('loot.bag')" icon="mdi-sack">
+            <PlayerInventoryTab :player-id="entityId" :npc="entity.name" @changed="loadCarries" />
+          </SharedPreviewSection>
           <WorldOnEntry v-if="entityId" :entity-id="entityId" can-mark />
           <!-- Attacks and checks roll on click -->
           <StatblockNpcSection v-if="entityId" ref="statRef" bare :entity-id="entityId" :name="entity.name" class="mb-4" @notes-changed="load()" />
@@ -43,7 +48,9 @@
 
         <!-- Places, items, factions and lore: picture and facts, then the text in folds -->
         <template v-if="type === 'location' || type === 'item' || type === 'faction' || type === 'lore'">
-          <SharedWho :name="entity.name" :image="entity.image_url" :facts="facts" :wide="type === 'location'" />
+          <SharedWho :name="entity.name" :image="entity.image_url" :facts="facts" :wide="type === 'location'">
+            <SharedQuestItemPick v-if="type === 'item'" :item-id="entityId" />
+          </SharedWho>
           <SharedNotYet v-if="entityId && type === 'location'" :entity-id="entityId" can-add class="mb-3" />
           <SharedFormattedText v-if="entity.description" :text="entity.description" fold class="text-body-medium mb-3" />
           <SharedPreviewSection v-if="thingValue('goals')" id="goals" :title="$t('factions.goals')" icon="mdi-target">
@@ -65,6 +72,11 @@
           </div>
 
           <SharedFormattedText v-if="entity.description" :text="entity.description" fold class="text-body-medium mb-3" />
+
+          <!-- What it takes, and who has it -->
+          <div v-if="questThings.length" class="things">
+            <span v-for="i in questThings" :key="i.item_id"><SharedThing :id="i.item_id" :fallback="{ name: i.name, type: 'Item', image_url: i.image_url }" /><small v-if="i.holders.length">{{ $t('questItems.with', { names: i.holders.map(h => h.name).join(', ') }) }}</small></span>
+          </div>
 
           <template v-if="quest.objectives.length">
             <div class="d-flex align-center mb-1">
@@ -224,6 +236,7 @@ import { liveSheetText } from '~~/types/sheet'
 import LocationShopTab from '~/components/locations/LocationShopTab.vue'
 import PlayerInventoryTab from '~/components/players/PlayerInventoryTab.vue'
 import { cardFromDescription } from '~~/types/cards'
+import { isCarriedRelation } from '~~/types/inventory'
 import { isShopLocationType } from '~~/types/shop'
 import { ENTITY_PREVIEW_CONFIG } from '~/utils/entityPreview'
 import { OWN_ENTRY } from '~/composables/useNameIndex'
@@ -304,7 +317,23 @@ provide(OWN_ENTRY, computed(() => props.entityId))
 const cards = useCardsStore()
 /** The description without the lines the card above already shows */
 const npcStory = computed(() => cardFromDescription(entity.value?.description, cards.slots).rest)
-const adding = ref<'wants' | 'notYet' | null>(null)
+const adding = ref<'wants' | 'notYet' | 'bag' | null>(null)
+const carries = ref(false)
+/** Coins or things on them? Then their bag shows by itself */
+async function loadCarries() {
+  const id = props.entityId
+  if (type.value !== 'npc' || !id) return
+  const [bag, purse] = await Promise.all([
+    $fetch<{ items: unknown[] }>(`/api/players/${id}/inventory`).catch(() => null),
+    $fetch<{ total: number }>(`/api/players/${id}/coins`).catch(() => null),
+  ])
+  // The last thing taken: the open bag stays until they look at someone else
+  if (id === props.entityId && (bag?.items.length || purse?.total)) carries.value = true
+}
+watch(() => props.entityId, () => {
+  carries.value = false
+  loadCarries()
+}, { immediate: true })
 const wants = ref('')
 const statRef = ref<{ block: unknown, found: unknown, add: () => void } | null>(null)
 watch(() => props.entityId, () => (adding.value = null))
@@ -380,6 +409,9 @@ const liveSheet = computed(() => (type.value === 'player' ? (text: string) => li
 // Quests: status + objectives (tick them off right here)
 const quest = computed(() => readQuestMetadata(entity.value ?? {}))
 const stepsText = useQuestSteps()
+const questItems = useQuestItemsStore()
+const questThings = computed(() => (type.value === 'quest' && entity.value ? questItems.forQuest(Number(entity.value.id)) : []))
+watch(campaignId, id => questItems.load(id), { immediate: true })
 const questInvolved = computed(() => (Array.isArray(entity.value?.involved) ? entity.value.involved as LinkedEntity[] : []))
 const storyStore = useStoryBoardStore()
 const questStoryline = computed(() => storyStore.storylines.find(l => l.id === quest.value.storyline_id) ?? null)
@@ -443,6 +475,7 @@ const { version: liveVersion } = useLiveRefresh()
 watch(liveVersion, () => {
   if (!props.entityId) return
   load(true)
+  loadCarries()
   loadExtras(props.entityId, type.value)
 })
 
@@ -499,7 +532,8 @@ const connectionGroups = computed(() => {
   const groups = GROUPS
     // A player's items are shown as the inventory above
     .filter(g => !(g.type === 'Item' && type.value === 'player'))
-    .map(g => ({ type: g.type, title: t(g.title), icon: g.icon, items: connections.value.filter(c => c.entityType === g.type) }))
+    // What an NPC carries is in their bag; the rest (they made it, sell it, look for it) stays a link
+    .map(g => ({ type: g.type, title: t(g.title), icon: g.icon, items: connections.value.filter(c => c.entityType === g.type && !(type.value === 'npc' && g.type === 'Item' && isCarriedRelation(c.relationType))) }))
   const other = connections.value.filter(c => !known.has(c.entityType))
   if (other.length) groups.push({ type: 'other', title: t('preview.connections'), icon: 'mdi-link', items: other })
   return groups.filter(g => g.items.length)
@@ -544,6 +578,21 @@ input.adds__text {
   font-size: 15px;
   background: rgba(var(--v-theme-on-surface), 0.07);
   border-radius: 10px;
+}
+.things {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+}
+.things > span {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.things small {
+  font-size: 13px;
 }
 .gallery {
   display: grid;
