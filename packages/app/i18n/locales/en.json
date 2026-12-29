@@ -5366,7 +5366,15 @@
       "show": "Show it"
     },
     "connected": "OBS connected",
-    "reconnect": "Reconnect"
+    "reconnect": "Reconnect",
+    "players": {
+      "title": "Players on the strip",
+      "hide": "Hide on stream",
+      "show": "Show on stream",
+      "isShown": "{name} is on the strip. Click to hide",
+      "isHidden": "{name} is hidden. Click to show",
+      "failed": "That didn't save. Try again."
+    }
   },
   "ruleInfo": {
     "level": "Level {n}",

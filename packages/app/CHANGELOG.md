@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.62.0
+
+### Minor Changes
+
+- **Show or hide players on stream**: the Stream page shows every player's face with an eye. Click one to take them off the party strip in OBS, click again to bring them back. The same switch is in the menu on their card on the Players page. Hidden players stay everywhere else in DM Hero, and still show in the turn order when they're in a fight.
+
 ## 1.61.3
 
 ### Patch Changes

@@ -4253,6 +4253,16 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 116: quest items')
     },
   },
+  {
+    version: 117,
+    name: 'players_off_stream',
+    up: (db) => {
+      // 1 = left out of the party strip on stream; everything else in the app still has them
+      const there = db.prepare('PRAGMA table_info(party_status)').all() as { name: string }[]
+      if (!there.some(t => t.name === 'off_stream')) db.exec('ALTER TABLE party_status ADD COLUMN off_stream INTEGER NOT NULL DEFAULT 0')
+      console.log('✅ Migration 117: players off the stream')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

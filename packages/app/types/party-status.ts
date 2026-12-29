@@ -16,6 +16,8 @@ export interface PartyStatusEntry {
   temp_hp: number
   /** 0 to MAX_INSPIRATION */
   inspiration: number
+  /** Left out of the party strip on stream; a fight's turn order still shows them */
+  off_stream: boolean
   /** Condition keys from types/combat-conditions.ts */
   conditions: string[]
   /** Spell slots and limited uses */
@@ -33,6 +35,7 @@ export interface PartyStatusPatch {
   current_hp?: number | null
   temp_hp?: number | null
   inspiration?: number
+  off_stream?: boolean
   conditions?: string[]
   resources?: CombatResources
 }
