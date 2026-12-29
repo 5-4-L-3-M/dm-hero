@@ -21,6 +21,9 @@
         <v-tooltip activator="parent" location="top">{{ formatWeight(now.load.carried) || 0 }} / {{ formatWeight(now.load.capacity) }}{{ now.load.warning ? `: ${$t(`inventory.warning.${now.load.warning}`)}` : '' }}</v-tooltip>
       </div>
     </div>
+    <template #menu>
+      <v-list-item v-if="now" :prepend-icon="now.off_stream ? 'mdi-eye' : 'mdi-eye-off'" :title="$t(now.off_stream ? 'stream.players.show' : 'stream.players.hide')" @click="toggleOnStream(now)" />
+    </template>
   </SharedEntityListCard>
 </template>
 
@@ -36,6 +39,7 @@ const { t } = useI18n()
 const { formatWeight } = useUnits()
 const { getCounts } = usePlayerCounts()
 const party = usePartyStore()
+const toggleOnStream = useOnStream()
 const counts = computed(() => getCounts(props.player.id) || props.player._counts)
 const linked = computed(() => {
   const c = counts.value

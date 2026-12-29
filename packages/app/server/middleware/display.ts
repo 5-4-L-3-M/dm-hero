@@ -154,7 +154,7 @@ function partyStrip(db: ReturnType<typeof getDb>, askedCampaign: number | null, 
   if (!campaign) return { active: false, party: [] }
 
   // Between fights: what the Party card says
-  const pcs = getPartyStatus(db, campaign)
+  const pcs = getPartyStatus(db, campaign).filter(pc => !pc.off_stream)
   const between = (pc: typeof pcs[number]) => ({
     hp: pc.max_hp && pc.current_hp != null ? { current: pc.current_hp, max: pc.max_hp, temp: pc.temp_hp } : null,
     tags: conditionTags({ concentration: null, effects: pc.conditions.map(name => ({ name, duration_type: 'infinite', remaining_rounds: null })) }),

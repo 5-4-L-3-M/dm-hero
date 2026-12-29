@@ -53,6 +53,7 @@
             @moved="emit('moved', entity, $event.toFolderId, $event.folderName)"
             @move-error="emit('move-error', $event)"
           />
+          <slot name="menu" />
           <v-list-item prepend-icon="mdi-graph" :title="$t('chaos.title')" :to="`/chaos/${entity.id}`" :active="false" />
           <v-list-item v-if="entity.image_url" prepend-icon="mdi-download" :title="$t('common.download')" @click="emit('download', entity)" />
           <v-list-item :prepend-icon="entity.archived_at ? 'mdi-package-up' : 'mdi-archive-arrow-down'" :title="entity.archived_at ? $t('common.unarchive') : $t('common.archive')" @click="emit('archive', entity)" />

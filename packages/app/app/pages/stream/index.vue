@@ -38,6 +38,7 @@
         <StreamSources />
         <h2 class="stream__title"><v-icon size="18">mdi-bulletin-board</v-icon>{{ $t('playerBoard.inPlace') }}</h2>
         <StreamBoardSwitch />
+        <StreamPlayers />
         <h2 class="stream__title"><v-icon size="18">mdi-dice-d20</v-icon>{{ $t('stream.pages.title') }}</h2>
         <StreamPages />
         <StreamOwlbear />
@@ -48,6 +49,7 @@
       <div class="stream__below">
         <h2 class="stream__title"><v-icon size="18">mdi-bulletin-board</v-icon>{{ $t('playerBoard.inPlace') }}</h2>
         <StreamBoardSwitch />
+        <StreamPlayers />
         <h2 class="stream__title"><v-icon size="18">mdi-dice-d20</v-icon>{{ $t('stream.pages.title') }}</h2>
         <StreamPages />
         <StreamOwlbear />

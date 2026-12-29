@@ -101,13 +101,13 @@ const conditionsOf = (db: Database.Database, participantId: number) =>
  */
 export function getPartyStatus(db: Database.Database, campaignId: number): PartyStatusEntry[] {
   const rows = db.prepare(`
-    SELECT e.id, e.name, e.image_url, e.metadata, s.current_hp, s.temp_hp, s.conditions, s.resources
+    SELECT e.id, e.name, e.image_url, e.metadata, s.current_hp, s.temp_hp, s.conditions, s.resources, s.off_stream
     FROM entities e
     JOIN entity_types t ON t.id = e.type_id AND t.name = 'Player'
     LEFT JOIN party_status s ON s.entity_id = e.id
     WHERE e.campaign_id = ? AND e.deleted_at IS NULL AND e.archived_at IS NULL
     ORDER BY e.id
-  `).all(campaignId) as Array<StatusRow & { id: number, name: string, image_url: string | null, metadata: string | null }>
+  `).all(campaignId) as Array<StatusRow & { id: number, name: string, image_url: string | null, metadata: string | null, off_stream: number | null }>
   const fighters = fightersOf(db, campaignId)
   const allCompanions = getCompanions(db, campaignId)
   return rows.map((r) => {
@@ -128,6 +128,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
         current_hp: Math.max(0, f.current_hp),
         temp_hp: f.temp_hp ?? 0,
         inspiration: cleanInspiration(meta.inspiration),
+        off_stream: !!r.off_stream,
         conditions: conditionsOf(db, f.id),
         resources: parseResources(f.resources) ?? own,
         load,
@@ -144,6 +145,7 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
       current_hp: r.current_hp ?? max,
       temp_hp: r.temp_hp ?? 0,
       inspiration: cleanInspiration(meta.inspiration),
+      off_stream: !!r.off_stream,
       conditions: parseConditions(r.conditions),
       resources: own,
       load,
@@ -176,7 +178,11 @@ export function changePartyStatus(db: Database.Database, entityId: number, patch
   if (patch.inspiration !== undefined) {
     db.prepare('UPDATE entities SET metadata = json_set(COALESCE(metadata, \'{}\'), \'$.inspiration\', ?), updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(cleanInspiration(patch.inspiration), entityId)
   }
-  const { inspiration: _, ...rest } = patch
+  // The same in a fight or out of it
+  if (patch.off_stream !== undefined) {
+    db.prepare('INSERT INTO party_status (entity_id, off_stream) VALUES (?, ?) ON CONFLICT(entity_id) DO UPDATE SET off_stream = excluded.off_stream').run(entityId, patch.off_stream ? 1 : 0)
+  }
+  const { inspiration: _, off_stream: __, ...rest } = patch
   if (Object.values(rest).every(v => v === undefined)) return
   const pc = db.prepare('SELECT campaign_id FROM entities WHERE id = ?').get(entityId) as { campaign_id: number } | undefined
   const f = pc ? fightersOf(db, pc.campaign_id).get(entityId) : undefined

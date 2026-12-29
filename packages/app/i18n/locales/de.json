@@ -5366,7 +5366,15 @@
       "show": "Einblenden"
     },
     "connected": "OBS verbunden",
-    "reconnect": "Neu verbinden"
+    "reconnect": "Neu verbinden",
+    "players": {
+      "title": "Spieler in der Leiste",
+      "hide": "Im Stream ausblenden",
+      "show": "Im Stream zeigen",
+      "isShown": "{name} ist in der Leiste. Klicken zum Ausblenden",
+      "isHidden": "{name} ist ausgeblendet. Klicken zum Zeigen",
+      "failed": "Das wurde nicht gespeichert. Versuch es noch einmal."
+    }
   },
   "ruleInfo": {
     "level": "Grad {n}",

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import { dayStep, displayWorld, moonPhase } from '../../server/utils/displayWorld'
-import { getPartyStatus, keepPartyStatusFromEncounter, setPartyStatus } from '../../server/utils/partyStatus'
+import { changePartyStatus, getPartyStatus, keepPartyStatusFromEncounter, setPartyStatus } from '../../server/utils/partyStatus'
 
 // OBS overlays between and during fights: "Where & when", the party strip, the Party card's HP/conditions
 let db: Database.Database
@@ -89,6 +89,25 @@ describe('party status', () => {
     setPartyStatus(db, lyra, { current_hp: 12, conditions: ['poisoned', 'made-up'] })
     setPartyStatus(db, lyra, { temp_hp: 5 })
     expect(getPartyStatus(db, campaign)[0]).toMatchObject({ current_hp: 12, temp_hp: 5, conditions: ['poisoned'] })
+  })
+
+  it('leaves a hidden player off the strip, in a fight too, and nowhere else', async () => {
+    const names = async () => (await display<{ party: Array<{ name: string }> }>('/display/party.json', { campaign })).party.map(p => p.name)
+    changePartyStatus(db, henry, { off_stream: true })
+    expect(await names()).toEqual(['Lyra Mossheart'])
+    expect(getPartyStatus(db, campaign)[1]).toMatchObject({ off_stream: true, current_hp: 30 })
+
+    const enc = Number(db.prepare('INSERT INTO encounters (campaign_id, name, status, round, current_turn_index) VALUES (?, ?, ?, 1, 0)').run(campaign, 'Acolytes', 'active').lastInsertRowid)
+    db.prepare('INSERT INTO encounter_participants (encounter_id, entity_id, display_name, current_hp, max_hp, sort_order) VALUES (?, ?, ?, 9, 30, 0)').run(enc, henry, 'Henry Kidd')
+    expect(await names()).toEqual(['Lyra Mossheart'])
+    // Damage and the end of the fight don't bring them back
+    changePartyStatus(db, henry, { current_hp: 5 })
+    keepPartyStatusFromEncounter(db, enc)
+    db.prepare('UPDATE encounters SET status = ? WHERE id = ?').run('finished', enc)
+    expect(getPartyStatus(db, campaign)[1]).toMatchObject({ off_stream: true, current_hp: 5 })
+
+    changePartyStatus(db, henry, { off_stream: false })
+    expect(await names()).toEqual(['Lyra Mossheart', 'Henry Kidd'])
   })
 
   it('the strip shows the party status between fights and the encounter during one', async () => {
