@@ -173,6 +173,7 @@ function typedDone(l: TradeThing) {
   padding: 3px 8px;
   color: inherit;
   background: rgba(var(--v-theme-on-surface), 0.08);
+  border: 0;
   border-radius: 7px;
   outline: none;
 }
