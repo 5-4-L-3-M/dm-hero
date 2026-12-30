@@ -1,5 +1,6 @@
 import { getDb } from '../../../../utils/db'
 import { matchCopies } from '../../../../utils/sheet'
+import { setIsPage } from '../../../../utils/shownPage'
 
 export default defineEventHandler(async (event) => {
   const db = getDb()
@@ -44,6 +45,8 @@ export default defineEventHandler(async (event) => {
     .run(entityId, title, content || '', date, maxSortOrder.max_order + 1)
 
   const documentId = result.lastInsertRowid
+
+  if (body.is_page === true) setIsPage(db, Number(documentId), true)
 
   // A champion's written sheet keeps the numbers of their profile
   matchCopies(db, Number(entityId))

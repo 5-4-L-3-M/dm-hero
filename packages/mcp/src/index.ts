@@ -357,8 +357,9 @@ server.registerTool('add_document', {
     content: z.string().optional().describe('Markdown content for a text document.'),
     pdfPath: z.string().optional().describe('Local path to a PDF (max 20 MB) instead of content.'),
     date: z.string().optional().describe('ISO date (YYYY-MM-DD) shown on the document; defaults to today.'),
+    forPlayers: z.boolean().optional().describe('true only for a letter or book page players could read: it gets the parchment look and can be put on the stream. Leave it out for notes, secrets, backstories and sheets. One page per document.'),
   },
-}, async ({ entityId, title, content, pdfPath, date }) => {
+}, async ({ entityId, title, content, pdfPath, date, forPlayers }) => {
   if (pdfPath) {
     const file = await loadFile({ filePath: pdfPath }, new Set(['.pdf']), 20 * 1024 * 1024)
     if ('error' in file) return asText({ ok: false, error: file.error })
@@ -373,7 +374,7 @@ server.registerTool('add_document', {
   if (content === undefined) return asText({ ok: false, error: 'Pass either content (markdown) or pdfPath.' })
   const r = await callApi(`/api/entities/${entityId}/documents`, {
     method: 'POST',
-    body: JSON.stringify({ title, content, date: date || new Date().toISOString().slice(0, 10) }),
+    body: JSON.stringify({ title, content, date: date || new Date().toISOString().slice(0, 10), is_page: forPlayers === true }),
   })
   return asText(r.body)
 })

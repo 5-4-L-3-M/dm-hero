@@ -1,5 +1,17 @@
 # @dm-hero/app
 
+## 1.64.1
+
+### Changed
+
+- **Letters and plain documents**: every document is now either a letter or page players could read, or a plain document that's only yours. Only letters and pages get the paper look and the Show players button. Notes, secrets and sheets can't go on stream, and neither can anything new until you say it's a page. Change it with one click.
+- **Letters & documents**: pages of the same book sit together as one book you leaf through, with a switch to lay them out one by one. Your own notes and documents have their own shelf.
+- **One look for a page**: the same paper on the shelf, in the side tab and on a dashboard. Text in square brackets in a title, such as [Hold], shows as a small tag.
+
+### Fixed
+
+- Documents in the side tab no longer sit in a black box.
+
 ## 1.64.0
 
 ### Minor Changes

@@ -293,6 +293,7 @@ interface EntityDocument {
   file_type?: 'markdown' | 'pdf'
   file_path?: string
   shown_at?: string | null
+  document_type?: string | null
 }
 
 const { relationLabel } = useRelationLabel()

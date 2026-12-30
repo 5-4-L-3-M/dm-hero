@@ -1,7 +1,8 @@
 <template>
   <div v-if="doc" class="entry">
-    <div class="entry__top"><SharedEntityLink v-if="of" :id="of.id" pill :type="of.type" :name="of.name" /><v-spacer /><SharedShowPage v-if="doc.file_type !== 'pdf'" :doc="doc" @seen="at => (doc!.shown_at = at)" /></div>
-    <SharedFormattedText :text="doc.content.replace(/^[ \t]*>[ \t]?/gm, '')" />
+    <div class="entry__top"><SharedEntityLink v-if="of" :id="of.id" pill :type="of.type" :name="of.name" /><v-spacer /><SharedShowPage v-if="isPage(doc)" :doc="doc" @seen="at => (doc!.shown_at = at)" /></div>
+    <SharedPaperPage v-if="isPage(doc)" :content="doc.content" />
+    <SharedFormattedText v-else :text="doc.content.replace(/^[ \t]*>[ \t]?/gm, '')" />
   </div>
   <div v-else-if="entity">
     <SharedEntityPreviewBody v-if="card.full" :entity-type="kind" :entity-id="entity.id" @open="(type, id, name) => tabs.open(type, id, name)" />
@@ -16,6 +17,7 @@
 
 <script setup lang="ts">
 import { toPreviewType } from '~/stores/entityTabs'
+import { isPage } from '~~/types/page-words'
 import type { EntityPeek } from '~~/types/entity-peek'
 
 /** One person, place, item … or one written page, kept on a dashboard */
@@ -25,7 +27,7 @@ const card = useBoardCard()
 const tabs = useEntityTabsStore()
 const story = useStoryBoardStore()
 
-interface Page { title: string, id: number, content: string, file_type: string | null, shown_at: string | null }
+interface Page { title: string, id: number, content: string, file_type: string | null, document_type: string | null, shown_at: string | null }
 const entity = ref<EntityPeek | null>(null)
 const doc = ref<Page | null>(null)
 const gone = ref(false)

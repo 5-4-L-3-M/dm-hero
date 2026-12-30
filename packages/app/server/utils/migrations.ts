@@ -4331,6 +4331,21 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 120: shops on the player board')
     },
   },
+  {
+    version: 121,
+    name: 'letters_and_plain_documents',
+    up: (db) => {
+      // Letters and book pages are marked as such; notes, secrets and sheets stay the DM's own.
+      // Only what sits on an item counts as a page here, and not when its title sounds like the DM's.
+      const rows = db.prepare(`
+        SELECT d.id, d.title FROM entity_documents d JOIN entities e ON e.id = d.entity_id JOIN entity_types t ON t.id = e.type_id
+        WHERE t.name = 'Item' AND d.document_type IS NULL AND COALESCE(d.file_type, 'markdown') != 'pdf'`).all() as { id: number, title: string }[]
+      const mark = db.prepare('UPDATE entity_documents SET document_type = ? WHERE id = ?')
+      for (const r of rows) if (!/\bDM\b|\bGM\b|\bSL\b|secret|geheim|notes\b|notizen|sheet|bogen/i.test(r.title)) mark.run('page', r.id)
+      db.exec("DELETE FROM player_page_live WHERE document_id NOT IN (SELECT id FROM entity_documents WHERE document_type = 'page')")
+      console.log('✅ Migration 121: letters and plain documents')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

@@ -5737,7 +5737,7 @@
       "what": "Every letter, book page and paper in one place. Each one also sits on the person, place or item it belongs to.",
       "do1": "Add a page and pick what it belongs to.",
       "do2": "Open one and click Show players: you see it first, then it goes on stream.",
-      "do3": "A green eye means your players have seen it."
+      "do3": "Your own notes, secrets and sheets sit under Notes & documents. They can't go on stream."
     }
   },
   "reading": {
@@ -5908,6 +5908,24 @@
     "words": "What it says",
     "remove": "Delete this page",
     "removeAsk": "\"{name}\" is also gone from the entry it belongs to.",
-    "empty": "No letters or pages yet."
+    "empty": "No letters or pages yet.",
+    "shelf": "Letters & pages",
+    "docs": "Notes & documents",
+    "byBook": "Grouped by book",
+    "byEntry": "Grouped by who has it",
+    "count": "{n} pages",
+    "countDocs": "{n} documents",
+    "seenOf": "Players have seen {n} of {all}",
+    "of": "Page {n} of {all}",
+    "back": "Page before",
+    "next": "Next page",
+    "toPage": "Make it a letter or page",
+    "toPageHint": "Players could read it. Looks like paper, can go on stream.",
+    "toDoc": "Make it a plain document",
+    "toDocHint": "Only for you. Can't go on stream.",
+    "kindPage": "Letter or page",
+    "kindDoc": "Plain document",
+    "addDoc": "New document",
+    "emptyDocs": "No documents yet."
   }
 }

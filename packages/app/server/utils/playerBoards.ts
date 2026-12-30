@@ -297,7 +297,7 @@ export function findForBoard(db: Database.Database, campaignId: number, query: s
     for (const d of all<{ id: number, title: string, of: string, image: string | null }>(`
       SELECT d.id, d.title, e.name AS of, e.image_url AS image FROM entity_documents d JOIN entities e ON e.id = d.entity_id
       WHERE e.campaign_id = @c AND e.deleted_at IS NULL AND COALESCE(d.file_type, 'markdown') != 'pdf' AND TRIM(COALESCE(d.content, '')) != ''
-        AND COALESCE(d.document_type, '') != 'character_sheet' ORDER BY d.updated_at DESC, d.id DESC`)) add({ key: `page-${d.id}`, kind: 'page', name: d.title, sub: d.of, image: null, card: { kind: 'page', document_id: d.id } }, d.of)
+        AND d.document_type = 'page' ORDER BY d.updated_at DESC, d.id DESC`)) add({ key: `page-${d.id}`, kind: 'page', name: d.title, sub: d.of, image: null, card: { kind: 'page', document_id: d.id } }, d.of)
   }
   if (only !== 'money' && only !== 'picture' && only !== 'page') {
     for (const e of all<{ id: number, name: string, type: string, image: string | null }>(`

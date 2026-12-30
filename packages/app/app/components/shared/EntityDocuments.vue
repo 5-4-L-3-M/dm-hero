@@ -39,7 +39,7 @@
       <v-list v-if="filteredDocuments.length > 0">
         <v-list-item v-for="doc in filteredDocuments" :key="doc.id" @click="openDocument(doc)">
           <template #prepend>
-            <v-icon :icon="doc.file_type === 'pdf' ? 'mdi-file-pdf-box' : 'mdi-file-document'" class="mr-2" />
+            <v-icon :icon="doc.file_type === 'pdf' ? 'mdi-file-pdf-box' : isPage(doc) ? 'mdi-script-text-outline' : 'mdi-file-document'" class="mr-2" />
           </template>
 
           <v-list-item-title>{{ doc.title }}</v-list-item-title>
@@ -89,7 +89,8 @@
                   {{ $t('common.edit') }}
                 </v-tooltip>
               </v-btn>
-              <SharedShowPage v-if="doc.file_type !== 'pdf'" :doc="doc" @seen="at => (doc.shown_at = at)" />
+              <SharedDocKind :doc="doc" :entity-id="entityId" @kind="k => (doc.document_type = k)" />
+              <SharedShowPage v-if="isPage(doc)" :doc="doc" @seen="at => (doc.shown_at = at)" />
               <!-- Hand out to players (only with a running game) -->
               <v-btn
                 v-if="gameTableStore.table"
@@ -161,6 +162,7 @@
         variant="outlined"
         class="mb-4"
       />
+      <SharedDocKindSwitch v-if="editingDocument?.document_type !== 'character_sheet'" v-model="documentForm.is_page" class="mb-4" />
 
       <div class="position-relative">
         <v-overlay
@@ -280,6 +282,7 @@
 </template>
 
 <script setup lang="ts">
+import { isPage } from '~~/types/page-words'
 import EntityMarkdownEditor from './EntityMarkdownEditor.vue'
 import { useTabDirtyState } from '~/composables/useDialogDirtyState'
 
@@ -298,6 +301,7 @@ interface Document {
   file_path?: string
   file_type?: 'markdown' | 'pdf'
   shown_at?: string | null
+  document_type?: string | null
 }
 
 interface Props {
@@ -354,6 +358,7 @@ const editorRef = ref<InstanceType<typeof EntityMarkdownEditor> | null>(null)
 const documentForm = ref({
   title: '',
   content: '',
+  is_page: false,
   date: new Date().toISOString().split('T')[0],
 })
 
@@ -391,7 +396,7 @@ async function loadDocuments() {
 function startCreating() {
   creatingDocument.value = true
   editingDocument.value = null
-  documentForm.value = { title: '', content: '', date: new Date().toISOString().split('T')[0] }
+  documentForm.value = { title: '', content: '', is_page: false, date: new Date().toISOString().split('T')[0] }
 }
 
 function editDocument(doc: Document) {
@@ -400,6 +405,7 @@ function editDocument(doc: Document) {
   documentForm.value = {
     title: doc.title,
     content: doc.content ?? '',
+    is_page: isPage(doc),
     date: (doc.date || '').split('T')[0] || new Date().toISOString().split('T')[0],
   }
 }
@@ -407,7 +413,7 @@ function editDocument(doc: Document) {
 function cancelEditing() {
   editingDocument.value = null
   creatingDocument.value = false
-  documentForm.value = { title: '', content: '', date: new Date().toISOString().split('T')[0] }
+  documentForm.value = { title: '', content: '', is_page: false, date: new Date().toISOString().split('T')[0] }
 }
 
 async function saveDocument() {

@@ -5737,7 +5737,7 @@
       "what": "Alle Briefe, Buchseiten und Papiere an einem Ort. Jede Seite liegt auch bei der Person, dem Ort oder dem Gegenstand, zu dem sie gehört.",
       "do1": "Füge eine Seite hinzu und wähle, wozu sie gehört.",
       "do2": "Öffne eine und klicke auf Spielern zeigen: Du siehst sie zuerst, dann geht sie in den Stream.",
-      "do3": "Ein grünes Auge heißt, deine Spieler haben sie gesehen."
+      "do3": "Deine eigenen Notizen, Geheimnisse und Bögen liegen unter Notizen & Dokumente. Sie können nicht in den Stream."
     }
   },
   "reading": {
@@ -5908,6 +5908,24 @@
     "words": "Was darauf steht",
     "remove": "Seite löschen",
     "removeAsk": "\"{name}\" verschwindet auch beim Eintrag, zu dem sie gehört.",
-    "empty": "Noch keine Briefe oder Seiten."
+    "empty": "Noch keine Briefe oder Seiten.",
+    "shelf": "Briefe & Seiten",
+    "docs": "Notizen & Dokumente",
+    "byBook": "Nach Buch gruppiert",
+    "byEntry": "Nach Besitzer gruppiert",
+    "count": "{n} Seiten",
+    "countDocs": "{n} Dokumente",
+    "seenOf": "Spieler haben {n} von {all} gesehen",
+    "of": "Seite {n} von {all}",
+    "back": "Seite davor",
+    "next": "Nächste Seite",
+    "toPage": "Zu Brief oder Seite machen",
+    "toPageHint": "Spieler könnten es lesen. Sieht aus wie Papier, kann in den Stream.",
+    "toDoc": "Zu einfachem Dokument machen",
+    "toDocHint": "Nur für dich. Kann nicht in den Stream.",
+    "kindPage": "Brief oder Seite",
+    "kindDoc": "Einfaches Dokument",
+    "addDoc": "Neues Dokument",
+    "emptyDocs": "Noch keine Dokumente."
   }
 }
