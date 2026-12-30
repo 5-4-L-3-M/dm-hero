@@ -20,7 +20,7 @@
     <TonightPeople v-else-if="block.kind === 'people'" />
     <TonightPlaces v-else-if="block.kind === 'places'" />
     <TonightNotYetList v-else-if="block.kind === 'notyet'" />
-    <StoryClocks v-else-if="block.kind === 'clocks'" dense untitled />
+    <StoryClocks v-else-if="block.kind === 'clocks'" dense untitled everything />
     <TonightRulings v-else-if="block.kind === 'rulings'" />
     <WorldDecisions v-else-if="block.kind === 'decisions'" />
     <WorldHarvest v-else-if="block.kind === 'harvest'" />

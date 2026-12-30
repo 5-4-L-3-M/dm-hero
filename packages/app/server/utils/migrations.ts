@@ -4289,6 +4289,48 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 118: player forms')
     },
   },
+  {
+    version: 119,
+    name: 'pages_for_players',
+    up: (db) => {
+      // One page of a letter or book held up on the stream, and which ones players have seen
+      const columns = db.prepare('PRAGMA table_info(entity_documents)').all() as { name: string }[]
+      if (!columns.some(c => c.name === 'shown_at')) db.exec('ALTER TABLE entity_documents ADD COLUMN shown_at TEXT')
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS player_page_live (
+          campaign_id INTEGER PRIMARY KEY REFERENCES campaigns(id) ON DELETE CASCADE,
+          document_id INTEGER NOT NULL REFERENCES entity_documents(id) ON DELETE CASCADE
+        );
+      `)
+      // A page can also hang on a player board
+      const cards = db.prepare('PRAGMA table_info(player_board_items)').all() as { name: string }[]
+      if (!cards.some(c => c.name === 'document_id')) db.exec('ALTER TABLE player_board_items ADD COLUMN document_id INTEGER REFERENCES entity_documents(id) ON DELETE CASCADE')
+      console.log('✅ Migration 119: pages for players')
+    },
+  },
+  {
+    version: 120,
+    name: 'shops_on_the_board',
+    up: (db) => {
+      // part: 'wanted' (they pay extra for it) or 'reminder' (words for the DM); null = for sale
+      // on_board: whether players see it on the board; null = goods yes, services and locked things no
+      const columns = db.prepare('PRAGMA table_info(shop_items)').all() as { name: string }[]
+      for (const [name, type] of [['part', 'TEXT'], ['extra_pct', 'INTEGER'], ['on_board', 'INTEGER']]) {
+        if (!columns.some(c => c.name === name)) db.exec(`ALTER TABLE shop_items ADD COLUMN ${name} ${type}`)
+      }
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS player_board_shops (
+          campaign_id INTEGER NOT NULL REFERENCES campaigns(id) ON DELETE CASCADE,
+          location_id INTEGER PRIMARY KEY REFERENCES entities(id) ON DELETE CASCADE,
+          show_name INTEGER NOT NULL DEFAULT 1,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          trade TEXT,
+          said TEXT
+        );
+      `)
+      console.log('✅ Migration 120: shops on the player board')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

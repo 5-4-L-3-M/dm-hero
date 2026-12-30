@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
 
   let sql = `
     SELECT id, entity_id, title, content, date, sort_order,
-           file_path, file_type, document_type, created_at, updated_at
+           file_path, file_type, document_type, shown_at, created_at, updated_at
     FROM entity_documents
     WHERE entity_id = ?`
   const params: unknown[] = [entityId]

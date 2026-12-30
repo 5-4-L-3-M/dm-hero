@@ -74,7 +74,8 @@
     "songs": "Songs",
     "stream": "Stream",
     "openMenu": "Open menu",
-    "playerBoard": "Player board"
+    "playerBoard": "Player board",
+    "library": "Letters & documents"
   },
   "themes": {
     "dark": "Dark (Midnight Tavern)",
@@ -3382,8 +3383,7 @@
     },
     "reallyDelete": "Really delete?",
     "service": {
-      "title": "Services and asks",
-      "switch": "A service or an ask: shown as a row, and nothing goes into a bag"
+      "title": "Services"
     },
     "deal": {
       "less": "Lower the price",
@@ -3407,7 +3407,55 @@
       "sold": "{name} bought {item} for {paid}",
       "paid": "{name} paid {paid} for {item}",
       "given": "{name} got {item}"
-    }
+    },
+    "kinds": {
+      "goods": "For sale",
+      "service": "Service",
+      "wanted": "They need it",
+      "reminder": "Reminder"
+    },
+    "wanted": {
+      "title": "Pays extra for",
+      "extra": "How much extra",
+      "extraHint": "On top of what it's worth",
+      "fixed": "Or a set price"
+    },
+    "reminder": {
+      "title": "Reminders"
+    },
+    "barter": {
+      "title": "Barter counter",
+      "who": "Pick who's trading.",
+      "bag": "{name}'s bag",
+      "shelf": "The shop's shelf",
+      "gives": "{name} gives",
+      "shopGives": "The shop gives",
+      "giveEmpty": "Click things in the bag",
+      "getEmpty": "Click things on the shelf",
+      "worth": "What it's worth. Click to change it",
+      "noValue": "set a worth",
+      "needed": "They need this: counts for more",
+      "coins": "Coins on top",
+      "even": "Even it out with coins",
+      "isEven": "An even trade",
+      "shopWins": "The shop comes out {amount} ahead",
+      "theyWin": "{name} comes out {amount} ahead",
+      "accept": "Accept",
+      "reject": "Reject",
+      "done": "Traded with {name}"
+    },
+    "onBoard": {
+      "put": "Put it on the Player board",
+      "add": "Add a shop",
+      "find": "Find a shop",
+      "none": "No other shop has anything for sale.",
+      "remove": "Take it off the page",
+      "name": "Players see its name",
+      "eyes": "Choose what players see",
+      "eyesHint": "Click a thing to show or hide it. Anything under the counter never shows.",
+      "idle": "Click something to sell it."
+    },
+    "info": "See everything about it"
   },
   "purse": {
     "title": "Purse",
@@ -4207,6 +4255,10 @@
       },
       "reference": {
         "title": "DM Screen"
+      },
+      "entry": {
+        "title": "One entry",
+        "gone": "This was deleted."
       }
     },
     "freePlace": "Free placement",
@@ -4232,7 +4284,10 @@
       "reference": "Reference"
     },
     "empty": "Add your first card",
-    "showAll": "Show all"
+    "showAll": "Show all",
+    "toOne": "On a dashboard",
+    "added": "Added to {name}",
+    "already": "Already on {name}"
   },
   "spotify": {
     "nothing": "Nothing playing",
@@ -5476,7 +5531,8 @@
       "money": "Money",
       "wanted": "Wanted",
       "string": "String",
-      "missing": "Missing"
+      "missing": "Missing",
+      "page": "Page"
     },
     "do": {
       "edit": "Change the text",
@@ -5499,7 +5555,8 @@
         "item": "Items",
         "money": "Money",
         "picture": "Pictures",
-        "other": "Everything else"
+        "other": "Everything else",
+        "page": "Letters and pages"
       }
     },
     "live": "LIVE",
@@ -5675,6 +5732,12 @@
       "do1": "Pick what you want to change, then a color or a picture.",
       "do2": "It changes everywhere at once.",
       "do3": "You can always go back to how it was."
+    },
+    "library": {
+      "what": "Every letter, book page and paper in one place. Each one also sits on the person, place or item it belongs to.",
+      "do1": "Add a page and pick what it belongs to.",
+      "do2": "Open one and click Show players: you see it first, then it goes on stream.",
+      "do3": "A green eye means your players have seen it."
     }
   },
   "reading": {
@@ -5825,5 +5888,26 @@
       "damage": "Damage",
       "spell": "Spell attack and DC"
     }
+  },
+  "pages": {
+    "show": "Show players",
+    "takeDown": "Take it down",
+    "onStream": "Page on stream",
+    "seen": "Players have seen this",
+    "unseen": "Not seen yet",
+    "seenUndo": "Click if they haven't.",
+    "wouldSee": "This is what players will see",
+    "long": "Long page: the words get small on stream. Split it into shorter pages.",
+    "put": "Put it on stream",
+    "add": "New page",
+    "edit": "Change the page",
+    "name": "What you call it",
+    "nameHint": "Only for you. Players never see it.",
+    "on": "Who or what has it",
+    "onHint": "The item, person or place it belongs to",
+    "words": "What it says",
+    "remove": "Delete this page",
+    "removeAsk": "\"{name}\" is also gone from the entry it belongs to.",
+    "empty": "No letters or pages yet."
   }
 }

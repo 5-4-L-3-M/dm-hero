@@ -7,13 +7,23 @@
           <v-btn v-bind="menuProps" size="small" variant="tonal" color="primary" prepend-icon="mdi-plus">{{ $t('dashboardBoards.addCard') }}</v-btn>
         </template>
         <v-list density="compact">
-          <v-list-item v-for="type in CARD_TYPES" :key="type" :prepend-icon="CARD_ICONS[type]" :title="$t(`dashboardBoards.cards.${type}.title`)" @click="addCard(type)">
+          <v-list-item v-for="type in CARD_TYPES" :key="type" :prepend-icon="CARD_ICONS[type]" :title="$t(`dashboardBoards.cards.${type}.title`)" @click="type === 'entry' ? (picking = true) : addCard(type)">
             <template #append>
               <v-icon v-if="layout.some(c => c.type === type)" size="small" color="success">mdi-check</v-icon>
             </template>
           </v-list-item>
         </v-list>
       </v-menu>
+      <!-- Which person, place, item … gets the card -->
+      <v-dialog v-model="picking" max-width="420">
+        <v-card class="pa-4" :title="$t('dashboardBoards.cards.entry.title')">
+          <v-autocomplete autofocus :items="story.entities" item-title="name" item-value="id" return-object :placeholder="$t('common.search')" prepend-inner-icon="mdi-magnify" variant="outlined" hide-details auto-select-first :model-value="null" @update:model-value="e => e && addEntry(e)">
+            <template #item="{ props: item, item: row }">
+              <v-list-item v-bind="item"><template #prepend><SharedEntityIcon :id="row.id" :type="row.type" size="18" class="mr-3" /></template></v-list-item>
+            </template>
+          </v-autocomplete>
+        </v-card>
+      </v-dialog>
       <v-btn size="small" variant="text" prepend-icon="mdi-restore" @click="resetBoard">{{ $t('dashboardBoards.reset') }}</v-btn>
       <v-btn size="small" :variant="freePlace ? 'flat' : 'text'" :color="freePlace ? 'primary' : undefined" :prepend-icon="freePlace ? 'mdi-cursor-move' : 'mdi-arrow-collapse-up'" @click="freePlace = !freePlace">
         {{ freePlace ? $t('dashboardBoards.freePlace') : $t('dashboardBoards.snapUp') }}
@@ -58,7 +68,7 @@
           @resized="settle(c.i, 'resized')"
         >
           <CardFrame
-            :title="$t(`dashboardBoards.cards.${c.type}.title`)"
+            :title="titleOf(c)"
             :icon="CARD_ICONS[c.type]"
             :color="CARD_COLORS[c.type]"
             :arranging="arranging"
@@ -77,12 +87,12 @@
         </GridItem>
       </GridLayout>
       <!-- "Show all": the same card, with everything on it -->
-      <SharedSidePage v-if="opened" :key="opened.i" :model-value="true" :title="$t(`dashboardBoards.cards.${opened.type}.title`)" :icon="CARD_ICONS[opened.type]" :color="CARD_COLORS[opened.type]" @update:model-value="v => { if (!v) openedId = null }">
+      <SharedSidePage v-if="opened" :key="opened.i" :model-value="true" :title="titleOf(opened)" :icon="CARD_ICONS[opened.type]" :color="CARD_COLORS[opened.type]" @update:model-value="v => { if (!v) openedId = null }">
         <CardFrame
           :key="`${opened.i}-${openedTimes}`"
           full
           :focus="openedAt"
-          :title="$t(`dashboardBoards.cards.${opened.type}.title`)"
+          :title="titleOf(opened)"
           :icon="CARD_ICONS[opened.type]"
           :color="CARD_COLORS[opened.type]"
         >
@@ -98,7 +108,7 @@ import { GridItem, GridLayout } from 'grid-layout-plus'
 import CardFrame from './CardFrame.vue'
 import CardBody from './CardBody.vue'
 import type { SessionRow } from '~/composables/useSessionPlan'
-import { CARD_COLORS, CARD_ICONS, CARD_SIZES, CARD_TYPES, CARDS_WITH_MORE, GRID_COLS, GRID_ROW, besideLocked, freeSpot, mapCardWidth, stopAtLocked, type CardType, type DashboardCard } from '~~/types/dashboard'
+import { CARD_COLORS, CARD_ICONS, CARD_SIZES, CARD_TYPES, CARDS_WITH_MORE, GRID_COLS, GRID_ROW, besideLocked, freeSpot, mapCardWidth, stopAtLocked, withEntryCard, type CardType, type DashboardCard } from '~~/types/dashboard'
 
 /** One arrangeable dashboard: cards on a fine grid, saved per campaign. */
 const props = defineProps<{
@@ -149,6 +159,12 @@ watch(liveVersion, async () => {
   layout.value = (dash.layouts[props.board] ?? []).map(c => ({ ...c }))
 })
 
+// A card put here from somewhere else in the app (the side panel, a right click)
+watch(() => dash.layouts[props.board], (cards) => {
+  if (!loaded.value || saveTimer || !cards || cards.length === layout.value.length) return
+  layout.value = cards.map(c => ({ ...c }))
+})
+
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 function persist() {
   if (saveTimer) clearTimeout(saveTimer)
@@ -168,9 +184,22 @@ function addCard(type: CardType) {
   while (layout.value.some(c => c.i === `${type}${n}`)) n++
   layout.value = [...layout.value, { i: `${type}${n}`, type, ...freeSpot(layout.value, size.w, size.h), w: size.w, h: size.h }]
   persist()
-  // It may have landed out of sight
+  flash(`${type}${n}`)
+}
+const { t } = useI18n()
+const titleOf = (c: DashboardCard) => (c.type === 'entry' && c.config?.name ? String(c.config.name) : t(`dashboardBoards.cards.${c.type}.title`))
+const picking = ref(false)
+function addEntry(e: { id: number, name: string, type: string }) {
+  picking.value = false
+  layout.value = withEntryCard(layout.value, { entry: e.type, id: e.id, name: e.name })
+  persist()
+  const card = layout.value.find(c => c.type === 'entry' && c.config?.id === e.id && !c.config.document)
+  if (card) flash(card.i)
+}
+/** It may have landed out of sight */
+function flash(i: string) {
   setTimeout(() => {
-    const el = boardEl.value?.querySelector(`[data-card="${type}${n}"]`)
+    const el = boardEl.value?.querySelector(`[data-card="${i}"]`)
     el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
     el?.animate([{ boxShadow: '0 0 0 4px rgb(var(--v-theme-primary))' }, { boxShadow: '0 0 0 4px transparent' }], 1400)
   }, 250)

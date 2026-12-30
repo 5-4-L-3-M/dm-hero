@@ -12,7 +12,7 @@ import {
 import { serializeInventoryNotes } from '~~/types/inventory'
 import { priceAdjustment } from './reputation'
 import { tiersFor } from '~~/types/reputation'
-import { guessService, isShopCategory, type SellOffer, type ShopItem, type ShopItemInput, type ShopSaleResult } from '~~/types/shop'
+import { guessService, isShopCategory, WANTED_EXTRA, wantedRow, type SellOffer, type ShopItem, type ShopItemInput, type ShopPart, type ShopSaleResult } from '~~/types/shop'
 import { getInventoryEntries } from './inventory'
 
 /** Thrown for bad input / not found; endpoints turn it into an HTTP error. */
@@ -22,16 +22,18 @@ export class ShopError extends Error {
   }
 }
 
-interface ShopItemRow extends Omit<ShopItem, 'category' | 'secret' | 'req_met' | 'icon_shown' | 'service' | 'is_service'> {
+interface ShopItemRow extends Omit<ShopItem, 'category' | 'secret' | 'req_met' | 'icon_shown' | 'service' | 'is_service' | 'part' | 'on_board'> {
   category: string | null
   secret: number
   service: number | null
+  part: string | null
+  on_board: number | null
   campaign_id: number
 }
 
 const SHOP_COLUMNS = `s.id, s.location_id, s.item_id, s.name, s.description, s.category, s.weight, s.price_cp, s.price_note, s.stock, s.sort_order,
   s.secret, s.requirement, s.req_subject_id, s.req_tier, re.name AS req_subject_name, ret.name AS req_subject_type, l.campaign_id,
-  s.icon, s.service, it.image_url AS item_image`
+  s.icon, s.service, s.part, s.extra_pct, s.on_board, it.image_url AS item_image`
 const SHOP_FROM = `shop_items s
   JOIN entities l ON l.id = s.location_id
   LEFT JOIN entities it ON it.id = s.item_id AND it.deleted_at IS NULL
@@ -50,6 +52,8 @@ function requirementMet(db: Database.Database, row: ShopItemRow): boolean | null
   return best >= need.min
 }
 
+const partOf = (part: unknown): ShopPart | null => (part === 'wanted' || part === 'reminder' ? part : null)
+
 function toShopItem(db: Database.Database, row: ShopItemRow): ShopItem {
   const { campaign_id: _c, ...rest } = row
   return {
@@ -57,7 +61,9 @@ function toShopItem(db: Database.Database, row: ShopItemRow): ShopItem {
     category: isShopCategory(row.category) ? row.category : null,
     secret: !!row.secret,
     service: row.service === null ? null : !!row.service,
-    is_service: row.service === null ? guessService(row) : !!row.service,
+    is_service: !partOf(row.part) && (row.service === null ? guessService(row) : !!row.service),
+    part: partOf(row.part),
+    on_board: row.on_board === null ? null : !!row.on_board,
     req_subject_name: row.req_subject_id ? row.req_subject_name : null,
     req_subject_type: row.req_subject_id ? row.req_subject_type : null,
     req_met: requirementMet(db, row),
@@ -107,6 +113,15 @@ export function listShopItems(db: Database.Database, locationId: number): ShopIt
   return rows.map(r => toShopItem(db, r))
 }
 
+/** The stalls of a market: places right inside it with goods of their own. A place that sells anything itself is one shop. */
+export function shopStalls(db: Database.Database, locationId: number): { id: number, name: string, image: string | null }[] {
+  if (db.prepare('SELECT 1 FROM shop_items WHERE location_id = ? AND part IS NULL').get(locationId)) return []
+  return db.prepare(`
+    SELECT e.id, e.name, e.image_url AS image FROM entities e JOIN entity_types t ON t.id = e.type_id AND t.name = 'Location'
+    WHERE e.parent_entity_id = ? AND e.deleted_at IS NULL AND e.archived_at IS NULL AND EXISTS (SELECT 1 FROM shop_items i WHERE i.location_id = e.id AND i.part IS NULL)
+    ORDER BY e.name COLLATE NOCASE`).all(locationId) as { id: number, name: string, image: string | null }[]
+}
+
 export function getShopItem(db: Database.Database, id: number): ShopItem | null {
   const row = db.prepare(`SELECT ${SHOP_COLUMNS} FROM ${SHOP_FROM} WHERE s.id = ?`).get(id) as ShopItemRow | undefined
   return row ? toShopItem(db, row) : null
@@ -146,6 +161,9 @@ export function shopItemValues(db: Database.Database, input: ShopItemInput, { re
   if (input.stock !== undefined) values.stock = optionalNumber(input.stock, 'Stock', { integer: true })
   if (input.secret !== undefined) values.secret = input.secret ? 1 : 0
   if (input.service !== undefined) values.service = input.service === null ? null : input.service ? 1 : 0
+  if (input.part !== undefined) values.part = partOf(input.part)
+  if (input.extra_pct !== undefined) values.extra_pct = optionalNumber(input.extra_pct, 'Extra', { integer: true })
+  if (input.on_board !== undefined) values.on_board = input.on_board === null ? null : input.on_board ? 1 : 0
   if (input.icon !== undefined) values.icon = /^[a-z0-9-]{1,60}$/.test(String(input.icon ?? '')) ? String(input.icon) : null
   if (input.requirement !== undefined) values.requirement = optionalText(input.requirement)?.slice(0, 120) ?? null
   if (input.req_subject_id !== undefined) {
@@ -217,6 +235,20 @@ export function ensureItemEntity(db: Database.Database, row: ShopItem, campaignI
   return itemId
 }
 
+export function intoBag(db: Database.Database, playerId: number, itemId: number, quantity: number) {
+  const existing = getInventoryEntries(db, playerId).find(e => e.item_id === itemId)
+  if (existing) {
+    db.prepare('UPDATE entity_relations SET notes = ? WHERE id = ?').run(
+      serializeInventoryNotes({ quantity: existing.quantity + quantity, equipped: existing.equipped, text: existing.text, missing: existing.missing }),
+      existing.relation_id,
+    )
+  }
+  else {
+    db.prepare('INSERT INTO entity_relations (from_entity_id, to_entity_id, relation_type, notes) VALUES (?, ?, ?, ?)')
+      .run(playerId, itemId, 'bought', serializeInventoryNotes({ quantity, equipped: false, text: null }))
+  }
+}
+
 export interface SellOptions {
   shopItemId: number
   playerId: number
@@ -234,6 +266,7 @@ export function sellShopItem(db: Database.Database, options: SellOptions): ShopS
   const sell = db.transaction((): ShopSaleResult => {
     const row = getShopItem(db, options.shopItemId)
     if (!row) throw new ShopError(404, 'Shop item not found')
+    if (row.part) throw new ShopError(400, 'That isn\'t for sale')
     const campaignId = getEntityCampaignId(db, row.location_id)
     if (campaignId === null) throw new ShopError(404, 'Shop not found')
     if (getEntityCampaignId(db, options.playerId, 'Player') !== campaignId) throw new ShopError(404, 'Player not found')
@@ -259,21 +292,7 @@ export function sellShopItem(db: Database.Database, options: SellOptions): ShopS
     let itemId: number | null = null
     if (options.toBag !== false) {
       itemId = ensureItemEntity(db, row, campaignId, denoms)
-      const existing = getInventoryEntries(db, options.playerId).find(e => e.item_id === itemId)
-      if (existing) {
-        db.prepare('UPDATE entity_relations SET notes = ? WHERE id = ?').run(
-          serializeInventoryNotes({ quantity: existing.quantity + quantity, equipped: existing.equipped, text: existing.text, missing: existing.missing }),
-          existing.relation_id,
-        )
-      }
-      else {
-        db.prepare('INSERT INTO entity_relations (from_entity_id, to_entity_id, relation_type, notes) VALUES (?, ?, ?, ?)').run(
-          options.playerId,
-          itemId,
-          'bought',
-          serializeInventoryNotes({ quantity, equipped: false, text: null }),
-        )
-      }
+      intoBag(db, options.playerId, itemId, quantity)
     }
 
     let stock = row.stock
@@ -328,10 +347,13 @@ export function sellOffers(db: Database.Database, locationId: number, playerId: 
   if (getEntityCampaignId(db, playerId, 'Player') !== campaignId) throw new ShopError(404, 'Player not found')
   const { pct } = priceAdjustment(db, campaignId, locationId)
   const picture = db.prepare('SELECT image_url FROM entities WHERE id = ?').pluck()
+  const rows = listShopItems(db, locationId)
   const offers = getInventoryEntries(db, playerId)
     .filter(e => !e.missing && e.quantity > 0)
     .map((e) => {
       const value = itemValueCp(db, e.item_id, campaignId)
+      const wanted = wantedRow(rows, e)
+      const extra = wanted ? 1 + (wanted.extra_pct ?? WANTED_EXTRA) / 100 : 1
       return {
         relation_id: e.relation_id,
         item_id: e.item_id,
@@ -340,7 +362,9 @@ export function sellOffers(db: Database.Database, locationId: number, playerId: 
         equipped: e.equipped,
         value_cp: value,
         // Friendly shops pay a little more, unfriendly ones less
-        offer_cp: value === null ? null : Math.max(0, Math.round((value / 2) * (1 - pct / 100))),
+        offer_cp: wanted?.price_cp ?? (value === null ? null : Math.max(0, Math.round((value / 2) * (1 - pct / 100) * extra))),
+        trade_cp: wanted?.price_cp ?? (value === null ? null : Math.round(value * extra)),
+        wanted: wanted ? (wanted.price_cp === null ? wanted.extra_pct ?? WANTED_EXTRA : 0) : null,
         image: (picture.get(e.item_id) as string | null | undefined) ?? null,
         icon_shown: shownIcon(null, e.name, null),
       }
@@ -349,7 +373,7 @@ export function sellOffers(db: Database.Database, locationId: number, playerId: 
 }
 
 /** Coins for a payout: as much as possible in the main coin (gold), the rest in smaller ones */
-function payout(total: number, denoms: Denomination[]): Purse {
+export function payout(total: number, denoms: Denomination[]): Purse {
   const main = denoms.find(d => d.isDefault) ?? denoms[0]
   const usable = sortDenominations(denoms).filter(d => !main || d.rate <= main.rate)
   const coins: Purse = {}
@@ -362,6 +386,27 @@ function payout(total: number, denoms: Denomination[]): Purse {
     }
   }
   return coins
+}
+
+/** Out of a bag, as many as asked */
+export function outOfBag(db: Database.Database, playerId: number, relationId: number, quantity: number) {
+  const entry = getInventoryEntries(db, playerId).find(e => e.relation_id === relationId)!
+  if (entry.quantity > quantity) {
+    db.prepare('UPDATE entity_relations SET notes = ? WHERE id = ?')
+      .run(serializeInventoryNotes({ quantity: entry.quantity - quantity, equipped: entry.equipped, text: entry.text, missing: entry.missing }), entry.relation_id)
+  }
+  else db.prepare('DELETE FROM entity_relations WHERE id = ?').run(entry.relation_id)
+}
+
+/** For sale here from now on: with the same thing that's already there, or as a new one */
+export function ontoShelf(db: Database.Database, locationId: number, thing: { item_id: number, name: string, value_cp: number | null }, quantity: number): number {
+  const shelf = db.prepare('SELECT id, stock FROM shop_items WHERE location_id = ? AND item_id = ? AND part IS NULL ORDER BY secret, id').get(locationId, thing.item_id) as { id: number, stock: number | null } | undefined
+  if (shelf) {
+    if (shelf.stock !== null) db.prepare('UPDATE shop_items SET stock = stock + ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(quantity, shelf.id)
+    return shelf.id
+  }
+  const meta = db.prepare('SELECT description FROM entities WHERE id = ?').get(thing.item_id) as { description: string | null }
+  return createShopItem(db, locationId, { name: thing.name, item_id: thing.item_id, description: meta?.description ?? null, price_cp: thing.value_cp, stock: quantity, service: false }).id
 }
 
 export interface BuyFromPlayerOptions {
@@ -388,14 +433,7 @@ export function buyFromPlayer(db: Database.Database, options: BuyFromPlayerOptio
     const total = Math.round(each * quantity)
 
     // Out of the inventory
-    const entry = getInventoryEntries(db, options.playerId).find(e => e.relation_id === offer.relation_id)!
-    if (entry.quantity > quantity) {
-      db.prepare('UPDATE entity_relations SET notes = ? WHERE id = ?')
-        .run(serializeInventoryNotes({ quantity: entry.quantity - quantity, equipped: entry.equipped, text: entry.text, missing: entry.missing }), entry.relation_id)
-    }
-    else {
-      db.prepare('DELETE FROM entity_relations WHERE id = ?').run(entry.relation_id)
-    }
+    outOfBag(db, options.playerId, offer.relation_id, quantity)
 
     // Into the purse
     const denoms = getCampaignDenominations(db, campaignId)
@@ -405,24 +443,7 @@ export function buyFromPlayer(db: Database.Database, options: BuyFromPlayerOptio
     setPurse(db, options.playerId, purse)
 
     // Onto the shelf
-    let shopItemId: number | null = null
-    if (options.addToStock !== false) {
-      const shelf = db.prepare('SELECT id, stock FROM shop_items WHERE location_id = ? AND item_id = ?').get(options.locationId, offer.item_id) as { id: number, stock: number | null } | undefined
-      if (shelf) {
-        if (shelf.stock !== null) db.prepare('UPDATE shop_items SET stock = stock + ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(quantity, shelf.id)
-        shopItemId = shelf.id
-      }
-      else {
-        const meta = db.prepare('SELECT description FROM entities WHERE id = ?').get(offer.item_id) as { description: string | null }
-        shopItemId = createShopItem(db, options.locationId, {
-          name: offer.name,
-          item_id: offer.item_id,
-          description: meta?.description ?? null,
-          price_cp: offer.value_cp,
-          stock: quantity,
-        }).id
-      }
-    }
+    const shopItemId = options.addToStock === false ? null : ontoShelf(db, options.locationId, offer, quantity)
     return { quantity, paid_cp: total, coins: paid, purse, purse_total: purseTotal(purse, denoms), shop_item_id: shopItemId }
   })()
 }

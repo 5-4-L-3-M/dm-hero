@@ -49,7 +49,7 @@ export function cleanTabs(value: unknown): DashboardTab[] {
 
 export const CARD_TYPES = [
   'search', 'party', 'sessionNpcs', 'nextSession', 'reputation', 'map',
-  'pinned', 'clocks', 'openRoles', 'scratchpad', 'recap', 'calendar', 'music', 'todos', 'rollTables', 'reference',
+  'pinned', 'clocks', 'openRoles', 'scratchpad', 'recap', 'calendar', 'music', 'todos', 'rollTables', 'reference', 'entry',
 ] as const
 export type CardType = typeof CARD_TYPES[number]
 
@@ -70,10 +70,11 @@ export const CARD_ICONS: Record<CardType, string> = {
   todos: 'mdi-checkbox-marked-outline',
   rollTables: 'mdi-dice-multiple',
   reference: 'mdi-book-open-variant',
+  entry: 'mdi-card-account-details-outline',
 }
 
 /** Cards that show what fits and open the rest in the side panel */
-export const CARDS_WITH_MORE: readonly CardType[] = ['party', 'sessionNpcs', 'nextSession', 'reputation', 'pinned', 'clocks', 'openRoles', 'recap', 'todos', 'rollTables']
+export const CARDS_WITH_MORE: readonly CardType[] = ['party', 'sessionNpcs', 'nextSession', 'reputation', 'pinned', 'clocks', 'openRoles', 'recap', 'todos', 'rollTables', 'entry']
 
 /** One colour per kind of card: people, story, world, tools */
 const PEOPLE = '#e5704b'
@@ -84,7 +85,7 @@ export const CARD_COLORS: Record<CardType, string> = {
   search: TOOLS, scratchpad: TOOLS, todos: TOOLS, rollTables: TOOLS, reference: TOOLS, music: TOOLS,
   party: PEOPLE, sessionNpcs: PEOPLE, openRoles: PEOPLE, reputation: PEOPLE,
   nextSession: STORY, clocks: STORY, recap: STORY,
-  map: WORLD, calendar: WORLD, pinned: WORLD,
+  map: WORLD, calendar: WORLD, pinned: WORLD, entry: WORLD,
 }
 
 /**
@@ -115,6 +116,7 @@ export const CARD_SIZES: Record<CardType, { w: number, h: number }> = {
   todos: size(4, 5),
   rollTables: size(4, 6),
   reference: size(4, 8),
+  entry: size(4, 4),
 }
 
 export interface DashboardCard {
@@ -215,6 +217,18 @@ export function freeSpot(cards: DashboardCard[], w: number, h: number): { x: num
     for (const x of xs) if (free(x, y)) return { x, y }
   }
   return { x: 0, y: cards.reduce((m, c) => Math.max(m, c.y + c.h), 0) }
+}
+
+/** One entry (person, place, item …) or one written page, as a card of its own */
+export type EntryCardConfig = { entry: string, id: number, name: string } | { document: number, /** Whose page it is */ id: number, name: string }
+/** The board with that card added in the first gap; the same board when it's on there already */
+export function withEntryCard(cards: DashboardCard[], config: EntryCardConfig): DashboardCard[] {
+  const same = (c: DashboardCard) => c.type === 'entry' && ('document' in config ? c.config?.document === config.document : !c.config?.document && c.config?.id === config.id)
+  if (cards.some(same)) return cards
+  let n = 1
+  while (cards.some(c => c.i === `entry${n}`)) n++
+  const { w, h } = CARD_SIZES.entry
+  return [...cards, { i: `entry${n}`, type: 'entry', ...freeSpot(cards, w, h), w, h, config: { ...config } }]
 }
 
 /** A layout made safe (unknown cards dropped, numbers clamped) */

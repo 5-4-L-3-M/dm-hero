@@ -1,5 +1,5 @@
 /** The boards players see on the stream where the map is. Positions are in % of the board, which has the shape of its spot in OBS. */
-export const CARD_KINDS = ['photo', 'note', 'money', 'wanted', 'missing'] as const
+export const CARD_KINDS = ['photo', 'note', 'money', 'wanted', 'missing', 'page'] as const
 export type CardKind = typeof CARD_KINDS[number]
 export const isPoster = (kind: CardKind) => kind === 'wanted' || kind === 'missing'
 /** What a poster says until the DM types something else */
@@ -20,6 +20,7 @@ export const PARTS_OF: Record<CardKind, CardPart[]> = {
   money: ['name', 'amount', 'info'],
   wanted: ['picture', 'name', 'amount', 'info'],
   missing: ['picture', 'name', 'info', 'amount'],
+  page: [],
 }
 
 export interface PlayerBoard {
@@ -36,6 +37,9 @@ export interface PlayerCard {
   board_id: number | null
   kind: CardKind
   entity_id: number | null
+  /** The letter or book page on it, and its words as safe HTML */
+  document_id: number | null
+  html: string | null
   /** What the entry is called right now; only the DM's side ever gets this */
   entity_name: string | null
   entity_type: string | null
@@ -72,13 +76,18 @@ export interface PlayerCard {
   no_paper: boolean
 }
 export interface CardString { id: number, a: number, b: number, color: string | null }
-export interface LiveBoard { kind: 'board' | 'quest', board_id: number }
+export interface LiveBoard { kind: 'board' | 'quest' | 'shop', board_id: number }
+/** A shop that stands beside the boards (its place's id) */
+export interface BoardShop { id: number, name: string, image: string | null, show_name: boolean }
 export interface PlayerBoards {
   boards: PlayerBoard[]
   cards: PlayerCard[]
   strings: CardString[]
   /** null = the map */
   live: LiveBoard | null
+  /** The page of a letter or book that's held up over it (a document's id) */
+  page: number | null
+  shops: BoardShop[]
   /** Width by height of the board's spot in OBS */
   ratio: number
 }
@@ -105,7 +114,7 @@ export const cardShape = (c: Pick<PlayerCard, 'kind' | 'entity_type'>): CardShap
 /** Do players see this card? One without a picture is an empty photo; only an empty note isn't there yet. */
 export function isShown(c: PlayerCard): boolean {
   if (c.only_me) return false
-  return c.kind !== 'note' || !!cardName(c)
+  return c.kind === 'page' ? !!c.html : c.kind !== 'note' || !!cardName(c)
 }
 
 /** A card as the stream gets it: only what's shown. What's kept back is just empty. */
@@ -125,15 +134,43 @@ export interface ShownCard {
   no_pin: boolean
   no_paper: boolean
   name: string
+  /** A page's words */
+  html: string
   caption: string
   head: string
   stamp: string
   amount: string
   info: string
 }
+/** A page of a letter or book: its words as safe HTML, never what the DM calls it */
+export interface ShownPage { id: number, html: string }
+export interface ShownCoin { n: string, code: string, /** 1 = gold, 0 above it, 2 silver, 3 copper */ kind: number }
+export interface ShownThing { name: string, image: string | null, /** The drawing's SVG body */ icon: string, tint: string, n: number, worth: ShownCoin[] | null }
+export interface ShownShop {
+  id: number
+  name: string
+  goods: (Pick<ShownThing, 'name' | 'image' | 'icon' | 'tint'> & { id: number, price: ShownCoin[] | null, per: string, out: boolean })[]
+  trade: {
+    who: { name: string, image: string | null }
+    done: 'deal' | 'no' | null
+    give: ShownThing[]
+    get: ShownThing[]
+    give_coins: ShownCoin[] | null
+    get_coins: ShownCoin[] | null
+    give_worth: ShownCoin[]
+    get_worth: ShownCoin[]
+    tip: number
+    even: boolean
+  } | null
+  sold: { who: { name: string, image: string | null }, what: string, n: number, paid: ShownCoin[] | null } | null
+}
 export interface ShownBoard {
+  /** Held up in front of whatever is on */
+  page: ShownPage | null
   /** map = show nothing, the map is under it */
-  show: 'map' | 'board' | 'quest'
+  show: 'map' | 'board' | 'quest' | 'shop'
+  /** The shop players are standing in */
+  shop?: ShownShop | null
   look: BoardLook
   ratio: number
   /** Address of the picture that takes the look's place */
@@ -171,6 +208,22 @@ export function stringPath(a: { x: number, y: number, w: number }, b: { x: numbe
 
 /** Until OBS has said how big its spot is */
 export const WIDE = 16 / 9
+
+/** Every letter and page in the campaign, for the library */
+export interface LibraryPage {
+  id: number
+  title: string
+  content: string
+  file_type: 'markdown' | 'pdf'
+  file_path: string | null
+  document_type: string | null
+  shown_at: string | null
+  updated_at: string
+  entity_id: number
+  entity_name: string
+  entity_type: string
+  entity_image: string | null
+}
 
 /** "50 gp", "12 gold", "3sp 4cp": typed as money */
 export const isMoney = (text: string) => /^\d[\d.,]*\s*(?:[a-z]{1,8}\.?)?(?:[\s,]+\d+\s*[a-z]{1,8})*$/i.test(text.trim())

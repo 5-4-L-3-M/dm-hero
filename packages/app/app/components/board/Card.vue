@@ -2,7 +2,9 @@
   <!-- One card as the DM sees it: what players don't get is faded with a dashed edge. Same classes as the page in OBS. -->
   <div :class="[cardClass(card), { 'card--mine': !isShown(card) }]" :style="card.pin ? { '--pin': card.pin } : undefined">
     <div class="pb-paper" :style="card.color && !(card.kind === 'photo' && card.no_paper) ? { background: card.color } : undefined">
-      <template v-if="card.kind === 'note'">
+      <!-- eslint-disable-next-line vue/no-v-html -- made safe on the server (shownPage.ts) -->
+      <div v-if="card.kind === 'page'" class="pb-words" :class="pageSize(card.html ?? '')" v-html="card.html" />
+      <template v-else-if="card.kind === 'note'">
         <div v-if="name" class="pb-name" :class="noteSize(name)">{{ name }}</div>
         <div v-else class="pb-name off">{{ $t('playerBoard.emptyNote') }}</div>
       </template>
@@ -35,7 +37,7 @@
 
 <script setup lang="ts">
 import { cardClass, cardImage, cardName, cardShape, isShown, POSTER_WORDS, type PlayerCard } from '~~/types/player-board'
-import { COINS, noteSize, SHAPES } from '~~/types/player-board-look'
+import { COINS, noteSize, pageSize, SHAPES } from '~~/types/player-board-look'
 
 const props = defineProps<{ card: PlayerCard, writing?: boolean }>()
 const emit = defineEmits<{ caption: [text: string | null] }>()

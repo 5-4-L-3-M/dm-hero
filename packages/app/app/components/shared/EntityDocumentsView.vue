@@ -11,12 +11,17 @@
     </div>
 
     <!-- Documents List (READ-ONLY) -->
-    <v-expansion-panels v-else variant="accordion">
+    <v-expansion-panels v-else variant="accordion" :model-value="single ? 0 : undefined">
       <v-expansion-panel v-for="doc in documents" :key="doc.id">
         <v-expansion-panel-title>
           <v-icon start>{{ doc.file_type === 'pdf' ? 'mdi-file-pdf-box' : 'mdi-file-document' }}</v-icon>
-          {{ doc.title }}
+          <span v-if="!single">{{ doc.title }}</span>
           <v-chip v-if="doc.file_type === 'pdf'" size="x-small" color="error" class="ml-2">PDF</v-chip>
+          <v-spacer />
+          <template v-if="doc.file_type !== 'pdf' && entityId">
+            <SharedShowPage :doc="doc" @seen="at => (doc.shown_at = at)" />
+            <SharedSendToBoard :page="{ id: doc.id, title: doc.title }" :entity-id="entityId" class="mr-1" />
+          </template>
         </v-expansion-panel-title>
         <v-expansion-panel-text>
           <!-- PDF Document -->
@@ -111,13 +116,18 @@ interface Document {
   title: string
   content: string
   file_type?: 'markdown' | 'pdf'
-  file_path?: string
+  file_path?: string | null
+  shown_at?: string | null
 }
 
 interface Props {
   documents: Document[]
   loading?: boolean
   emptyMessage: string
+  /** Whose they are; with it they can go to the players and onto a dashboard */
+  entityId?: number
+  /** One page on its own, opened; its title is above it already */
+  single?: boolean
   /** Puts today's numbers into a written sheet while it's read */
   live?: (text: string) => string
 }
@@ -125,6 +135,7 @@ interface Props {
 withDefaults(defineProps<Props>(), {
   loading: false,
   live: undefined,
+  entityId: undefined,
 })
 
 const { locale } = useI18n()

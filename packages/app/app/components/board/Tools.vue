@@ -16,7 +16,7 @@
         <v-tooltip activator="parent" location="top">{{ $t(card.only_me ? 'playerBoard.onlyYouHint' : 'playerBoard.playersHint') }}</v-tooltip>
       </button>
       <span class="tools__line" />
-      <div v-if="card.kind !== 'note' && card.kind !== 'money'" class="kinds">
+      <div v-if="pictured" class="kinds">
         <button v-for="k in KINDS" :key="k.key" type="button" class="bare kind" :class="{ 'kind--on': card.kind === k.key }" :aria-pressed="card.kind === k.key" :aria-label="$t(`playerBoard.tools.${k.key}`)" @click="set({ kind: k.key })">
           <v-icon size="20">{{ k.icon }}</v-icon><v-tooltip activator="parent" location="top">{{ $t(`playerBoard.as.${k.key}`) }}</v-tooltip>
         </button>
@@ -30,7 +30,7 @@
       </v-btn>
     </div>
 
-    <div v-if="editing" class="tools__form">
+    <div v-if="editing && card.kind !== 'page'" class="tools__form">
       <v-textarea v-if="card.kind === 'note'" v-model="form.title" :placeholder="$t('playerBoard.noteText')" autofocus rows="2" auto-grow max-rows="8" variant="outlined" density="compact" hide-details @blur="save" @keydown.esc.stop="done" @keydown.ctrl.enter="done" />
       <template v-else>
         <div v-if="words" class="d-flex ga-2">
@@ -43,7 +43,7 @@
       </template>
       <div class="tools__colors">
         <button v-for="c in NOTE_COLORS" :key="c" type="button" class="bare dot" :class="{ 'dot--on': card.color === c }" :style="{ background: c }" :aria-label="c" @click="set({ color: card.color === c && card.kind !== 'note' ? null : c })" />
-        <v-btn v-if="card.kind !== 'note' && card.kind !== 'money'" size="small" variant="text" prepend-icon="mdi-image-edit" @click="$emit('picture')">{{ $t('playerBoard.changePicture') }}</v-btn>
+        <v-btn v-if="pictured" size="small" variant="text" prepend-icon="mdi-image-edit" @click="$emit('picture')">{{ $t('playerBoard.changePicture') }}</v-btn>
         <v-spacer />
         <v-btn size="small" variant="tonal" color="primary" @click="done">{{ $t('common.done') }}</v-btn>
       </div>
@@ -61,12 +61,16 @@ const store = usePlayerBoardStore()
 
 const KINDS = [{ key: 'photo', icon: 'mdi-image' }, { key: 'wanted', icon: 'mdi-account-alert' }, { key: 'missing', icon: 'mdi-account-search' }] as const
 const words = computed(() => (props.card.kind === 'wanted' || props.card.kind === 'missing' ? POSTER_WORDS[props.card.kind] : null))
+const pictured = computed(() => !['note', 'money', 'page'].includes(props.card.kind))
 const set = (patch: Partial<PlayerCard>) => store.changeCard(props.card.id, patch)
 const parts = computed(() => PARTS_OF[props.card.kind].filter(p => p === 'picture' ? !!(props.card.image ?? props.card.entity_image) : p === 'name' ? !!cardName(props.card) : !!props.card[p]))
 
 const onBoard = computed(() => props.card.board_id !== null)
 const actions = computed(() => [
-  { key: 'edit', icon: 'mdi-pencil', on: editing.value, run: () => (editing.value ? done() : (editing.value = true)) },
+  // A page is written in one place: its document
+  props.card.kind === 'page'
+    ? { key: 'edit', icon: 'mdi-pencil', on: false, run: () => void navigateTo({ path: '/library', query: { page: props.card.document_id } }) }
+    : { key: 'edit', icon: 'mdi-pencil', on: editing.value, run: () => (editing.value ? done() : (editing.value = true)) },
   ...(onBoard.value
     ? [
         { key: props.card.pinned ? 'unpin' : 'pin', icon: props.card.pinned ? 'mdi-lock' : 'mdi-lock-open-variant-outline', on: props.card.pinned, run: () => set({ pinned: !props.card.pinned }) },
@@ -98,7 +102,7 @@ function done() {
   editing.value = false
 }
 onBeforeUnmount(() => {
-  if (editing.value && store.cards.some(c => c.id === props.card.id)) save()
+  if (editing.value && props.card.kind !== 'page' && store.cards.some(c => c.id === props.card.id)) save()
 })
 </script>
 

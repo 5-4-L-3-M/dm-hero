@@ -36,80 +36,104 @@
 
     <v-progress-linear v-if="loading && !items.length" indeterminate class="mb-2" />
 
-    <!-- The party sells its loot here -->
-    <template v-if="mode === 'buy'">
-      <div class="shop__line"><v-icon size="18">mdi-hand-coin</v-icon>{{ $t('shop.buyFrom.who') }}</div>
-      <ShopFaces v-model="who" :party="party" :purses="purses" :denoms="denominations" class="shop__faces" />
-      <div v-if="who && !offers.length" class="shop__none">{{ $t('shop.buyFrom.nothing') }}</div>
-      <div v-else-if="who" class="shop__grid">
-        <ShopCard
-          v-for="o in offers"
-          :key="o.relation_id"
-          :name="o.name"
-          :icon="o.icon_shown"
-          :image="o.image"
-          :price="o.offer_cp"
-          :note="o.offer_cp === null ? $t('shop.deal.noValue') : null"
-          :denoms="denominations"
-          :label="o.name"
-          :hint="o.value_cp === null ? $t('shop.buyFrom.noValue') : $t('shop.buyFrom.offer', { offer: formatCoins(o.offer_cp ?? 0, denominations), value: formatCoins(o.value_cp, denominations) })"
-          :on="offer?.relation_id === o.relation_id"
-          @pick="pickOffer(o, $event)"
-        >
-          <SharedQuestMark :item-id="o.item_id" />
-          <span v-if="o.quantity > 1 || o.equipped" class="mark"><v-icon v-if="o.equipped" size="14" :aria-label="$t('shop.buyFrom.equipped')">mdi-shield-sword</v-icon><template v-if="o.quantity > 1">×{{ o.quantity }}</template></span>
-        </ShopCard>
-      </div>
-    </template>
+    <div class="shop__body" :class="{ 'shop__body--two': board || mode === 'barter' }">
+      <aside v-if="board || mode === 'barter'" class="shop__counter">
 
-    <template v-else>
-      <SharedListBar v-if="mode !== 'edit'" :list="wares" />
-      <section v-for="part in parts" :key="part.key" :class="{ shop__under: part.secret }">
-        <div v-if="part.title" class="shop__line"><v-icon size="18">{{ part.icon }}</v-icon>{{ part.title }}</div>
-        <div v-if="part.secret && !part.items.length" class="shop__none">{{ $t('shop.blackMarket.empty') }}</div>
-        <draggable :model-value="part.items" item-key="id" :disabled="mode !== 'edit'" :animation="160" :group="`shop-${locationId}`" :sort="true" ghost-class="ware-ghost" :class="part.rows ? 'shop__rows' : 'shop__grid'" @update:model-value="reorder(part.key, $event)">
-          <template #item="{ element: row }: { element: ShopItem }">
+        <template v-if="mode === 'barter'">
+          <ShopFaces v-model="who" :party="party" :purses="purses" :denoms="denominations" class="mb-4" />
+          <ShopCounter v-if="who" v-model="trade.state.value" :person="nameOf(who)" :denoms="denominations" :purse="purseTotal(purses[who] ?? {}, denominations)" :busy="saving" @less="trade.less" @accept="accept" @reject="reject" />
+          <div v-else class="shop__none">{{ $t('shop.barter.who') }}</div>
+        </template>
+        <template v-else-if="board">
+          <ShopDeal v-if="deal && dealOpen" class="mb-4" :key="dealKey" v-model="who" :deal="deal" :party="party" :purses="purses" :denoms="denominations" :buying="mode === 'buy'" :busy="saving" @close="dealOpen = false" @go="mode === 'buy' ? confirmBuy($event) : confirmSell($event)" />
+          <slot name="counter" />
+          <div v-if="!(deal && dealOpen)" class="shop__idle"><v-icon size="26">{{ mode === 'eyes' ? 'mdi-eye' : 'mdi-cursor-default-click-outline' }}</v-icon>{{ $t(mode === 'eyes' ? 'shop.onBoard.eyesHint' : 'shop.onBoard.idle') }}</div>
+        </template>
+      </aside>
+      <div class="shop__goods" :class="{ 'shop__goods--both': mode === 'barter' && who }">
+        <!-- The party sells its loot here -->
+        <div v-if="mode === 'buy' || (mode === 'barter' && who)">
+          <div class="shop__line shop__line--first"><v-icon size="18">{{ mode === 'barter' ? 'mdi-bag-personal' : 'mdi-hand-coin' }}</v-icon>{{ mode === 'barter' ? $t('shop.barter.bag', { name: nameOf(who) }) : $t('shop.buyFrom.who') }}</div>
+          <ShopFaces v-if="mode === 'buy'" v-model="who" :party="party" :purses="purses" :denoms="denominations" class="shop__faces" />
+          <div v-if="who && !offers.length" class="shop__none">{{ $t('shop.buyFrom.nothing') }}</div>
+          <div v-else-if="who" class="shop__grid">
             <ShopCard
-              :name="row.name"
-              :icon="row.icon_shown"
-              :image="row.icon ? null : row.item_image"
-              :price="row.price_cp === null ? null : adjusted(row.price_cp)"
-              :was="priceAdjust.pct ? row.price_cp : null"
-              :note="row.price_note"
+              v-for="o in offers"
+              :key="o.relation_id"
+              :item-id="o.item_id"
+              :name="o.name"
+              :icon="o.icon_shown"
+              :image="o.image"
+              :price="mode === 'barter' ? o.trade_cp : o.offer_cp"
+              :note="o.offer_cp === null ? $t('shop.deal.noValue') : null"
               :denoms="denominations"
-              :label="`${row.name}, ${priceLabel(row)}`"
-              :row="part.rows"
-              :on="mode === 'sell' && selling?.id === row.id"
-              :left="row.stock === null ? null : row.stock ? $t('shop.deal.left', { n: row.stock }) : $t('shop.deal.soldOut')"
-              :sold-out="row.stock === 0"
-              :editing="mode === 'edit'"
-              @pick="pick(row, $event)"
+              :label="o.name"
+              :hint="mode === 'barter' ? null : o.value_cp === null ? $t('shop.buyFrom.noValue') : $t('shop.buyFrom.offer', { offer: formatCoins(o.offer_cp ?? 0, denominations), value: formatCoins(o.value_cp, denominations) })"
+              :on="mode === 'barter' ? trade.count('give', o.relation_id) > 0 : offer?.relation_id === o.relation_id"
+              @pick="mode === 'barter' ? trade.offer(o) : pickOffer(o, $event)"
             >
-              <template v-if="row.requirement || row.req_subject_id || RARE[row.category ?? 'gear'] || quests.of(row.item_id)" #default>
-                <SharedQuestMark :item-id="row.item_id" />
-                <span v-if="row.requirement || row.req_subject_id" class="mark" :class="row.req_met === null ? '' : row.req_met ? 'text-success' : 'text-error'"><v-icon size="15">{{ row.req_met ? 'mdi-lock-open-variant' : 'mdi-lock' }}</v-icon></span>
-                <span v-if="RARE[row.category ?? 'gear']" class="mark mark--rare" :style="{ color: tone(RARE[row.category!]!) }"><v-icon size="15">mdi-creation</v-icon></span>
-              </template>
-              <template v-if="hasHint(row)" #hint>
-                <div v-if="row.category && row.category !== 'gear'"><b>{{ $t(`shop.categories.${row.category}`) }}</b></div>
-                <div v-if="row.description" class="shop__hint">{{ row.description }}</div>
-                <div v-if="lockText(row)">{{ lockText(row) }}</div>
-                <div v-if="row.weight">{{ formatWeight(row.weight) }}</div>
-              </template>
+              <SharedQuestMark :item-id="o.item_id" />
+              <span v-if="o.wanted !== null" class="mark text-warning"><v-icon size="15">mdi-star</v-icon></span>
+              <span v-if="o.quantity > 1 || o.equipped" class="mark"><v-icon v-if="o.equipped" size="14" :aria-label="$t('shop.buyFrom.equipped')">mdi-shield-sword</v-icon><template v-if="o.quantity > 1">×{{ o.quantity }}</template></span>
             </ShopCard>
-          </template>
-        </draggable>
-      </section>
+          </div>
+        </div>
 
-      <div v-if="!items.length && !loading" class="shop__none shop__none--big">
-        <v-icon size="44">mdi-store-outline</v-icon>
-        <b>{{ $t('shop.empty') }}</b>
-        {{ $t('shop.emptyHint') }}
+        <div v-if="mode !== 'buy'">
+          <div v-if="mode === 'barter' && who" class="shop__line shop__line--shelf"><v-icon size="18">mdi-store</v-icon>{{ $t('shop.barter.shelf') }}</div>
+          <SharedListBar v-if="mode !== 'edit'" :list="wares" />
+          <section v-for="part in parts" :key="part.key" :class="{ shop__under: part.secret }">
+            <div v-if="part.title" class="shop__line"><v-icon size="18">{{ part.icon }}</v-icon>{{ part.title }}</div>
+            <div v-if="part.secret && !part.items.length" class="shop__none">{{ $t('shop.blackMarket.empty') }}</div>
+            <draggable :model-value="part.items" item-key="id" :disabled="mode !== 'edit'" :animation="160" :group="`shop-${locationId}`" :sort="true" ghost-class="ware-ghost" :class="part.rows ? 'shop__rows' : 'shop__grid'" @update:model-value="reorder(part.key, $event)">
+              <template #item="{ element: row }: { element: ShopItem }">
+                <ShopCard
+                  :name="row.name"
+                  :item-id="row.item_id"
+                  :icon="row.icon_shown"
+                  :image="row.icon ? null : row.item_image"
+                  :price="row.part === 'reminder' || row.price_cp === null ? null : row.part ? row.price_cp : adjusted(row.price_cp)"
+                  :was="priceAdjust.pct && !row.part ? row.price_cp : null"
+                  :note="row.part === 'reminder' ? '' : row.part && row.price_cp === null ? `+${row.extra_pct ?? WANTED_EXTRA}%` : row.price_note"
+                  :denoms="denominations"
+                  :label="`${row.name}, ${priceLabel(row)}`"
+                  :row="part.rows"
+                  :on="mode === 'barter' ? trade.count('get', row.id) > 0 : mode === 'sell' && selling?.id === row.id"
+                  :text="row.part ? row.description : null"
+                  :hidden="mode === 'eyes' && !isOnBoard(row)"
+                  :left="row.stock === null ? null : row.stock ? $t('shop.deal.left', { n: row.stock }) : $t('shop.deal.soldOut')"
+                  :sold-out="row.stock === 0"
+                  :editing="mode === 'edit'"
+                  @pick="pick(row, $event)"
+                >
+                  <template v-if="mode === 'eyes' || row.requirement || row.req_subject_id || RARE[row.category ?? 'gear'] || quests.of(row.item_id)" #default>
+                    <span v-if="mode === 'eyes'" class="mark mark--eye" :class="isOnBoard(row) ? 'text-success' : ''"><v-icon size="22">{{ isOnBoard(row) ? 'mdi-eye' : 'mdi-eye-off' }}</v-icon></span>
+                    <SharedQuestMark :item-id="row.item_id" />
+                    <span v-if="row.requirement || row.req_subject_id" class="mark" :class="row.req_met === null ? '' : row.req_met ? 'text-success' : 'text-error'"><v-icon size="15">{{ row.req_met ? 'mdi-lock-open-variant' : 'mdi-lock' }}</v-icon></span>
+                    <span v-if="RARE[row.category ?? 'gear']" class="mark mark--rare" :style="{ color: tone(RARE[row.category!]!) }"><v-icon size="15">mdi-creation</v-icon></span>
+                  </template>
+                  <template v-if="hasHint(row)" #hint>
+                    <div v-if="row.category && row.category !== 'gear'"><b>{{ $t(`shop.categories.${row.category}`) }}</b></div>
+                    <div v-if="row.description" class="shop__hint">{{ row.description }}</div>
+                    <div v-if="lockText(row)">{{ lockText(row) }}</div>
+                    <div v-if="row.weight">{{ formatWeight(row.weight) }}</div>
+                  </template>
+                </ShopCard>
+              </template>
+            </draggable>
+          </section>
+
+          <div v-if="!items.length && !loading" class="shop__none shop__none--big">
+            <v-icon size="44">mdi-store-outline</v-icon>
+            <b>{{ $t('shop.empty') }}</b>
+            {{ $t('shop.emptyHint') }}
+          </div>
+        </div>
       </div>
-    </template>
+    </div>
 
-    <!-- Who, for how much, done -->
-    <v-menu v-model="dealOpen" :target="target" :close-on-content-click="false" location="end" offset="10" width="360" max-width="94vw">
+    <!-- Who, for how much, done. On the player board it has a place of its own beside the goods -->
+    <v-menu v-if="!board" v-model="dealOpen" :target="target" :close-on-content-click="false" location="end" offset="10" width="360" max-width="94vw">
       <ShopDeal v-if="deal" :key="dealKey" v-model="who" :deal="deal" :party="party" :purses="purses" :denoms="denominations" :buying="mode === 'buy'" :busy="saving" @close="dealOpen = false" @go="mode === 'buy' ? confirmBuy($event) : confirmSell($event)" />
     </v-menu>
 
@@ -125,13 +149,13 @@
 <script setup lang="ts">
 import draggable from 'vuedraggable'
 import type { DealTerms } from '~/components/shop/Deal.vue'
-import { formatCoins, type Denomination, type Purse } from '~~/types/coins'
+import { formatCoins, purseTotal, type Denomination, type Purse } from '~~/types/coins'
 import type { PeopleAt } from '~~/types/entity-peek'
 import { firstName } from '~~/types/names'
-import type { SellOffer, ShopItem, ShopSaleResult } from '~~/types/shop'
+import { isOnBoard, WANTED_EXTRA, type SellOffer, type ShopItem, type ShopSaleResult } from '~~/types/shop'
 
 /** A shop: its things as cards. Tap one, tap a face, sold. */
-const props = defineProps<{ locationId: number, name?: string }>()
+const props = defineProps<{ locationId: number, name?: string, /** On the player board: what happens at the counter is told to the stream */ board?: boolean }>()
 
 const { t } = useI18n()
 const campaignStore = useCampaignStore()
@@ -193,23 +217,39 @@ async function load() {
 }
 
 // ---- What the page shows ----
-const mode = ref<'sell' | 'edit' | 'buy'>('sell')
+const mode = ref<'sell' | 'edit' | 'buy' | 'barter' | 'eyes'>('sell')
 // Black market toggle: shows what's under the counter; new items added meanwhile go there too
 const showSecret = ref(false)
 const secretCount = computed(() => items.value.filter(i => i.secret).length)
-function toggle(to: 'edit' | 'buy') {
+function toggle(to: 'edit' | 'buy' | 'barter' | 'eyes') {
   dealOpen.value = false
   mode.value = mode.value === to ? 'sell' : to
-  if (mode.value === 'buy') {
+  if (mode.value === 'buy' || mode.value === 'barter') {
     loadPurses()
     loadOffers()
   }
 }
 const tools = computed(() => [
   { key: 'secret', icon: 'mdi-incognito', on: showSecret.value, count: secretCount.value, short: t('shop.blackMarket.title'), label: t('shop.blackMarket.toggleHint'), go: () => (showSecret.value = !showSecret.value) },
+  { key: 'barter', icon: 'mdi-scale-balance', on: mode.value === 'barter', count: 0, short: t('shop.barter.title'), label: t('shop.barter.title'), go: () => toggle('barter') },
   { key: 'buy', icon: 'mdi-hand-coin', on: mode.value === 'buy', count: 0, short: t('shop.buyFrom.button'), label: t('shop.buyFrom.button'), go: () => toggle('buy') },
   { key: 'edit', icon: 'mdi-pencil', on: mode.value === 'edit', count: 0, short: t('shop.deal.editMode'), label: t('shop.deal.editHint'), go: () => toggle('edit') },
+  props.board
+    ? { key: 'eyes', icon: 'mdi-eye', on: mode.value === 'eyes', count: 0, short: t('shop.onBoard.eyes'), label: t('shop.onBoard.eyes'), go: () => toggle('eyes') }
+    : { key: 'board', icon: 'mdi-bulletin-board', on: false, count: 0, short: t('shop.onBoard.put'), label: t('shop.onBoard.put'), go: toBoard },
 ])
+const boards = usePlayerBoardStore()
+/** Beside the boards on the Player board page; players see it once it's shown there */
+async function toBoard() {
+  try {
+    await boards.load(campaignStore.activeCampaignIdNumber)
+    await boards.addShop(props.locationId)
+    await navigateTo({ path: '/player-board', query: { on: `shop-${props.locationId}` } })
+  }
+  catch {
+    snackbarStore.error(t('playerBoard.saveError'))
+  }
+}
 const wares = useGrowingList({
   key: 'shop',
   own: true,
@@ -228,21 +268,24 @@ const parts = computed(() => {
   const rows = mode.value !== 'edit' && wares.long && wares.view === 'list'
   const open = list.filter(i => !i.secret)
   const under = list.filter(i => i.secret)
-  const goods = open.filter(i => !i.is_service)
+  const goods = open.filter(i => !i.is_service && !i.part)
   const services = open.filter(i => i.is_service)
   return [
     { key: 'goods', items: goods, rows, secret: false, title: '', icon: '' },
     { key: 'services', items: services, rows: true, secret: false, title: goods.length ? t('shop.service.title') : '', icon: 'mdi-hand-heart' },
+    { key: 'wanted', items: open.filter(i => i.part === 'wanted'), rows: true, secret: false, title: t('shop.wanted.title'), icon: 'mdi-star' },
+    { key: 'reminder', items: open.filter(i => i.part === 'reminder'), rows: true, secret: false, title: t('shop.reminder.title'), icon: 'mdi-note-text-outline' },
     { key: 'secret', items: under, rows, secret: true, title: t('shop.blackMarket.title'), icon: 'mdi-incognito' },
-  ].filter(p => (p.secret ? showSecret.value : p.items.length || mode.value === 'edit'))
+  ].filter(p => ((mode.value === 'barter' || mode.value === 'eyes') && (p.key === 'reminder' || (p.key === 'wanted' && mode.value === 'eyes')) ? false : mode.value === 'eyes' && p.secret ? false : p.secret ? showSecret.value : p.items.length || mode.value === 'edit'))
 })
 
 /** Dragged: into another order, or from the cards to the services and under the counter */
 async function reorder(key: string, list: ShopItem[]) {
-  const moved = list.filter(i => (key === 'secret' ? !i.secret : i.secret || i.is_service !== (key === 'services')))
-  for (const i of moved) {
-    const change = key === 'secret' ? { secret: true } : { secret: false, service: key === 'services' }
-    Object.assign(i, change, key === 'secret' ? {} : { is_service: key === 'services' })
+  const sectionOf = (i: ShopItem) => (i.secret ? 'secret' : i.part ?? (i.is_service ? 'services' : 'goods'))
+  const part = key === 'wanted' || key === 'reminder' ? key : null
+  for (const i of list.filter(i => sectionOf(i) !== key)) {
+    const change = key === 'secret' ? { secret: true, part } : { secret: false, part, ...(part ? {} : { service: key === 'services' }) }
+    Object.assign(i, change, { is_service: key === 'services' })
     await $fetch(`/api/shop-items/${i.id}`, { method: 'PATCH', body: change }).catch(() => snackbarStore.error(t('shop.saveError')))
   }
   const rest = items.value.filter(i => !list.some(x => x.id === i.id))
@@ -300,7 +343,9 @@ function show(d: DealTerms, el: HTMLElement) {
   loadPurses()
 }
 async function pick(row: ShopItem, el: HTMLElement) {
-  if (mode.value === 'edit') return openForm(row)
+  if (mode.value === 'edit' || (row.part && mode.value !== 'eyes')) return openForm(row)
+  if (mode.value === 'eyes') return look(row)
+  if (mode.value === 'barter') return row.stock === 0 ? undefined : trade.ware(row, row.price_cp === null ? null : adjusted(row.price_cp))
   if (row.stock === 0) return
   const lock = lockText(row)
   show({
@@ -373,7 +418,8 @@ async function confirmSell({ each, count, keep }: { each: number, count: number,
       if (row.stock !== null) await $fetch(`/api/shop-items/${row.id}`, { method: 'PATCH', body: { stock: (items.value.find(i => i.id === row.id)?.stock ?? 0) + count } })
       if (before) await restorePurse(id, before, r.purse)
     })
-    await load()
+    if (!row.secret) tell({ said: { shop_item_id: row.id, player_id: id, count, paid: r.paid_cp } })
+    await Promise.all([load(), loadPurses()])
   }
   catch (error) {
     fail(error)
@@ -390,14 +436,84 @@ function fail(error: unknown) {
 // ---- Buy from a character (they sell their loot here) ----
 async function loadOffers() {
   const id = who.value
-  if (!id || mode.value !== 'buy') {
+  if (!id || (mode.value !== 'buy' && mode.value !== 'barter')) {
     offers.value = []
     return
   }
   const r = await $fetch<{ offers: SellOffer[] }>('/api/shop/offers', { query: { locationId: props.locationId, playerId: id } }).catch(() => ({ offers: [] }))
   if (who.value === id) offers.value = r.offers
 }
-watch(who, loadOffers)
+watch(who, () => {
+  // Another champion, another bag
+  if (mode.value === 'barter') Object.assign(trade.state.value, { give: [], give_cp: 0 })
+  loadOffers()
+})
+/** Whether players see this one on the board */
+async function look(row: ShopItem) {
+  row.on_board = !isOnBoard(row)
+  await $fetch(`/api/shop-items/${row.id}`, { method: 'PATCH', body: { on_board: row.on_board } }).catch(() => snackbarStore.error(t('shop.saveError')))
+}
+
+// ---- Barter: both sides on the counter ----
+const trade = useTrade()
+const nameOf = (id: number | null) => party.value.find(p => p.id === id)?.name ?? ''
+const tell = (patch: Parameters<typeof boards.tellShop>[1]) => (props.board ? boards.tellShop(props.locationId, patch).catch(() => {}) : undefined)
+/** The last word on a trade stays up for a moment after the counter is empty again */
+let told = false
+let telling: ReturnType<typeof setTimeout> | undefined
+function sayTrade(done: 'deal' | 'no' | null = null) {
+  clearTimeout(telling)
+  if (who.value && !trade.isEmpty.value) {
+    told = !done
+    tell({ trade: trade.draft(who.value, done) })
+  }
+  else if (told) {
+    told = false
+    tell({ trade: null })
+  }
+}
+watch([trade.state, who], () => {
+  if (!props.board || mode.value !== 'barter') return
+  clearTimeout(telling)
+  telling = setTimeout(sayTrade, 200)
+}, { deep: true })
+watch(mode, (now, before) => {
+  if (before === 'barter' && now !== 'barter') putAway()
+})
+/** Nothing stays on the stream's counter when the DM walks off */
+function putAway() {
+  trade.clear()
+  sayTrade()
+}
+onBeforeUnmount(putAway)
+
+async function accept() {
+  const id = who.value
+  if (!id || saving.value) return
+  const { give, get, give_cp, get_cp } = trade.state.value
+  saving.value = true
+  try {
+    const r = await $fetch<{ id: string }>('/api/shop/barter', {
+      method: 'POST',
+      body: { locationId: props.locationId, playerId: id, give: give.map(l => ({ relation_id: l.id, quantity: l.quantity, worth_cp: l.each })), get: get.map(l => ({ shop_item_id: l.id, quantity: l.quantity })), give_cp, get_cp },
+    })
+    sayTrade('deal')
+    trade.clear()
+    clearTimeout(telling)
+    done(t('shop.barter.done', { name: nameOf(id) }), () => $fetch('/api/shop/unbarter', { method: 'POST', body: { id: r.id } }))
+    await Promise.all([load(), loadPurses(), loadOffers()])
+  }
+  catch (error) {
+    fail(error)
+  }
+  finally {
+    saving.value = false
+  }
+}
+function reject() {
+  sayTrade('no')
+  trade.clear()
+}
 async function confirmBuy({ each, count, keep }: { each: number, count: number, keep: boolean }) {
   const o = offer.value
   const id = who.value
@@ -417,7 +533,8 @@ async function confirmBuy({ each, count, keep }: { each: number, count: number, 
   }
 }
 
-watch(() => props.locationId, () => {
+watch(() => props.locationId, (_now, before) => {
+  if (before) trade.clear()
   items.value = []
   mode.value = 'sell'
   wares.clear()
@@ -552,6 +669,55 @@ watch(version, load)
   font-size: 14px;
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.72);
+}
+.shop__line--first {
+  margin-top: 0;
+}
+.shop__counter {
+  min-width: 0;
+  margin-bottom: 18px;
+}
+.shop__goods {
+  min-width: 0;
+}
+.shop__idle {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 18px;
+  font-size: 15px;
+  color: rgba(var(--v-theme-on-surface), 0.78);
+  border: 2px dashed rgba(var(--v-theme-on-surface), 0.18);
+  border-radius: 16px;
+}
+@container (min-width: 860px) {
+  .shop__goods--both {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+    align-items: start;
+  }
+  .shop__goods--both > * {
+    min-width: 0;
+  }
+  .shop__goods--both .shop__grid {
+    grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  }
+  .shop__line--shelf {
+    margin-top: 0;
+  }
+  .shop__body--two {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(44%, 440px);
+    gap: 22px;
+    align-items: start;
+  }
+  .shop__body--two .shop__counter {
+    order: 2;
+  }
+}
+.mark--eye {
+  padding: 4px 9px;
 }
 .shop__faces {
   max-width: 520px;

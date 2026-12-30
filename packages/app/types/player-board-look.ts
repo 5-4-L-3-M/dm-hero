@@ -5,6 +5,7 @@ import type { BoardLook, CardShape } from './player-board'
  * A card's type is sized by the card, so a bigger card has bigger words.
  */
 export const BOARD_CSS = `
+@font-face { font-family: 'Handwriting'; src: url('/fonts/handwriting.woff2') format('woff2'); }
 .pb { position: absolute; inset: 0; box-sizing: border-box; background: #7a5534; box-shadow: inset 0 0 90px rgba(0,0,0,.55); }
 .pb--cork { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .09 0 0 0 0 .03 0 0 0 -1.7 1.15'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23g)'/%3E%3C/svg%3E"), linear-gradient(120deg, #8a6340, #765233 55%, #865e3b); }
 .pb--wood { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .22' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .04 0 0 0 0 .02 0 0 0 -2.4 1.45'/%3E%3C/filter%3E%3Crect width='800' height='400' filter='url(%23g)'/%3E%3C/svg%3E"), linear-gradient(100deg, #54341f, #442816 50%, #573721); }
@@ -29,6 +30,15 @@ export const BOARD_CSS = `
 .pb-card--note .pb-name { margin: 0; font-size: 9cqw; line-height: 1.3; white-space: pre-line; }
 .pb-card--note .pb-name.pb-long { font-size: 7cqw; }
 .pb-card--note .pb-name.pb-longer { font-size: 5.4cqw; }
+.pb-card--page .pb-paper { padding: 9cqw 8cqw 8cqw; text-align: left; background: radial-gradient(circle at 86% 10%, rgba(112,70,22,.2), transparent 24%), radial-gradient(circle at 8% 84%, rgba(112,70,22,.24), transparent 30%), #e6d2a6; box-shadow: inset 0 0 12cqw rgba(98,58,16,.42), 0 1.2cqw 3.5cqw rgba(0,0,0,.45); }
+.pb-words { font: 8.6cqw/1.28 'Handwriting', 'Segoe Script', cursive; color: #2c1a0c; overflow-wrap: anywhere; }
+.pb-words.pb-long { font-size: 6.4cqw; }
+.pb-words.pb-longer { font-size: 4.9cqw; }
+.pb-words.pb-longest { font-size: 3.7cqw; }
+.pb-words p { margin: 0 0 .7em; }
+.pb-words > :last-child { margin-bottom: 0; }
+.pb-words h2 { margin: 0 0 .5em; font-size: 1.25em; line-height: 1.15; text-align: center; }
+.pb-words hr { width: 40%; margin: .7em auto; border: 0; border-top: .06em solid rgba(60,34,10,.55); }
 .pb-card--money .pb-paper { padding: 11cqw 6cqw 8cqw; }
 .pb-card--money .pb-name { font-size: 13cqw; }
 .pb-card--money .pb-amount { font-size: 17cqw; }
@@ -50,6 +60,24 @@ export const BOARD_CSS = `
 .pb-strings { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: #c8362c; stroke-width: .42; stroke-linecap: round; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
 `
 
+/** A page of a letter or book, held up in front of the map or board */
+export const PAGE_CSS = `
+#held { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; background: radial-gradient(circle, rgba(0,0,0,.5), rgba(0,0,0,.72)); transition: opacity .45s; }
+#held.on { opacity: 1; }
+.page { position: relative; box-sizing: border-box; padding: 2.1em 2.2em 2.2em; min-height: 45vh; display: grid; align-items: center; transform: translateY(5vh) rotate(-2.5deg); transition: transform .6s cubic-bezier(.2,.8,.3,1); filter: drop-shadow(0 1.2vh 2.4vh rgba(0,0,0,.6)); }
+#held.on .page { transform: rotate(-.7deg); }
+.page__paper { position: absolute; inset: 0; filter: url(#torn); box-shadow: inset 0 0 9vh rgba(98,58,16,.55), inset 0 0 2vh rgba(74,42,10,.5); background:
+  radial-gradient(circle at 84% 12%, rgba(112,70,22,.2), transparent 20%), radial-gradient(circle at 10% 82%, rgba(112,70,22,.24), transparent 26%),
+  linear-gradient(180deg, transparent 49.7%, rgba(90,54,16,.22) 50%, rgba(255,244,214,.3) 50.3%, transparent 51.5%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='1200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .008' numOctaves='6' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .29 0 0 0 0 .1 0 0 0 -1.1 .7'/%3E%3C/filter%3E%3Crect width='1200' height='1200' filter='url(%23g)'/%3E%3C/svg%3E"), #e6d2a6; }
+.page__words { position: relative; font-family: 'Handwriting', 'Segoe Script', cursive; line-height: 1.32; color: #2c1a0c; overflow-wrap: anywhere; }
+.page__words p { margin: 0 0 .7em; }
+.page--short { text-align: center; }
+.page__words > :last-child { margin-bottom: 0; }
+.page__words h2 { margin: 0 0 .5em; font-size: 1.3em; line-height: 1.15; text-align: center; }
+.page__words hr { width: 40%; margin: .7em auto; border: 0; border-top: .06em solid rgba(60,34,10,.55); }
+`
+
 /** A pile of coins, for the money card */
 export const COINS = '<svg viewBox="0 0 64 44" class="pb-coins" aria-hidden="true"><g stroke="#8a5f1d" stroke-width="2"><ellipse cx="24" cy="34" rx="15" ry="6" fill="#e0a93a"/><ellipse cx="24" cy="27" rx="15" ry="6" fill="#edbd52"/><ellipse cx="24" cy="20" rx="15" ry="6" fill="#f7d274"/><ellipse cx="45" cy="35" rx="13" ry="5.500" fill="#e0a93a"/><ellipse cx="45" cy="29" rx="13" ry="5.500" fill="#f7d274"/></g></svg>'
 
@@ -63,6 +91,8 @@ export const SHAPES: Record<CardShape, string> = {
 
 /** Longer notes get smaller words */
 export const noteSize = (text: string) => (text.length > 220 ? 'pb-longer' : text.length > 80 ? 'pb-long' : '')
+
+export const pageSize = (html: string) => (html.length > 1100 ? 'pb-longest' : html.length > 420 ? 'pb-longer' : html.length > 120 ? 'pb-long' : '')
 
 /** The edge of the board on the DM's page */
 export const BOARD_RIM: Record<BoardLook, string> = { cork: '#4a3018', wood: '#2a180d', planks: '#3a2e20', stone: '#2b2d31', parchment: '#6d4d24', velvet: '#1c0d23', slate: '#20242a', felt: '#1a2f25' }
