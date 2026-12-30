@@ -15,6 +15,8 @@ import { displayWorld } from '../utils/displayWorld'
 import { getPartyStatus } from '../utils/partyStatus'
 import { playerBoard } from '../utils/bigWorld'
 import { PLAYER_PAGE } from '../utils/playerPage'
+import { shownShop } from '../utils/boardShop'
+import { shownPage } from '../utils/shownPage'
 import { backdrop, setFrame, shownBoard, shownPicture } from '../utils/playerBoards'
 
 /**
@@ -47,7 +49,14 @@ export default defineEventHandler((event) => {
   setResponseHeader(event, 'Cache-Control', 'no-store')
   if (path === '/display/world.json') return displayWorld(db, campaignId)
   if (path === '/display/board.json') return playerBoard(db, campaignId, Number(q.board) || null)
-  if (path === '/display/player.json') return shownBoard(db, campaignId, Number(q.board) || null)
+  // The DM's look at a page before it goes out
+  if (path === '/display/player.json' && q.page) return { page: campaignId ? shownPage(db, campaignId, Number(q.page) || null) : null, show: 'map', look: 'cork', ratio: 1, backdrop: null, quest: null, cards: [], strings: [] }
+  if (path === '/display/player.json') {
+    // ?shop= is the DM's look at a shop, whether it's on or not
+    const shown = q.shop ? { page: null, show: 'shop' as const, look: 'wood' as const, ratio: 1, backdrop: null, quest: Number(q.shop), cards: [], strings: [] } : shownBoard(db, campaignId, Number(q.board) || null)
+    if (shown.show !== 'shop') return shown
+    return (campaignId ? shownShop(db, campaignId, shown.quest!) : Promise.resolve(null)).then(shop => (shop ? { ...shown, quest: null, shop } : { ...shown, show: 'map', quest: null }))
+  }
   if (path === '/display/player-size') return event.method === 'POST' && campaignId ? setFrame(db, campaignId, q.ratio) : { ok: false }
   if (path === '/display/player-picture') {
     const file = q.board ? backdrop(db, q.board) : shownPicture(db, q.card)

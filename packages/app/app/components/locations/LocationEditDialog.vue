@@ -107,7 +107,7 @@
 
           <!-- Shop Tab -->
           <v-tabs-window-item v-if="isShop" value="shop">
-            <LocationShopTab v-if="location && activeTab === 'shop'" :location-id="location.id" />
+            <ShopStalls v-if="location && activeTab === 'shop'" :location-id="location.id" />
           </v-tabs-window-item>
 
           <!-- Factions Tab -->
@@ -143,7 +143,6 @@
 </template>
 
 <script setup lang="ts">
-import LocationShopTab from '~/components/locations/LocationShopTab.vue'
 import { isShopLocationType } from '~~/types/shop'
 import EntityDocuments from '~/components/shared/EntityDocuments.vue'
 import EntityImageGallery from '~/components/shared/EntityImageGallery.vue'

@@ -15,10 +15,12 @@
   <DiceTablesCard v-else-if="card.type === 'rollTables'" :campaign-id="campaignId" :sessions="sessions" />
   <CalendarCard v-else-if="card.type === 'calendar'" />
   <SharedDmReferencePanel v-else-if="card.type === 'reference'" />
+  <EntryCard v-else-if="card.type === 'entry'" :config="card.config ?? {}" @name="$emit('config', { name: $event })" />
 </template>
 
 <script setup lang="ts">
 import CalendarCard from './CalendarCard.vue'
+import EntryCard from './EntryCard.vue'
 import SearchCard from './SearchCard.vue'
 import PartyCard from './PartyCard.vue'
 import PinnedCard from './PinnedCard.vue'

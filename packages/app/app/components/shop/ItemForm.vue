@@ -3,8 +3,11 @@
   <v-dialog v-model="open" max-width="600" scrollable>
     <v-card :title="form.id ? $t('shop.editItem') : $t('shop.addItem')">
       <v-card-text class="pt-2">
+        <v-btn-toggle v-model="kind" mandatory divided variant="outlined" color="primary" class="kinds mb-4">
+          <v-btn v-for="k in KINDS" :key="k.key" :value="k.key" :prepend-icon="k.icon" size="small">{{ $t(`shop.kinds.${k.key}`) }}</v-btn>
+        </v-btn-toggle>
         <v-autocomplete
-          v-if="!form.id"
+          v-if="!form.id && kind !== 'reminder'"
           v-model="copyFromItemId"
           :items="availableItems"
           item-title="name"
@@ -34,7 +37,12 @@
           variant="outlined"
           density="comfortable"
         />
-        <v-row dense>
+        <v-row v-if="kind === 'wanted'" dense>
+          <v-col cols="6"><v-text-field v-model.number="form.extra" :label="$t('shop.wanted.extra')" :hint="$t('shop.wanted.extraHint')" persistent-hint suffix="%" type="number" min="0" :disabled="form.priceAmount !== null && form.priceAmount !== ('' as unknown)" variant="outlined" density="comfortable" /></v-col>
+          <v-col cols="4"><v-text-field v-model.number="form.priceAmount" :label="$t('shop.wanted.fixed')" type="number" min="0" variant="outlined" density="comfortable" /></v-col>
+          <v-col cols="2"><v-select v-model="form.priceCode" :items="coinCodes" variant="outlined" density="comfortable" /></v-col>
+        </v-row>
+        <v-row v-if="!form.part" dense>
           <v-col cols="6">
             <v-select
               v-model="form.category"
@@ -93,51 +101,52 @@
           </v-col>
         </v-row>
 
-        <v-switch v-model="form.isService" color="primary" density="compact" hide-details class="mt-2" prepend-icon="mdi-hand-heart" :label="$t('shop.service.switch')" @update:model-value="form.service = !!$event" />
-        <div v-if="form.id && !form.isService" class="mt-3"><SharedQuestItemPick :item-id="form.item_id" :shop-id="form.id" @item="form.item_id = $event" /></div>
+        <div v-if="form.id && kind === 'goods'" class="mt-3"><SharedQuestItemPick :item-id="form.item_id" :shop-id="form.id" @item="form.item_id = $event" /></div>
         <!-- Under the counter, and what it takes to buy -->
-        <v-switch v-model="form.secret" color="primary" density="compact" hide-details class="mt-2" prepend-icon="mdi-incognito" :label="$t('shop.blackMarket.switch')" />
-        <v-text-field
-          v-model="form.requirement"
-          :label="$t('shop.requirement.label')"
-          :placeholder="$t('shop.requirement.placeholder')"
-          prepend-inner-icon="mdi-lock-outline"
-          variant="outlined"
-          density="comfortable"
-          clearable
-          class="mt-3"
-        />
-        <div class="text-body-small text-medium-emphasis mb-1">{{ $t('shop.requirement.repLock') }}</div>
-        <v-row dense>
-          <v-col cols="7">
-            <v-autocomplete
-              v-model="form.reqSubjectId"
-              :items="repSubjects"
-              item-title="name"
-              item-value="id"
-              :label="$t('shop.requirement.who')"
-              variant="outlined"
-              density="comfortable"
-              clearable
-              hide-details
-            >
-              <template #item="{ props: itemProps, item }">
-                <v-list-item v-bind="itemProps" :subtitle="$t(`reputation.types.${item.type}`)" />
-              </template>
-            </v-autocomplete>
-          </v-col>
-          <v-col cols="5">
-            <v-select
-              v-model="form.reqTier"
-              :items="tierOptions"
-              :label="$t('shop.requirement.atLeast')"
-              :disabled="!form.reqSubjectId"
-              variant="outlined"
-              density="comfortable"
-              hide-details
-            />
-          </v-col>
-        </v-row>
+        <template v-if="!form.part">
+          <v-switch v-model="form.secret" color="primary" density="compact" hide-details class="mt-2" prepend-icon="mdi-incognito" :label="$t('shop.blackMarket.switch')" />
+          <v-text-field
+            v-model="form.requirement"
+            :label="$t('shop.requirement.label')"
+            :placeholder="$t('shop.requirement.placeholder')"
+            prepend-inner-icon="mdi-lock-outline"
+            variant="outlined"
+            density="comfortable"
+            clearable
+            class="mt-3"
+          />
+          <div class="text-body-small text-medium-emphasis mb-1">{{ $t('shop.requirement.repLock') }}</div>
+          <v-row dense>
+            <v-col cols="7">
+              <v-autocomplete
+                v-model="form.reqSubjectId"
+                :items="repSubjects"
+                item-title="name"
+                item-value="id"
+                :label="$t('shop.requirement.who')"
+                variant="outlined"
+                density="comfortable"
+                clearable
+                hide-details
+              >
+                <template #item="{ props: itemProps, item }">
+                  <v-list-item v-bind="itemProps" :subtitle="$t(`reputation.types.${item.type}`)" />
+                </template>
+              </v-autocomplete>
+            </v-col>
+            <v-col cols="5">
+              <v-select
+                v-model="form.reqTier"
+                :items="tierOptions"
+                :label="$t('shop.requirement.atLeast')"
+                :disabled="!form.reqSubjectId"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+              />
+            </v-col>
+          </v-row>
+        </template>
       </v-card-text>
       <v-card-actions>
         <v-btn v-if="form.id" variant="text" color="error" prepend-icon="mdi-delete" @click="remove">{{ $t(sure ? 'shop.reallyDelete' : 'common.delete') }}</v-btn>
@@ -155,7 +164,7 @@
 
 <script setup lang="ts">
 import { bestUnit, toBaseUnits, type Denomination } from '~~/types/coins'
-import { isShopCategory, SHOP_CATEGORIES, type ShopCategory, type ShopItem } from '~~/types/shop'
+import { isShopCategory, SHOP_CATEGORIES, WANTED_EXTRA, type ShopCategory, type ShopItem, type ShopPart } from '~~/types/shop'
 import { guessShopIcon } from '~~/types/shopIcons'
 import { tiersFor, type RepSubjectType } from '~~/types/reputation'
 
@@ -181,6 +190,16 @@ const saving = ref(false)
 const sure = ref(false)
 const copyFromItemId = ref<number | null>(null)
 const form = ref(blankForm())
+/** For sale, something they do, something they need, or words for yourself */
+const KINDS = [{ key: 'goods', icon: 'mdi-package-variant-closed' }, { key: 'service', icon: 'mdi-hand-heart' }, { key: 'wanted', icon: 'mdi-star' }, { key: 'reminder', icon: 'mdi-note-text-outline' }] as const
+const kind = computed({
+  get: () => form.value.part ?? (form.value.isService ? 'service' : 'goods'),
+  set: (k) => {
+    form.value.part = k === 'wanted' || k === 'reminder' ? k : null
+    form.value.isService = k === 'service'
+    if (!form.value.part) form.value.service = form.value.isService
+  },
+})
 const iconOpen = ref(false)
 const iconGuess = computed(() => (props.row && !props.row.icon && props.row.name === form.value.name ? props.row.icon_shown : guessShopIcon(form.value.name, form.value.category)))
 const iconShown = computed(() => form.value.icon ?? iconGuess.value)
@@ -205,6 +224,8 @@ function blankForm() {
     image: null as string | null,
     service: null as boolean | null,
     isService: false,
+    part: null as ShopPart | null,
+    extra: WANTED_EXTRA as number | null,
   }
 }
 
@@ -229,6 +250,8 @@ function fill(row: ShopItem) {
     image: row.item_image,
     service: row.service,
     isService: row.is_service,
+    part: row.part,
+    extra: row.extra_pct ?? WANTED_EXTRA,
   }
 }
 
@@ -274,16 +297,18 @@ async function save() {
     description: f.description,
     category: f.category,
     weight: weightFromDisplay(numberOrNull(f.weight)),
-    price_cp: amount === null ? null : toBaseUnits(amount, f.priceCode, props.denominations),
+    price_cp: amount === null || f.part === 'reminder' ? null : toBaseUnits(amount, f.priceCode, props.denominations),
     price_note: f.priceNote,
     stock: numberOrNull(f.stock),
     item_id: f.item_id,
-    secret: f.secret,
+    secret: f.part ? false : f.secret,
     requirement: f.requirement ?? null,
     req_subject_id: f.reqSubjectId,
     req_tier: f.reqSubjectId ? f.reqTier : null,
     icon: f.icon,
     service: f.service,
+    part: f.part,
+    extra_pct: f.part === 'wanted' ? numberOrNull(f.extra) : null,
   }
   saving.value = true
   try {
@@ -338,6 +363,13 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.kinds {
+  width: 100%;
+}
+.kinds > * {
+  flex: 1;
+  letter-spacing: 0;
+}
 .form-art {
   flex: none;
   height: 48px;

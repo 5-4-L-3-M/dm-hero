@@ -22,6 +22,7 @@
     <!-- Game table status of the active campaign (hidden if there is no game) -->
     <ClientOnly>
       <GameTableHeaderChip />
+      <LayoutPageOnStream />
     </ClientOnly>
 
     <!-- Party bar on/off -->

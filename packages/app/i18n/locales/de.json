@@ -74,7 +74,8 @@
     "songs": "Lieder",
     "stream": "Stream",
     "openMenu": "Menü öffnen",
-    "playerBoard": "Spielertafel"
+    "playerBoard": "Spielertafel",
+    "library": "Briefe & Dokumente"
   },
   "themes": {
     "dark": "Dunkel (Mitternachts-Taverne)",
@@ -3382,8 +3383,7 @@
     },
     "reallyDelete": "Wirklich löschen?",
     "service": {
-      "title": "Dienste und Anliegen",
-      "switch": "Ein Dienst oder Anliegen: als Zeile gezeigt, nichts landet in der Tasche"
+      "title": "Dienste"
     },
     "deal": {
       "less": "Preis senken",
@@ -3407,7 +3407,55 @@
       "sold": "{name} hat {item} für {paid} gekauft",
       "paid": "{name} hat {paid} für {item} bezahlt",
       "given": "{name} hat {item} bekommen"
-    }
+    },
+    "kinds": {
+      "goods": "Zu verkaufen",
+      "service": "Dienst",
+      "wanted": "Wird gebraucht",
+      "reminder": "Notiz"
+    },
+    "wanted": {
+      "title": "Zahlt mehr für",
+      "extra": "Wie viel mehr",
+      "extraHint": "Zusätzlich zum Wert",
+      "fixed": "Oder ein fester Preis"
+    },
+    "reminder": {
+      "title": "Notizen"
+    },
+    "barter": {
+      "title": "Tauschtresen",
+      "who": "Wähle, wer tauscht.",
+      "bag": "Tasche von {name}",
+      "shelf": "Das Regal des Ladens",
+      "gives": "{name} gibt",
+      "shopGives": "Der Laden gibt",
+      "giveEmpty": "Klicke Dinge in der Tasche an",
+      "getEmpty": "Klicke Dinge im Regal an",
+      "worth": "Was es wert ist. Klicken zum Ändern",
+      "noValue": "Wert angeben",
+      "needed": "Wird gebraucht: zählt mehr",
+      "coins": "Münzen dazu",
+      "even": "Mit Münzen ausgleichen",
+      "isEven": "Ein fairer Tausch",
+      "shopWins": "Der Laden gewinnt {amount}",
+      "theyWin": "{name} gewinnt {amount}",
+      "accept": "Annehmen",
+      "reject": "Ablehnen",
+      "done": "Mit {name} getauscht"
+    },
+    "onBoard": {
+      "put": "Auf das Spielerbrett",
+      "add": "Laden hinzufügen",
+      "find": "Laden suchen",
+      "none": "Kein anderer Laden hat etwas zu verkaufen.",
+      "remove": "Von der Seite nehmen",
+      "name": "Spieler sehen den Namen",
+      "eyes": "Wählen, was Spieler sehen",
+      "eyesHint": "Klicke etwas an, um es zu zeigen oder zu verstecken. Was unter dem Tresen liegt, erscheint nie.",
+      "idle": "Klicke etwas an, um es zu verkaufen."
+    },
+    "info": "Alles darüber ansehen"
   },
   "purse": {
     "title": "Geldbeutel",
@@ -4207,6 +4255,10 @@
       },
       "reference": {
         "title": "SL-Schirm"
+      },
+      "entry": {
+        "title": "Ein Eintrag",
+        "gone": "Das wurde gelöscht."
       }
     },
     "freePlace": "Frei platzieren",
@@ -4232,7 +4284,10 @@
       "reference": "Nachschlagen"
     },
     "empty": "Erste Karte hinzufügen",
-    "showAll": "Alle zeigen"
+    "showAll": "Alle zeigen",
+    "toOne": "Auf ein Dashboard",
+    "added": "Zu {name} hinzugefügt",
+    "already": "Schon auf {name}"
   },
   "spotify": {
     "nothing": "Es läuft nichts",
@@ -5476,7 +5531,8 @@
       "money": "Geld",
       "wanted": "Steckbrief",
       "string": "Faden",
-      "missing": "Vermisst"
+      "missing": "Vermisst",
+      "page": "Seite"
     },
     "do": {
       "edit": "Text ändern",
@@ -5499,7 +5555,8 @@
         "item": "Gegenstände",
         "money": "Geld",
         "picture": "Bilder",
-        "other": "Alles andere"
+        "other": "Alles andere",
+        "page": "Briefe und Seiten"
       }
     },
     "live": "LIVE",
@@ -5675,6 +5732,12 @@
       "do1": "Wähle, was du ändern willst, dann Farbe oder Bild.",
       "do2": "Es ändert sich überall zugleich.",
       "do3": "Du kannst immer zurück zum Ursprung."
+    },
+    "library": {
+      "what": "Alle Briefe, Buchseiten und Papiere an einem Ort. Jede Seite liegt auch bei der Person, dem Ort oder dem Gegenstand, zu dem sie gehört.",
+      "do1": "Füge eine Seite hinzu und wähle, wozu sie gehört.",
+      "do2": "Öffne eine und klicke auf Spielern zeigen: Du siehst sie zuerst, dann geht sie in den Stream.",
+      "do3": "Ein grünes Auge heißt, deine Spieler haben sie gesehen."
     }
   },
   "reading": {
@@ -5825,5 +5888,26 @@
       "damage": "Schaden",
       "spell": "Zauberangriff und SG"
     }
+  },
+  "pages": {
+    "show": "Spielern zeigen",
+    "takeDown": "Wegnehmen",
+    "onStream": "Seite im Stream",
+    "seen": "Spieler haben das gesehen",
+    "unseen": "Noch nicht gesehen",
+    "seenUndo": "Klicken, falls doch nicht.",
+    "wouldSee": "Das werden die Spieler sehen",
+    "long": "Lange Seite: Die Schrift wird im Stream klein. Teile sie in kürzere Seiten.",
+    "put": "In den Stream",
+    "add": "Neue Seite",
+    "edit": "Seite ändern",
+    "name": "Wie du sie nennst",
+    "nameHint": "Nur für dich. Spieler sehen das nie.",
+    "on": "Wer oder was sie hat",
+    "onHint": "Der Gegenstand, die Person oder der Ort, zu dem sie gehört",
+    "words": "Was darauf steht",
+    "remove": "Seite löschen",
+    "removeAsk": "\"{name}\" verschwindet auch beim Eintrag, zu dem sie gehört.",
+    "empty": "Noch keine Briefe oder Seiten."
   }
 }

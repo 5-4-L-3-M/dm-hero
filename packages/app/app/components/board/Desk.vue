@@ -54,6 +54,7 @@
             <template #activator="{ props: menu }">
               <button :ref="(menu as Record<string, unknown>).ref as never" type="button" class="bare thumb" :class="[`thumb--${c.kind}`, { 'thumb--gone': drag?.id === c.id }]" :style="{ '--paper': c.color ?? '#f3ead6' }" :aria-label="cardName(c) || $t('playerBoard.noName')" @pointerdown="grabThumb($event, c)">
                 <img v-if="cardImage(c)" :src="`/uploads/${cardImage(c)}`" alt="" draggable="false" />
+                <template v-else-if="c.kind === 'page'"><v-icon size="24" color="#8a5f2a">mdi-script-text-outline</v-icon>{{ cardName(c) }}</template>
                 <template v-else-if="c.kind === 'money'"><v-icon size="24" color="#c08a24">mdi-hand-coin</v-icon>{{ c.amount || cardName(c) }}</template>
                 <template v-else>{{ cardName(c) || $t('playerBoard.emptyNote') }}</template>
                 <v-tooltip activator="parent" location="top" :disabled="picked === c.id">

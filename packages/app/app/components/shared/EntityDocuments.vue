@@ -89,6 +89,7 @@
                   {{ $t('common.edit') }}
                 </v-tooltip>
               </v-btn>
+              <SharedShowPage v-if="doc.file_type !== 'pdf'" :doc="doc" @seen="at => (doc.shown_at = at)" />
               <!-- Hand out to players (only with a running game) -->
               <v-btn
                 v-if="gameTableStore.table"
@@ -296,6 +297,7 @@ interface Document {
   updated_at: string
   file_path?: string
   file_type?: 'markdown' | 'pdf'
+  shown_at?: string | null
 }
 
 interface Props {

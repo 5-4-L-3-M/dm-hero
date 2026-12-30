@@ -1,13 +1,14 @@
 <template>
-  <button type="button" class="bare ware" :class="{ 'ware--row': row, 'ware--on': on, 'ware--out': soldOut }" :aria-label="label" @click="$emit('pick', $event.currentTarget as HTMLElement)">
+  <button type="button" class="bare ware" :class="{ 'ware--row': row, 'ware--on': on, 'ware--out': soldOut || hidden, 'ware--words': text }" :aria-label="label" @click="$emit('pick', $event.currentTarget as HTMLElement)">
     <ShopArt :icon="icon" :image="image" :size="row ? 36 : 58" :bare="row" class="ware__art" />
-    <span class="ware__name">{{ name }}</span>
+    <span class="ware__name">{{ name }}<small v-if="text" class="ware__text">{{ text }}</small></span>
     <span class="ware__price">
       <ShopPrice :cp="price" :was="was" :denoms="denoms" :note="note" />
       <small v-if="note && price !== null">{{ note }}</small>
       <small v-if="left" class="ware__left">{{ left }}</small>
     </span>
     <span v-if="$slots.default" class="ware__marks"><slot /></span>
+    <span v-if="itemId && !editing" class="ware__info" role="button" tabindex="0" :aria-label="$t('shop.info')" @click.stop="openEntry('Item', itemId, name, $event.currentTarget as HTMLElement)" @keydown.enter.stop="openEntry('Item', itemId, name, $event.currentTarget as HTMLElement)"><v-icon size="20">mdi-information-outline</v-icon></span>
     <v-icon v-if="editing" size="17" class="ware__edit">mdi-pencil</v-icon>
     <v-tooltip v-if="!editing && !on && (hint || $slots.hint)" activator="parent" location="top" max-width="300" :open-delay="350">
       <slot name="hint">{{ hint }}</slot>
@@ -19,7 +20,8 @@
 import type { Denomination } from '~~/types/coins'
 
 /** One thing on the shelf: a card with its picture, name and price, or a slim row for a service */
-defineProps<{ name: string, icon: string, image?: string | null, price: number | null, was?: number | null, note?: string | null, denoms: Denomination[], label: string, hint?: string | null, /** How many there are, in words */ left?: string | null, row?: boolean, on?: boolean, soldOut?: boolean, editing?: boolean }>()
+defineProps<{ name: string, /** Its own page, when it has one */ itemId?: number | null, icon: string, image?: string | null, price: number | null, was?: number | null, note?: string | null, denoms: Denomination[], label: string, hint?: string | null, /** How many there are, in words */ left?: string | null, row?: boolean, on?: boolean, soldOut?: boolean, /** Players don't see it */ hidden?: boolean, /** Words to read right here, for a row that isn't for sale */ text?: string | null, editing?: boolean }>()
+const openEntry = useOpenEntry()
 defineEmits<{ pick: [el: HTMLElement] }>()
 </script>
 
@@ -113,6 +115,35 @@ defineEmits<{ pick: [el: HTMLElement] }>()
   max-width: 50%;
   font-size: 16.5px;
   text-align: right;
+}
+.ware__info {
+  position: absolute;
+  top: 66px;
+  right: 12px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  color: rgb(var(--v-theme-on-surface));
+  background: rgba(var(--v-theme-background), 0.82);
+  border-radius: 50%;
+  place-items: center;
+}
+.ware__info:hover,
+.ware__info:focus-visible {
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
+}
+.ware--row .ware__info {
+  position: static;
+  flex: none;
+}
+.ware__text {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: rgba(var(--v-theme-on-surface), 0.8);
 }
 .ware--row .ware__marks {
   position: static;

@@ -1,5 +1,21 @@
 # @dm-hero/app
 
+## 1.64.0
+
+### Minor Changes
+
+- **Show players a page**: every document has a "Show players" button. You see it first, then that one page is held up on the stream as handwritten parchment, over the map or the player board. Take it down with one click from anywhere. What you call the page never shows.
+- **Seen pages**: a green eye marks the pages your players have seen. Click it if they haven't after all.
+- **Letters & documents**: a new page in the wiki with every letter, book page and paper in one place, to search, filter, write and read. It's the same copy that is on the person, place or item.
+- **Pages on the player board**: hang a page on a board as a parchment card. Change its words and the card follows.
+- **Anything on a dashboard**: put any person, place, item or page on a dashboard as its own card. Right click a name, use the board button on the entry, or pick "One entry" under Add card.
+- **Shops on the player board**: add any shop as a tab beside your boards and show it on the stream like a board. Players see the goods with pictures, names and prices, and what's sold out. You sell from that page and they see who bought what. What's under the counter, locked things, services and your notes stay with you, and the eye button shows or hides each thing. With the map on stream, no shop shows. The Shop tab on a place works as before and tells the stream nothing.
+- **Barter counter**: put things and coins from a champion's bag on one side and the shop's on the other, see what each side is worth, even it out with coins, then accept or reject. Accept moves everything at once, with undo. On the player board players watch the trade.
+- **Clearer shops**: goods, services, "Pays extra for" and reminders each have their own section. Things a shop needs count for more when they're sold or traded there. Reminders are only words for you.
+- **More about an item**: a thing in a shop that has its own page has an info button that opens it.
+- **Markets**: a market without goods of its own opens as its stalls, one tab each.
+- **All your clocks on Tonight**: the Clocks box also shows what your stories and factions have running, not only loose timers.
+
 ## 1.63.0
 
 ### Minor Changes

@@ -8,7 +8,7 @@
     <div class="list">
       <div v-for="f in found" :key="f.key" class="row" @pointerdown="$emit('grab', $event, f)">
         <span class="row__pic" :style="{ '--c': tone(lookOf(f).color) }"><img v-if="f.image" :src="`/uploads/${f.image}`" alt="" loading="lazy" draggable="false" /><v-icon v-else size="24">{{ lookOf(f).icon }}</v-icon></span>
-        <span class="row__name"><b>{{ f.name || $t('playerBoard.find.kinds.picture') }}</b><small>{{ f.kind === 'money' || f.kind === 'picture' ? f.sub || $t(`playerBoard.find.kinds.${f.kind}`) : $t(`entityTabs.types.${toPreviewType(f.sub) ?? 'npc'}`) }}</small></span>
+        <span class="row__name"><b>{{ f.name || $t('playerBoard.find.kinds.picture') }}</b><small>{{ ['money', 'picture', 'page'].includes(f.kind) ? f.sub || $t(`playerBoard.find.kinds.${f.kind}`) : $t(`entityTabs.types.${toPreviewType(f.sub) ?? 'npc'}`) }}</small></span>
         <v-btn v-for="b in BUTTONS" :key="b.key" size="small" variant="tonal" :icon="b.icon" :disabled="b.key === 'board' && !boardId" :color="done === `${b.key}-${f.key}` ? 'success' : undefined" :aria-label="$t(`playerBoard.find.${b.key}`)" @pointerdown.stop @click="put(f, b.key === 'board' ? boardId : null)"><v-icon size="20">{{ done === `${b.key}-${f.key}` ? 'mdi-check' : b.icon }}</v-icon><v-tooltip activator="parent" location="top">{{ $t(`playerBoard.find.${b.key}`) }}</v-tooltip></v-btn>
       </div>
       <p v-if="!found.length && !loading" class="none">{{ $t(kind === 'money' && !search ? 'playerBoard.find.typeMoney' : 'playerBoard.find.none') }}</p>
@@ -20,7 +20,7 @@
 import { toPreviewType } from '~/stores/entityTabs'
 import type { PlayerCard } from '~~/types/player-board'
 
-type Kind = 'person' | 'place' | 'item' | 'money' | 'picture' | 'other'
+type Kind = 'person' | 'place' | 'item' | 'money' | 'picture' | 'page' | 'other'
 interface Found { key: string, kind: Kind, name: string, sub: string, image: string | null, card: Partial<PlayerCard> }
 defineProps<{ boardId: number | null }>()
 defineEmits<{ grab: [e: PointerEvent, found: Found] }>()
@@ -35,6 +35,7 @@ const KINDS: { key: Kind, icon: string, color: string }[] = [
   { key: 'item', icon: 'mdi-sword', color: ENTITY_COLORS.item },
   { key: 'money', icon: 'mdi-hand-coin', color: '#e5b23c' },
   { key: 'picture', icon: 'mdi-image', color: '#7fb9d6' },
+  { key: 'page', icon: 'mdi-script-text-outline', color: '#b98a4a' },
   { key: 'other', icon: 'mdi-dots-horizontal', color: ENTITY_COLORS.lore },
 ]
 const lookOf = (f: Found) => KINDS.find(k => k.key === f.kind)!

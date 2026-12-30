@@ -5,6 +5,9 @@
       <v-list-item prepend-icon="mdi-tab-plus" :title="$t('entityTabs.openNew')" @click="tabs.open(entry.type, entry.id, entry.name, true)" />
       <v-list-item v-if="entry.type === 'item'" prepend-icon="mdi-exclamation-thick" :title="$t(quests.of(entry.id) ? 'questItems.not' : 'questItems.make')" @click="quests.mark({ item: entry.id }, quests.of(entry.id) ? false : null)" />
       <v-list-item prepend-icon="mdi-pin" :title="$t('entityTabs.openPinned')" @click="pin" />
+      <v-divider v-if="tabsToPut.length" class="my-1" />
+      <v-list-subheader v-if="tabsToPut.length">{{ $t('dashboardBoards.toOne') }}</v-list-subheader>
+      <v-list-item v-for="d in tabsToPut" :key="d.id" :prepend-icon="d.icon" :title="d.name" @click="put(d, { entry: entry!.type, id: entry!.id, name: entry!.name })" />
     </v-list>
   </v-menu>
 </template>
@@ -17,6 +20,7 @@ const tabs = useEntityTabsStore()
 const hover = useHoverCardStore()
 const story = useStoryBoardStore()
 const quests = useQuestItemsStore()
+const { tabs: tabsToPut, load: loadTabs, put } = usePutOnDashboard()
 const open = ref(false)
 const at = ref<[number, number]>([0, 0])
 const entry = ref<Pick<EntityTab, 'type' | 'id' | 'name'> | null>(null)
@@ -38,6 +42,7 @@ function onMenu(e: MouseEvent) {
   entry.value = found
   at.value = [e.clientX, e.clientY]
   open.value = true
+  loadTabs()
 }
 function pin() {
   const { type, id, name } = entry.value!

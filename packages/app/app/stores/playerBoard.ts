@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { WIDE, type CardString, type LiveBoard, type PlayerBoard, type PlayerBoards, type PlayerCard } from '~~/types/player-board'
+import { WIDE, type CardString, type LiveBoard, type BoardShop, type PlayerBoard, type PlayerBoards, type PlayerCard } from '~~/types/player-board'
+import type { TradeDraft } from '~~/types/shop'
 
 /** The color used last is the next one's too; kept on this computer */
 const LAST = 'dmhero.board.'
@@ -15,6 +16,8 @@ export const usePlayerBoardStore = defineStore('playerBoard', {
     cards: [] as PlayerCard[],
     strings: [] as CardString[],
     live: null as LiveBoard | null,
+    page: null as number | null,
+    shops: [] as BoardShop[],
     ratio: WIDE,
   }),
 
@@ -38,8 +41,35 @@ export const usePlayerBoardStore = defineStore('playerBoard', {
     /** null = the map again */
     async show(live: LiveBoard | null) {
       this.live = live
+      this.page = null
       const now = await $fetch<{ live: LiveBoard | null }>('/api/player-board/live' as string, { method: 'POST', body: { campaignId: this.campaignId, ...(live ?? { kind: 'map' }) } })
       this.live = now.live
+    },
+
+    /** Holds one written page up in front of it all; null takes it down */
+    async showPage(id: number | null) {
+      const now = await $fetch<{ page: number | null, shown_at: string | null }>('/api/player-board/page' as string, { method: 'POST', body: { campaignId: this.campaignId, document_id: id } })
+      this.page = now.page
+      return now.shown_at
+    },
+
+    /** Players have seen it, or not after all */
+    async markPage(id: number, seen: boolean) {
+      return (await $fetch<{ shown_at: string | null }>(`/api/player-board/page/${id}` as string, { method: 'PATCH', body: { seen } })).shown_at
+    },
+
+    async addShop(id: number) {
+      this.shops = await $fetch<BoardShop[]>('/api/player-board/shops' as string, { method: 'POST', body: { campaignId: this.campaignId, location_id: id } })
+    },
+    /** Its name on or off, and what's happening at the counter */
+    async tellShop(id: number, patch: { show_name?: boolean, trade?: TradeDraft | null, said?: { shop_item_id: number, player_id: number, count: number, paid: number } }) {
+      const shop = this.shops.find(s => s.id === id)
+      if (shop && patch.show_name !== undefined) shop.show_name = patch.show_name
+      await $fetch(`/api/player-board/shops/${id}` as string, { method: 'PATCH', body: patch })
+    },
+    async removeShop(id: number) {
+      await $fetch(`/api/player-board/shops/${id}` as string, { method: 'DELETE' })
+      await this.load(this.campaignId, true)
     },
 
     async addBoard(name: string) {

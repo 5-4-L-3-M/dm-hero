@@ -16,7 +16,7 @@
       </v-tabs>
 
       <WorldOnEntry v-if="entityId && type !== 'npc' && previewTab !== 'shop'" :entity-id="entityId" can-mark :place="type === 'location'" />
-      <LocationShopTab v-if="showShopTab && previewTab === 'shop'" :location-id="entityId!" :name="entity.name" />
+      <ShopStalls v-if="showShopTab && previewTab === 'shop'" :location-id="entityId!" :name="entity.name" />
 
       <div v-else>
         <!-- NPC Details: everything at a glance -->
@@ -214,7 +214,7 @@
 
         <!-- Documents (DM secrets, letters, handouts) -->
         <SharedPreviewSection v-if="documents.length > 0" id="documents" :title="$t('documents.title')" icon="mdi-file-document" :count="documents.length">
-          <SharedEntityDocumentsView :documents="documents" :live="liveSheet" empty-message="" class="mx-n4" />
+          <SharedEntityDocumentsView :documents="documents" :entity-id="entityId ?? undefined" :live="liveSheet" empty-message="" class="mx-n4" />
         </SharedPreviewSection>
 
         <!-- Stats -->
@@ -233,7 +233,6 @@
 
 <script setup lang="ts">
 import { liveSheetText } from '~~/types/sheet'
-import LocationShopTab from '~/components/locations/LocationShopTab.vue'
 import PlayerInventoryTab from '~/components/players/PlayerInventoryTab.vue'
 import { cardFromDescription } from '~~/types/cards'
 import { isCarriedRelation } from '~~/types/inventory'
@@ -293,6 +292,7 @@ interface EntityDocument {
   content: string
   file_type?: 'markdown' | 'pdf'
   file_path?: string
+  shown_at?: string | null
 }
 
 const { relationLabel } = useRelationLabel()

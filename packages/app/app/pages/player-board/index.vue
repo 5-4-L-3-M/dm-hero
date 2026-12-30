@@ -23,12 +23,13 @@
           <template #activator="{ props: menu }">
             <button v-bind="isTab(x) ? menu : {}" type="button" class="bare tab" :class="{ 'tab--on': isTab(x) }" :aria-pressed="isTab(x)" @click="!isTab(x) && open(x)">
               <v-icon size="20">{{ x.icon }}</v-icon>{{ x.name }}<span v-if="store.isLive(x.kind, x.board_id)" class="live">{{ $t('playerBoard.onStream') }}</span>
-              <v-icon v-if="isTab(x) && x.kind === 'board'" size="16" class="tab__more">mdi-chevron-down</v-icon>
+              <v-icon v-if="isTab(x) && x.kind !== 'quest'" size="16" class="tab__more">mdi-chevron-down</v-icon>
             </button>
           </template>
           <v-card width="290" class="pa-3" border elevation="8">
-            <v-text-field v-model="naming" :label="$t('playerBoard.boardName')" variant="outlined" density="compact" hide-details maxlength="60" @blur="rename(x)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
-            <v-btn class="mt-2" size="small" variant="text" color="error" prepend-icon="mdi-delete-outline" @click="removing = x">{{ $t('playerBoard.removeBoard') }}</v-btn>
+            <v-switch v-if="x.kind === 'shop'" :model-value="shop?.show_name" :label="$t('shop.onBoard.name')" color="primary" density="compact" hide-details @update:model-value="on => run(store.tellShop(x.board_id, { show_name: !!on }))" />
+            <v-text-field v-else v-model="naming" :label="$t('playerBoard.boardName')" variant="outlined" density="compact" hide-details maxlength="60" @blur="rename(x)" @keydown.enter="($event.target as HTMLInputElement).blur()" />
+            <v-btn class="mt-2" size="small" variant="text" color="error" prepend-icon="mdi-delete-outline" @click="x.kind === 'shop' ? run(store.removeShop(x.board_id)) : (removing = x)">{{ $t(x.kind === 'shop' ? 'shop.onBoard.remove' : 'playerBoard.removeBoard') }}</v-btn>
           </v-card>
         </v-menu>
       </template>
@@ -42,9 +43,31 @@
           </v-text-field>
         </v-card>
       </v-menu>
+      <v-menu v-model="opening" :close-on-content-click="false">
+        <template #activator="{ props: menu }">
+          <button v-bind="menu" type="button" class="bare tab tab--add"><v-icon size="20">mdi-store-plus</v-icon>{{ $t('shop.onBoard.add') }}</button>
+        </template>
+        <v-card width="330" class="pa-3" border elevation="8">
+          <v-text-field v-model="shopSearch" autofocus :placeholder="$t('shop.onBoard.find')" prepend-inner-icon="mdi-magnify" variant="outlined" density="compact" hide-details clearable />
+          <div class="shops">
+            <button v-for="f in foundShops" :key="f.id" type="button" class="bare shops__one" @click="addShop(f.id)">
+              <span class="shops__pic"><img v-if="f.image" :src="`/uploads/${f.image}`" alt="" /><v-icon v-else>mdi-store</v-icon></span><b>{{ f.name }}</b>
+            </button>
+            <p v-if="!foundShops.length">{{ $t('shop.onBoard.none') }}</p>
+          </div>
+        </v-card>
+      </v-menu>
     </nav>
 
-    <div v-if="store.loaded" class="grid" :class="{ 'grid--one': tab?.kind === 'quest' }">
+    <LocationShopTab v-if="store.loaded && tab?.kind === 'shop'" :key="tab.board_id" :location-id="tab.board_id" :name="tab.name" board>
+      <template #counter>
+        <section class="box mb-4">
+          <h2><v-icon size="19">mdi-cast</v-icon>{{ $t(store.isLive('shop', tab.board_id) ? 'playerBoard.seeNow' : 'playerBoard.wouldSee') }}</h2>
+          <iframe class="mini" :src="`/display/player?campaign=${campaignId}&shop=${tab.board_id}`" :title="$t('playerBoard.wouldSee')" tabindex="-1" />
+        </section>
+      </template>
+    </LocationShopTab>
+    <div v-else-if="store.loaded" class="grid" :class="{ 'grid--one': tab?.kind === 'quest' }">
       <div class="grid__main">
         <template v-if="tab?.kind === 'quest'">
           <iframe :key="tab.board_id" class="quest" :src="`/display/board?campaign=${campaignId}&board=${tab.board_id}`" :title="tab.name" />
@@ -70,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import LocationShopTab from '~/components/locations/LocationShopTab.vue'
 import type { LiveBoard } from '~~/types/player-board'
 import { BOARD_CSS } from '~~/types/player-board-look'
 
@@ -93,6 +117,7 @@ watch(campaignId, load)
 
 const tabs = computed<Tab[]>(() => [
   ...store.boards.map(b => ({ kind: 'board' as const, board_id: b.id, name: b.name, icon: 'mdi-pin' })),
+  ...store.shops.map(x => ({ kind: 'shop' as const, board_id: x.id, name: x.name, icon: 'mdi-store' })),
   ...world.boards.filter(b => b.for_players).map(b => ({ kind: 'quest' as const, board_id: b.id, name: b.name, icon: b.icon })),
 ])
 /** The one in the address, else what's on the stream, else the first */
@@ -121,6 +146,18 @@ async function show(x: LiveBoard | null) {
   await run(store.show(x && { kind: x.kind, board_id: x.board_id }))
 }
 
+const shop = computed(() => (tab.value?.kind === 'shop' && store.shops.find(x => x.id === tab.value!.board_id)) || null)
+const opening = ref(false)
+const shopSearch = ref<string | null>('')
+const foundShops = ref<{ id: number, name: string, image: string | null }[]>([])
+watch([opening, shopSearch], async ([on]) => {
+  if (on) foundShops.value = await $fetch<typeof foundShops.value>('/api/player-board/shops' as string, { query: { campaignId: campaignId.value, q: shopSearch.value || undefined } }).catch(() => [])
+})
+async function addShop(id: number) {
+  opening.value = false
+  await run(store.addShop(id).then(() => open({ kind: 'shop', board_id: store.shops.some(x => x.id === id) ? id : store.shops.at(-1)!.id })))
+}
+
 const adding = ref(false)
 const name = ref('')
 async function add() {
@@ -131,6 +168,7 @@ async function add() {
 }
 const naming = ref('')
 function rename(x: Tab) {
+  if (x.kind !== 'board') return
   if (naming.value.trim() && naming.value.trim() !== x.name) run(store.changeBoard(x.board_id, { name: naming.value.trim() }))
 }
 const removing = ref<Tab | null>(null)
@@ -176,6 +214,38 @@ const finder = ref<{ focus: () => void } | null>(null)
   background: none;
   outline: 2px dashed rgba(var(--v-theme-on-surface), 0.22);
   outline-offset: -2px;
+}
+.shops {
+  max-height: 340px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+.shops__one {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  width: 100%;
+  padding: 6px;
+  text-align: left;
+  border-radius: 10px;
+}
+.shops__one:hover {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+.shops__pic {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  border-radius: 9px;
+  place-items: center;
+}
+.shops__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .tab__more {
   opacity: 0.7;

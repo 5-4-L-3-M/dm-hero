@@ -61,6 +61,7 @@ const choices = computed<Choice[]>(() => [
   { key: 'map', name: t('playerBoard.map'), icon: 'mdi-map', images: mapImage.value ? [mapImage.value] : [], back: null, live: null, on: store.loaded && !store.live },
   // A board looks like itself: its background and the first pictures on it
   ...store.boards.map(b => ({ key: `board-${b.id}`, name: b.name, icon: 'mdi-pin', images: store.on(b.id).flatMap(c => cardImage(c) ?? []).slice(0, 3), back: boardBack(b), live: { kind: 'board' as const, board_id: b.id }, on: store.isLive('board', b.id) })),
+  ...store.shops.map(x => ({ key: `shop-${x.id}`, name: x.name, icon: 'mdi-store', images: x.image ? [x.image] : [], back: null, live: { kind: 'shop' as const, board_id: x.id }, on: store.isLive('shop', x.id) })),
   ...world.boards.filter(b => b.for_players).map(b => ({ key: `quest-${b.id}`, name: b.name, icon: b.icon, images: [], back: null, live: { kind: 'quest' as const, board_id: b.id }, on: store.isLive('quest', b.id) })),
 ])
 async function run(action: Promise<unknown>) {

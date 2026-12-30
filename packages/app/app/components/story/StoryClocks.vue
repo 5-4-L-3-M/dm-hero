@@ -19,6 +19,13 @@
       <StoryClockTile v-for="c in store.liveClocks" :key="c.id" :clock="c" :dense="dense" @edit="openEdit" />
     </div>
 
+    <!-- The rest that's ticking: stories and factions -->
+    <div v-for="c in others" :key="c.key" class="ticking">
+      <ClockDial :size="c.size" :filled="c.filled" :color="c.filled >= c.size ? 'error' : 'warning'" :diameter="36" @update:filled="c.set" />
+      <span class="ticking__name"><b>{{ c.name }}</b><small v-if="c.who">{{ c.who }}</small></span>
+    </div>
+    <div v-if="everything && loaded && !others.length && !store.liveClocks.length" class="text-body-small text-medium-emphasis">{{ $t('dashboardBoards.cards.clocks.empty') }}</div>
+
     <!-- Put away after play: nothing is lost, bring any back -->
     <div v-if="showCleared && !dense" class="mt-3">
       <div v-for="c in store.clearedClocks" :key="c.id" class="d-flex align-center ga-2 py-1 cleared-row">
@@ -51,8 +58,11 @@ import type { StoryClock } from '~~/types/story'
  * Standalone clocks (scene / session timers, no faction): add one fast,
  * tick it during play, clear it afterwards. dense = the dashboard card.
  */
-withDefaults(defineProps<{ dense?: boolean, /** The box around it already says Clocks */ untitled?: boolean }>(), { dense: false })
+const props = withDefaults(defineProps<{ dense?: boolean, /** The box around it already says Clocks */ untitled?: boolean, /** Also what the stories and factions have running */ everything?: boolean }>(), { dense: false })
 const store = useStoryBoardStore()
+const campaign = useCampaignStore()
+const { stories, factions, loaded } = useTicking(() => campaign.activeCampaignIdNumber, () => props.everything)
+const others = computed(() => (props.everything ? [...stories.value, ...factions.value] : []))
 
 const dialog = ref(false)
 const editing = ref<StoryClock | null>(null)
@@ -96,6 +106,25 @@ defineExpose({ openAdd, openEdit })
 .story-clocks__grid--dense {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 6px;
+}
+.ticking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+}
+.ticking__name {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.ticking__name b {
+  font-weight: 600;
+}
+.ticking__name small {
+  font-size: 12.5px;
+  opacity: 0.7;
 }
 .cleared-row {
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.08);

@@ -4,7 +4,7 @@
 
 export const NAV_KEYS = [
   'search', 'story', 'quests', 'npcs', 'roster', 'locations', 'items', 'factions', 'lore', 'players', 'sessions',
-  'gameTable', 'encounters', 'monsters', 'rollTables', 'calendar', 'maps', 'music', 'groups', 'notes', 'tonight', 'rules', 'books', 'champions', 'songs', 'stream', 'playerBoard',
+  'gameTable', 'encounters', 'monsters', 'rollTables', 'calendar', 'maps', 'music', 'groups', 'notes', 'tonight', 'rules', 'books', 'champions', 'songs', 'stream', 'playerBoard', 'library',
 ] as const
 export type NavKey = typeof NAV_KEYS[number]
 
@@ -17,7 +17,7 @@ export type NavSectionKey = typeof NAV_SECTIONS[number]
 export const NAV_SECTION_ITEMS: Record<NavSectionKey, NavKey[]> = {
   play: ['tonight', 'encounters', 'players', 'maps', 'calendar', 'rollTables', 'rules', 'gameTable', 'playerBoard', 'stream', 'music'],
   prep: ['story', 'champions', 'books', 'quests', 'sessions', 'roster', 'notes'],
-  wiki: ['npcs', 'locations', 'factions', 'items', 'monsters', 'lore', 'songs', 'groups'],
+  wiki: ['npcs', 'locations', 'factions', 'items', 'monsters', 'lore', 'library', 'songs', 'groups'],
 }
 
 export const DEFAULT_NAV_LAYOUT: NavLayoutEntry[] = [
