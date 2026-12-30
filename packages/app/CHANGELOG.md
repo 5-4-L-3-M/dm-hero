@@ -1,5 +1,17 @@
 # @dm-hero/app
 
+## 1.63.0
+
+### Minor Changes
+
+- **AC follows armor**: mark armor or a shield as equipped in someone's bag and their AC moves with it, everywhere it shows. Take it off, lose it or give it away, and it moves back. A new Dexterity counts too. Nothing changes until then: the AC you typed stays, with any extras in it, and you can still type any number.
+- **Homebrew armor**: open armor in the bag to see what it does for AC, or type your own number.
+- **Items change the sheet**: anything with a bonus ("+1 to saving throws", "Strength score is 19") puts it on when it's equipped and takes it off again when it isn't. That covers ability scores with everything built on them, saves, skills, max HP, speed, initiative, proficiency, spell attack and DC, and the attack lines. Open the item in the bag to see what it does, change it, or add your own.
+- Items that are already equipped when you update change nothing: what they add is taken to be in the numbers. A potion never counts, nor does a bonus that only works sometimes.
+- **Forms**: Wild Shape, lycanthropes and anything else a champion turns into. Click their HP (or open them on the side), add a creature from the library as a form, and turn with one click. While it's on you see its AC, attacks and abilities on the side and in a fight, and a paw on their face. INT, WIS and CHA stay their own.
+- **Health in a form** is up to you, for each form: their own HP keeps counting, or the form has its own bar. Wild Shape starts with one temporary HP per druid level. When that runs out they turn back with the HP they had (extra damage carries over), or they're really down.
+- The bag shows the AC on a shield beside the weight.
+
 ## 1.62.0
 
 ### Minor Changes

@@ -6,7 +6,11 @@
       <div class="top">
         <PlayerPurse ref="purseRef" :player-id="playerId" />
         <BagWeight v-if="!npc" :carried="carried" :strength="inventory.strength" :thresholds="inventory.thresholds" class="top__load" />
-        <v-menu v-else v-model="looting" :close-on-content-click="false" location="bottom end" width="520" max-width="94vw">
+        <div v-if="!npc && ac != null" class="top__ac" :style="{ color: tone('#4f8fe0') }">
+          <v-icon size="46">mdi-shield</v-icon><strong>{{ ac }}</strong>
+          <v-tooltip activator="parent" location="bottom">{{ $t('inventory.acFollows') }}</v-tooltip>
+        </div>
+        <v-menu v-if="npc" v-model="looting" :close-on-content-click="false" location="bottom end" width="520" max-width="94vw">
           <template #activator="{ props: menu }">
             <v-btn v-bind="menu" color="primary" variant="tonal" class="text-none" prepend-icon="mdi-sack">{{ $t('loot.title') }}</v-btn>
           </template>
@@ -56,6 +60,8 @@
           @toggle="openId = openId === row.relation_id ? null : row.relation_id"
           @save="save(row, $event)"
           @weight="saveWeight(row, $event)"
+          @armor="saveArmor(row, $event)"
+          @bonuses="saveBonuses(row, $event)"
           @kind="saveKind(row, $event)"
           @give="(to, n) => give(row, to, n)"
           @drop="removeRow(row)"
@@ -71,6 +77,7 @@ import BagItem from '~/components/players/BagItem.vue'
 import BagWeight from '~/components/players/BagWeight.vue'
 import PlayerPurse from '~/components/players/PlayerPurse.vue'
 import { serializeInventoryNotes, totalCarried, type InventoryEntry, type PlayerInventory } from '~~/types/inventory'
+import { bonusesOf, type ItemBonus } from '~~/types/item-bonus'
 import { ITEM_KINDS, ITEM_KIND_LOOKS, itemKind, type ItemKind } from '~~/types/item-kinds'
 
 /** A champion's bag, or with `npc` (their name) what someone else has on them: no weight, but it can be looted */
@@ -99,6 +106,7 @@ const addQuantity = ref(1)
 
 const carried = computed(() => totalCarried(inventory.value?.items ?? []))
 const others = computed(() => party.party.filter(p => p.id !== props.playerId))
+const ac = computed(() => party.byId(props.playerId)?.ac)
 const kindOf = (i: InventoryEntry) => itemKind(i.item_type, i.name)
 const kinds = computed(() => ITEM_KINDS
   .map(kind => ({ kind, count: inventory.value?.items.filter(i => kindOf(i) === kind).length ?? 0 }))
@@ -143,7 +151,8 @@ watch(() => props.playerId, () => {
   load()
 }, { immediate: true })
 // Changed somewhere else (Claude, a potion from the party bar): refresh in place
-const { version: liveVersion } = useLiveRefresh()
+const { version: liveVersion, refreshAll } = useLiveRefresh()
+const { bonusText } = useItemBonus()
 watch(liveVersion, () => {
   load()
   purseRef.value?.reload()
@@ -157,9 +166,12 @@ onMounted(async () => {
 })
 
 /** Tell the page, and let the party bar see the new weight right away */
-function changed() {
+async function changed() {
   emit('changed')
-  party.load(campaignStore.activeCampaignIdNumber)
+  const was = ac.value
+  const who = props.playerId
+  await party.load(campaignStore.activeCampaignIdNumber)
+  if (who === props.playerId && was != null && ac.value != null && was !== ac.value) snackbarStore.info(t('inventory.acNow', { was, now: ac.value }))
 }
 function failed(error: unknown) {
   console.error('Failed to save the bag:', error)
@@ -176,6 +188,12 @@ async function save(row: InventoryEntry, change: Partial<InventoryEntry>) {
       body: { relationType: row.relation_type, notes: serializeInventoryNotes(row) },
     })
     changed()
+    // Their sheet moved too: say what, and let everything that shows it look again
+    const adds = props.npc ? [] : bonusesOf(row)
+    if (adds.length && row.equipped !== before.equipped) {
+      snackbarStore.info(t(row.equipped ? 'itemBonus.nowOn' : 'itemBonus.nowOff', { item: row.name, what: adds.map(bonusText).join(', ') }))
+      refreshAll()
+    }
   }
   catch (error) {
     Object.assign(row, before)
@@ -202,12 +220,37 @@ async function saveWeight(row: InventoryEntry, value: string) {
   }
 }
 
+async function saveArmor(row: InventoryEntry, value: string) {
+  const typed = value === '' ? null : Math.round(Number(value))
+  if (typed === row.armor_class || (typed !== null && !(typed >= 0 && typed <= 30))) return
+  try {
+    await $fetch<unknown>(`/api/items/${row.item_id}/armor` as string, { method: 'PATCH', body: { armor_class: typed } })
+    for (const r of inventory.value?.items ?? []) if (r.item_id === row.item_id) r.armor_class = typed
+    changed()
+  }
+  catch (error) {
+    failed(error)
+  }
+}
+
+async function saveBonuses(row: InventoryEntry, bonuses: ItemBonus[] | null) {
+  try {
+    await $fetch<unknown>(`/api/items/${row.item_id}/bonuses` as string, { method: 'PATCH', body: { bonuses } })
+    for (const r of inventory.value?.items ?? []) if (r.item_id === row.item_id) r.bonuses = bonuses
+    changed()
+    if (row.equipped) refreshAll()
+  }
+  catch (error) {
+    failed(error)
+  }
+}
+
 async function saveKind(row: InventoryEntry, kind: ItemKind) {
   const before = row.item_type
   row.item_type = ITEM_KIND_LOOKS[kind].type
   try {
     await $fetch<unknown>(`/api/items/${row.item_id}/kind` as string, { method: 'PATCH', body: { kind } })
-    emit('changed')
+    changed()
   }
   catch (error) {
     row.item_type = before
@@ -283,6 +326,16 @@ function quickItemCreated(e: { id: number, name: string }) {
   flex-wrap: wrap;
   gap: 12px 28px;
   margin-bottom: 14px;
+}
+.top__ac {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.top__ac strong {
+  position: absolute;
+  font-size: 17px;
+  color: #fff;
 }
 .top__load {
   flex: 1;

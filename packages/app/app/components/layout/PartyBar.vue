@@ -14,8 +14,10 @@
             </span>
             <v-tooltip activator="parent" location="bottom">
               <div class="font-weight-bold">{{ pc.name }}</div>
+              <div v-if="formOf(pc)">{{ formOf(pc)!.name }}<template v-if="formOf(pc)!.ac !== null">, {{ $t('players.character.acShort') }} {{ formOf(pc)!.ac }}</template></div>
               <div v-for="c in conditionsOf(pc)" :key="c.key">{{ c.name }}</div>
             </v-tooltip>
+            <span v-if="formOf(pc)" class="party-bar__form"><v-icon size="14">mdi-paw</v-icon></span>
             <!-- Only when the bag gets too heavy -->
             <span v-if="pc.load.warning" class="party-bar__load" :class="`party-bar__load--${pc.load.warning}`"><v-icon size="12">mdi-weight</v-icon><v-tooltip activator="parent" location="bottom">{{ $t(`inventory.warning.${pc.load.warning}`) }}: {{ formatWeight(pc.load.carried) }} / {{ formatWeight(pc.load.capacity) }}</v-tooltip></span>
           </button>
@@ -44,6 +46,8 @@
             </template>
             <v-card width="410" border elevation="8" class="pa-4">
               <PlayersHpEditor :id="pc.id" autofocus class="mb-4" @done="open[pc.id] = false" />
+              <div class="party-bar__head">{{ $t('forms.title') }}</div>
+              <PlayersForms :id="pc.id" class="mb-3" />
               <PlayersConditionPicker :id="pc.id" />
               <div class="party-bar__head">{{ $t('companions.title') }}</div>
               <PlayersCompanions :id="pc.id" />
@@ -83,6 +87,7 @@ const conditionsOf = (pc: PartyStatusEntry) => CONDITIONS.filter(c => pc.conditi
 /** Pictures whose file isn't there any more */
 const gone = reactive(new Set<string>())
 const outOf = (pc: PartyStatusEntry) => pc.companions.filter(c => c.out)
+const formOf = (pc: PartyStatusEntry) => pc.forms.find(f => f.on)
 const isDown = (pc: PartyStatusEntry) => !!pc.max_hp && pc.current_hp === 0
 
 // More champions than fit: the wheel moves them sideways, no scroll bar
@@ -236,6 +241,19 @@ watch(() => encounters.activeEncounter?.participants.map(p => [p.current_hp, p.t
   margin-left: -4px;
   border-radius: 50%;
   border: 2px solid rgb(var(--v-theme-surface));
+}
+.party-bar__form {
+  position: absolute;
+  bottom: -3px;
+  left: -5px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
+  border: 2px solid rgb(var(--v-theme-surface));
+  border-radius: 50%;
+  place-items: center;
 }
 .party-bar__load {
   position: absolute;

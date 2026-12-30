@@ -5,6 +5,8 @@
 // Quantity and "equipped" live on the player→item relation's notes JSON, the
 // same shape NPC item relations already use: { quantity, equipped, text }.
 
+import type { ItemBonus } from './item-bonus'
+
 /** Player↔item relation types that mean "this character is carrying it". */
 export const CARRIED_ITEM_RELATIONS = [
   'owns',
@@ -157,6 +159,10 @@ export interface InventoryEntry {
   rarity: string | null
   /** Weight of ONE item in lb, or null when not set on the item */
   weight: number | null
+  /** The item's own AC number, when the DM gave it one; armor is read from its text otherwise */
+  armor_class: number | null
+  /** What it adds while it's worn, typed by the DM; null = read from its text */
+  bonuses: ItemBonus[] | null
   quantity: number
   equipped: boolean
   text: string | null

@@ -13,6 +13,7 @@ import {
   type PartyLoadEntry,
   type PlayerInventory,
 } from '~~/types/inventory'
+import { cleanBonuses } from '../../types/item-bonus'
 
 interface InventoryRow {
   relation_id: number
@@ -77,6 +78,8 @@ export function getInventoryEntries(db: Database.Database, entityId: number): In
         description: r.description,
         rarity: typeof meta?.rarity === 'string' ? meta.rarity : null,
         weight: readItemWeight(meta),
+        armor_class: meta?.armor_class == null || meta.armor_class === '' || !Number.isFinite(Number(meta.armor_class)) ? null : Number(meta.armor_class),
+        bonuses: cleanBonuses(meta?.bonuses),
         quantity: notes.quantity,
         equipped: notes.equipped,
         text: notes.text,

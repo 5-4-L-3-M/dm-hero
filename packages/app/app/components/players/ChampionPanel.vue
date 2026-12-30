@@ -11,6 +11,14 @@
 
     <section class="champ__part champ__part--comp">
       <div class="champ__head">
+        <span>{{ $t('forms.title') }}</span>
+      </div>
+      <PlayersForms :id="id" />
+      <PlayersFormStats :id="id" class="mt-3" />
+    </section>
+
+    <section class="champ__part champ__part--comp">
+      <div class="champ__head">
         <span>{{ $t('companions.title') }}</span>
       </div>
       <PlayersCompanions :id="id" />

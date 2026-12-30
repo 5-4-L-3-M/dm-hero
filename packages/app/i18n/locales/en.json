@@ -3311,7 +3311,12 @@
     "drop": "Drop",
     "dropSure": "Drop it?",
     "openPage": "Open page",
-    "given": "{name} has {item} now"
+    "given": "{name} has {item} now",
+    "armorAc": "AC of this armor",
+    "armorAcHint": "What it does for AC when it's on. Type your own number for homebrew, or empty it to use the usual one.",
+    "dex": "DEX",
+    "acFollows": "AC. It follows the armor marked as equipped",
+    "acNow": "AC {was} → {now}"
   },
   "units": {
     "title": "Units",
@@ -5765,6 +5770,60 @@
       "kind": "By kind",
       "cheap": "Cheapest first",
       "dear": "Dearest first"
+    }
+  },
+  "forms": {
+    "title": "Shape",
+    "self": "Own shape",
+    "add": "Form",
+    "edit": "Change {name}",
+    "name": "Name",
+    "health": "Health in this form",
+    "maxHp": "Max HP",
+    "temp": "Temp HP on turning",
+    "picture": "Picture",
+    "remove": "Remove this form",
+    "search": "Wolf, bear, werebear…",
+    "none": "No creature with that name",
+    "barOf": "{hp} HP of its own",
+    "ownHp": "their own HP",
+    "ways": {
+      "own": "Their own HP keeps counting. At 0 they're really down",
+      "back": "Its own HP bar. At 0 they turn back with the HP they had",
+      "down": "Its own HP bar. At 0 they're really down"
+    }
+  },
+  "itemBonus": {
+    "add": "Bonus",
+    "title": "While it's equipped",
+    "what": "What it changes",
+    "amount": "How much",
+    "adds": "Adds to the score. Click to set the score instead",
+    "becomes": "The score becomes this. Click to add instead",
+    "more": "Another one",
+    "fromText": "Read from its text",
+    "on": "On their sheet right now. Click to change",
+    "off": "Goes on their sheet when it's equipped. Click to change",
+    "hint": "Does it change a number, like +1 to saves or Strength 19? Add it here, and it goes on and off with the item.",
+    "saveOf": "{ability} save",
+    "nowOn": "{item} on: {what}",
+    "nowOff": "{item} off: {what} gone",
+    "keys": {
+      "str": "STR",
+      "dex": "DEX",
+      "con": "CON",
+      "int": "INT",
+      "wis": "WIS",
+      "cha": "CHA",
+      "saves": "All saves",
+      "skills": "All skills",
+      "hp": "Max HP",
+      "speed": "Speed",
+      "initiative": "Initiative",
+      "proficiency": "Proficiency",
+      "attack": "Attack",
+      "damage": "Damage",
+      "spell": "Spell attack and DC"
     }
   }
 }

@@ -109,6 +109,10 @@ export interface EncounterParticipant {
   entity_id: number | null
   monster_id?: number | null
   /** The monster's stat block, or the NPC's own */
+  /** The shape a champion is in; falls_back = at 0 HP they're themselves again */
+  form?: { id: number, name: string, kept_hp: number | null, falls_back?: boolean } | null
+  /** Only sent: damage past 0 */
+  over?: number
   statblock?: import('./statblock').StatBlock | null
   display_name: string
   duplicate_index: number

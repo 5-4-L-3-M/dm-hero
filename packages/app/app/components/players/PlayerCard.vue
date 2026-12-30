@@ -53,7 +53,8 @@ const pills = computed<ListPill[]>(() => {
   const out: ListPill[] = []
   const person = props.player.metadata?.player_name
   if (person) out.push({ text: person, icon: 'mdi-account-star', iconColor: ENTITY_COLORS.player, label: t('players.playerName') })
-  if (i.ac !== null) out.push({ text: `${t('players.character.acShort')} ${i.ac}`, icon: 'mdi-shield', color: '#4f8fe0' })
+  const ac = now.value?.forms.find(f => f.on)?.ac ?? now.value?.ac ?? i.ac
+  if (ac !== null) out.push({ text: `${t('players.character.acShort')} ${ac}`, icon: 'mdi-shield', color: '#4f8fe0' })
   if (i.passive_perception !== null) out.push({ text: `${t('players.character.passivePerceptionShort')} ${i.passive_perception}`, icon: 'mdi-eye', color: '#d19a2a' })
   return out
 })
