@@ -10,18 +10,27 @@
       {{ emptyMessage }}
     </div>
 
-    <!-- Documents List (READ-ONLY) -->
-    <v-expansion-panels v-else variant="accordion" :model-value="single ? 0 : undefined">
-      <v-expansion-panel v-for="doc in documents" :key="doc.id">
+    <!-- Letters and pages, on their paper -->
+    <SharedPageReader v-if="!loading && pages.length" v-model="openId" :pages="pages" :entity-id="entityId" :class="{ 'mb-4': plain.length }">
+      <template #tools="{ doc }">
+        <slot name="tools" :doc="doc" />
+        <SharedDocKind v-if="entityId" :doc="doc" :entity-id="entityId" @kind="k => (doc.document_type = k)" />
+      </template>
+    </SharedPageReader>
+
+    <!-- The DM's own documents -->
+    <v-expansion-panels v-if="!loading && plain.length" v-model="openPanel" variant="accordion">
+      <v-expansion-panel v-for="doc in plain" :key="doc.id" :value="doc.id">
         <v-expansion-panel-title>
           <v-icon start>{{ doc.file_type === 'pdf' ? 'mdi-file-pdf-box' : 'mdi-file-document' }}</v-icon>
-          <span v-if="!single">{{ doc.title }}</span>
+          <span>{{ doc.title }}</span>
           <v-chip v-if="doc.file_type === 'pdf'" size="x-small" color="error" class="ml-2">PDF</v-chip>
           <v-spacer />
-          <template v-if="doc.file_type !== 'pdf' && entityId">
-            <SharedShowPage :doc="doc" @seen="at => (doc.shown_at = at)" />
-            <SharedSendToBoard :page="{ id: doc.id, title: doc.title }" :entity-id="entityId" class="mr-1" />
-          </template>
+          <span v-if="entityId" class="d-inline-flex align-center mr-1" @click.stop @keydown.stop>
+            <slot name="tools" :doc="doc" />
+            <SharedSendToBoard v-if="doc.file_type !== 'pdf'" only-dashboards :page="{ id: doc.id, title: doc.title }" :entity-id="entityId" />
+            <SharedDocKind :doc="doc" :entity-id="entityId" @kind="k => (doc.document_type = k)" />
+          </span>
         </v-expansion-panel-title>
         <v-expansion-panel-text>
           <!-- PDF Document -->
@@ -49,6 +58,7 @@
           <!-- Markdown Document -->
           <ClientOnly v-else>
             <MdPreview
+              class="own"
               :model-value="live && doc.content ? live(doc.content) : doc.content || ''"
               :language="currentLocale"
               :theme="editorTheme"
@@ -102,6 +112,7 @@
 
 <script setup lang="ts">
 import { kindColor } from '~/utils/entityColors'
+import { isPage } from '~~/types/page-words'
 import { MdPreview } from 'md-editor-v3'
 import 'md-editor-v3/lib/preview.css'
 import { useTheme } from 'vuetify'
@@ -118,6 +129,7 @@ interface Document {
   file_type?: 'markdown' | 'pdf'
   file_path?: string | null
   shown_at?: string | null
+  document_type?: string | null
 }
 
 interface Props {
@@ -126,17 +138,22 @@ interface Props {
   emptyMessage: string
   /** Whose they are; with it they can go to the players and onto a dashboard */
   entityId?: number
-  /** One page on its own, opened; its title is above it already */
-  single?: boolean
   /** Puts today's numbers into a written sheet while it's read */
   live?: (text: string) => string
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
   loading: false,
   live: undefined,
   entityId: undefined,
 })
+
+/** The one to start with, or that's being read */
+const openId = defineModel<number | null>('open', { default: null })
+const pages = computed(() => props.documents.filter(isPage))
+const plain = computed(() => props.documents.filter(d => !isPage(d)))
+const openPanel = ref<number | undefined>(openId.value ?? undefined)
+watch(openId, id => plain.value.some(d => d.id === id) && (openPanel.value = id!))
 
 const { locale } = useI18n()
 const theme = useTheme()
@@ -273,6 +290,28 @@ function handleClick(event: MouseEvent) {
 </script>
 
 <style scoped>
+/* On the panel's own color, not in a box */
+.own.md-editor {
+  --md-bk-color: transparent;
+
+  background: transparent;
+}
+.own :deep(.md-editor-preview-wrapper) {
+  padding: 0;
+}
+.own :deep(.md-editor-preview) {
+  font-size: 15px;
+  color: rgb(var(--v-theme-on-surface));
+}
+.own :deep(.md-editor-preview :is(h1, h2, h3, h4)) {
+  margin: 14px 0 6px;
+  font-size: 17px;
+  line-height: 1.3;
+  color: inherit;
+}
+.own :deep(.md-editor-preview > :first-child) {
+  margin-top: 0;
+}
 .pdf-viewer {
   width: 100%;
   min-height: 600px;

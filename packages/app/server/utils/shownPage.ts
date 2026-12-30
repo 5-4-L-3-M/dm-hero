@@ -1,55 +1,16 @@
 import type Database from 'better-sqlite3'
 import type { LibraryPage, ShownPage } from '../../types/player-board'
+import { PAGE, pageHtml } from '../../types/page-words'
 
-/** One page of a letter or a book, held up to the players on the stream. Its title is the DM's: it never leaves the app. */
+/** One page of a letter or a book, held up to the players on the stream. Its title is the DM's: it never leaves the app.
+    Only what the DM marked as a letter or page counts: notes, secrets and sheets can't be shown, whatever asks for them. */
 type Doc = { id: number, content: string | null, file_type: string | null, shown_at: string | null }
 const fail = (statusCode: number, message: string) => createError({ statusCode, message })
 
 const DOC = `
   SELECT d.id, d.content, d.file_type, d.shown_at FROM entity_documents d JOIN entities e ON e.id = d.entity_id
-  WHERE d.id = ? AND e.campaign_id = ? AND e.deleted_at IS NULL`
+  WHERE d.id = ? AND e.campaign_id = ? AND e.deleted_at IS NULL AND d.document_type = '${PAGE}'`
 const docOf = (db: Database.Database, campaignId: number, id: unknown) => db.prepare(DOC).get(Number(id), campaignId) as Doc | undefined
-
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-const inline = (s: string) => escape(s)
-  .replace(/(\*\*|__)(?=\S)(.+?)(?<=\S)\1/g, '<b>$2</b>')
-  .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '<s>$1</s>')
-  .replace(/(?<![\w*])\*(?=\S)(.+?)(?<=\S)\*(?![\w*])/g, '<i>$1</i>')
-  .replace(/(?<!\w)_(?=\S)(.+?)(?<=\S)_(?!\w)/g, '<i>$1</i>')
-  .replace(/`([^`]+)`/g, '$1')
-
-/** The page's own words as safe HTML: links are only their name, pictures and hidden comments are left out */
-export function pageHtml(text: string, nameOf: (id: number) => string | null = () => null): string {
-  const plain = text.replace(/\r/g, '')
-    .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/?[a-z][^<>\n]*>/gi, '')
-    .replace(/\{\{\w+:(\d+)\}\}/g, (_m, id) => nameOf(Number(id)) ?? '')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-  const out: string[] = []
-  let lines: string[] = []
-  const close = () => {
-    if (lines.length) out.push(`<p>${lines.join('<br>')}</p>`)
-    lines = []
-  }
-  for (const raw of plain.split('\n')) {
-    const line = raw.replace(/^(?:\s*>)+\s?/, '').trim()
-    const head = /^#{1,6}\s+(.+)$/.exec(line)
-    if (!line) close()
-    else if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) {
-      close()
-      out.push('<hr>')
-    }
-    else if (head) {
-      close()
-      out.push(`<h2>${inline(head[1]!)}</h2>`)
-    }
-    else lines.push(inline(line.replace(/^[-*+]\s+/, '• ')))
-  }
-  close()
-  return out.join('')
-}
 
 function toPage(db: Database.Database, doc: Doc | undefined): ShownPage | null {
   if (!doc || doc.file_type === 'pdf') return null
@@ -91,6 +52,12 @@ export function markBoardPagesSeen(db: Database.Database, campaignId: number) {
     UPDATE entity_documents SET shown_at = CURRENT_TIMESTAMP WHERE shown_at IS NULL AND id IN (
       SELECT c.document_id FROM player_board_items c JOIN player_board_live l ON l.campaign_id = c.campaign_id AND l.kind = 'board' AND l.board_id = c.board_id
       WHERE c.campaign_id = ? AND c.only_me = 0 AND c.document_id IS NOT NULL)`).run(campaignId)
+}
+
+/** A letter or page, or back to a plain document (which also takes it off the stream). A champion's sheet stays a sheet. */
+export function setIsPage(db: Database.Database, id: number, on: boolean) {
+  db.prepare('UPDATE entity_documents SET document_type = ? WHERE id = ? AND COALESCE(file_type, \'markdown\') != \'pdf\' AND COALESCE(document_type, \'\') != \'character_sheet\'').run(on ? PAGE : null, id)
+  if (!on) db.prepare('DELETE FROM player_page_live WHERE document_id = ?').run(id)
 }
 
 /** Every letter, page and paper in the campaign. Each still belongs to its entry: this is only another way in. */

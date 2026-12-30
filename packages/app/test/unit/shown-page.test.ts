@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import type Database from 'better-sqlite3'
 import { getTestDb } from '../utils/test-db'
 import { addPlayerBoard, addPlayerCard, changePlayerCard, findForBoard, getPlayerBoards, setLiveBoard, shownBoard } from '../../server/utils/playerBoards'
-import { getLibrary, markPageSeen, pageHtml, setLivePage, shownPage } from '../../server/utils/shownPage'
+import { getLibrary, markPageSeen, setIsPage, setLivePage, shownPage } from '../../server/utils/shownPage'
+import { pageHtml, pageTitle } from '../../types/page-words'
 import { cleanLayout, withEntryCard } from '../../types/dashboard'
 
 let db: Database.Database
@@ -11,7 +12,7 @@ let book: number
 let page: number
 const insert = (sql: string, ...values: unknown[]) => Number(db.prepare(sql).run(...values).lastInsertRowid)
 const typeId = (name: string) => (db.prepare('SELECT id FROM entity_types WHERE name = ?').get(name) as { id: number }).id
-const write = (title: string, content: string, type = 'markdown') => insert('INSERT INTO entity_documents (entity_id, title, content, date, file_type) VALUES (?, ?, ?, ?, ?)', book, title, content, '2026-01-01', type)
+const write = (title: string, content: string, type = 'markdown') => insert('INSERT INTO entity_documents (entity_id, title, content, date, file_type, document_type) VALUES (?, ?, ?, ?, ?, ?)', book, title, content, '2026-01-01', type, 'page')
 const seen = (id = page) => (db.prepare('SELECT shown_at FROM entity_documents WHERE id = ?').get(id) as { shown_at: string | null }).shown_at
 const stream = () => shownBoard(db, campaign, null)
 
@@ -103,4 +104,30 @@ it('an entry gets a card of its own on a dashboard, once, without moving the oth
   expect(withEntryCard(one, { entry: 'npc', id: 5, name: 'Bo' })).toBe(one)
   expect(withEntryCard(one, { document: 5, id: 5, name: 'Note' })).toHaveLength(3)
   expect(cleanLayout(one)).toEqual(one)
+})
+
+describe('letters and plain documents', () => {
+  it('a plain document can\'t be shown, on a board or on its own, and comes down when it turns plain', () => {
+    setLivePage(db, campaign, page)
+    const board = addPlayerBoard(db, campaign, { name: 'Clues' }).id
+    addPlayerCard(db, campaign, { kind: 'page', document_id: page, board_id: board })
+    setIsPage(db, page, false)
+    expect(stream().page).toBeNull()
+    expect(shownPage(db, campaign, page)).toBeNull()
+    expect(() => setLivePage(db, campaign, page)).toThrow()
+    expect(findForBoard(db, campaign, '', 'page')).toEqual([])
+    setLiveBoard(db, campaign, { kind: 'board', board_id: board })
+    expect(JSON.stringify(stream())).not.toContain('lamp')
+    setIsPage(db, page, true)
+    expect(shownPage(db, campaign, page)).toBeTruthy()
+  })
+  it('a champion\'s sheet stays a sheet', () => {
+    db.prepare('UPDATE entity_documents SET document_type = ? WHERE id = ?').run('character_sheet', page)
+    setIsPage(db, page, true)
+    expect(shownPage(db, campaign, page)).toBeNull()
+  })
+  it('reads a tag out of a title', () => {
+    expect(pageTitle('Page 3: The smith (Bo) [Hold] (the twist)')).toEqual({ name: 'Page 3: The smith (Bo)', tag: 'Hold', more: 'the twist' })
+    expect(pageTitle('[Draft]')).toEqual({ name: '[Draft]', tag: '', more: '' })
+  })
 })

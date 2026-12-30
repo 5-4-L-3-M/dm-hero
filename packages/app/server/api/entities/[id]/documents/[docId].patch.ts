@@ -1,5 +1,6 @@
 import { getDb } from '../../../../utils/db'
 import { matchCopies } from '../../../../utils/sheet'
+import { setIsPage } from '../../../../utils/shownPage'
 
 export default defineEventHandler(async (event) => {
   const db = getDb()
@@ -40,7 +41,7 @@ export default defineEventHandler(async (event) => {
     params.push(sort_order)
   }
 
-  if (updates.length === 0) {
+  if (updates.length === 0 && typeof body.is_page !== 'boolean') {
     throw createError({
       statusCode: 400,
       message: 'No fields to update',
@@ -57,6 +58,8 @@ export default defineEventHandler(async (event) => {
     WHERE id = ? AND entity_id = ?
   `,
   ).run(...params)
+
+  if (typeof body.is_page === 'boolean' && db.prepare('SELECT 1 FROM entity_documents WHERE id = ? AND entity_id = ?').get(docId, entityId)) setIsPage(db, Number(docId), body.is_page)
 
   // A champion's written sheet keeps the numbers of their profile
   matchCopies(db, Number(entityId))
