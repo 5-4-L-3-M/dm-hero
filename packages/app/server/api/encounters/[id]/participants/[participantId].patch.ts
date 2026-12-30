@@ -1,5 +1,7 @@
 import { getDb } from '../../../../utils/db'
 import { loadParticipants } from '../../../../utils/encounterParticipants'
+import { backInForm, settleForm } from '../../../../utils/formSwitch'
+import { getPartyStatus } from '../../../../utils/partyStatus'
 import { COMBAT_STATUSES } from '../../../../../types/encounter'
 
 export default defineEventHandler(async (event) => {
@@ -10,6 +12,17 @@ export default defineEventHandler(async (event) => {
 
   if (!encounterId || !participantId) {
     throw createError({ statusCode: 400, message: 'Encounter ID and Participant ID are required' })
+  }
+
+  // The champion this is, when it's them in the running fight: only then a form's HP is at stake
+  const pc = () => {
+    const row = db.prepare('SELECT ep.entity_id, e.campaign_id FROM encounter_participants ep JOIN encounters e ON e.id = ep.encounter_id WHERE ep.id = ?').get(participantId) as { entity_id: number | null, campaign_id: number } | undefined
+    return row?.entity_id ? getPartyStatus(db, row.campaign_id).find(p => p.id === row.entity_id && p.fight?.participant_id === Number(participantId)) : undefined
+  }
+  // Undo of the hit that ended a form
+  if (body.form?.id) {
+    const who = pc()
+    if (who) backInForm(db, who.id, body.form)
   }
 
   // Only the fields sent are changed; null clears the ones that can be empty
@@ -47,6 +60,11 @@ export default defineEventHandler(async (event) => {
   if (sets.length) {
     db.prepare(`UPDATE encounter_participants SET ${sets.join(', ')} WHERE id = ? AND encounter_id = ?`)
       .run(...params, participantId, encounterId)
+  }
+
+  if (has('current_hp') && Number(body.current_hp) <= 0) {
+    const who = pc()
+    if (who) settleForm(db, who.id, body.over)
   }
 
   const participant = loadParticipants(db, encounterId, participantId)[0]

@@ -1,4 +1,5 @@
 import type Database from 'better-sqlite3'
+import { activeForm, formBlock } from './playerForms'
 import { getPartyStatus, isTestRun, partyResources } from './partyStatus'
 import { getNpcBlock } from './monsters'
 import { sheetBonuses } from '../../types/sheet'
@@ -113,8 +114,11 @@ export function loadParticipants(db: Database.Database, encounterId: number | st
     let statblock: StatBlock | null = null
     if (monster_block) statblock = parseJson<StatBlock>(monster_block)
     else if (p.entity_id) statblock = getNpcBlock(db, p.entity_id) ?? blockFromStats(stat_values)
+    const form = p.entity_type === 'Player' && p.entity_id ? activeForm(db, p.entity_id) : null
+    if (form) statblock = formBlock(db, form)
     return {
       ...p,
+      form: form && { id: form.id, name: form.name, kept_hp: form.kept_hp, falls_back: form.own_bar && form.falls_back },
       death_saves: parseJson(p.death_saves),
       boss: parseJson(p.boss),
       turn_state: parseJson(p.turn_state),

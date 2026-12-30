@@ -32,6 +32,9 @@
           <button type="button" class="bare" :aria-label="$t('inventory.increase')" @click="emit('save', { quantity: row.quantity + 1 })"><v-icon size="16">mdi-plus</v-icon></button>
         </span>
         <label class="pill pill--num"><v-icon size="16">mdi-weight</v-icon><input class="bare item__weight" type="number" min="0" step="0.1" :value="weightToDisplay(row.weight)" placeholder="–" :aria-label="$t('inventory.columns.weightEach')" @change="emit('weight', ($event.target as HTMLInputElement).value)" />{{ weightUnit }}</label>
+        <!-- What it does for AC; read from the item, or typed here -->
+        <label v-if="kind === 'armor' || row.armor_class !== null" class="pill pill--num"><v-icon size="16">mdi-shield</v-icon>{{ $t('players.character.acShort') }}<input class="bare item__ac" type="number" min="0" max="30" :value="row.armor_class ?? ''" :placeholder="part ? String(part.ac) : '–'" :aria-label="$t('inventory.armorAc')" @change="emit('armor', ($event.target as HTMLInputElement).value)" /><template v-if="part?.kind === 'body' && part.dex !== 0">+ {{ $t('inventory.dex') }}</template><v-tooltip activator="parent" location="top" max-width="300">{{ $t('inventory.armorAcHint') }}</v-tooltip></label>
+        <ItemBonuses :row="row" @save="emit('bonuses', $event)" />
         <SharedQuestItemPick :item-id="row.item_id" />
       </div>
       <input class="bare item__note" :value="row.text ?? ''" :placeholder="$t('inventory.note')" :aria-label="$t('inventory.note')" maxlength="300" @change="emit('save', { text: ($event.target as HTMLInputElement).value.trim() || null })" @keydown.enter="($event.target as HTMLInputElement).blur()" />
@@ -69,6 +72,9 @@
 <script setup lang="ts">
 import { MISSING_REASONS, type InventoryEntry, type MissingReason } from '~~/types/inventory'
 import { ITEM_KINDS, ITEM_KIND_LOOKS, itemKind, type ItemKind } from '~~/types/item-kinds'
+import type { ItemBonus } from '~~/types/item-bonus'
+import ItemBonuses from '~/components/players/ItemBonuses.vue'
+import { armorPart } from '~~/types/armor'
 import type { PartyStatusEntry } from '~~/types/party-status'
 
 /** One thing in the bag: a small card that opens in place with everything you can do to it */
@@ -77,6 +83,8 @@ const emit = defineEmits<{
   toggle: []
   save: [change: Partial<Pick<InventoryEntry, 'quantity' | 'equipped' | 'text' | 'missing'>>]
   weight: [value: string]
+  armor: [value: string]
+  bonuses: [bonuses: ItemBonus[] | null]
   kind: [kind: ItemKind]
   give: [to: number, quantity: number]
   drop: []
@@ -88,6 +96,7 @@ const MISSING_ICONS: Record<MissingReason, string> = { stolen: 'mdi-incognito', 
 
 const kind = computed(() => itemKind(props.row.item_type, props.row.name))
 const look = computed(() => ITEM_KIND_LOOKS[kind.value])
+const part = computed(() => armorPart(props.row))
 const giving = ref(false)
 const amount = ref(1)
 const dropping = ref(false)
@@ -203,6 +212,15 @@ button.pill:hover {
 }
 .pill :disabled {
   opacity: 0.35;
+}
+.item__ac {
+  width: 30px;
+  text-align: center;
+  appearance: textfield;
+}
+.item__ac::placeholder {
+  color: inherit;
+  opacity: 1;
 }
 .item__weight {
   width: 46px;

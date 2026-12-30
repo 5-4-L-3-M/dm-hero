@@ -3311,7 +3311,12 @@
     "drop": "Ablegen",
     "dropSure": "Wirklich ablegen?",
     "openPage": "Seite öffnen",
-    "given": "{name} hat jetzt {item}"
+    "given": "{name} hat jetzt {item}",
+    "armorAc": "RK dieser Rüstung",
+    "armorAcHint": "Was sie angelegt für die RK tut. Für Eigenes eine Zahl eintippen, leer lassen für den üblichen Wert.",
+    "dex": "GES",
+    "acFollows": "RK. Sie folgt der ausgerüsteten Rüstung",
+    "acNow": "RK {was} → {now}"
   },
   "units": {
     "title": "Einheiten",
@@ -5765,6 +5770,60 @@
       "kind": "Nach Art",
       "cheap": "Günstigste zuerst",
       "dear": "Teuerste zuerst"
+    }
+  },
+  "forms": {
+    "title": "Gestalt",
+    "self": "Eigene Gestalt",
+    "add": "Form",
+    "edit": "{name} ändern",
+    "name": "Name",
+    "health": "Leben in dieser Form",
+    "maxHp": "Max. TP",
+    "temp": "Temp. TP beim Verwandeln",
+    "picture": "Bild",
+    "remove": "Form entfernen",
+    "search": "Wolf, Bär, Werbär…",
+    "none": "Keine Kreatur mit diesem Namen",
+    "barOf": "{hp} eigene TP",
+    "ownHp": "die eigenen TP",
+    "ways": {
+      "own": "Die eigenen TP zählen weiter. Bei 0 wirklich am Boden",
+      "back": "Eigener Balken. Bei 0 zurück, mit den TP von vorher",
+      "down": "Eigener Balken. Bei 0 wirklich am Boden"
+    }
+  },
+  "itemBonus": {
+    "add": "Bonus",
+    "title": "Solange es angelegt ist",
+    "what": "Was es ändert",
+    "amount": "Wie viel",
+    "adds": "Kommt zum Wert dazu. Klick: Wert festlegen",
+    "becomes": "Der Wert wird darauf gesetzt. Klick: dazuzählen",
+    "more": "Noch einer",
+    "fromText": "Aus dem Text lesen",
+    "on": "Gerade auf dem Bogen. Klick zum Ändern",
+    "off": "Kommt auf den Bogen, sobald es angelegt ist. Klick zum Ändern",
+    "hint": "Ändert es eine Zahl, etwa +1 auf Rettungswürfe oder Stärke 19? Hier eintragen, dann kommt und geht es mit dem Gegenstand.",
+    "saveOf": "{ability}-Rettungswurf",
+    "nowOn": "{item} angelegt: {what}",
+    "nowOff": "{item} abgelegt: {what} weg",
+    "keys": {
+      "str": "STR",
+      "dex": "GES",
+      "con": "KON",
+      "int": "INT",
+      "wis": "WEI",
+      "cha": "CHA",
+      "saves": "Alle Rettungswürfe",
+      "skills": "Alle Fertigkeiten",
+      "hp": "Max. TP",
+      "speed": "Bewegung",
+      "initiative": "Initiative",
+      "proficiency": "Übungsbonus",
+      "attack": "Angriff",
+      "damage": "Schaden",
+      "spell": "Zauberangriff und SG"
     }
   }
 }

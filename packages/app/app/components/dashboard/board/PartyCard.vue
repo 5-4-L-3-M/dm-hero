@@ -21,6 +21,7 @@
           </template>
           <v-card width="410" border elevation="8" class="pa-4">
             <PlayersHpEditor :id="pc.id" autofocus class="mb-4" @done="open[pc.id] = false" />
+            <PlayersForms :id="pc.id" class="mb-4" />
             <PlayersConditionPicker :id="pc.id" />
           </v-card>
         </v-menu>

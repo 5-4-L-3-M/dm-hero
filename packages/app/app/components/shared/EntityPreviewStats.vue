@@ -77,6 +77,9 @@ async function fetchStats(id: number) {
 
 // Always reload on mount (template may have changed externally)
 onMounted(() => fetchStats(props.entityId))
+// An item went on or off, or Claude changed something
+const { version: liveVersion } = useLiveRefresh()
+watch(liveVersion, () => fetchStats(props.entityId))
 watch(() => props.entityId, (id) => {
   if (id) fetchStats(id)
 })

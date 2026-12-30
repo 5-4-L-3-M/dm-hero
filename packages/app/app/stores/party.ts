@@ -86,7 +86,10 @@ export const usePartyStore = defineStore('party', {
     async typeHp(id: number, input: HpInput): Promise<boolean> {
       const pc = this.byId(id)
       const next = pc && hpAfter(pc, input)
-      return next ? await this.change(id, next) : false
+      if (!next) return false
+      // More than they had: a form that ends on this hit passes the rest on
+      const over = input.kind === 'change' ? Math.max(0, -input.by - pc.temp_hp - (pc.current_hp ?? pc.max_hp ?? 0)) : 0
+      return await this.change(id, over ? { ...next, over } : next)
     },
 
     toggleCondition(id: number, key: string) {
@@ -118,6 +121,19 @@ export const usePartyStore = defineStore('party', {
       const saved = await Promise.all(rest.map(r => this.change(r.id, r.before)))
       this.lastRest = rest.filter((_, i) => !saved[i])
       return saved.every(Boolean)
+    },
+
+    /** Into a form, or back to themselves (null) */
+    turn: (id: number, form: number | null): Promise<boolean> => usePartyStore().changeForm('/turn', 'POST', { player_id: id, form_id: form }),
+    /** Add, change or remove a form, or turn into one; false = it didn't save */
+    async changeForm(path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: Record<string, unknown>): Promise<boolean> {
+      this.saving++
+      this.version++
+      const ok = await $fetch(`/api/player-forms${path}` as string, { method, body }).then(() => true, () => false)
+      this.saving--
+      if (!this.saving) await this.load(this.campaignId)
+      await useEncounterStore().refreshParticipants()
+      return ok
     },
 
     /** Add, change or remove a companion: path '' or '/12'. False = it didn't save */

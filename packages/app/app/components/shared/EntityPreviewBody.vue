@@ -371,6 +371,8 @@ watch(() => (type.value === 'npc' ? Number(entity.value?.location_id) : type.val
 }, { immediate: true })
 const npcFactions = computed(() => (type.value === 'npc' ? connections.value.filter(c => c.entityType === 'Faction') : []))
 
+const partyNow = usePartyStore()
+const formAc = computed(() => (type.value === 'player' ? partyNow.byId(Number(props.entityId))?.forms.find(f => f.on)?.ac ?? null : null))
 const factsOf = useEntityFacts()
 const facts = computed(() => {
   const e = entity.value
@@ -378,7 +380,8 @@ const facts = computed(() => {
   return factsOf(type.value, {
     name: e?.name,
     // Some endpoints hand these out beside the metadata, some inside it
-    metadata: { ...e, ...npcMeta.value },
+    // In another shape its AC counts
+    metadata: { ...e, ...npcMeta.value, ...(formAc.value !== null ? { ac: formAc.value } : {}) },
     place: npcLocation.value ?? (type.value === 'quest' && e?.location_name ? { id: Number(e.location_id), name: String(e.location_name) } : null),
     factions: npcFactions.value.map(c => ({ id: c.entityId, name: c.entityName, relation: c.relationType })),
     leader: thingValue('leader_name') || thingValue('leader') ? { id: Number(e?.leader_id) || null, name: word(thingValue('leader_name')) || thingValue('leader') } : null,

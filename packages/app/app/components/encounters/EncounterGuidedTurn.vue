@@ -708,7 +708,7 @@ function applyAmount() {
   const x = currentTarget.value
   const n = amount.value ?? 0
   if (n > 0) {
-    const before = { current_hp: x.current_hp, temp_hp: x.temp_hp, combat_status: x.combat_status ?? 'active', death_saves: x.death_saves ?? null }
+    const before = { current_hp: x.current_hp, temp_hp: x.temp_hp, combat_status: x.combat_status ?? 'active', death_saves: x.death_saves ?? null, ...(x.form ? { form: x.form } : {}) }
     if (amountIsHeal.value) emit('heal', x.id, n)
     else emit('damage', x.id, n)
     const step = amountStep.value

@@ -532,7 +532,8 @@ function rememberLoadedWeight(lb: number | null): number | null {
 function metadataForSave() {
   const shown = form.value.metadata.weight as number | string | null | undefined
   const weight = shown === loadedWeightShown ? loadedWeightLb : weightFromDisplay(shown)
-  return { ...form.value.metadata, weight }
+  // What this window doesn't show (AC, bonuses) stays on the item
+  return { ...item.value?.metadata, ...form.value.metadata, weight }
 }
 const entitiesStore = useEntitiesStore()
 const campaignStore = useCampaignStore()

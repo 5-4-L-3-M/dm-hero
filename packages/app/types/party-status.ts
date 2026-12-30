@@ -1,6 +1,7 @@
 import type { CombatResources, CombatStatus } from './encounter'
 import type { Companion } from './companion'
 import type { LoadWarning } from './inventory'
+import type { PlayerForm } from './player-form'
 
 export const MAX_INSPIRATION = 2
 export const cleanInspiration = (v: unknown) => Math.min(MAX_INSPIRATION, Math.max(0, Math.round(Number(v) || 0)))
@@ -14,6 +15,10 @@ export interface PartyStatusEntry {
   max_hp: number | null
   current_hp: number | null
   temp_hp: number
+  /** From the player sheet; follows the armor they have on */
+  ac: number | null
+  /** Other shapes they can take; the one that's `on` is what they are now, and its bar is the HP above */
+  forms: PlayerForm[]
   /** 0 to MAX_INSPIRATION */
   inspiration: number
   /** Left out of the party strip on stream; a fight's turn order still shows them */
@@ -38,6 +43,8 @@ export interface PartyStatusPatch {
   off_stream?: boolean
   conditions?: string[]
   resources?: CombatResources
+  /** Damage past 0: what's left of it after a form's bar ran out */
+  over?: number
 }
 
 /** Damage (negative) eats temp HP first; healing stops at max */

@@ -573,6 +573,7 @@ function participantConditions(p: EncounterParticipant): Array<{ def: ConditionD
 
 function tileTags(p: EncounterParticipant): Tag[] {
   const tags: Tag[] = participantConditions(p).map(({ def, effect }) => ({ label: def.name, icon: def.icon, color: def.color, timer: timerText(effect), title: def.rule }))
+  if (p.form) tags.unshift({ label: p.form.name, icon: 'mdi-paw', color: '#a08b76', timer: '', title: t('forms.title') })
   for (const e of (p.effects ?? []).filter(e => !conditionFor(e.name) && !isConcentrationEffect(e.name))) {
     tags.push({ label: e.name, icon: e.icon || effectIcon(e), color: e.source_participant_id ? CONCENTRATION_COLOR : EFFECT_COLOR, timer: timerText(e), title: e.note || e.name })
   }
@@ -715,16 +716,19 @@ async function applyDamage(p: EncounterParticipant, dmg: number) {
   }
   const newCurrentHp = Math.max(0, p.current_hp - remaining)
   const updates: Partial<EncounterParticipant> = { current_hp: newCurrentHp, temp_hp: newTempHp }
-  if (newCurrentHp === 0 && p.max_hp > 0) {
+  // The form takes the hit: what's left goes on to the HP they turn back with
+  const back = newCurrentHp === 0 && !!p.form?.falls_back
+  if (back) updates.over = Math.max(0, remaining - p.current_hp)
+  if (newCurrentHp === 0 && p.max_hp > 0 && !back) {
     // Library monsters just die; players and NPCs go down and roll death saves
     updates.combat_status = p.entity_type === 'Monster' ? 'dead' : 'downed'
     updates.death_saves = { successes: 0, failures: 0 }
   }
   emit('updateParticipant', p.id, updates)
-  if (p.id === viewed.value?.id) liveCurrentHp.value = newCurrentHp
+  if (p.id === viewed.value?.id && !back) liveCurrentHp.value = newCurrentHp
 
   if (p.concentration) {
-    if (newCurrentHp === 0) {
+    if (newCurrentHp === 0 && !back) {
       showEnded(await encounterStore.setConcentration(p.id, null))
     }
     else {
@@ -782,6 +786,12 @@ function downedHitResult(n: number) {
   }
   deathSave(p, 0, n)
 }
+
+// Into a form or out of one: another bar
+watch(() => [viewed.value?.id, viewed.value?.form?.id].join(), () => {
+  liveCurrentHp.value = viewed.value?.current_hp ?? 0
+  liveMaxHp.value = viewed.value?.max_hp ?? 0
+})
 
 // Debounced save for HP fields — saves on every change, not just blur
 let hpSaveTimer: ReturnType<typeof setTimeout> | null = null

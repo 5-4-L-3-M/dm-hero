@@ -4263,6 +4263,32 @@ export const migrations: Migration[] = [
       console.log('✅ Migration 117: players off the stream')
     },
   },
+  {
+    version: 118,
+    name: 'player_forms',
+    up: (db) => {
+      // Other shapes of a champion. Stats come from the creature; what's set here wins.
+      // own_bar: the form has its own HP, and kept_hp holds theirs meanwhile. falls_back: an empty bar turns them back
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS player_forms (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          player_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+          monster_id INTEGER REFERENCES monsters(id) ON DELETE SET NULL,
+          name TEXT,
+          image TEXT,
+          ac INTEGER,
+          own_bar INTEGER NOT NULL DEFAULT 0,
+          hp_max INTEGER,
+          falls_back INTEGER NOT NULL DEFAULT 1,
+          temp_hp INTEGER NOT NULL DEFAULT 0,
+          is_on INTEGER NOT NULL DEFAULT 0,
+          kept_hp INTEGER
+        );
+        CREATE INDEX IF NOT EXISTS idx_player_forms_player ON player_forms(player_id);
+      `)
+      console.log('✅ Migration 118: player forms')
+    },
+  },
 ]
 
 export async function runMigrations(db: Database.Database) {

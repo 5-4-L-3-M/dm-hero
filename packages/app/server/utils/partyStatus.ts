@@ -6,6 +6,7 @@ import { classResources, cleanResources } from '../../types/class-resources'
 import { resourcesFromBlock } from '../../types/action-steps'
 import { loadWarning, readCarryBonus } from '../../types/inventory'
 import { getCompanions } from './companions'
+import { activeForm, getForms } from './playerForms'
 import { getPlayerInventory } from './inventory'
 import { getNpcBlock } from './monsters'
 import { readCharacterInfo } from '../../types/player'
@@ -110,10 +111,14 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
   `).all(campaignId) as Array<StatusRow & { id: number, name: string, image_url: string | null, metadata: string | null, off_stream: number | null }>
   const fighters = fightersOf(db, campaignId)
   const allCompanions = getCompanions(db, campaignId)
+  const allForms = getForms(db, campaignId)
   return rows.map((r) => {
     const meta = parseMetadata(r.metadata)
-    const hp = Number(meta.hp)
+    const forms = allForms.filter(f => f.player_id === r.id)
+    const shape = forms.find(f => f.on)
+    const hp = shape?.own_bar ? shape.hp_max! : Number(meta.hp)
     const max = Number.isFinite(hp) && hp > 0 ? hp : null
+    const ac = readCharacterInfo(meta).ac
     const own = parseResources(r.resources) ?? defaultResources(db, r.id, meta)
     const bag = getPlayerInventory(db, r.id, readCarryBonus(meta))
     const load = { carried: bag.carried, capacity: bag.thresholds?.capacity ?? null, warning: loadWarning(bag.carried, bag.thresholds) }
@@ -127,6 +132,8 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
         max_hp: f.max_hp,
         current_hp: Math.max(0, f.current_hp),
         temp_hp: f.temp_hp ?? 0,
+        ac,
+        forms,
         inspiration: cleanInspiration(meta.inspiration),
         off_stream: !!r.off_stream,
         conditions: conditionsOf(db, f.id),
@@ -144,6 +151,8 @@ export function getPartyStatus(db: Database.Database, campaignId: number): Party
       // Never set = at full health
       current_hp: r.current_hp ?? max,
       temp_hp: r.temp_hp ?? 0,
+      ac,
+      forms,
       inspiration: cleanInspiration(meta.inspiration),
       off_stream: !!r.off_stream,
       conditions: parseConditions(r.conditions),
@@ -182,7 +191,7 @@ export function changePartyStatus(db: Database.Database, entityId: number, patch
   if (patch.off_stream !== undefined) {
     db.prepare('INSERT INTO party_status (entity_id, off_stream) VALUES (?, ?) ON CONFLICT(entity_id) DO UPDATE SET off_stream = excluded.off_stream').run(entityId, patch.off_stream ? 1 : 0)
   }
-  const { inspiration: _, off_stream: __, ...rest } = patch
+  const { inspiration: _, off_stream: __, over: ___, ...rest } = patch
   if (Object.values(rest).every(v => v === undefined)) return
   const pc = db.prepare('SELECT campaign_id FROM entities WHERE id = ?').get(entityId) as { campaign_id: number } | undefined
   const f = pc ? fightersOf(db, pc.campaign_id).get(entityId) : undefined
@@ -250,15 +259,16 @@ export function bringPartyStatusToEncounter(db: Database.Database, encounterId: 
   const enc = db.prepare('SELECT name FROM encounters WHERE id = ?').get(encounterId) as { name: string } | undefined
   if (!enc || isTestRun(enc.name)) return
   const pcs = db.prepare(`
-    SELECT ep.id, e.metadata, s.current_hp, s.temp_hp, s.conditions
+    SELECT ep.id, ep.entity_id, e.metadata, s.current_hp, s.temp_hp, s.conditions
     FROM encounter_participants ep
     JOIN entities e ON e.id = ep.entity_id
     JOIN entity_types t ON t.id = e.type_id AND t.name = 'Player'
     LEFT JOIN party_status s ON s.entity_id = e.id
     WHERE ep.encounter_id = ? AND ep.duplicate_index = 0
-  `).all(encounterId) as Array<{ id: number, metadata: string | null, current_hp: number | null, temp_hp: number | null, conditions: string | null }>
+  `).all(encounterId) as Array<{ id: number, entity_id: number, metadata: string | null, current_hp: number | null, temp_hp: number | null, conditions: string | null }>
   for (const pc of pcs) {
-    const max = Number(parseMetadata(pc.metadata).hp)
+    const shape = activeForm(db, pc.entity_id)
+    const max = shape?.own_bar ? shape.hp_max! : Number(parseMetadata(pc.metadata).hp)
     if (!Number.isFinite(max) || max <= 0) continue
     const hp = Math.min(max, pc.current_hp ?? max)
     db.prepare(`UPDATE encounter_participants SET max_hp = ?, current_hp = ?, temp_hp = ?,

@@ -1,10 +1,12 @@
 import type { CombatResources } from '../../types/encounter'
 import { getDb } from '../utils/db'
+import { settleForm } from '../utils/formSwitch'
 import { changePartyStatus, getPartyStatus } from '../utils/partyStatus'
 
 /**
  * GET   /api/players/status?campaignId=1  → every PC's HP, conditions, spell slots and limited uses right now
  * PATCH /api/players/status { entityId, current_hp?, temp_hp?, inspiration? (0-2), off_stream?, conditions?, resources? }  → only the fields sent change
+ * over: damage past 0; when a form's own bar runs out it comes off the HP they turn back with.
  * While a PC is in the running fight, both read and write the fight's numbers.
  * resources: { slots: { "1": { max, used } }, uses: { "Wild Shape": { max, used } } }; null = back to the class defaults.
  * Served from middleware to stay out of the typed route union (see assistant-chat.ts).
@@ -22,7 +24,7 @@ export default defineEventHandler(async (event) => {
   }
 
   if (event.method === 'PATCH') {
-    const body = await readBody<{ entityId: number, current_hp?: number | null, temp_hp?: number | null, inspiration?: number, off_stream?: boolean, conditions?: string[], resources?: CombatResources | null }>(event)
+    const body = await readBody<{ entityId: number, current_hp?: number | null, temp_hp?: number | null, inspiration?: number, off_stream?: boolean, conditions?: string[], resources?: CombatResources | null, over?: number }>(event)
     const entityId = Number(body?.entityId)
     const pc = db.prepare(`
       SELECT e.id FROM entities e JOIN entity_types t ON t.id = e.type_id AND t.name = 'Player'
@@ -40,6 +42,7 @@ export default defineEventHandler(async (event) => {
     }
     const num = (v: number | null | undefined) => (v == null ? v : Number(v))
     changePartyStatus(db, entityId, { current_hp: num(body.current_hp), temp_hp: num(body.temp_hp), inspiration: body.inspiration, off_stream: body.off_stream, conditions: body.conditions, resources: body.resources })
+    if (body.current_hp != null) settleForm(db, entityId, body.over)
     return { ok: true }
   }
 })
