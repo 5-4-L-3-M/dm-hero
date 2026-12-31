@@ -16,8 +16,8 @@
       <span v-if="b.share > 0.1" class="year__name">{{ b.season.name }}<small v-if="b.now && b.plain">{{ b.plain }}</small></span>
       <v-tooltip activator="parent" location="bottom">{{ b.hint }}</v-tooltip>
     </button>
-    <span class="year__month" :style="{ left: `${view.left}%`, width: `${view.width}%` }" />
-    <span class="year__today" :style="{ left: `${todayAt}%` }" />
+    <span v-if="view" class="year__month" :style="{ left: `${view.left}%`, width: `${view.width}%` }" />
+    <span v-if="todayAt !== null" class="year__today" :style="{ left: `${todayAt}%` }" />
   </div>
 </template>
 
@@ -30,8 +30,9 @@ const props = defineProps<{
   months: string[]
   /** How long each month of the year in view is */
   monthDays: number[]
-  today: { current_month: number, current_day: number }
-  viewMonth: number
+  /** null when another year is in view */
+  today: { current_month: number, current_day: number } | null
+  viewMonth: number | null
 }>()
 const emit = defineEmits<{ go: [month: number] }>()
 const { t } = useI18n()
@@ -40,7 +41,7 @@ const tone = useThemeTone()
 const total = computed(() => Math.max(1, props.monthDays.reduce((s, d) => s + d, 0)))
 const bands = computed(() => {
   const all = seasonBands(props.seasons, props.monthDays)
-  const now = seasonOn(props.seasons, props.today.current_month, props.today.current_day)
+  const now = props.today && seasonOn(props.seasons, props.today.current_month, props.today.current_day)
   return all.map((b, i) => {
     // The part before the first start goes on from last year, so it opens at the first month
     const month = i === 0 && b.from === 0 ? 1 : b.season.start_month
@@ -51,8 +52,8 @@ const bands = computed(() => {
     return { ...b, month, plain, hint, look: seasonLook(b.season), now: b.season === now, share: b.days / total.value }
   })
 })
-const todayAt = computed(() => ((dayOfYear(props.monthDays, props.today.current_month, props.today.current_day) + 0.5) / total.value) * 100)
-const view = computed(() => ({
+const todayAt = computed(() => props.today && ((dayOfYear(props.monthDays, props.today.current_month, props.today.current_day) + 0.5) / total.value) * 100)
+const view = computed(() => props.viewMonth && ({
   left: (dayOfYear(props.monthDays, props.viewMonth, 1) / total.value) * 100,
   width: ((props.monthDays[props.viewMonth - 1] ?? 0) / total.value) * 100,
 }))
@@ -81,7 +82,7 @@ const view = computed(() => ({
 .year__band:first-child {
   border-radius: 12px 0 0 12px;
 }
-.year__band:nth-last-child(3) {
+.year__band:nth-last-of-type(1) {
   border-radius: 0 12px 12px 0;
 }
 .year__band:hover {

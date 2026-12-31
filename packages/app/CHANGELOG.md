@@ -1,5 +1,11 @@
 # @dm-hero/app
 
+## 1.66.0
+
+### Minor Changes
+
+- **The whole year on one screen**: the calendar has a Month / Year switch. The year shows every month with its days in the color of their season, today, events, sessions and full moons. Rest on a day to read what's on it, click it to open it at the side, or click a month to go there.
+
 ## 1.65.0
 
 ### Minor Changes
