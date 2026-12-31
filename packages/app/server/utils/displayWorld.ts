@@ -4,6 +4,9 @@ import { isTimeOfDay, timesOfDay, type TimeOfDay } from '../../types/time-of-day
 import { isWeatherType } from '../../types/weather'
 import { lookFor, NEW_LOOK, type LookGroup } from '../../types/looks'
 import { skyArt } from '../../types/skies'
+import { plainSeason, seasonLook, seasonOn } from '../../types/seasons'
+import type { CalendarSeason } from '../../types/calendar'
+import { ICON_PATHS } from './iconPaths'
 import en from '../../i18n/locales/en.json'
 
 /**
@@ -17,6 +20,8 @@ export interface DisplayWorld {
   place: { id: number, name: string, parent: string | null } | null
   /** No calendar set up → null */
   date: { day: number, month: string, year: number, weekday: string | null, era: string | null } | null
+  /** By the world's own name, with the plain one ("Summer") when that says something else. No seasons set up → null */
+  season: { name: string, plain: string | null, icon: string, color: string, path: string } | null
   /** Set on the party bar; null = not shown */
   time: TimeOfDay | null
   timeLook: (SkyLook & DayStep) | null
@@ -73,7 +78,7 @@ function pickCampaign(db: Database.Database, asked: number | null): number | nul
 
 export function displayWorld(db: Database.Database, askedCampaign: number | null): DisplayWorld {
   const campaign = pickCampaign(db, askedCampaign)
-  const out: DisplayWorld = { campaign, place: null, date: null, time: null, timeLook: null, weather: null, moons: [] }
+  const out: DisplayWorld = { campaign, place: null, date: null, season: null, time: null, timeLook: null, weather: null, moons: [] }
   if (!campaign) return out
 
   const place = db.prepare(`
@@ -110,6 +115,13 @@ export function displayWorld(db: Database.Database, askedCampaign: number | null
     year: cfg.current_year,
     weekday: weekdays.length ? weekdays[(total - 1) % weekdays.length]!.name : null,
     era: cfg.era_name || null,
+  }
+
+  const seasons = db.prepare('SELECT * FROM calendar_seasons WHERE campaign_id = ?').all(campaign) as CalendarSeason[]
+  const season = seasonOn(seasons, cfg.current_month, cfg.current_day)
+  if (season) {
+    const { icon, color, plain } = seasonLook(season)
+    out.season = { name: season.name, plain: plainSeason(season.name, plain), icon, color, path: ICON_PATHS[icon.replace('mdi-', '')] ?? '' }
   }
 
   const moons = db.prepare('SELECT name, cycle_days, full_moon_duration, new_moon_duration, phase_offset FROM calendar_moons WHERE campaign_id = ?').all(campaign) as Moon[]

@@ -18,6 +18,13 @@ export const WORLD_CSS = `
   .w-place { font-size: 43px; white-space: nowrap; }
   .w-place.two { white-space: normal; max-width: 300px; text-wrap: balance; }
   .w-parent { font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 20px; letter-spacing: 4px; line-height: 1.15; margin: 4px -4px 0 0; text-transform: uppercase; white-space: nowrap; color: #8fd8cd; text-shadow: 0 1px 3px #000; }
+  /* The season sits in the line between the place and the facts */
+  .w-season { position: absolute; left: 31px; right: 31px; top: 218px; height: 32px; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+  .w-season::before, .w-season::after { content: ''; flex: 1; height: 2px; background: linear-gradient(90deg, transparent, #d9a955); }
+  .w-season::after { transform: scaleX(-1); }
+  .w-season svg { flex: none; filter: drop-shadow(0 1px 2px #000); }
+  .w-season b { font-family: 'Cinzel', Georgia, serif; font-weight: 900; font-size: 25px; letter-spacing: 1.5px; text-transform: uppercase; text-shadow: 0 1px 3px #000; }
+  .w-season span { font-size: 23px; font-weight: 700; text-shadow: 0 1px 3px #000; }
   .w-facts { position: absolute; left: 22px; right: 22px; bottom: 24px; height: 146px; display: flex; }
   .w-fact { flex: 1 1 0; min-width: 0; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .w-fact + .w-fact { border-left: 1.5px solid rgba(217,169,85,.4); }
@@ -75,9 +82,10 @@ export const WORLD_JS = `
     return s + '<circle cx="' + x + '" cy="' + y + '" r="62" fill="url(#' + (t.night ? 'wn' : 'wl') + ')"/><g transform="translate(' + (x - 33.6) + ' ' + (y - 33.6) + ') scale(1.05)">' + (t.night ? moonArt(moon || 'full') : SUN) + '</g>'
   }
   const W_RULE = '<g fill="#d9a955"><path d="M31 234L255 233v2ZM532 234L308 233v2Z"/><path d="M263 231.500l3 2.500-3 2.500-3-2.500ZM300 231.500l3 2.500-3 2.500-3-2.500Z"/></g><path d="M281.500 227l7 7-7 7-7-7Z" fill="#7fd0c4" stroke="#d9a955" stroke-width="1.6"/>'
+  const seasonSvg = (s, w) => s.path ? '<svg width="' + w + '" height="' + w + '" viewBox="0 0 24 24"><path d="' + s.path + '" fill="' + s.color + '"/></svg>' : ''
   function worldHtml(w, fahrenheit, row) {
     const e = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-    const t = w.timeLook, d = w.date, moons = (w.moons || []).slice(0, 3)
+    const t = w.timeLook, d = w.date, season = w.season, moons = (w.moons || []).slice(0, 3)
     if (!w.place && !t && !d && !w.weather) return ''
     const temp = !w.weather || w.weather.temperature == null ? '' : Math.round(fahrenheit ? w.weather.temperature * 9 / 5 + 32 : w.weather.temperature) + (fahrenheit ? '°F' : '°C')
     if (row) {
@@ -85,6 +93,7 @@ export const WORLD_JS = `
         + (t ? '<span>' + engraved(t, 50) + e(t.name) + '</span>' : '')
         + (w.weather ? '<span>' + engraved(w.weather.look, 50) + e(w.weather.look.name) + ' ' + temp + '</span>' : '')
         + (d ? '<span>' + (d.weekday ? e(d.weekday) + ', ' : '') + d.day + ' ' + e(d.month) + '</span>' : '')
+        + (season ? '<span>' + seasonSvg(season, 32) + e(season.name) + '</span>' : '')
         + moons.map(m => '<span>' + moonSvg(m.phase, 36) + e(m.name) + '</span>').join('') + '</div>'
     }
     let facts = ''
@@ -92,9 +101,10 @@ export const WORLD_JS = `
     if (d) facts += '<div class="w-fact date">' + (d.weekday ? '<span class="s" style="font-weight:700">' + e(d.weekday) + '</span>' : '') + '<div class="w-day w-gold">' + d.day + '</div><div class="w-month" data-fit="25">' + e(d.month) + '</div><span class="s" data-fit="20">' + (d.era ? d.year + ', ' + e(d.era) : 'Year ' + d.year) + '</span></div>'
     if (moons.length === 1) facts += '<div class="w-fact">' + moonSvg(moons[0].phase, 62) + '<b data-fit="26" style="margin-top:4px">' + e(moons[0].name) + '</b><span class="s" data-fit="21">' + (PHASE[moons[0].phase] || '') + '</span></div>'
     else if (moons.length) facts += '<div class="w-fact">' + moons.map(m => '<div class="w-moons">' + moonSvg(m.phase, 36) + '<span><b data-fit="21" data-room="46">' + e(m.name) + '</b>' + (moons.length < 3 ? '<span class="s" data-fit="17" data-room="46">' + (PHASE[m.phase] || '').replace(' moon', '') + '</span>' : '') + '</span></div>').join('') + '</div>'
-    return W_DEFS + '<div class="w-card"><svg width="563" height="422" viewBox="0 0 563 422">' + (t ? arcSvg(t, moons[0] && moons[0].phase) : '') + (facts ? W_RULE : '') + '</svg>'
+    return W_DEFS + '<div class="w-card"><svg width="563" height="422" viewBox="0 0 563 422">' + (t ? arcSvg(t, moons[0] && moons[0].phase) : '') + (facts && !season ? W_RULE : '') + '</svg>'
       + '<div class="w-top' + (t ? '' : ' still') + '">' + (t ? '<div class="w-time"' + (t.night ? ' style="color:#bfd9f2"' : '') + '>' + e(t.name) + '</div>' : '')
       + (w.place ? '<div class="w-name"><div class="w-place w-gold">' + e(w.place.name) + '</div>' + (w.place.parent ? '<div class="w-parent">' + e(w.place.parent) + '</div>' : '') + '</div>' : '') + '</div>'
+      + (season ? '<div class="w-season">' + seasonSvg(season, 30) + '<b style="color:' + season.color + '">' + e(season.name) + '</b>' + (season.plain ? '<span>' + e(season.plain) + '</span>' : '') + '</div>' : '')
       + '<div class="w-facts">' + facts + '</div></div>'
   }
   // Long names get smaller, very long ones two lines; then the whole card fills its box
@@ -107,6 +117,8 @@ export const WORLD_JS = `
       if (!shrink(name, 43, 30, 296)) { name.style.whiteSpace = ''; name.classList.add('two'); for (let size = 28; size > 15; size--) { name.style.fontSize = size + 'px'; if (name.offsetHeight < size * 2.5) break } }
       if (parent) shrink(parent, 20, 12, 330)
     }
+    const season = card.querySelector('.w-season b')
+    if (season) shrink(season, 25, 14, 260)
     for (const el of card.querySelectorAll('[data-fit]')) shrink(el, +el.dataset.fit, 12, el.closest('.w-fact').clientWidth - 14 - (+el.dataset.room || 0))
     card.style.transform = 'scale(' + Math.min(box.clientWidth / 563, box.clientHeight / 422) + ')'
   }

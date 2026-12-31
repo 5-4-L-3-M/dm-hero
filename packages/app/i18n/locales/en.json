@@ -2458,7 +2458,7 @@
     "seasonIcon": "Icon",
     "noSeasons": "No seasons defined",
     "noSeasonsHint": "Add seasons to personalize the calendar",
-    "seasonsHint": "Seasons are displayed as background images in the calendar. The start date defines when the season becomes active.",
+    "seasonsHint": "The calendar and the stream show which season it is. The start date defines when the season begins.",
     "climateZones": "Climate zones",
     "climateZonesHint": "Climate zones give the weather generator a personality. The active zone drives temperature and weather distribution per season. Without a zone the generator falls back to its classic behavior.",
     "newClimateZone": "New climate zone",
@@ -2561,7 +2561,9 @@
       "error": "Failed to reset calendar"
     },
     "yearZeroDefault": "Year 0",
-    "deleteSure": "Really delete?"
+    "deleteSure": "Really delete?",
+    "seasonBegins": "{name} begins",
+    "seasonUntil": "{name}, until {date}"
   },
   "pinboard": {
     "title": "Pinboard",

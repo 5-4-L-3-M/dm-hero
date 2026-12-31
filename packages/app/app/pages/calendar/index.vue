@@ -72,6 +72,7 @@
     <!-- Calendar View -->
     <template v-else>
       <!-- Month Navigation -->
+      <CalendarSeasonYear v-if="seasons.length" :seasons="seasons" :month-days="yearMonthDays" :months="calendarConfig.months.map(m => m.name)" :today="calendarConfig.config" :view-month="viewMonth" class="mb-3" @go="goToMonth" />
       <v-card class="calendar-card" border flat>
         <!-- Season Background Image -->
         <div
@@ -140,6 +141,12 @@
                 </div>
               </div>
 
+              <!-- The day a season begins -->
+              <span v-if="seasonStarting(day)" class="day-season" :style="{ '--ev': tone(seasonLook(seasonStarting(day)!).color) }">
+                <v-icon size="14">{{ seasonLook(seasonStarting(day)!).icon }}</v-icon><span>{{ seasonStarting(day)!.name }}</span>
+                <v-tooltip activator="parent" location="top">{{ $t('calendar.seasonBegins', { name: seasonStarting(day)!.name }) }}</v-tooltip>
+              </span>
+
               <!-- What's on: icon and short title. Hover = a peek, click = the card -->
               <button
                 v-for="session in getSessionsForDay(day).slice(0, 2)"
@@ -206,6 +213,7 @@
               <template v-else>{{ $t('calendar.weather.noWeather') }}</template>
               <v-icon size="14">mdi-pencil</v-icon>
             </button>
+            <span v-if="selectedSeason" class="cal-moon"><v-icon size="18" :style="{ color: tone(seasonLook(selectedSeason).color) }">{{ seasonLook(selectedSeason).icon }}</v-icon><small>{{ selectedSeason.name }}</small></span>
             <span v-for="m in getMoonPhasesForDay(selectedDay)" :key="m.name" class="cal-moon"><v-icon size="16" :style="{ color: tone(getMoonColor(m.name)) }">{{ getMoonIconForPhase(m.phaseIndex) }}</v-icon><small>{{ m.phase }}</small></span>
           </div>
 
@@ -377,6 +385,7 @@
 
 <script setup lang="ts">
 import type { CalendarSeason } from '~~/types/calendar'
+import { seasonLook, seasonOn } from '~~/types/seasons'
 import { SESSION_COLOR, eventLook, type CalendarEvent } from '~/utils/calendarEvents'
 import { summaryText } from '~/composables/useSessionPlan'
 import { useSnackbarStore } from '~/stores/snackbar'
@@ -705,32 +714,21 @@ const calendarGridStyle = computed(() => {
   }
 })
 
-// Get current season based on viewed month/day
+// The season of the month in view: today's in the current month, else the one in its middle
 const currentSeason = computed(() => {
-  if (seasons.value.length === 0) return null
-
-  // Sort seasons by start date (month, then day)
-  const sortedSeasons = [...seasons.value].sort((a, b) => {
-    if (a.start_month !== b.start_month) return a.start_month - b.start_month
-    return a.start_day - b.start_day
-  })
-
-  // Find which season we're currently in (based on view month)
-  // We need to find the season whose start date is <= current view date
-  let activeSeason = sortedSeasons[sortedSeasons.length - 1] // Default to last season (wraps from previous year)
-
-  for (let i = 0; i < sortedSeasons.length; i++) {
-    const season = sortedSeasons[i]
-    if (!season) continue
-    // Check if current month/day is >= this season's start
-    if (viewMonth.value > season.start_month
-      || (viewMonth.value === season.start_month && 15 >= season.start_day)) {
-      activeSeason = season
-    }
-  }
-
-  return activeSeason
+  const { current_year, current_month, current_day } = calendarConfig.value.config
+  const now = viewYear.value === current_year && viewMonth.value === current_month
+  return seasonOn(seasons.value, viewMonth.value, now ? current_day : 15)
 })
+const selectedSeason = computed(() => (selectedDay.value ? seasonOn(seasons.value, viewMonth.value, selectedDay.value) : null))
+const seasonStarting = (day: number) => seasons.value.find(s => s.start_month === viewMonth.value && s.start_day === day)
+const yearMonthDays = computed(() => calendarConfig.value.months.map((_, i) => getDaysInMonth(i + 1, viewYear.value)))
+async function goToMonth(month: number) {
+  if (month === viewMonth.value) return
+  selectedDay.value = null
+  viewMonth.value = month
+  await Promise.all([loadEvents(), loadWeather()])
+}
 
 // Season background image URL
 const seasonBackgroundUrl = computed(() => {
@@ -1695,6 +1693,24 @@ onMounted(async () => {
 .day-line:hover,
 .day-line--open {
   background: color-mix(in srgb, var(--ev) 32%, transparent);
+}
+.day-season {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: 5px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--ev);
+}
+.day-season > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .day-line--on {
   opacity: 0.65;
