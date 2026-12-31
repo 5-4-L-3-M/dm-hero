@@ -2563,7 +2563,8 @@
     "yearZeroDefault": "Jahr 0",
     "deleteSure": "Wirklich löschen?",
     "seasonBegins": "{name} beginnt",
-    "seasonUntil": "{name}, bis {date}"
+    "seasonUntil": "{name}, bis {date}",
+    "fullMoon": "Vollmond: {name}"
   },
   "pinboard": {
     "title": "Pinboard",

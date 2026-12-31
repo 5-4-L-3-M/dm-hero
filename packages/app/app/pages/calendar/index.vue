@@ -3,14 +3,20 @@
     <!-- One bar: the month, today, and what you can do -->
     <div class="cal-bar">
       <template v-if="isConfigured">
-        <button type="button" class="bare cal-nav" :aria-label="$t('calendar.prevMonth')" @click="prevMonth"><v-icon>mdi-chevron-left</v-icon></button>
-        <h1 class="cal-month">{{ currentMonthName }}</h1>
-        <button type="button" class="bare cal-nav" :aria-label="$t('calendar.nextMonth')" @click="nextMonth"><v-icon>mdi-chevron-right</v-icon></button>
-        <span class="cal-year">
+        <template v-if="!yearOpen">
+          <button type="button" class="bare cal-nav" :aria-label="$t('calendar.prevMonth')" @click="prevMonth"><v-icon>mdi-chevron-left</v-icon></button>
+          <h1 class="cal-month">{{ currentMonthName }}</h1>
+          <button type="button" class="bare cal-nav" :aria-label="$t('calendar.nextMonth')" @click="nextMonth"><v-icon>mdi-chevron-right</v-icon></button>
+        </template>
+        <span class="cal-year" :class="{ 'cal-year--open': yearOpen }">
           <button type="button" class="bare cal-nav cal-nav--small" :aria-label="$t('calendar.prevYear')" @click="prevYear"><v-icon size="16">mdi-chevron-left</v-icon></button>
-          {{ viewYear }} {{ calendarConfig.config.era_name }}
+          <component :is="yearOpen ? 'h1' : 'span'">{{ viewYear }} {{ calendarConfig.config.era_name }}</component>
           <button type="button" class="bare cal-nav cal-nav--small" :aria-label="$t('calendar.nextYear')" @click="nextYear"><v-icon size="16">mdi-chevron-right</v-icon></button>
           <v-chip v-if="isLeapYear(viewYear)" size="x-small" color="info">{{ $t('calendar.isLeapYear') }}</v-chip>
+        </span>
+        <span class="cal-views" role="group">
+          <button type="button" class="bare" :aria-pressed="!yearOpen" @click="yearOpen = false"><v-icon size="16">mdi-calendar-month</v-icon>{{ $t('calendar.month') }}</button>
+          <button type="button" class="bare" :aria-pressed="yearOpen" @click="yearOpen = true"><v-icon size="16">mdi-view-grid</v-icon>{{ $t('calendar.year') }}</button>
         </span>
         <span class="cal-today">
           <button type="button" class="bare cal-today__day" :title="$t('calendar.today')" @click="goToday"><v-icon size="16">mdi-calendar-today</v-icon>{{ currentDateFormatted }}</button>
@@ -31,7 +37,7 @@
           <v-icon size="16">mdi-book-open-page-variant</v-icon>{{ $t('calendar.sessions') }}
         </button>
         <!-- Whose weather the days show -->
-        <v-menu v-if="climateZonesList.length">
+        <v-menu v-if="climateZonesList.length && !yearOpen">
           <template #activator="{ props: menuProps }">
             <button v-bind="menuProps" type="button" class="bare cal-toggle"><v-icon size="16" :color="activeClimateZone?.color || undefined">{{ activeClimateZone?.icon || 'mdi-earth' }}</v-icon>{{ activeClimateZone?.name || $t('calendar.noClimateZone') }}<v-icon size="16">mdi-menu-down</v-icon></button>
           </template>
@@ -41,7 +47,7 @@
             <v-list-item v-for="zone in climateZonesList" :key="zone.id" :title="zone.name" :prepend-icon="zone.icon || 'mdi-earth'" :active="activeClimateZoneId === zone.id" @click="setActiveClimateZone(zone.id)" />
           </v-list>
         </v-menu>
-        <v-btn icon variant="text" size="small" :loading="generatingWeather" :disabled="!canGenerateWeather" :aria-label="$t('calendar.weather.generate')" @click="generateWeatherForMonth">
+        <v-btn v-if="!yearOpen" icon variant="text" size="small" :loading="generatingWeather" :disabled="!canGenerateWeather" :aria-label="$t('calendar.weather.generate')" @click="generateWeatherForMonth">
           <v-icon>mdi-weather-partly-cloudy</v-icon>
           <v-tooltip activator="parent" location="bottom">{{ weatherDisabledReason || $t('calendar.weather.generate') }}</v-tooltip>
         </v-btn>
@@ -72,8 +78,9 @@
     <!-- Calendar View -->
     <template v-else>
       <!-- Month Navigation -->
-      <CalendarSeasonYear v-if="seasons.length" :seasons="seasons" :month-days="yearMonthDays" :months="calendarConfig.months.map(m => m.name)" :today="calendarConfig.config" :view-month="viewMonth" class="mb-3" @go="goToMonth" />
-      <v-card class="calendar-card" border flat>
+      <CalendarSeasonYear v-if="seasons.length" :seasons="seasons" :month-days="yearMonthDays" :months="calendarConfig.months.map(m => m.name)" :today="viewYear === calendarConfig.config.current_year ? calendarConfig.config : null" :view-month="yearOpen ? null : viewMonth" class="mb-3" @go="goToMonth" />
+      <CalendarYearView v-if="yearOpen" :months="yearMonths" :columns="calendarConfig.weekdays.length" :picked="selectedDay ? { month: viewMonth, day: selectedDay } : null" @month="goToMonth" @day="openDay" />
+      <v-card v-else class="calendar-card" border flat>
         <!-- Season Background Image -->
         <div
           v-if="seasonBackgroundUrl"
@@ -387,6 +394,7 @@
 import type { CalendarSeason } from '~~/types/calendar'
 import { seasonLook, seasonOn } from '~~/types/seasons'
 import { SESSION_COLOR, eventLook, type CalendarEvent } from '~/utils/calendarEvents'
+import type { YearMonth } from '~/utils/calendarYear'
 import { summaryText } from '~/composables/useSessionPlan'
 import { useSnackbarStore } from '~/stores/snackbar'
 
@@ -724,10 +732,54 @@ const selectedSeason = computed(() => (selectedDay.value ? seasonOn(seasons.valu
 const seasonStarting = (day: number) => seasons.value.find(s => s.start_month === viewMonth.value && s.start_day === day)
 const yearMonthDays = computed(() => calendarConfig.value.months.map((_, i) => getDaysInMonth(i + 1, viewYear.value)))
 async function goToMonth(month: number) {
+  yearOpen.value = false
   if (month === viewMonth.value) return
   selectedDay.value = null
   viewMonth.value = month
-  await Promise.all([loadEvents(), loadWeather()])
+  await loadWeather()
+}
+
+// The whole year on one screen
+const yearOpen = ref(false)
+const yearMonths = computed<YearMonth[]>(() => {
+  if (!yearOpen.value) return []
+  const week = Math.max(1, calendarConfig.value.weekdays.length)
+  let before = getTotalDays(viewYear.value, 1, 1) - 1
+  return yearMonthDays.value.map((length, i) => {
+    const month = i + 1
+    const start = before
+    before += length
+    return {
+      month,
+      name: calendarConfig.value.months[i]!.name,
+      offset: start % week,
+      days: Array.from({ length }, (_, d) => {
+        const day = d + 1
+        const season = seasonOn(seasons.value, month, day)
+        return {
+          day,
+          weekday: calendarConfig.value.weekdays[(start + d) % week]?.name ?? '',
+          today: isToday(day, month),
+          season,
+          begins: !!season && season.start_month === month && season.start_day === day,
+          // A moon is marked on the first day it's full
+          moons: calendarConfig.value.moons.filter(m => m.cycle_days > 0 && moonOn(m, start + day).phaseIndex === 4 && moonOn(m, start + d).phaseIndex !== 4).map(m => ({ name: m.name, color: getMoonColor(m.name) })),
+          sessions: getSessionsForDay(day, month),
+          events: getEventsForDay(day, month),
+        }
+      }),
+    }
+  })
+})
+/** A day of the year opens at the side, and the year stays */
+function openDay(month: number, day: number) {
+  adding.value = false
+  const same = month === viewMonth.value && day === selectedDay.value
+  if (month !== viewMonth.value) {
+    viewMonth.value = month
+    loadWeather()
+  }
+  selectedDay.value = same ? null : day
 }
 
 // Season background image URL
@@ -784,11 +836,11 @@ function getFirstDayOffset(): number {
   return totalDays % calendarConfig.value.weekdays.length
 }
 
-function isToday(day: number): boolean {
+function isToday(day: number, month = viewMonth.value): boolean {
   const config = calendarConfig.value.config
   return (
     viewYear.value === config.current_year
-    && viewMonth.value === config.current_month
+    && month === config.current_month
     && day === config.current_day
   )
 }
@@ -845,9 +897,9 @@ async function confirmSetAsToday() {
   }
 }
 
-function getEventsForDay(day: number): CalendarEvent[] {
+function getEventsForDay(day: number, month = viewMonth.value): CalendarEvent[] {
   return events.value.filter((e) => {
-    if (e.month !== viewMonth.value || e.day !== day) return false
+    if (e.month !== month || e.day !== day) return false
     if (e.is_recurring) return true
     return e.year === viewYear.value
   })
@@ -862,11 +914,10 @@ function compareDates(y1: number, m1: number, d1: number, y2: number, m2: number
 }
 
 // Get sessions that are active on a specific day (supports multi-day sessions)
-function getSessionsForDay(day: number): Array<CalendarSession & { isStart: boolean, isEnd: boolean, isContinuation: boolean }> {
+function getSessionsForDay(day: number, viewM = viewMonth.value): Array<CalendarSession & { isStart: boolean, isEnd: boolean, isContinuation: boolean }> {
   if (!showSessions.value) return []
 
   const viewY = viewYear.value
-  const viewM = viewMonth.value
 
   return sessions.value
     .filter((s) => {
@@ -963,6 +1014,9 @@ function calculateMoonPhase(dayInCycle: number, moon: CalendarMoon): { phaseName
 
   return { phaseName: phaseNames[0] ?? '', phaseIndex: 0 }
 }
+
+/** A moon on a day, counted from the start of the calendar */
+const moonOn = (moon: CalendarMoon, totalDays: number) => calculateMoonPhase((totalDays + (moon.phase_offset || 0)) % moon.cycle_days, moon)
 
 // Get moon phases for a specific day
 function getMoonPhasesForDay(day: number): Array<{ name: string, phase: string, phasePercent: number, phaseIndex: number }> {
@@ -1349,7 +1403,6 @@ async function loadEvents() {
       query: {
         campaignId: campaignStore.activeCampaignId,
         year: viewYear.value,
-        month: viewMonth.value,
       },
     })
     events.value = data
@@ -1566,6 +1619,40 @@ onMounted(async () => {
   margin-right: 8px;
   font-size: 0.875rem;
   opacity: 0.75;
+}
+/* Month or year, as one switch */
+.cal-year--open h1 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.cal-year--open {
+  opacity: 1;
+  gap: 6px;
+}
+.cal-views {
+  display: inline-flex;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+.cal-views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.cal-views button:hover {
+  opacity: 1;
+}
+.cal-views button[aria-pressed='true'] {
+  opacity: 1;
+  color: rgb(var(--v-theme-on-primary));
+  background: rgb(var(--v-theme-primary));
 }
 .cal-today {
   display: inline-flex;
