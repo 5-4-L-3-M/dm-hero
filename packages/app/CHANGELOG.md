@@ -1,5 +1,13 @@
 # @dm-hero/app
 
+## 1.65.0
+
+### Minor Changes
+
+- **The season at a glance**: the calendar has a bar with the whole year in its seasons, each with its own symbol and color. The season it is now stands out, and a pin marks today. Click a season to jump to its month. The day a season begins is marked.
+- **Season on the stream**: "Where & when" shows the season between the place and the date, with the plain word beside a name of your own ("Estival, Summer"). The card keeps its size.
+- **Season beside the day**: the party bar and the dashboard's calendar card show it next to the time and weather.
+
 ## 1.64.1
 
 ### Changed

@@ -9,6 +9,7 @@ import type { TimeOfDay } from '~~/types/time-of-day'
 export interface NowInfo {
   place: { id: number, name: string, parent: string | null } | null
   date: { day: number, month: string, year: number, weekday: string | null, era: string | null } | null
+  season: { name: string, plain: string | null, icon: string, color: string } | null
   time: TimeOfDay | null
   weather: { type: string, temperature: number | null } | null
 }

@@ -2458,7 +2458,7 @@
     "seasonIcon": "Icon",
     "noSeasons": "Keine Jahreszeiten definiert",
     "noSeasonsHint": "Füge Jahreszeiten hinzu um den Kalender zu personalisieren",
-    "seasonsHint": "Jahreszeiten werden im Kalender als Hintergrundbild angezeigt. Der Beginn definiert, ab welchem Monat/Tag die Jahreszeit aktiv ist.",
+    "seasonsHint": "Der Kalender und der Stream zeigen, welche Jahreszeit ist. Das Startdatum legt fest, wann sie beginnt.",
     "climateZones": "Klimazonen",
     "climateZonesHint": "Klimazonen geben dem Wettergenerator Persönlichkeit. Die aktive Zone bestimmt Temperatur und Wetterverteilung pro Jahreszeit. Ohne Zone fällt der Generator auf das klassische Verhalten zurück.",
     "newClimateZone": "Neue Klimazone",
@@ -2561,7 +2561,9 @@
       "error": "Fehler beim Zurücksetzen des Kalenders"
     },
     "yearZeroDefault": "Jahr 0",
-    "deleteSure": "Wirklich löschen?"
+    "deleteSure": "Wirklich löschen?",
+    "seasonBegins": "{name} beginnt",
+    "seasonUntil": "{name}, bis {date}"
   },
   "pinboard": {
     "title": "Pinboard",

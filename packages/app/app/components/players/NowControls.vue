@@ -19,6 +19,12 @@
       <button type="button" class="bare now__step" :aria-label="$t('party.dayNext')" @click="change({ days: 1 })"><v-icon size="18">mdi-chevron-right</v-icon><v-tooltip activator="parent" location="bottom">{{ $t('party.dayNext') }}</v-tooltip></button>
     </div>
 
+    <NuxtLink v-if="now.season" to="/calendar" class="now__tile now__tile--season" :style="{ '--tile': tone(now.season.color) }">
+      <v-icon size="20" :color="tone(now.season.color)">{{ now.season.icon }}</v-icon>
+      <span>{{ now.season.name }}</span>
+      <v-tooltip activator="parent" location="bottom">{{ seasonName }}</v-tooltip>
+    </NuxtLink>
+
     <v-menu v-if="now.date" location="bottom end">
       <template #activator="{ props: menu }">
         <button v-bind="menu" type="button" class="bare now__tile" :style="{ '--tile': time ? tone(time.color) : 'transparent' }" :class="{ 'now__tile--empty': !time }">
@@ -77,6 +83,10 @@ const { look, offered } = useCustomize()
 const time = computed(() => (now.value?.time ? look('times', now.value.time) : null))
 const weather = computed(() => (now.value?.weather ? look('weather', now.value.weather.type) : null))
 const weatherOpen = ref(false)
+const seasonName = computed(() => {
+  const s = now.value?.season
+  return s?.plain ? `${s.name} (${t(`calendar.seasonBackgrounds.${s.plain.toLowerCase()}`)})` : s?.name
+})
 
 // Each keeps its own colour, in the tone of the theme
 const tone = useThemeTone()
@@ -150,6 +160,10 @@ async function setTemp(value: string) {
   cursor: pointer;
   background: color-mix(in srgb, var(--tile) 26%, transparent);
   border: 1px solid color-mix(in srgb, var(--tile) 70%, transparent);
+}
+.now__tile--season {
+  color: inherit;
+  text-decoration: none;
 }
 .now__tile--day {
   gap: 1px;
